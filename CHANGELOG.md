@@ -16,6 +16,10 @@ Changes since test.9101.
 - The Leaderboard displays up to 100 results **after** applying your filters and ranking the eligible results. Searches can still find entries outside the overall top 100.
 - On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
 
+### Languages
+
+- Russian: the HUD's **Options** button and the Wishlist editor's labels and buttons are drawn in a bundled Cyrillic-capable font (PT Sans, SIL Open Font License) instead of question marks on clients whose own interface font has no Cyrillic letters. Other languages and the client's own fonts are unchanged.
+
 # Nexus 1.19.5
 
 - Fixed the Wishlist button for active Saved Builds without an association; it now opens a persistent Create New Wishlist editor instead of hiding the Nexus menu.

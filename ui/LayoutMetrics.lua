@@ -54,7 +54,29 @@ local FONT_SIZES = {small=10,normal=12,large=14,secondary=11,title=15}
 -- has to exist or be shown; only the owned objects are ever set, never a
 -- game font or a UI scale.
 local FONT_REFERENCE = "GameFontHighlightSmall"
-local fontReference
+local fontReference, fontFace
+
+-- The face of a session whose Nexus language the client's own face is not
+-- known to cover. The owned fonts are one file each (SetFont), so on a client
+-- whose STANDARD_TEXT_FONT is a Latin face a Russian session showed "?" for
+-- every Cyrillic letter in them (the HUD's Options button). A Russian session
+-- therefore draws them in the bundled PT Sans (third_party/PTSans, SIL OFL
+-- 1.1), whose Latin and Russian coverage is checked offline. Every other
+-- language keeps the client's face exactly as before; no game font object and
+-- no client global is ever set.
+local SESSION_FACES = {
+    ruRU = "Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf",
+}
+
+-- The bundled face of this session's active language, or nil (the client's
+-- own face stands).
+function M.SessionFace()
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.ActiveLanguage) == "function" then
+        return SESSION_FACES[localization.ActiveLanguage()]
+    end
+    return nil
+end
 
 local function Clamp(value, low, high)
     value = tonumber(value) or low
@@ -119,14 +141,16 @@ end
 -- Builds the owned fonts once, and again only when the reference's height
 -- has changed since (a client that sets its fonts after this file first
 -- ran). The runtime font scale below then differs, which advances the
--- runtime revision every layout cache is keyed by.
+-- runtime revision every layout cache is keyed by. They are also built again
+-- when the session's face has changed since (M.SessionFace: the active
+-- language is set once per session, possibly after this first ran).
 function M.EnsureFonts()
-    local reference = ReferenceScale()
-    if fontsReady and reference == fontReference then return FONT_NAMES end
-    fontsReady, fontReference = true, reference
+    local reference, face = ReferenceScale(), M.SessionFace()
+    if fontsReady and reference == fontReference and face == fontFace then return FONT_NAMES end
+    fontsReady, fontReference, fontFace = true, reference, face
     if type(CreateFont) ~= "function" then return FONT_NAMES end
-    local path = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
-        or "Fonts\\FRIZQT__.TTF"
+    local path = face or (type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
+        or "Fonts\\FRIZQT__.TTF")
     for kind, name in pairs(FONT_NAMES) do
         local font = _G[name]
         if not font then
@@ -175,6 +199,62 @@ function M.ApplyFontTree(root, kind)
     end
     Walk(root)
     stats.fontApplications = stats.fontApplications + applied
+    return applied
+end
+
+-- The session's face (M.SessionFace) for a window drawn in the client's own
+-- font objects (the Wishlist editor). Without such a face, in every language
+-- but Russian, nothing is read or changed and 0 is returned. With one, each
+-- FontString under `root` keeps its size and flags and takes the face on
+-- itself, and each button takes, per state, a Nexus-owned copy of the font
+-- object it had (same colour, shadow and size, the session's face). The
+-- client's font objects are read, never set. One pass where a window or a
+-- row is built, not a render loop; a repeated pass changes nothing more.
+local BUTTON_STATES = {"Normal", "Highlight", "Disabled"}
+local function SessionCopy(object, face)
+    local name = type(object.GetName) == "function" and object:GetName() or nil
+    if type(name) ~= "string" or name:find("^Nexus") then return nil end
+    local copy = _G["NexusFace" .. name]
+    if not copy then
+        copy = CreateFont("NexusFace" .. name)
+        copy:SetFontObject(object)
+        local _, size, flags = object:GetFont()
+        copy:SetFont(face, size, flags or "")
+    end
+    return copy
+end
+
+function M.ApplySessionFace(root)
+    local face = M.SessionFace()
+    if not (face and root) then return 0 end
+    local seen, applied = {}, 0
+    local function Walk(widget)
+        if not widget or seen[widget] then return end
+        seen[widget] = true
+        if type(widget.GetObjectType) == "function" and widget:GetObjectType() == "FontString" then
+            local _, size, flags = widget:GetFont()
+            if size then
+                widget:SetFont(face, size, flags or "")
+                applied = applied + 1
+            end
+        elseif type(widget.GetNormalFontObject) == "function" then
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = widget["Get" .. state .. "FontObject"](widget)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    widget["Set" .. state .. "FontObject"](widget, copy)
+                    applied = applied + 1
+                end
+            end
+        end
+        if type(widget.GetRegions) == "function" then
+            for _, region in ipairs({widget:GetRegions()}) do Walk(region) end
+        end
+        if type(widget.GetChildren) == "function" then
+            for _, child in ipairs({widget:GetChildren()}) do Walk(child) end
+        end
+    end
+    Walk(root)
     return applied
 end
 

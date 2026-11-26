@@ -550,6 +550,7 @@ function M.ShowManageWishlistsMenu(anchor, offset)
         end
     end
     for i = visible + 1, #menu.rows do menu.rows[i]:Hide() end
+    Nexus.LayoutMetrics.ApplySessionFace(menu)
     menu:Show()
     return menu
 end
@@ -861,6 +862,7 @@ local function ShowWishlistSwitchMenu(anchor, offset)
         wishlistSwitchMenu.rows[i]:Hide()
     end
     M.RarityModeRow(wishlistSwitchMenu, math.max(1, visible))
+    Nexus.LayoutMetrics.ApplySessionFace(wishlistSwitchMenu)
     wishlistSwitchMenu:Show()
 end
 
@@ -1015,6 +1017,7 @@ local function ShowLoadoutSwitchMenu(anchor)
     for i = math.max(1, visible) + 1, #loadoutSwitchMenu.rows do
         loadoutSwitchMenu.rows[i]:Hide()
     end
+    Nexus.LayoutMetrics.ApplySessionFace(loadoutSwitchMenu)
     loadoutSwitchMenu:Show()
 end
 
@@ -1258,6 +1261,7 @@ local function EnsureDisplayPopup()
     end)
 
     p.RefreshScaleDisplay = RefreshScaleDisplay
+    Nexus.LayoutMetrics.ApplySessionFace(p)
     displayPopup = p
     return p
 end
@@ -2397,6 +2401,11 @@ local function EnsureFrame()
         })
     end)
 
+    -- The editor is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language). Parts built later take it where they are built.
+    Nexus.LayoutMetrics.ApplySessionFace(frame)
     return frame
 end
 
@@ -3505,6 +3514,7 @@ end
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:Hide()
+        Nexus.LayoutMetrics.ApplySessionFace(button)
         frame._saveOnlyBtn = button
     end
 
@@ -3886,6 +3896,8 @@ end
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:Hide()
+        Nexus.LayoutMetrics.ApplySessionFace(text)
+        Nexus.LayoutMetrics.ApplySessionFace(button)
         frame._assignNowBtn = button
     end
 

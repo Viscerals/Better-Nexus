@@ -730,6 +730,8 @@ function RolePicker.Ensure()
         end
         RolePicker.Hide()
     end)
+    -- A Russian session draws this in the bundled face (LayoutMetrics.ApplySessionFace).
+    Nexus.LayoutMetrics.ApplySessionFace(f)
     f:Hide()
     return f
 end

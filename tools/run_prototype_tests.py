@@ -468,6 +468,8 @@ NAMES += ['l10n_ui_panel']
 NAMES += ['l10n_ui_wishlist']
 # Full-UI family orb (helper a2e9c1797a97d607b): Orb window states, history, Continue chrome, strip, mini panel and hovers under a pseudo pack; runtime texts mapped at display; no spend/action/send/write (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_orb']
+# Russian font rendering (reports on public test 9116): in a Russian session the Nexus-owned fonts, the HUD Options button and the Wishlist editor's labels and buttons take the bundled PT Sans face at unchanged sizes, across a reload; English and French sessions and every client font object are untouched (synthetic font model; native glyph rendering not proven).
+NAMES += ['russian_session_face']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
 # Full-UI v3 remainder: an Auto hold reason is presented once (AutomationRuntime keeps the English wording for its support report line; Readout.AutoHoldText -> UserText.Message says it in the active language), and the Orb block sentence through the Orb book; real boot, real Auto and Orb gate, exact English and pseudo (synthetic; native NOT_RUN).
