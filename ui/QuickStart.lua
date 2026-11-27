@@ -475,6 +475,12 @@ local function EnsureFrame()
     UISpecialFrames = UISpecialFrames or {}
     UISpecialFrames[#UISpecialFrames + 1] = "NexusQuickStartEscape"
 
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -722,6 +728,12 @@ local function EnsureChecklist()
     end
     UISpecialFrames = UISpecialFrames or {}
     UISpecialFrames[#UISpecialFrames + 1] = "NexusSetupChecklist"
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(f) end
     return f
 end
 

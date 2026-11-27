@@ -289,13 +289,14 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("0a0812d6c0a6f42cf03932bad16c5792594d561e75232e7d47053325cbf7495a", 3328581),
-        "blob": "9a7d3951bb8a67d01c13d4d726f1b8c5ea6051a7",
+        "canonical": ("a895baf91ba66772eba299a7e6003ab515b6c527a015fb271e2ee8fbb2989130", 3328568),
+        "blob": "4578a76b35aca94c5bc38509e2847a70ff4a6b17",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
-                       "alone gains its 40 missing draft entries and a shorter "
-                       "editor.label.list_header; the other five packs are unchanged",
-        "physical": ("53f13f1d5fd78077555896399a2df2bdff2aa0365657bda963131b036b0361c0", 3353152)},
+                       "alone gains its 40 missing draft entries, a shorter "
+                       "editor.label.list_header and a shorter editor.button.new_wishlist; "
+                       "the other five packs are unchanged",
+        "physical": ("67b40bee7e0b7fdaafeed6bca31fd08d6ea27d49af9e93a48fd99645ef1b0058", 3353139)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -330,14 +331,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # map independently derived from six prior-map controls plus the 12 reviewed
 # caption literals accepted in 193d9a1c (derivation 0841e837; other values exact).
 # 2026-11-27: the ruRU map alone changed (was 94f226a3...75687): 40 added draft
-# entries (PACK_COMPLETE_IDS) and the shorter editor.label.list_header.
+# entries (PACK_COMPLETE_IDS) and the shorter editor.label.list_header; then
+# (was fe9cec2d...5f2a4) the shorter editor.button.new_wishlist.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
     "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
     "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
     "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
     "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
-    "ruRU": "fe9cec2d4b420f5398801bd9991f543edb7e5ea4ba8c5e474255515a2c45f2a4",
+    "ruRU": "50e1df46413f7fc0a6ff9e68c7968f0c859d2d9df5a99b21b71019ee310dd073",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

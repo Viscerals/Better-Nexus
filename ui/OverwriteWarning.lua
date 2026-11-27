@@ -264,6 +264,12 @@ local function EnsureFrame()
         Nexus.Theme.StyleButton(frame.yes); Nexus.Theme.StyleButton(frame.no)
         Nexus.Theme.StyleButton(frame.close)
     end
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 

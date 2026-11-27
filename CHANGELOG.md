@@ -21,6 +21,9 @@ Changes since test.9101.
 - Russian: the HUD's **Options** button and the Wishlist editor's labels and buttons are drawn in a bundled Cyrillic-capable font (PT Sans, SIL Open Font License), so they no longer depend on the client's own interface font for Cyrillic letters. Other languages and the client's own fonts are unchanged.
 - Russian: the 40 texts that still showed English now have draft Russian wording: Random Roll, the compact **Builds** and **Wishlist** buttons, the offers heading, auto-pick by rarity, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox. Other languages are unchanged.
 - Russian: the Wishlist editor's instruction line is shorter, so it no longer runs into the **Selected Echoes** heading.
+- Russian: the first-launch Saved Build warning, the Welcome and setup windows, the Options window and Nexus hover texts (including the minimap button's) also use the bundled font, so they no longer depend on the client's own interface font for Cyrillic letters. Hover texts of the game and of other addons keep their own font.
+- The **Русский** row of the Language settings is drawn in the bundled font in every language.
+- Russian: the Wishlist editor's **+ New Wishlist** button has a shorter label that fits it.
 
 # Nexus 1.19.5
 

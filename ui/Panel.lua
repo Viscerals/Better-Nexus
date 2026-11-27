@@ -10488,7 +10488,7 @@ function M.LanguageMenuItems(action)
             label = LF("panel.menu.language_saved_after_reload", {language = label})
         end
         items[#items + 1] = {text = label, checked = status.automatic == true,
-            disabled = refusal ~= nil,
+            disabled = refusal ~= nil, nexusLanguage = status.automaticLanguage,
             func = refusal == nil and action(function() M.ChooseLanguage(automatic) end) or nil}
     end
     for _, row in ipairs(type(status.languages) == "table" and status.languages or {}) do
@@ -10500,7 +10500,7 @@ function M.LanguageMenuItems(action)
                 label = LF("panel.menu.language_saved_after_reload", {language = label})
             end
             items[#items + 1] = {text = label, checked = status.automatic ~= true and id == status.saved,
-                disabled = refusal ~= nil,
+                disabled = refusal ~= nil, nexusLanguage = id,
                 func = action(function() M.ChooseLanguage(id) end)}
         end
     end

@@ -405,7 +405,15 @@ local function Take(kind, make)
     if not p then p = {used = 0}; pools[kind] = p end
     p.used = p.used + 1
     local item = p[p.used]
-    if not item then item = make(); p[p.used] = item end
+    if not item then
+        item = make(); p[p.used] = item
+        -- The coach is drawn in the client's own font objects. A Russian
+        -- session draws each label and button in the bundled face instead,
+        -- once, where it is made (LayoutMetrics.ApplySessionFace: nothing is
+        -- read or changed in any other language).
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(item) end
+    end
     return item
 end
 
@@ -1589,6 +1597,9 @@ local function Ensure()
     UISpecialFrames[#UISpecialFrames + 1] = 'NexusGuidedSetupEscape'
     local g = Core()
     if g then g.onChange = function(receipt) U.OnChange(receipt) end end
+    -- The header and the paste box's frame, as the pooled parts (Take).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -1835,6 +1846,10 @@ local function ApplyScroll()
     if not f.scrollUp then
         f.scrollUp = ScrollControl('^', (Copy().buttons or {}).scrollUp or 'Scroll up', -1)
         f.scrollDown = ScrollControl('v', (Copy().buttons or {}).scrollDown or 'Scroll down', 1)
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then
+            metrics.ApplySessionFace(f.scrollUp); metrics.ApplySessionFace(f.scrollDown)
+        end
         f.scrollTrack, f.scrollThumb = Tex('ARTWORK'), Tex('OVERLAY')
         Paint(f.scrollTrack, {0.3, 0.24, 0.18}); Paint(f.scrollThumb, GOLD, 0.8)
     end

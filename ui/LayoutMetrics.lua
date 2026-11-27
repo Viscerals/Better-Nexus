@@ -78,6 +78,12 @@ function M.SessionFace()
     return nil
 end
 
+-- The bundled face a language's own name needs (its row of the Language
+-- settings, shown in every session), or nil.
+function M.LanguageFace(language)
+    return SESSION_FACES[language]
+end
+
 local function Clamp(value, low, high)
     value = tonumber(value) or low
     if value < low then return low end
@@ -148,6 +154,7 @@ function M.EnsureFonts()
     local reference, face = ReferenceScale(), M.SessionFace()
     if fontsReady and reference == fontReference and face == fontFace then return FONT_NAMES end
     fontsReady, fontReference, fontFace = true, reference, face
+    if face then M.EnsureTooltipFace() end
     if type(CreateFont) ~= "function" then return FONT_NAMES end
     local path = face or (type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
         or "Fonts\\FRIZQT__.TTF")
@@ -227,6 +234,7 @@ end
 function M.ApplySessionFace(root)
     local face = M.SessionFace()
     if not (face and root) then return 0 end
+    M.EnsureTooltipFace()
     local seen, applied = {}, 0
     local function Walk(widget)
         if not widget or seen[widget] then return end
@@ -256,6 +264,123 @@ function M.ApplySessionFace(root)
     end
     Walk(root)
     return applied
+end
+
+-- One label in another face than its session's: the Russian row of the
+-- Language settings names the language in Cyrillic in every session. With a
+-- face the label keeps its size and flags and takes the face on itself;
+-- without one a label that took a face here gets back the font object (or
+-- font) it had. In a session that has its own face (M.SessionFace) the label
+-- already has it and nothing is done. Returns whether the label changed.
+function M.SetLabelFace(label, face)
+    if not label or M.SessionFace() then return false end
+    local held = label._nexusLabelFace
+    if face then
+        if held and held.face == face then return false end
+        local file, size, flags = label:GetFont()
+        if not size then return false end
+        if not held then
+            held = {object = type(label.GetFontObject) == "function" and label:GetFontObject() or nil,
+                file = file, size = size, flags = flags}
+            label._nexusLabelFace = held
+        end
+        held.face = face
+        label:SetFont(face, size, flags or "")
+        M.EnsureTooltipFace()
+        return true
+    end
+    if not held then return false end
+    label._nexusLabelFace = nil
+    if held.object then label:SetFontObject(held.object)
+    else label:SetFont(held.file, held.size, held.flags or "") end
+    return true
+end
+
+-- Tooltips. Nexus shows its hover texts in the client's shared GameTooltip,
+-- whose lines are drawn in the client's own font objects (GameTooltipHeaderText
+-- and GameTooltipText), so a Russian session showed "?" there on a client
+-- whose face has no Cyrillic. While the tooltip's owner is a Nexus frame (it
+-- or an ancestor is named Nexus...: every Nexus window, the HUD and the
+-- minimap button), each of its lines keeps its size and flags and takes the
+-- face on itself: the session's (M.SessionFace), or the one an owner asks for
+-- in _nexusFace (the Russian row of the Language settings in another
+-- session). The font object or font each line had is recorded and given back
+-- when the tooltip hides or takes another owner, so every other tooltip (the
+-- game's, another addon's) is drawn as before; the client's font objects are
+-- read, never set. Hooked once, and only in a session that needs a face.
+local tooltipHooked, tooltipBusy = false, false
+local tooltipLines = {}
+
+local function TooltipFaceFor(tip)
+    if type(tip.GetOwner) ~= "function" then return nil end
+    local ok, node = pcall(tip.GetOwner, tip)
+    if not ok then return nil end
+    local asked, owned, depth = nil, false, 0
+    while type(node) == "table" and depth < 24 do
+        if asked == nil and type(node._nexusFace) == "string" then asked = node._nexusFace end
+        local name = type(node.GetName) == "function" and node:GetName() or nil
+        if type(name) == "string" and name:find("^Nexus") then owned = true; break end
+        if type(node.GetParent) ~= "function" then break end
+        node = node:GetParent()
+        depth = depth + 1
+    end
+    if not owned then return nil end
+    return asked or M.SessionFace()
+end
+
+local function RestoreTooltip()
+    for line, held in pairs(tooltipLines) do
+        if held.object then line:SetFontObject(held.object)
+        else line:SetFont(held.file, held.size, held.flags or "") end
+        tooltipLines[line] = nil
+    end
+end
+
+local function SyncTooltipFace(tip)
+    if tooltipBusy then return end
+    local face = TooltipFaceFor(tip)
+    if not face then RestoreTooltip(); return end
+    local name = type(tip.GetName) == "function" and tip:GetName() or nil
+    local count = type(tip.NumLines) == "function" and tonumber(tip:NumLines()) or 0
+    if type(name) ~= "string" then return end
+    local changed = false
+    for index = 1, count do
+        for _, side in ipairs({"TextLeft", "TextRight"}) do
+            local line = _G[name .. side .. index]
+            if line and type(line.GetFont) == "function" then
+                local file, size, flags = line:GetFont()
+                if size and file ~= face and not tooltipLines[line] then
+                    tooltipLines[line] = {file = file, size = size, flags = flags,
+                        object = type(line.GetFontObject) == "function" and line:GetFontObject() or nil}
+                    line:SetFont(face, size, flags or "")
+                    changed = true
+                end
+            end
+        end
+    end
+    -- The tooltip sized itself for the former face: one more Show sizes it
+    -- for the lines as they are now.
+    if changed then
+        tooltipBusy = true
+        pcall(tip.Show, tip)
+        tooltipBusy = false
+    end
+end
+
+function M.EnsureTooltipFace()
+    if tooltipHooked then return true end
+    local tip = GameTooltip
+    if not (type(tip) == "table" and type(tip.HookScript) == "function"
+        and type(hooksecurefunc) == "function") then return false end
+    tooltipHooked = true
+    local function Sync(self) pcall(SyncTooltipFace, self) end
+    -- Post-hooks: a new owner first gives every line its own font back (the
+    -- lines are then filled anew); each Show faces the lines of a Nexus owner.
+    hooksecurefunc(tip, "SetOwner", function() pcall(RestoreTooltip) end)
+    hooksecurefunc(tip, "Show", Sync)
+    tip:HookScript("OnShow", Sync)
+    tip:HookScript("OnHide", function() pcall(RestoreTooltip) end)
+    return true
 end
 
 local function RuntimeFontScale()
