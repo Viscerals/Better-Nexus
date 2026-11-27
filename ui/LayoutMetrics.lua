@@ -266,6 +266,25 @@ function M.ApplySessionFace(root)
     return applied
 end
 
+-- Gives a font string the font object (or font) it had before it took a face
+-- here. Setting a font object on a font string also gives it that object's
+-- colour and alignment, so the colour and alignment the string shows now (a
+-- Theme colour, a left-aligned row label) are read first and set again: only
+-- the face changes back.
+local function HandBack(region, held)
+    local r, g, b, a, horizontal, vertical
+    if type(region.GetTextColor) == "function" then r, g, b, a = region:GetTextColor() end
+    if type(region.GetJustifyH) == "function" then horizontal = region:GetJustifyH() end
+    if type(region.GetJustifyV) == "function" then vertical = region:GetJustifyV() end
+    if held.object then region:SetFontObject(held.object)
+    else region:SetFont(held.file, held.size, held.flags or "") end
+    if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+        region:SetTextColor(r, g, b, type(a) == "number" and a or 1)
+    end
+    if type(horizontal) == "string" then region:SetJustifyH(horizontal) end
+    if type(vertical) == "string" then region:SetJustifyV(vertical) end
+end
+
 -- One label in another face than its session's: the Russian row of the
 -- Language settings names the language in Cyrillic in every session. With a
 -- face the label keeps its size and flags and takes the face on itself;
@@ -291,8 +310,7 @@ function M.SetLabelFace(label, face)
     end
     if not held then return false end
     label._nexusLabelFace = nil
-    if held.object then label:SetFontObject(held.object)
-    else label:SetFont(held.file, held.size, held.flags or "") end
+    HandBack(label, held)
     return true
 end
 
@@ -320,6 +338,10 @@ local function TooltipFaceFor(tip)
         if asked == nil and type(node._nexusFace) == "string" then asked = node._nexusFace end
         local name = type(node.GetName) == "function" and node:GetName() or nil
         if type(name) == "string" and name:find("^Nexus") then owned = true; break end
+        -- A row of a shared menu list that shows a Nexus menu now (its hover hint).
+        local theme = Nexus.Theme
+        if type(theme) == "table" and type(theme.ShowsNexusMenu) == "function"
+            and theme.ShowsNexusMenu(node) then owned = true; break end
         if type(node.GetParent) ~= "function" then break end
         node = node:GetParent()
         depth = depth + 1
@@ -330,8 +352,7 @@ end
 
 local function RestoreTooltip()
     for line, held in pairs(tooltipLines) do
-        if held.object then line:SetFontObject(held.object)
-        else line:SetFont(held.file, held.size, held.flags or "") end
+        HandBack(line, held)
         tooltipLines[line] = nil
     end
 end
@@ -365,6 +386,93 @@ local function SyncTooltipFace(tip)
         pcall(tip.Show, tip)
         tooltipBusy = false
     end
+end
+
+-- Menus. A Nexus menu (Options and its submenus, the hubs, Appearance) is
+-- shown by the client in its shared DropDownList<n> frames, whose rows hold
+-- the client's own font objects, so a Russian session showed "?" for their
+-- labels, and every session for the Russian row of the Language submenu.
+-- While a shared list shows a Nexus menu (Theme tells: `owned`), each shown
+-- row whose label needs a face takes, per state, a Nexus-owned copy of the
+-- font object it had (same colour, shadow, alignment and size; the bundled
+-- face): every row in a session with its own face, else only a row whose
+-- label holds Cyrillic letters. A row that is then drawn wider than the
+-- widest one was widens the list and its rows by that difference; the client
+-- sizes the list anew for the next menu it shows. When the list hides, shows
+-- another owner's menu or no longer shows the row, each row gets back the
+-- very font objects it had, unless the client has set others since. The
+-- client's font objects are read, never set; no other menu is touched.
+local menuRows = {}
+
+-- The face a text needs here: the session's, else the Russian one for a text
+-- that holds Cyrillic letters (U+0400-U+047F: lead bytes 208 and 209).
+function M.TextFace(text)
+    local face = M.SessionFace()
+    if face then return face end
+    if type(text) == "string" and text:find("[\208\209][\128-\191]") then return SESSION_FACES.ruRU end
+    return nil
+end
+
+local function RestoreMenuRow(row)
+    local held = menuRows[row]
+    if not held then return end
+    menuRows[row] = nil
+    for _, state in ipairs(BUTTON_STATES) do
+        local swap = held[state]
+        if swap and row["Get" .. state .. "FontObject"](row) == swap.copy then
+            row["Set" .. state .. "FontObject"](row, swap.object)
+        end
+    end
+end
+
+local function RowWidth(row)
+    local label = type(row.GetFontString) == "function" and row:GetFontString() or nil
+    local width = label and type(label.GetStringWidth) == "function" and tonumber(label:GetStringWidth()) or nil
+    return width or 0
+end
+
+function M.SyncMenuFace(list, owned)
+    local name = list and type(list.GetName) == "function" and list:GetName() or nil
+    if type(name) ~= "string" then return 0 end
+    local faced, widestBefore, widestNow, shown = 0, 0, 0, {}
+    local index = 1
+    local row = _G[name .. "Button" .. index]
+    while row do
+        local face = owned and row:IsShown() and M.TextFace(row:GetText()) or nil
+        if not face then
+            RestoreMenuRow(row)
+            if owned and row:IsShown() then
+                local width = RowWidth(row)
+                widestBefore, widestNow = math.max(widestBefore, width), math.max(widestNow, width)
+                shown[#shown + 1] = row
+            end
+        else
+            local before = RowWidth(row)
+            local held = menuRows[row]
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = row["Get" .. state .. "FontObject"](row)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    held = held or {}
+                    held[state] = {object = object, copy = copy}
+                    row["Set" .. state .. "FontObject"](row, copy)
+                    faced = faced + 1
+                end
+            end
+            menuRows[row] = held
+            widestBefore, widestNow = math.max(widestBefore, before), math.max(widestNow, RowWidth(row))
+            shown[#shown + 1] = row
+        end
+        index = index + 1
+        row = _G[name .. "Button" .. index]
+    end
+    local grow = widestNow - widestBefore
+    if faced > 0 and grow > 0.5 and grow < 400 then
+        for _, each in ipairs(shown) do each:SetWidth((tonumber(each:GetWidth()) or 0) + grow) end
+        list:SetWidth((tonumber(list:GetWidth()) or 0) + grow)
+        if type(list.maxWidth) == "number" then list.maxWidth = list.maxWidth + grow end
+    end
+    return faced
 end
 
 function M.EnsureTooltipFace()

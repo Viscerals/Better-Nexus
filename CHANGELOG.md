@@ -24,6 +24,10 @@ Changes since test.9101.
 - Russian: the first-launch Saved Build warning, the Welcome and setup windows, the Options window and Nexus hover texts (including the minimap button's) also use the bundled font, so they no longer depend on the client's own interface font for Cyrillic letters. Hover texts of the game and of other addons keep their own font.
 - The **Русский** row of the Language settings is drawn in the bundled font in every language.
 - Russian: the Wishlist editor's **+ New Wishlist** button has a shorter label that fits it.
+- Russian: the **Options** menu and its submenus, the loading window, the release note and the shared-data loading window use the bundled font too. The **Русский** row of the Language submenu uses it in every language. Menus of the game and of other addons keep their own font.
+- Russian: the main panel's drag grip now says to hold Shift and drag with the left mouse button, as the English text does.
+- Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
+- Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
 
 # Nexus 1.19.5
 

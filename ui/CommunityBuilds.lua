@@ -136,6 +136,10 @@ function M.WaitForStartup(view, resume)
     if Nexus.Panel and Nexus.Panel.CloseOtherWindows then
         Nexus.Panel.CloseOtherWindows("NexusSharedStartupFrame")
     end
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(startupFrame) end
     startupFrame:Show()
     return true
 end
