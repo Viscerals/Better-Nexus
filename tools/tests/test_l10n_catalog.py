@@ -289,10 +289,13 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("86f44ca605fb503a89eed8bc81eb644e3608dc3427d4c3042e178df786fcbb56", 3316030),
-        "blob": "4a0567f1445a04f4c603f9f38ad049b8399d7279",
-        "derivedFrom": "193d9a1c993300f71ea72222bd8a937d51fbd301 (remove only readout.menu.tomes)",
-        "physical": ("de5d8500542c1427f0d70eeb3a400552f38689e289f2fb8fc9ea9c9d62739ff6", 3340561)},
+        "canonical": ("0a0812d6c0a6f42cf03932bad16c5792594d561e75232e7d47053325cbf7495a", 3328581),
+        "blob": "9a7d3951bb8a67d01c13d4d726f1b8c5ea6051a7",
+        "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
+                       "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
+                       "alone gains its 40 missing draft entries and a shorter "
+                       "editor.label.list_header; the other five packs are unchanged",
+        "physical": ("53f13f1d5fd78077555896399a2df2bdff2aa0365657bda963131b036b0361c0", 3353152)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -326,13 +329,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # (ensure_ascii false, sorted keys, separators "," and ":") of the key-to-text
 # map independently derived from six prior-map controls plus the 12 reviewed
 # caption literals accepted in 193d9a1c (derivation 0841e837; other values exact).
+# 2026-11-27: the ruRU map alone changed (was 94f226a3...75687): 40 added draft
+# entries (PACK_COMPLETE_IDS) and the shorter editor.label.list_header.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
     "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
     "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
     "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
     "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
-    "ruRU": "94f226a3770b0b00edd51c396434079e86530d7ce9f5b7be861e641500e75687",
+    "ruRU": "fe9cec2d4b420f5398801bd9991f543edb7e5ea4ba8c5e474255515a2c45f2a4",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -521,6 +526,33 @@ def current_pack_cohort(oracle):
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
     return cohort
+
+
+# 2026-11-27 (Russian UI completion): ruRU alone now holds a draft entry for
+# each of the 40 keys of PACK_MISSING_KEYS, so it holds every current English
+# key, in English order (CURRENT_FULL_UI_KEYS entries). The other five packs
+# are unchanged: each is still the protected cohort and lacks exactly those
+# 40. The 40 Russian entries are draft_unreviewed like the rest of the pack:
+# no entry-review declaration, language, rights or native gate is changed.
+PACK_COMPLETE_IDS = ("ruRU",)
+
+
+def pack_missing_keys(pack_id):
+    """The sorted English keys pack_id lacks: none for a complete pack
+    (PACK_COMPLETE_IDS), else the 40 of PACK_MISSING_KEYS."""
+    return [] if pack_id in PACK_COMPLETE_IDS else sorted(PACK_MISSING_KEYS)
+
+
+def pack_cohort(oracle, pack_id):
+    """The keys pack_id holds, in English (context) order: every key of the
+    oracle for a complete pack, else the protected cohort."""
+    cohort = current_pack_cohort(oracle)
+    return list(oracle) if pack_id in PACK_COMPLETE_IDS else cohort
+
+
+def pack_entry_count(pack_id):
+    """The literal entry count of pack_id."""
+    return CURRENT_FULL_UI_KEYS if pack_id in PACK_COMPLETE_IDS else CURRENT_PACK_COHORT_KEYS
 
 
 # v43 (review S2): the Main panel (HUD) family adoption, restated here as
@@ -1962,18 +1994,20 @@ class CatalogParserGrammar(unittest.TestCase):
         # each language; the English keys it lacks are exactly the 18 measured
         # ones (v33 slice A, SLICE_A_PACK_MISSING_KEYS) and the 20 new ones (v39
         # B/C, SLICE_BC_NEW_KEYS), with no extra key.
+        # ruRU alone holds all of them (PACK_COMPLETE_IDS).
         english_keys = list(full_english_oracle())
-        keys = current_pack_cohort(english_keys)
         autonyms = {row[0]: row[3] for row in EXPECTED_PRODUCTS[1:]}
+        self.assertEqual([pack_id for pack_id in packs if not pack_missing_keys(pack_id)], ["ruRU"])
         for pack_id, pack in packs.items():
+            keys = pack_cohort(english_keys, pack_id)
             with self.subTest(pack_id):
                 self.assertEqual(list(pack), ["name", "entries"])
                 self.assertEqual(pack["name"], autonyms[pack_id])
                 self.assertEqual(pack["name"], CATALOG_CURRENT_PACKS[pack_id]["name"])
                 self.assertEqual(list(pack["entries"]), keys)
-                self.assertEqual(len(pack["entries"]), CURRENT_PACK_COHORT_KEYS)
+                self.assertEqual(len(pack["entries"]), pack_entry_count(pack_id))
                 self.assertEqual(sorted(set(english_keys) - set(pack["entries"])),
-                                 sorted(PACK_MISSING_KEYS))
+                                 pack_missing_keys(pack_id))
                 self.assertEqual(sorted(set(pack["entries"]) - set(english_keys)), [])
                 self.assertLessEqual(set(CATALOG_CURRENT_PACKS[pack_id]["entries"]), set(keys))
                 self.assertEqual(pack_value_map_sha256(pack["entries"]),
@@ -2303,14 +2337,15 @@ class CatalogSchemaApi(unittest.TestCase):
                          list(oracle.items()))
         self.assertEqual(current["release"], self.current_release)
         self.assertEqual(list(current["packs"]), PACK_IDS)
-        cohort = current_pack_cohort(list(oracle))
         for pack_id, pack in current["packs"].items():
+            cohort = pack_cohort(list(oracle), pack_id)
             with self.subTest(pack_id):
                 # The protected cohort, lacking exactly the 38 of
-                # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C).
+                # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); ruRU alone
+                # holds every key (PACK_COMPLETE_IDS).
                 self.assertEqual(list(pack["entries"]), cohort)
                 self.assertEqual(sorted(set(oracle) - set(pack["entries"])),
-                                 sorted(PACK_MISSING_KEYS))
+                                 pack_missing_keys(pack_id))
                 self.assertLessEqual(set(CURRENT_PACK_KEYS), set(pack["entries"]))
                 self.assertEqual(pack["name"], CATALOG_CURRENT_PACKS[pack_id]["name"])
                 self.assertEqual(pack_value_map_sha256(pack["entries"]),
@@ -4072,10 +4107,11 @@ class CatalogCurrentSource(unittest.TestCase):
         # and the 20 new ones); the 38 are reported as missing, every English
         # key is still reported (denominator), and none of the 38 is counted
         # as translated.
-        cohort = current_pack_cohort(list(oracle))
-        present = sorted(cohort)
-        missing = sorted(PACK_MISSING_KEYS)
+        # ruRU alone holds every key and reports none missing
+        # (PACK_COMPLETE_IDS); its 40 added entries are draft_unreviewed.
         for pack_id, pack in result["packs"].items():
+            cohort = pack_cohort(list(oracle), pack_id)
+            present = sorted(cohort)
             draft, declared, placeholder = current_categories(self.release, pack_id, present)
             with self.subTest(pack_id, part="values"):
                 self.assertEqual(list(pack["entries"]), cohort)
@@ -4091,9 +4127,12 @@ class CatalogCurrentSource(unittest.TestCase):
                 self.assertEqual(list(row["counts"]), list(REPORT_CATEGORIES))
                 for category in REPORT_CATEGORIES:
                     self.assertEqual(row["counts"][category], len(row["keys"][category]), category)
+                present = sorted(pack_cohort(list(oracle), row["productId"]))
+                missing = pack_missing_keys(row["productId"])
                 draft, declared, placeholder = current_categories(self.release, row["productId"], present)
                 self.assertEqual((row["denominator"], row["entriesPresent"]),
-                                 (len(keys), len(present)))
+                                 (len(keys), pack_entry_count(row["productId"])))
+                self.assertEqual(len(present), pack_entry_count(row["productId"]))
                 self.assertEqual(row["reconciliation"],
                                  {"denominator": len(keys), "inDenominatorTotal": len(keys)})
                 self.assertEqual(row["keys"]["draft_unreviewed"], draft)
@@ -4107,7 +4146,8 @@ class CatalogCurrentSource(unittest.TestCase):
                         self.assertEqual(row["keys"][category], [], category)
                 self.assertEqual(row["declarationsApplied"], len(declared))
         self.assertEqual([(r["subject"], r["keys"]) for r in report_reasons(report, "entries-missing")],
-                         [(pack_id, missing) for pack_id in PACK_IDS])
+                         [(pack_id, pack_missing_keys(pack_id)) for pack_id in PACK_IDS
+                          if pack_missing_keys(pack_id)])
         self.assertEqual([r["subject"] for r in report_reasons(report, "entries-draft-unreviewed")],
                          PACK_IDS)
         # The report states a category reason only for a pack whose list is
@@ -4159,17 +4199,21 @@ class CatalogCurrentSource(unittest.TestCase):
                 # is missing, and every other adopted key stays draft.
                 # The four opacity keys and Tome checkbox are adopted by the
                 # HUD and held by no pack, so they are that family's missing keys
-                # for every pack; no other family adopts a missing key. They
-                # are never counted as draft, reviewed or translated.
+                # for every pack but ruRU, which holds them as draft
+                # (PACK_COMPLETE_IDS); no other family adopts a missing key.
+                # A missing key is never counted as draft, reviewed or
+                # translated.
                 self.assertEqual([row["productId"] for row in family["products"]], PACK_IDS)
                 adopted_set = set(family["adoptedKeys"])
                 missing = sorted(adopted_set & set(PACK_MISSING_KEYS))
                 self.assertEqual(missing, missing_hud if family is hud else [])
+                family_missing = missing
                 for row in family["products"]:
+                    missing = sorted(set(family_missing) & set(pack_missing_keys(row["productId"])))
                     reviewed = sorted(adopted_set & reviewed_by_pack[row["productId"]])
                     placeholder = sorted(adopted_set
                                          & set(CURRENT_ENGLISH_PLACEHOLDER_KEYS[row["productId"]]))
-                    self.assertEqual(set(missing) & (set(reviewed) | set(placeholder)), set())
+                    self.assertEqual(set(family_missing) & (set(reviewed) | set(placeholder)), set())
                     self.assertEqual(row["keys"]["reviewed_legitimately_identical"], reviewed)
                     self.assertEqual(row["keys"]["deliberate_english_placeholder"], placeholder)
                     self.assertEqual(row["keys"]["missing"], missing)
@@ -4389,13 +4433,13 @@ class CatalogCurrentSource(unittest.TestCase):
                                  (len(keys), len(keys)))
                 # The actual packs are the protected cohort; the 38 English
                 # keys of PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C)
-                # stay missing in every pack.
-                present = sorted(current_pack_cohort(full_english_oracle()))
+                # stay missing in every pack but ruRU (PACK_COMPLETE_IDS).
+                present = sorted(pack_cohort(list(full_english_oracle()), row["productId"]))
                 draft, declared, placeholder = current_categories(self.release, row["productId"], present)
                 if row["productId"] == "frFR":
-                    draft, missing = sorted(draft + [extra]), sorted(PACK_MISSING_KEYS)
+                    draft, missing = sorted(draft + [extra]), pack_missing_keys("frFR")
                 else:
-                    missing = sorted(list(PACK_MISSING_KEYS) + [extra])
+                    missing = sorted(pack_missing_keys(row["productId"]) + [extra])
                 self.assertEqual(row["keys"]["draft_unreviewed"], draft)
                 self.assertEqual(row["keys"]["missing"], missing)
                 self.assertEqual(row["keys"]["reviewed_legitimately_identical"], declared)
@@ -4441,14 +4485,16 @@ class CatalogCurrentSource(unittest.TestCase):
                 technical = record["technicalCatalog"]
                 # Valid partial packs. Each lacks exactly the 38 keys of
                 # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); no
-                # translation is claimed for them.
-                missing = len(PACK_MISSING_KEYS)
+                # translation is claimed for them. ruRU alone lacks none
+                # (PACK_COMPLETE_IDS), so 5 packs x 40 = 200 entries are missing.
+                missing = sum(len(pack_missing_keys(pack_id)) for pack_id in PACK_IDS)
+                self.assertEqual(missing, 200)
                 self.assertEqual((technical["validity"], technical["englishKeys"],
                                   technical["missingEntries"], technical["entryPresence"]),
-                                 ("VALID", count, missing * len(PACK_IDS), "PARTIAL"))
+                                 ("VALID", count, missing, "PARTIAL"))
                 self.assertEqual([(row["productId"], row["denominator"], row["entriesPresent"])
                                   for row in technical["products"]],
-                                 [(pack_id, count, CURRENT_PACK_COHORT_KEYS) for pack_id in PACK_IDS])
+                                 [(pack_id, count, pack_entry_count(pack_id)) for pack_id in PACK_IDS])
                 readiness = record["externalReadiness"]
                 self.assertEqual((readiness["state"], readiness["externalAcceptance"],
                                   readiness["reportCompletenessState"]),

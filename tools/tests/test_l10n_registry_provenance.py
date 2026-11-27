@@ -101,7 +101,9 @@ class ProvenanceTests(unittest.TestCase):
                           self.release["packProvenance"]["contractVersion"]),
                          ("nexus.l10n.pack_provenance", 1))
         # Retiring the unused Tome row leaves 4117 English keys and 4077
-        # draft entries per pack (24462 total, 40 missing per pack).
+        # draft entries per pack (24462 total, 40 missing per pack). Since
+        # 2026-11-27 ruRU alone holds a draft entry for each of those 40
+        # (4117 entries; 24502 in all, the other five packs unchanged).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -111,8 +113,10 @@ class ProvenanceTests(unittest.TestCase):
         # acceptance facts below stay as they were.
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
-        self.assertEqual([row["entriesPresent"] for row in report["products"]], [4077] * 6)
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24462)
+        self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
+                         [("frFR", 4077), ("deDE", 4077), ("esES", 4077), ("plPL", 4077),
+                          ("ptBR", 4077), ("ruRU", 4117)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24502)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

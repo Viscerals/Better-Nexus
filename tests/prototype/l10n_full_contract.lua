@@ -354,6 +354,10 @@ do
  MISSING[#MISSING+1]='orb.status.run_until_goal';missing['orb.status.run_until_goal']=true
  MISSING[#MISSING+1]='readout.menu.auto_manage_tomes';missing['readout.menu.auto_manage_tomes']=true
  check(#LEGACY18==18 and #NEW20==20 and #MISSING==40,'SETUP the 18 measured legacy keys, the 20 accepted new keys and the Orb and Tome keys')
+ -- 2026-11-27 (Russian UI completion): ruRU alone holds a draft entry for
+ -- each of the 40, so it lacks no English key and shows its own entry; the
+ -- other five packs still lack exactly the 40 and show the exact English.
+ local COMPLETE={ruRU=true}
  for _,key in ipairs(LEGACY18) do check(type(realData[key])=='string','SETUP '..key..' is a current English key') end
  for _,row in ipairs(NEW20) do
   check(realData[row[1]]==row[3] and L.Kind(row[1])==row[2],
@@ -368,8 +372,12 @@ do
   end
   for key in pairs(pack.entries) do if realData[key]==nil then extra=extra+1 end end
   table.sort(other)
-  check(lacks==40 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new and the Orb and Tome English keys and no other, with no extra key ('
-   ..lacks..' lacking, other: '..table.concat(other,', ')..'; '..extra..' extra)')
+  if COMPLETE[id] then
+   check(lacks==0 and extra==0,'EXPECT the real '..id..' pack holds every English key, with no extra key ('..lacks..' lacking; '..extra..' extra)')
+  else
+   check(lacks==40 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new and the Orb and Tome English keys and no other, with no extra key ('
+    ..lacks..' lacking, other: '..table.concat(other,', ')..'; '..extra..' extra)')
+  end
  end
  local function LoadReal()
   local chunk=assert(loadstring(source,'=core/Localization.lua'))
@@ -392,7 +400,17 @@ do
     else args[field]='v_'..field;shown[field]='v_'..field end
    end
    local r
-   if next(args) then
+   if COMPLETE[id] then
+    local entry=realPacks[id].entries[key]
+    if next(args) then
+     local want=(entry:gsub('{(%w+)}',shown))
+     t,s,r=m.Format(key,args)
+     check(entry~=english and t==want and s~='base' and r==nil,'EXPECT '..id..' '..key..' shows its own pack entry with its values: '..tostring(s)..' '..tostring(r))
+    else
+     t,s,r=m.Text(key)
+     check(entry~=english and t==entry and s=='candidate' and r==nil,'EXPECT '..id..' '..key..' shows its own pack entry: '..tostring(s)..' '..tostring(r))
+    end
+   elseif next(args) then
     local want=(english:gsub('{(%w+)}',shown))
     t,s,r=m.Format(key,args)
     check(t==want and s=='base' and r=='missing_candidate','EXPECT '..id..' '..key..' shows its exact English (fallback): '..tostring(s)..' '..tostring(r))

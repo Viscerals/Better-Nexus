@@ -470,6 +470,8 @@ NAMES += ['l10n_ui_wishlist']
 NAMES += ['l10n_ui_orb']
 # Russian font rendering (reports on public test 9116): in a Russian session the Nexus-owned fonts, the HUD Options button and the Wishlist editor's labels and buttons take the bundled PT Sans face at unchanged sizes, across a reload; English and French sessions and every client font object are untouched (synthetic font model; native glyph rendering not proven).
 NAMES += ['russian_session_face']
+# Russian UI completion: the ruRU pack holds an accepted entry for every English key through the runtime loader (the 40 meanings it lacked resolve from the pack with their placeholders and slash commands; English shows the exact English; the other five packs keep 4077), and the editor's instruction line is no wider than the English one in the bundled face (font advance widths; offline, not the client's rendering)
+NAMES += ['russian_catalog_complete']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
 # Full-UI v3 remainder: an Auto hold reason is presented once (AutomationRuntime keeps the English wording for its support report line; Readout.AutoHoldText -> UserText.Message says it in the active language), and the Orb block sentence through the Orb book; real boot, real Auto and Orb gate, exact English and pseudo (synthetic; native NOT_RUN).
