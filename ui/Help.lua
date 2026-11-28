@@ -616,6 +616,8 @@ local function NewPart(i)
     fs:SetPoint("TOPLEFT",frame.parts[i-1],"BOTTOMLEFT",0,0)
     fs:SetWidth(585);fs:SetJustifyH("LEFT");fs:SetJustifyV("TOP");fs:SetWordWrap(true)
     fs:Hide()
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(fs) end
     frame.parts[i]=fs
     return fs
 end
@@ -974,6 +976,12 @@ local function ensure()
     -- controls. Palette changes then repaint the same frame through Theme.
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(frame,0.94) end
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(frame) end
+    -- This window, its page tabs (the open page's tab is the disabled one) and
+    -- its buttons are drawn in the client's own font objects: a Russian
+    -- session draws them in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(frame) end
     frame:HookScript("OnHide",function()
         -- v29: a hidden Reference does no pending height work.
         StopSettle()

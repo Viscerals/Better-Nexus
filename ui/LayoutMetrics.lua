@@ -206,6 +206,11 @@ function M.ApplyFontTree(root, kind)
     end
     Walk(root)
     stats.fontApplications = stats.fontApplications + applied
+    -- The pass above sets a template button's label, but the button still
+    -- holds the client's font objects for its states and shows them again on
+    -- hover, press, disable and enable. A Russian session gives those the
+    -- bundled face too (M.ApplySessionFace; nothing in any other language).
+    M.ApplySessionFace(root)
     return applied
 end
 
@@ -240,9 +245,11 @@ function M.ApplySessionFace(root)
         if not widget or seen[widget] then return end
         seen[widget] = true
         if type(widget.GetObjectType) == "function" and widget:GetObjectType() == "FontString" then
-            local _, size, flags = widget:GetFont()
+            local file, size, flags = widget:GetFont()
             if size then
-                widget:SetFont(face, size, flags or "")
+                -- One already drawn in the face (an owned font, an earlier
+                -- pass) keeps the font object it follows.
+                if file ~= face then widget:SetFont(face, size, flags or "") end
                 applied = applied + 1
             end
         elseif type(widget.GetNormalFontObject) == "function" then

@@ -526,6 +526,8 @@ local function GetRow(parent)
     r:SetScript("OnHide",HideOwnTooltip)
     r:SetScript("OnClick",function(self) SelectRow(self.data) end)
     if Nexus.Theme and Nexus.Theme.StyleVirtualRow then Nexus.Theme.StyleVirtualRow(r) end
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(r) end
     return r
 end
 
@@ -1069,6 +1071,8 @@ local function EnsureDetail(parent)
         end
     end
     parent._leaderboardDetail=detail
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(detail) end
 end
 
 RenderDetail = function(row)
@@ -1374,6 +1378,8 @@ local function EnsureFrame()
         rb:SetScript("OnEnter",function(self) self.bg:SetTexture(0.14,0.18,0.25,0.9) end); rb:SetScript("OnLeave",function(self) self.bg:SetTexture(0.12,0.12,0.17,0) end)
         rb:SetScript("OnClick",function() classFilter=k; classMenu:Hide(); selectedKey=nil; RefreshInteractive() end)
     end
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(classMenu) end
     classBtn:SetScript("OnClick",function(self) if classMenu:IsShown() then classMenu:Hide() else classMenu:ClearAllPoints(); classMenu:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-2); classMenu:Show() end end)
 
     syncBtn=MakeNavButton(frame,T("leaderboard.button.sync_now"),90); syncBtn:SetPoint("TOPRIGHT",-18,-50)
@@ -1556,6 +1562,11 @@ local function EnsureFrame()
     -- and clears this window's update scripts for full dormancy.
     frame:HookScript("OnHide", PauseFrameUpdates)
     frame:HookScript("OnShow", ResumeFrameUpdates)
+    -- This window is drawn in the client's own font objects: a Russian session
+    -- draws it in the bundled face (LayoutMetrics.ApplySessionFace: nothing is
+    -- read or changed in any other language). Rows and the detail take it where
+    -- they are made.
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(frame) end
     return frame
 end
 

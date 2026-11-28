@@ -289,16 +289,17 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("f283fc63003f04cac39d2288244bf57092f2f68f1b5ed62f619206306c1a6ab6", 3328391),
-        "blob": "a448a1c78aebbf0339592f08bea604b60f95a3e5",
+        "canonical": ("f4751f14b3a1e4ea54c9766f343fb70c09b2106df9f9bbb940ec2b0281775bce", 3321883),
+        "blob": "900f93a772466b668e177fa8a34a77e42e800dbd",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
                        "editor.label.list_header and a shorter editor.button.new_wishlist; then "
                        "the Shift wording of panel.tooltip.drag_explained and the short "
                        "assign / change Wishlist action names (9 labels, 7 texts that "
-                       "quote them); the other five packs are unchanged",
-        "physical": ("89c88714af0477af020c093a9d06ccc6a0a403328b485bd84c22c7222095f43d", 3352962)},
+                       "quote them); then \"вишлист\" for every \"список желаний\" (495 texts); "
+                       "the other five packs are unchanged",
+        "physical": ("7f14790e6bf5a3df8814de4dc50185d48f707bbd79eef64d488be823855cded8", 3346454)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -336,14 +337,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # entries (PACK_COMPLETE_IDS) and the shorter editor.label.list_header; then
 # (was fe9cec2d...5f2a4) the shorter editor.button.new_wishlist; then (was
 # 50e1df46...dd073) panel.tooltip.drag_explained says to hold Shift, and the
-# assign / change Wishlist actions have their short names.
+# assign / change Wishlist actions have their short names; then (was
+# 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
     "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
     "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
     "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
     "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
-    "ruRU": "17ed3dcfbef89ab82ff1c893a3c894217b0b926acd7df2c0be39b08afb4f48c8",
+    "ruRU": "96e40786e58f2cdd1a4816541f18d9a685c0bdcbda04a792256fb41fb526cb1f",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

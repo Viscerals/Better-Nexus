@@ -33,7 +33,7 @@
 -- keeps the client's font objects, no client font object is set, and
 -- STANDARD_TEXT_FONT is as it was.
 -- The cramped "+ New Wishlist" button of the editor (112 wide) has the
--- shorter Russian label; the journal's wider button keeps the long one.
+-- shorter Russian label; the journal's wider button now says the same.
 -- Synthetic; no game client. That the 3.3.5a client keeps a font set on a
 -- shared tooltip line until it is given back, and sizes the tooltip again on
 -- the second Show, is native evidence this does not give.
@@ -470,7 +470,7 @@ ClientFace('french',Observe('french'),'frFR')
 -- leaves its text at the template's size 12 (the client pads a panel
 -- button's text by 5 on each side: an assumption of this measure, as the
 -- hinting and rounding are the client's). The journal's 150-wide button
--- keeps the long label.
+-- now says the same.
 do
  Boot('ruRU')
  local L=Nexus.Localization
@@ -478,8 +478,8 @@ do
  check(short=='\208\157\208\190\208\178\209\139\208\185 \208\178\208\184\209\136\208\187\208\184\209\129\209\130',
   'the editor\'s New Wishlist button has the shorter Russian label',short)
  check(L.Text('journal.button.new_wishlist')
-  =='\208\157\208\190\208\178\209\139\208\185 \209\129\208\191\208\184\209\129\208\190\208\186 \208\182\208\181\208\187\208\176\208\189\208\184\208\185',
-  'the journal\'s New Wishlist button keeps its Russian label',L.Text('journal.button.new_wishlist'))
+  =='\208\157\208\190\208\178\209\139\208\185 \208\178\208\184\209\136\208\187\208\184\209\129\209\130',
+  'the journal\'s New Wishlist button says the same (the Russian UI says it this way throughout)',L.Text('journal.button.new_wishlist'))
  local file=assert(io.open('third_party/PTSans/PT_Sans-Web-Regular.ttf','rb'))
  local data=file:read('*a');file:close()
  local function u16(at) local a,b=data:byte(at+1,at+2);return a*256+b end

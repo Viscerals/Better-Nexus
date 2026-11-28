@@ -28,6 +28,8 @@ Changes since test.9101.
 - Russian: the main panel's drag grip now says to hold Shift and drag with the left mouse button, as the English text does.
 - Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
 - Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
+- Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
+- Russian: the interface now says «вишлист» everywhere it said «список желаний».
 
 # Nexus 1.19.5
 

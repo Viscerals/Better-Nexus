@@ -196,6 +196,10 @@ function SyncModeDialog.Ensure()
     end
     local theme = Nexus.Theme
     if theme and theme.StyleWindow then pcall(theme.StyleWindow, d, 0.97) end
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(d) end
     return d
 end
 
@@ -2620,6 +2624,10 @@ local function EnsureDetailPanel(parent)
 
     parent._detailPanel = p
     detailPanel = p
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(p) end
     return p
 end
 
@@ -2663,6 +2671,8 @@ local function ShowDetailStatus(kind)
         status.text:SetPoint("TOPRIGHT", status.title, "BOTTOMRIGHT", 0, -10)
         status.text:SetJustifyH("LEFT")
         p._nexusStatus = status
+        -- A Russian session's face (LayoutMetrics.ApplySessionFace).
+        if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(status) end
     end
     local text = DETAIL_STATUS[kind] or DETAIL_STATUS.unavailable
     status.kind = DETAIL_STATUS[kind] and kind or "unavailable"
