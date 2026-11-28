@@ -470,6 +470,38 @@ function H.FormatReference(title, text)
     if head=="" then return body end
     return "|cffffd100"..head.."|r\n\n"..body
 end
+-- A page's shown text without the Auto page's live lines: its blocks, as
+-- H.FormatQuestions or H.FormatReference shows them. The Localization seam
+-- answers the same text for a key for as long as its active language stands
+-- (core/Localization.lua: the base and the packs are copied at load, the
+-- active language is set once a session), so a page is resolved and formatted
+-- once and kept while the seam and its active language are the ones it was
+-- resolved with. Opening a page again then resolves none of its blocks again
+-- (a translated block is checked byte by byte on every lookup). A language
+-- set after the window was first shown resolves every page anew. H.PageText
+-- is unchanged: it reads the seam on every call.
+local shownPages={pages={}}
+local function PageDocument(p)
+    local seam=Nexus.Localization
+    local language=type(seam)=="table" and type(seam.ActiveLanguage)=="function" and (seam.ActiveLanguage()) or nil
+    if shownPages.seam~=seam or shownPages.language~=language then
+        shownPages={seam=seam,language=language,pages={}}
+    end
+    local text=shownPages.pages[p.id]
+    if not text then
+        text=PageText(p)
+        -- Questions (FAQ), owner-approved readability (issue #169): each
+        -- group's first line is its question, drawn in the Nexus heading gold;
+        -- the answer keeps the white body font, and the groups are one more
+        -- blank line apart. The wording is unchanged. Every other page opens
+        -- with its own title in the same gold (v23, H.FormatReference); its
+        -- complete text and every command are unchanged.
+        if p.id=="faq" then text=H.FormatQuestions(text)
+        else text=H.FormatReference(PageTitle(p),text) end
+        shownPages.pages[p.id]=text
+    end
+    return text
+end
 -- v28 r3 (native test.163033, one English session: H.PageText gave the Orbs
 -- page as 8452 bytes and its formatted text as 8486 before SetText, but the
 -- one body FontString stored 8189, so the tail and its final sentence were
@@ -655,15 +687,21 @@ end
 local function Wrapped(v,breaks,line)
     return v and v>=(breaks+1)*math.max(1,(line or 17)*0.4) and v or nil
 end
-local function PlaceDocument(heights,count)
-    local total=0
-    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+-- The scroll child for parts of that total height: the parts plus
+-- DOCUMENT_PAD, at least the viewport, the scroll offset within the range.
+local function FitContent(total)
     local view=tonumber(frame.scroll:GetHeight()) or 0
     local height=math.max(view,total+DOCUMENT_PAD)
     frame.content:SetHeight(height)
     local at=tonumber(frame.scroll:GetVerticalScroll()) or 0
     local range=math.max(0,height-view)
     if at>range then frame.scroll:SetVerticalScroll(range) end
+end
+local function PlaceDocument(heights,count)
+    local total=0
+    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+    FitContent(total)
+    return total
 end
 local SettleStep
 local function StopSettle()
@@ -689,16 +727,35 @@ SettleStep=function(self,elapsed)
         end
     end
     if pending==0 or s.frames>=SETTLE_FRAMES then
-        PlaceDocument(s.heights,s.count)
+        local total=PlaceDocument(s.heights,s.count)
+        -- Every part settled: the document keeps this layout, with what it
+        -- was measured under (KeepLayout). A pass that ran out of frames
+        -- keeps none.
+        if pending==0 then
+            s.drawing.total=total
+            s.document.settled=s.drawing
+        end
         StopSettle()
     end
 end
--- Lays out the shown parts now (each at least its text model) and starts the
--- settle pass for them.
-local function LayoutDocument(shownParts)
+-- What the shown parts' wrapped heights follow besides their text and their
+-- fixed width (NewPart), as the client reports it now: each part's font
+-- (file, size, flags), the scale they are drawn at, and the display size
+-- changes so far (ensure: another pixel size, which no part reports).
+local function Drawing(count)
+    local drawing={scale=frame.content:GetEffectiveScale(),display=frame.displaySizes}
+    for i=1,count do drawing[i]={frame.parts[i]:GetFont()} end
+    return drawing
+end
+-- Lays out the shown parts of `document` now (each at least its text model)
+-- and starts the settle pass for them.
+local function LayoutDocument(document)
     StopSettle()
+    document.settled=nil
+    local shownParts=document.count
     local metrics,scale,line=TextModel()
-    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0}
+    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0,
+        document=document,drawing=Drawing(shownParts)}
     for i=1,shownParts do
         local fs=frame.parts[i]
         fs:SetHeight(0)
@@ -717,6 +774,27 @@ local function LayoutDocument(shownParts)
         frame.settle=s
         frame:SetScript("OnUpdate",SettleStep)
     end
+end
+-- A document the parts still hold (refresh) keeps the heights it settled at
+-- while what it was measured under still stands (Drawing, taken when its
+-- measuring began): the same text at the same width, each part's font, the
+-- scale and the display size. No part is then given a height or measured
+-- again and no settle pass starts. These are compared, not a height read: a
+-- part's reading inside the height it has cannot show that its text has come
+-- to need more room (LayoutMetrics.WrapHeight and Overflows measure at height
+-- 0 for that reason). A document that has not settled, or any difference, is
+-- laid out again exactly as a new one.
+local function KeepLayout(document)
+    local settled=document.settled
+    if not settled or frame.content:GetEffectiveScale()~=settled.scale
+        or frame.displaySizes~=settled.display then return false end
+    for i=1,document.count do
+        local file,size,flags=frame.parts[i]:GetFont()
+        local face=settled[i]
+        if file~=face[1] or size~=face[2] or flags~=face[3] then return false end
+    end
+    FitContent(settled.total)
+    return true
 end
 -- Short task topics (the full-UI design's Help: Getting started, Wishlists vs
 -- Saved Builds, Auto, Sync, Orbs, Support), one per page: a few lines and one
@@ -827,18 +905,12 @@ local function refresh()
     -- The manual is named Reference everywhere (Help is the guided coach).
     local p=pages[index]
     frame.title:SetText(TF("help.title.window",function() return {page=PageTitle(p)} end,"Nexus Reference - "..p.title))
-    -- Issue #169: the Auto page adds what Auto may do now (Panel
-    -- .AutoDetailLines, from the last committed model and saved settings),
-    -- below the complete reference. Reading it changes nothing.
-    local text=PageText(p)
-    -- Questions (FAQ), owner-approved readability (issue #169): each group's
-    -- first line is its question, drawn in the Nexus heading gold; the answer
-    -- keeps the white body font, and the groups are one more blank line
-    -- apart. The wording is unchanged and the height is measured below.
-    -- Every other page opens with its own title in the same gold (v23,
-    -- H.FormatReference); its complete text and every command are unchanged.
-    if p.id=="faq" then text=H.FormatQuestions(text)
-    else text=H.FormatReference(PageTitle(p),text) end
+    -- The page's own text (PageDocument: resolved and formatted once a
+    -- session language). Issue #169: the Auto page adds what Auto may do now
+    -- (Panel.AutoDetailLines, from the last committed model and saved
+    -- settings), below the complete reference; those lines are read on every
+    -- open. Reading it changes nothing.
+    local text=PageDocument(p)
     local panel=Nexus.Panel
     if p.id=="rolling" and panel and type(panel.AutoDetailLines)=="function" then
         local ok,lines=pcall(panel.AutoDetailLines)
@@ -854,15 +926,28 @@ local function refresh()
     -- still reaches whole FontStrings: the pool grows to what it needs, once,
     -- and is reused (bounded by that document; recorded in
     -- frame.documentBeyondContract), instead of anything being cut or merged.
-    local docParts=SplitDocument(text,PART_BUDGET)
-    if #docParts>#frame.parts then
-        frame.documentBeyondContract=#docParts
-        for i=#frame.parts+1,#docParts do NewPart(i) end
-    end
-    local shownParts=0
-    for i,fs in ipairs(frame.parts) do
-        local s=docParts[i]
-        if s then fs:SetText(s);fs:Show();shownParts=i else fs:SetText("");fs:Hide() end
+    -- The document the parts already hold (the window opened again on the
+    -- page it still shows, with the same "Auto right now" lines) is not split
+    -- and given to them again. For any other document, the parts it uses get
+    -- its text, and of the rest only those the earlier document used are
+    -- emptied and hidden: no other part has held text since it was made.
+    local document=frame.document
+    if not (document and document.text==text) then
+        local docParts=SplitDocument(text,PART_BUDGET)
+        if #docParts>#frame.parts then
+            frame.documentBeyondContract=#docParts
+            for i=#frame.parts+1,#docParts do NewPart(i) end
+        end
+        for i,s in ipairs(docParts) do
+            local fs=frame.parts[i]
+            fs:SetText(s);fs:Show()
+        end
+        for i=#docParts+1,document and document.count or 0 do
+            local fs=frame.parts[i]
+            fs:SetText("");fs:Hide()
+        end
+        document={text=text,count=#docParts}
+        frame.document=document
     end
     frame.page:SetText(TF("help.label.page_position",function(seam)
         return {page=seam.Count(index),total=seam.Count(#pages)} end,"Page "..index.." / "..#pages))
@@ -877,8 +962,9 @@ local function refresh()
     end
     if frame.note and frame.noteIndex~=index then frame.note:SetText("");frame.noteIndex=nil end
     -- v29: the shown parts' heights (LayoutDocument above): the text model
-    -- until the client's wrapped heights settle, then those heights.
-    if frame.content then LayoutDocument(shownParts) end
+    -- until the client's wrapped heights settle, then those heights. The
+    -- document the parts already held keeps its settled heights (KeepLayout).
+    if frame.content and not KeepLayout(document) then LayoutDocument(document) end
     -- v26 (native X1): while the game's "Select an Echo" control is shown in
     -- this strata above the Reference, its own frames are laid out over it
     -- (LayoutMetrics.LiftOwned; levels only, read again on each page).
@@ -991,6 +1077,12 @@ local function ensure()
         local back=returnTo;returnTo=nil
         if back then pcall(back) end
     end)
+    -- A display size change (another resolution or window mode) draws the text
+    -- at another pixel size: a layout measured before it is not kept
+    -- (Drawing, KeepLayout); the next open or page measures again.
+    frame.displaySizes=0
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:SetScript("OnEvent",function() frame.displaySizes=frame.displaySizes+1 end)
     frame:Hide();UISpecialFrames=UISpecialFrames or {};UISpecialFrames[#UISpecialFrames+1]="NexusHelpWindow"
 end
 -- onReturn (optional): see returnTo above. Without it a pending return stays.

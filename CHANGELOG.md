@@ -16,6 +16,10 @@ Changes since test.9101.
 - The Leaderboard displays up to 100 results **after** applying your filters and ranking the eligible results. Searches can still find entries outside the overall top 100.
 - On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
 
+### Reference window
+
+- The **Reference** window repeats less work when it opens. Each page's text is prepared once per session instead of on every open, and a page opened again unchanged keeps its text and layout instead of being rebuilt. The Auto page's **Auto right now** lines are still read on every open. This addresses a reported brief stutter when opening **Reference → Auto**; the in-game effect has not been measured yet.
+
 ### Languages
 
 - Russian: the HUD's **Options** button and the Wishlist editor's labels and buttons are drawn in a bundled Cyrillic-capable font (PT Sans, SIL Open Font License), so they no longer depend on the client's own interface font for Cyrillic letters. Other languages and the client's own fonts are unchanged.

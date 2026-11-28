@@ -502,6 +502,9 @@ NAMES += ['orb_restored_ordinary_release']
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
 NAMES += ['orb_auto_surfaces']
+# Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
+# session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
+NAMES += ['reference_auto_repeat_open']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
