@@ -100,7 +100,10 @@ local english={}
 do
  local L=Load('enUS')
  check(#ADDED==40,'fixture: the 40 added meanings',#ADDED)
- check(#L.Keys()==4117,'fixture: the English catalog holds its 4117 keys',#L.Keys())
+ -- (4132 since the 15 meanings of the auto-pick hover joined the same day; the
+ -- Russian pack holds those too, checked below against every English key and
+ -- shown in tests/prototype/rarity_tooltip_russian.lua.)
+ check(#L.Keys()==4132,'fixture: the English catalog holds its 4132 keys',#L.Keys())
  for _,row in ipairs(ADDED) do
   local text,source,reason=Show(L,row)
   check(L.Has(row[1]) and (source=='base' or source=='template') and reason==nil,

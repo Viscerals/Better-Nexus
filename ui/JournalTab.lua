@@ -286,6 +286,16 @@ function M.RarityTargetLabel(destination)
     return words("target_saved_build", {name = name, slot = slot})
 end
 
+-- The same destination in parts, safe to show, for the hover that words it
+-- in the session's language (Readout.RarityTip): the first run, a Saved Build
+-- with its slot and its name ("" when it has none), or not known.
+function M.RarityTargetPlace(destination)
+    if type(destination) ~= "table" then return {kind = "unknown"} end
+    if destination.kind == "firstRun" then return {kind = "firstRun"} end
+    return {kind = "savedBuild", slot = tostring(tonumber(destination.slot) or "?"),
+        name = M.SafeName(destination.name, "")}
+end
+
 -- Everything the choice and its display rest on, read now and read only:
 -- the two settings, the adapter's verified destination and assignment, the
 -- level, whether Auto is selected, the session pause, and whether the panel
@@ -313,6 +323,7 @@ function M.RarityAutoPickStatus()
     local okRun, running = pcall(function() return panel.RandomRollShown(panel._lastModel) end)
     out.running = okRun and running == true
     out.target = M.RarityTargetLabel(out.destination)
+    out.place = M.RarityTargetPlace(out.destination)
     out.mode = Nexus.Readout.RarityMode(out)
     return out
 end

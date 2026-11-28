@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4117,
+    "declaredKeys": 4132,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -52826,6 +52826,178 @@
       "consumer": "Readout.AutomationSettingsRows",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu (checkbox); family coverage PENDING review",
       "cohort": "fullui:tome_option"
+    },
+    {
+      "key": "editor.tooltip.rarity_heading",
+      "kind": "text",
+      "english": "Use auto-pick instead of a Wishlist",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Heading of the hover: what the control offers, the alternative to using a Wishlist. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_rule",
+      "kind": "block",
+      "english": "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The mode's rule. Keep every limit: levels 2 to 79 only, an ordinary level-up offer, the highest rarity, the first current offer on a tie, not random, and the complete list of what it never does. Random Roll is the option's name in Options: use the pack's own name for it. One paragraph: no line break (block kind only for length room). Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_off",
+      "kind": "text",
+      "english": "Not selected.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the mode's option is off. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_running",
+      "kind": "text",
+      "english": "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the runtime itself reports that the mode is picking. Auto is the main panel's Auto button. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_assigned",
+      "kind": "text",
+      "english": "Not in use: a Wishlist is assigned here, so that Wishlist is followed.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the option is on but this destination has an assigned Wishlist, which is followed instead. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_unknown",
+      "kind": "text",
+      "english": "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes nothing.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the option is on but the destination's assignment is not positively known. Unknown is never 'unassigned': keep 'assumes nothing'. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_level",
+      "kind": "text",
+      "english": "Selected, not running: it picks only at levels 2 to 79.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but the character's level is outside 2 to 79. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_no_permission",
+      "kind": "text",
+      "english": "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for you.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but the pick permission is off. autoPick is the code-owned setting name: keep it unchanged. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_paused",
+      "kind": "text",
+      "english": "Selected, not running: Nexus is paused for this session.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but Nexus is paused for this session. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_auto_off",
+      "kind": "text",
+      "english": "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting this never starts Auto.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, and only Auto OFF keeps it from picking. Keep both halves: the player's own Auto press starts it, and selecting the mode never does. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_waiting",
+      "kind": "text",
+      "english": "Selected and Auto is ON, but it is not picking right now (waiting or on hold).",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected with Auto ON, but the runtime does not report a pick now. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_select",
+      "kind": "template",
+      "english": "Click to select it for {target}. It asks before it removes an assignment, and it never starts Auto.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the exact destination, code-built: this catalog's editor.value.saved_build_named_slot or term.saved_build_slot wording, or the first-run or unknown destination phrase of this hover (a Saved Build name is player data, not translated)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "group": "editor",
+      "meaning": "Click line while the mode is not what this destination uses. Keep {target} once. Keep both promises: a question before any assignment is removed, and Auto is never started. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_deselect",
+      "kind": "text",
+      "english": "Click to turn it off. Nothing is assigned or unassigned.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Click line while the mode is what this destination uses: the click only turns the option off. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_target_first_run",
+      "kind": "text",
+      "english": "your first run (no Saved Build in use)",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The destination named in the click line when no Saved Build is in use (the first run). A phrase, not a sentence; it follows the click line's own lead-in. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_target_unknown",
+      "kind": "text",
+      "english": "the current Saved Build",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The destination named in the click line when the adapter gives no destination. A phrase, not a sentence. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
     }
   ],
   "currentAdoption": {
@@ -55122,7 +55294,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4117,
+    "totalKeys": 4132,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,
@@ -55154,8 +55326,9 @@
       "v33_opacity": 4,
       "v33_faq": 16,
       "v47_orb_startstop": 1,
-      "tome_option": 1
+      "tome_option": 1,
+      "rarity_tooltip": 15
     },
-    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before)."
+    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English."
   }
 }

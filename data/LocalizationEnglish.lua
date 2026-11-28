@@ -4167,4 +4167,21 @@ Nexus.LocalizationEnglish = {
     -- v47 (hand-reviewed, not generated): the Start/Stop Orb window balance line.
     ["orb.status.run_until_goal"] = "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. A request with no answer seen is waited on, not repeated.",
     ["readout.menu.auto_manage_tomes"] = "Auto-manage Tome Echoes",
+    -- The hover of Plan's Auto-pick by rarity button and chooser row (ui/Readout.lua RarityTip):
+    -- the English it showed before it had keys, appended in this order.
+    ["editor.tooltip.rarity_heading"] = "Use auto-pick instead of a Wishlist",
+    ["editor.tooltip.rarity_rule"] = "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
+    ["editor.tooltip.rarity_state_off"] = "Not selected.",
+    ["editor.tooltip.rarity_state_running"] = "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.",
+    ["editor.tooltip.rarity_state_assigned"] = "Not in use: a Wishlist is assigned here, so that Wishlist is followed.",
+    ["editor.tooltip.rarity_state_unknown"] = "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes nothing.",
+    ["editor.tooltip.rarity_state_level"] = "Selected, not running: it picks only at levels 2 to 79.",
+    ["editor.tooltip.rarity_state_no_permission"] = "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for you.",
+    ["editor.tooltip.rarity_state_paused"] = "Selected, not running: Nexus is paused for this session.",
+    ["editor.tooltip.rarity_state_auto_off"] = "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting this never starts Auto.",
+    ["editor.tooltip.rarity_state_waiting"] = "Selected and Auto is ON, but it is not picking right now (waiting or on hold).",
+    ["editor.tooltip.rarity_select"] = "Click to select it for {target}. It asks before it removes an assignment, and it never starts Auto.",
+    ["editor.tooltip.rarity_deselect"] = "Click to turn it off. Nothing is assigned or unassigned.",
+    ["editor.tooltip.rarity_target_first_run"] = "your first run (no Saved Build in use)",
+    ["editor.tooltip.rarity_target_unknown"] = "the current Saved Build",
 }

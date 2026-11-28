@@ -353,10 +353,20 @@ do
  -- v47 (2026-11-19): one more reviewed meaning with no pack entry yet (English shown).
  MISSING[#MISSING+1]='orb.status.run_until_goal';missing['orb.status.run_until_goal']=true
  MISSING[#MISSING+1]='readout.menu.auto_manage_tomes';missing['readout.menu.auto_manage_tomes']=true
- check(#LEGACY18==18 and #NEW20==20 and #MISSING==40,'SETUP the 18 measured legacy keys, the 20 accepted new keys and the Orb and Tome keys')
- -- 2026-11-27 (Russian UI completion): ruRU alone holds a draft entry for
- -- each of the 40, so it lacks no English key and shows its own entry; the
- -- other five packs still lack exactly the 40 and show the exact English.
+ -- 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of
+ -- Plan's Auto-pick by rarity button and chooser row, restated here apart
+ -- from the data. Only ruRU holds an entry for them.
+ local HOVER15={'editor.tooltip.rarity_heading','editor.tooltip.rarity_rule','editor.tooltip.rarity_state_off',
+  'editor.tooltip.rarity_state_running','editor.tooltip.rarity_state_assigned','editor.tooltip.rarity_state_unknown',
+  'editor.tooltip.rarity_state_level','editor.tooltip.rarity_state_no_permission','editor.tooltip.rarity_state_paused',
+  'editor.tooltip.rarity_state_auto_off','editor.tooltip.rarity_state_waiting','editor.tooltip.rarity_select',
+  'editor.tooltip.rarity_deselect','editor.tooltip.rarity_target_first_run','editor.tooltip.rarity_target_unknown'}
+ for _,key in ipairs(HOVER15) do MISSING[#MISSING+1]=key;missing[key]=true end
+ check(#LEGACY18==18 and #NEW20==20 and #HOVER15==15 and #MISSING==55,'SETUP the 18 measured legacy keys, the 20 accepted new keys, the Orb and Tome keys and the 15 hover keys')
+ -- 2026-11-27 (Russian UI completion, then the auto-pick hover): ruRU alone
+ -- holds a draft entry for each of the 55, so it lacks no English key and
+ -- shows its own entry; the other five packs lack exactly the 55 and show
+ -- the exact English.
  local COMPLETE={ruRU=true}
  for _,key in ipairs(LEGACY18) do check(type(realData[key])=='string','SETUP '..key..' is a current English key') end
  for _,row in ipairs(NEW20) do
@@ -375,7 +385,7 @@ do
   if COMPLETE[id] then
    check(lacks==0 and extra==0,'EXPECT the real '..id..' pack holds every English key, with no extra key ('..lacks..' lacking; '..extra..' extra)')
   else
-   check(lacks==40 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new and the Orb and Tome English keys and no other, with no extra key ('
+   check(lacks==55 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new, the Orb and Tome and the 15 hover English keys and no other, with no extra key ('
     ..lacks..' lacking, other: '..table.concat(other,', ')..'; '..extra..' extra)')
   end
  end

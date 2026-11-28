@@ -645,15 +645,17 @@ end
 
 function M.RarityTooltip(owner)
     if not GameTooltip then return end
-    local words = Nexus.Readout.RarityText
+    -- The words, in the session's language where its pack has them
+    -- (Readout.RarityTip): the heading alone while the status cannot be read.
     local status = M.RarityStatus()
+    local tip = Nexus.Readout.RarityTip(status and status.mode, status and status.target,
+        status and status.place)
     GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-    GameTooltip:AddLine(words("tip_heading"), 1, 0.8, 0.3)
+    GameTooltip:AddLine(tip.heading, 1, 0.8, 0.3)
     if status then
-        GameTooltip:AddLine(status.mode.rule, 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(status.mode.reason, 1, 1, 1, true)
-        GameTooltip:AddLine(words(status.mode.selected and "tip_deselect" or "tip_select",
-            {target = status.target}), 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(tip.rule, 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(tip.reason, 1, 1, 1, true)
+        GameTooltip:AddLine(tip.click, 0.8, 0.8, 0.8, true)
     end
     GameTooltip:Show()
 end

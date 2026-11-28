@@ -30,6 +30,7 @@ Changes since test.9101.
 - Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
 - Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
 - Russian: the interface now says «вишлист» everywhere it said «список желаний».
+- Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
 
 # Nexus 1.19.5
 

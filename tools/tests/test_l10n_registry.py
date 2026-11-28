@@ -173,13 +173,15 @@ class RegistryParserTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in SLICE_BC_NEW_ROWS]
-        # The Orb Start/Stop line and Tome checkbox follow the 20 B/C keys.
+        # The Orb Start/Stop line and Tome checkbox follow the 20 B/C keys, and
+        # the 15 meanings of the auto-pick hover (RARITY_TOOLTIP_NEW_ROWS,
+        # 2026-11-27) follow those two.
         tail = ["orb.status.run_until_goal", "readout.menu.auto_manage_tomes"]
-        self.assertEqual(list(declarations)[-22:-2], keys, "the 20 are the last declarations before these two keys, in order")
-        self.assertEqual(list(english)[-22:-2], keys, "the 20 are the last English entries before these two keys, in order")
-        self.assertEqual([row.get("key") for row in rows[-22:-2]], keys, "the 20 are the last context rows before these two keys, in order")
-        self.assertEqual((list(declarations)[-2:], list(english)[-2:], [row.get("key") for row in rows[-2:]]),
-                         (tail, tail, tail), "the Orb and Tome meanings are last in declarations, English and context")
+        self.assertEqual(list(declarations)[-37:-17], keys, "the 20 are the last declarations before these two keys, in order")
+        self.assertEqual(list(english)[-37:-17], keys, "the 20 are the last English entries before these two keys, in order")
+        self.assertEqual([row.get("key") for row in rows[-37:-17]], keys, "the 20 are the last context rows before these two keys, in order")
+        self.assertEqual((list(declarations)[-17:-15], list(english)[-17:-15], [row.get("key") for row in rows[-17:-15]]),
+                         (tail, tail, tail), "the Orb and Tome meanings follow in declarations, English and context")
         for key, kind, text, slots, limit in SLICE_BC_NEW_ROWS:
             with self.subTest(key=key):
                 if kind == "template":
@@ -220,6 +222,58 @@ class RegistryParserTests(unittest.TestCase):
                 self.assertNotIn("lines", row)
         self.assertEqual((len(declarations), len(english), len(rows)), (CURRENT_FULL_UI_KEYS,) * 3)
         self.assertLessEqual(CURRENT_FULL_UI_KEYS, RUNTIME_CAP)
+
+    def test_rarity_tooltip_meanings_are_the_last_declared_english_and_context_rows(self):
+        # 2026-11-27 (Russian auto-pick hover). The 15 meanings are the LAST
+        # 15 declarations, English entries and context rows, in
+        # RARITY_TOOLTIP_NEW_ROWS order. Each is declared with the oracle's
+        # kind, typed fields and limit; its English is exactly the English the
+        # hover showed before it had keys; its context row repeats the kind,
+        # the English, the typed placeholders in order (each with a meaning),
+        # the limit (absent for text and block) and a non-empty meaning, with
+        # no lines flag. A text is at most 256 bytes and a block at most 1024,
+        # neither with a '|' or a line break. The bounded limit is unchanged.
+        self.assertEqual(len(RARITY_TOOLTIP_NEW_ROWS), 15)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in RARITY_TOOLTIP_NEW_ROWS]
+        self.assertEqual((list(declarations)[-15:], list(english)[-15:],
+                          [row.get("key") for row in rows[-15:]]), (keys, keys, keys),
+                         "the 15 are last in declarations, English and context, in order")
+        for key, kind, text, slots, limit in RARITY_TOOLTIP_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit})
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 1024 if kind == "block" else 256)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                self.assertNotIn("lines", row)
 
     def test_actual_marker_lines_are_the_s1_contract(self):
         lines = self.source.replace(b"\r\n", b"\n").split(b"\n")

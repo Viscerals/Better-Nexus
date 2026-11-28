@@ -4461,6 +4461,21 @@ local DECLARATIONS = {
     -- in the same order as data/LocalizationEnglish.lua and KEY_CONTEXT.json.
     ["orb.status.run_until_goal"] = {kind = "text"},
     ["readout.menu.auto_manage_tomes"] = {kind = "text"},
+    ["editor.tooltip.rarity_heading"] = {kind = "text"},
+    ["editor.tooltip.rarity_rule"] = {kind = "block"},
+    ["editor.tooltip.rarity_state_off"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_running"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_assigned"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_unknown"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_level"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_no_permission"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_paused"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_auto_off"] = {kind = "text"},
+    ["editor.tooltip.rarity_state_waiting"] = {kind = "text"},
+    ["editor.tooltip.rarity_select"] = {kind = "template", fields = {"target"}, slots = {"text"}, resultLimit = 2048},
+    ["editor.tooltip.rarity_deselect"] = {kind = "text"},
+    ["editor.tooltip.rarity_target_first_run"] = {kind = "text"},
+    ["editor.tooltip.rarity_target_unknown"] = {kind = "text"},
 }
 -- NEXUS-L10N-REGISTRY END
 

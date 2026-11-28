@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("f4751f14b3a1e4ea54c9766f343fb70c09b2106df9f9bbb940ec2b0281775bce", 3321883),
-        "blob": "900f93a772466b668e177fa8a34a77e42e800dbd",
+        "canonical": ("7707ac78a8a5d10a5c95a395b450317c75ee3cc9848b4df1fc9f5e21bbd4a7f7", 3324979),
+        "blob": "aceca3ac53b89f12d134c2b23d57a7af49c0c612",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -298,8 +298,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "the Shift wording of panel.tooltip.drag_explained and the short "
                        "assign / change Wishlist action names (9 labels, 7 texts that "
                        "quote them); then \"вишлист\" for every \"список желаний\" (495 texts); "
-                       "the other five packs are unchanged",
-        "physical": ("7f14790e6bf5a3df8814de4dc50185d48f707bbd79eef64d488be823855cded8", 3346454)},
+                       "then (was blob 900f93a7..., canonical f4751f14..., 3321883 bytes) its 15 "
+                       "draft entries of the auto-pick hover (RARITY_TOOLTIP_NEW_KEYS), "
+                       "appended last; the other five packs are unchanged",
+        "physical": ("2bb7fbe3c9d33a64b5f8e342dd1709c44d318bedbac7cb3bbc3c78e4724d61e0", 3349565)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -338,14 +340,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # (was fe9cec2d...5f2a4) the shorter editor.button.new_wishlist; then (was
 # 50e1df46...dd073) panel.tooltip.drag_explained says to hold Shift, and the
 # assign / change Wishlist actions have their short names; then (was
-# 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case.
+# 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case; then
+# (was 96e40786...cb1f) the 15 draft entries of the auto-pick hover
+# (RARITY_TOOLTIP_NEW_KEYS) are appended.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
     "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
     "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
     "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
     "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
-    "ruRU": "96e40786e58f2cdd1a4816541f18d9a685c0bdcbda04a792256fb41fb526cb1f",
+    "ruRU": "6854e258461befeb2ae982b55408f82e603af015d5710f4ff73b14d3c3b3300a",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -439,7 +443,11 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # full_english_oracle() and the sources agree at 4116.
 # v47 (2026-11-19, user/coordinator-approved Start/Stop wording): one more
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
-CURRENT_FULL_UI_KEYS = 4117
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of Plan's Auto-pick by rarity
+# button and chooser row (RARITY_TOOLTIP_NEW_KEYS below) are appended after those, in English,
+# declaration and context order (4132 active). Their English is the English that hover already
+# showed from ui/Readout.lua; the bounded runtime limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4132
 
 
 def current_english_oracle():
@@ -519,35 +527,51 @@ SLICE_BC_NEW_KEYS = (
 # hand-reviewed meaning appended after the B/C cohort; no pack holds it yet
 # (it shows English), so each pack lacks 40 including the Tome checkbox.
 V47_AND_TOME_NEW_KEYS = ("orb.status.run_until_goal", "readout.menu.auto_manage_tomes")
-PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS))
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of that hover, in their appended order.
+# Only ruRU holds them (draft_unreviewed, PACK_COMPLETE_IDS); each other pack lacks them and
+# shows their English, so each of those five lacks 55.
+RARITY_TOOLTIP_NEW_KEYS = (
+    "editor.tooltip.rarity_heading", "editor.tooltip.rarity_rule",
+    "editor.tooltip.rarity_state_off", "editor.tooltip.rarity_state_running",
+    "editor.tooltip.rarity_state_assigned", "editor.tooltip.rarity_state_unknown",
+    "editor.tooltip.rarity_state_level", "editor.tooltip.rarity_state_no_permission",
+    "editor.tooltip.rarity_state_paused", "editor.tooltip.rarity_state_auto_off",
+    "editor.tooltip.rarity_state_waiting", "editor.tooltip.rarity_select",
+    "editor.tooltip.rarity_deselect", "editor.tooltip.rarity_target_first_run",
+    "editor.tooltip.rarity_target_unknown",
+)
+PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
+                                 + RARITY_TOOLTIP_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 40 expected missing ones (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox), in English
+    except the 55 expected missing ones (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    auto-pick hover), in English
     (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
-            or len(missing) != 40 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 40 distinct current English keys")
+            or len(RARITY_TOOLTIP_NEW_KEYS) != 15
+            or len(missing) != 55 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 55 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
     return cohort
 
 
-# 2026-11-27 (Russian UI completion): ruRU alone now holds a draft entry for
-# each of the 40 keys of PACK_MISSING_KEYS, so it holds every current English
-# key, in English order (CURRENT_FULL_UI_KEYS entries). The other five packs
-# are unchanged: each is still the protected cohort and lacks exactly those
-# 40. The 40 Russian entries are draft_unreviewed like the rest of the pack:
+# 2026-11-27 (Russian UI completion, then the auto-pick hover): ruRU alone holds
+# a draft entry for each of the 55 keys of PACK_MISSING_KEYS, so it holds every
+# current English key, in English order (CURRENT_FULL_UI_KEYS entries). The
+# other five packs are unchanged: each is still the protected cohort and lacks
+# exactly those 55. The 55 Russian entries are draft_unreviewed like the rest of the pack:
 # no entry-review declaration, language, rights or native gate is changed.
 PACK_COMPLETE_IDS = ("ruRU",)
 
 
 def pack_missing_keys(pack_id):
     """The sorted English keys pack_id lacks: none for a complete pack
-    (PACK_COMPLETE_IDS), else the 40 of PACK_MISSING_KEYS."""
+    (PACK_COMPLETE_IDS), else the 55 of PACK_MISSING_KEYS."""
     return [] if pack_id in PACK_COMPLETE_IDS else sorted(PACK_MISSING_KEYS)
 
 
@@ -4116,7 +4140,7 @@ class CatalogCurrentSource(unittest.TestCase):
         # key is still reported (denominator), and none of the 38 is counted
         # as translated.
         # ruRU alone holds every key and reports none missing
-        # (PACK_COMPLETE_IDS); its 40 added entries are draft_unreviewed.
+        # (PACK_COMPLETE_IDS); its 55 added entries are draft_unreviewed.
         for pack_id, pack in result["packs"].items():
             cohort = pack_cohort(list(oracle), pack_id)
             present = sorted(cohort)
@@ -4494,9 +4518,9 @@ class CatalogCurrentSource(unittest.TestCase):
                 # Valid partial packs. Each lacks exactly the 38 keys of
                 # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); no
                 # translation is claimed for them. ruRU alone lacks none
-                # (PACK_COMPLETE_IDS), so 5 packs x 40 = 200 entries are missing.
+                # (PACK_COMPLETE_IDS), so 5 packs x 55 = 275 entries are missing.
                 missing = sum(len(pack_missing_keys(pack_id)) for pack_id in PACK_IDS)
-                self.assertEqual(missing, 200)
+                self.assertEqual(missing, 275)
                 self.assertEqual((technical["validity"], technical["englishKeys"],
                                   technical["missingEntries"], technical["entryPresence"]),
                                  ("VALID", count, missing, "PARTIAL"))

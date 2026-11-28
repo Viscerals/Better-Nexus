@@ -856,10 +856,13 @@ end})
 -- "Random Roll" in Options and /nexus leveling) offered in Plan as the
 -- alternative to a Wishlist. Words only: nothing here reads a setting, an
 -- assignment or the runtime, and nothing here grants or starts anything.
--- English only for now: these sentences have no reviewed catalog key (the
--- catalog is a few entries under its 4096 cap; only the Plan button, the
--- chooser row and the Play line are keys), so translations are deferred and
--- a session in another language shows them in English.
+-- The Plan button, the chooser row and the Play line are catalog keys, and so
+-- are the sentences of the hover (M.RarityTip below; the catalog's bound is
+-- 5120 entries). The chat lines, the confirmation and the short state words
+-- have no catalog key yet: a session in another language shows those in
+-- English. The English of the hover is kept here as well: it is what
+-- M.RarityMode and M.RarityText answer for those English surfaces, and what
+-- the hover shows wherever the session's pack has no entry.
 ------------------------------------------------------------------------
 local RARITY = {
     name = "Auto-pick by rarity",
@@ -960,4 +963,89 @@ function M.RarityText(id, args)
         local value = type(args) == "table" and args[slot] or nil
         return value ~= nil and tostring(value) or ""
     end))
+end
+
+-- The session pack's own entry for a static `key`, else `english`: the
+-- English base, a refused entry and an absent seam all answer `english`, so
+-- the caller shows its own English whole.
+local function PackText(key, english)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Text) == "function" then
+        local text, source = localization.Text(key)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return english
+end
+
+-- The same for a template with its slot values; an output above the reviewed
+-- limit answers `english` too.
+local function PackFormat(key, args, english)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Format) == "function" then
+        local text, source = localization.Format(key, args)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return english
+end
+
+-- The catalog key of each state's reason (RARITY.states).
+local RARITY_STATE_KEYS = {
+    off = "editor.tooltip.rarity_state_off",
+    running = "editor.tooltip.rarity_state_running",
+    assigned = "editor.tooltip.rarity_state_assigned",
+    unknown = "editor.tooltip.rarity_state_unknown",
+    level = "editor.tooltip.rarity_state_level",
+    no_permission = "editor.tooltip.rarity_state_no_permission",
+    paused = "editor.tooltip.rarity_state_paused",
+    auto_off = "editor.tooltip.rarity_state_auto_off",
+    waiting = "editor.tooltip.rarity_state_waiting",
+}
+local function RarityReasonShown(state, english)
+    local key = RARITY_STATE_KEYS[state]
+    return key and PackText(key, english) or english
+end
+
+-- The destination in the session pack's words, or nil where the pack has
+-- none: the first run, a Saved Build by its slot or by its name and slot
+-- (the catalog's shared Saved Build labels), or a destination not known.
+local function RarityPlaceShown(place)
+    if type(place) ~= "table" then return nil end
+    if place.kind == "firstRun" then
+        return PackText("editor.tooltip.rarity_target_first_run", nil)
+    end
+    if place.kind ~= "savedBuild" then
+        return PackText("editor.tooltip.rarity_target_unknown", nil)
+    end
+    local slot, name = tostring(place.slot or "?"), tostring(place.name or "")
+    if name == "" then return PackFormat("term.saved_build_slot", {slot = slot}, nil) end
+    return PackFormat("editor.value.saved_build_named_slot", {name = name, slot = slot}, nil)
+end
+
+-- The hover of Plan's Auto-pick by rarity button and of the chooser's row:
+-- {heading, rule, reason, click}. `mode` is M.RarityMode's answer, `target`
+-- the English destination label (JournalTab.RarityTargetLabel) and `place`
+-- (optional) the same destination in parts, already safe to show: {kind =
+-- "firstRun"}, {kind = "savedBuild", slot = "<number or ?>", name = "<name
+-- or empty>"} or any other kind for a destination that is not known. Each
+-- line is the session pack's entry for its meaning where it has one, else
+-- the English it always was. The click line is one whole sentence: the
+-- pack's sentence with the pack's destination words, or the English sentence
+-- with the English label; a destination in one language is never put into a
+-- sentence of another. Words only.
+function M.RarityTip(mode, target, place)
+    mode = type(mode) == "table" and mode or {}
+    local state = type(mode.state) == "string" and RARITY.states[mode.state] and mode.state or "off"
+    local tip = {
+        heading = PackText("editor.tooltip.rarity_heading", RARITY.text.tip_heading),
+        rule = PackText("editor.tooltip.rarity_rule", RARITY.rule),
+        reason = RarityReasonShown(state, RARITY.states[state][2]),
+    }
+    if mode.selected == true then
+        tip.click = PackText("editor.tooltip.rarity_deselect", M.RarityText("tip_deselect"))
+        return tip
+    end
+    local english = M.RarityText("tip_select", {target = target})
+    local shown = RarityPlaceShown(place)
+    tip.click = shown and PackFormat("editor.tooltip.rarity_select", {target = shown}, english) or english
+    return tip
 end

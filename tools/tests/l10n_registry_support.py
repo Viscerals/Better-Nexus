@@ -104,7 +104,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # stays 5120 (not patched for the features).
 # v47 (2026-11-19, user/coordinator-approved Start/Stop wording): one more
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
-CURRENT_FULL_UI_KEYS = 4117
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of RARITY_TOOLTIP_NEW_ROWS below are
+# appended after those (4132 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4132
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -186,6 +188,48 @@ SLICE_BC_NEW_ROWS = (
      "random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, "
      "banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An "
      "assigned Wishlist always uses the normal rules instead.", (), None),
+)
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of Plan's
+# Auto-pick by rarity button and chooser row, an independent oracle restated
+# from the English that hover showed from ui/Readout.lua at 640e19c3 (RARITY:
+# tip_heading, rule, the nine state reasons, tip_select, tip_deselect,
+# target_first_run, target_unknown). Same row shape as SLICE_BC_NEW_ROWS. They
+# are the LAST 15 declarations, English entries and context rows, in this
+# order, after the Orb Start/Stop line and the Tome checkbox.
+RARITY_TOOLTIP_NEW_ROWS = (
+    ("editor.tooltip.rarity_heading", "text", "Use auto-pick instead of a Wishlist", (), None),
+    ("editor.tooltip.rarity_rule", "block",
+     "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an "
+     "ordinary level-up offer, the first current offer on a tie. It is not random (Options calls "
+     "it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.", (), None),
+    ("editor.tooltip.rarity_state_off", "text", "Not selected.", (), None),
+    ("editor.tooltip.rarity_state_running", "text",
+     "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.", (), None),
+    ("editor.tooltip.rarity_state_assigned", "text",
+     "Not in use: a Wishlist is assigned here, so that Wishlist is followed.", (), None),
+    ("editor.tooltip.rarity_state_unknown", "text",
+     "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes "
+     "nothing.", (), None),
+    ("editor.tooltip.rarity_state_level", "text",
+     "Selected, not running: it picks only at levels 2 to 79.", (), None),
+    ("editor.tooltip.rarity_state_no_permission", "text",
+     "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for "
+     "you.", (), None),
+    ("editor.tooltip.rarity_state_paused", "text",
+     "Selected, not running: Nexus is paused for this session.", (), None),
+    ("editor.tooltip.rarity_state_auto_off", "text",
+     "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting "
+     "this never starts Auto.", (), None),
+    ("editor.tooltip.rarity_state_waiting", "text",
+     "Selected and Auto is ON, but it is not picking right now (waiting or on hold).", (), None),
+    ("editor.tooltip.rarity_select", "template",
+     "Click to select it for {target}. It asks before it removes an assignment, and it never "
+     "starts Auto.", (("target", "text"),), 2048),
+    ("editor.tooltip.rarity_deselect", "text",
+     "Click to turn it off. Nothing is assigned or unassigned.", (), None),
+    ("editor.tooltip.rarity_target_first_run", "text", "your first run (no Saved Build in use)",
+     (), None),
+    ("editor.tooltip.rarity_target_unknown", "text", "the current Saved Build", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).
