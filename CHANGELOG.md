@@ -15,6 +15,7 @@ Changes since test.9101.
 - The HUD's **Yours** and **Best Known** rows abbreviate large DPS numbers, for example **9.08M DPS** instead of **9,077,790 DPS**. Recorded values and rankings are unchanged; the **Best Known** tooltip still shows the exact number.
 - The Leaderboard displays up to 100 results **after** applying your filters and ranking the eligible results. Searches can still find entries outside the overall top 100.
 - On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
+- Scrolling the Leaderboard repeats less work per mouse-wheel step: each listed record's identity is checked once while the list stands, not twice for every visible row on every step. What is shown and how far a step scrolls are unchanged; the in-game effect has not been measured yet.
 
 ### Reference window
 

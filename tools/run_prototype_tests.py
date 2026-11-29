@@ -510,6 +510,9 @@ NAMES += ['orb_auto_surfaces']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
+# Issue #21, Leaderboard: a published row's record key is kept with its row table, so binding rows that were bound before (a wheel
+# notch, a resize, a selection) no longer establishes each row's owner again; highlight, publication and filter behaviour kept.
+NAMES += ['leaderboard_bind_record_keys']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

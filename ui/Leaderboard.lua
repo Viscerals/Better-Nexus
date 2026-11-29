@@ -274,10 +274,25 @@ local function EvidenceIdentityKey(row)
         .. ":" .. TypedIdentity(relay)
 end
 
+-- Issue #21: a row's key is kept with its table. A published row is a table
+-- of its publication and is never changed in place here; the projection
+-- indexes the same tables by this key once (rowByKey), so the key stands for
+-- as long as the table does. Asked anew, every answer established the row's
+-- owner again (name, realm and owner key, validated code point by code
+-- point): twice for each visible row on every bind, so on every wheel notch,
+-- and twice more for each on a selection. A publication's keys go with its
+-- rows (weak keys).
+local recordKeys = setmetatable({}, {__mode = "k"})
+
 local function RecordKey(row)
     if type(row) ~= "table" then return "" end
-    local identity = row.fingerprint or row.buildId
-    return EvidenceIdentityKey(row) .. "|" .. TypedIdentity(identity)
+    local key = recordKeys[row]
+    if not key then
+        local identity = row.fingerprint or row.buildId
+        key = EvidenceIdentityKey(row) .. "|" .. TypedIdentity(identity)
+        recordKeys[row] = key
+    end
+    return key
 end
 
 local function ExactRecordKey(row)
