@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("3594579f08aef61d0377611d048251e0e447ad8e0f3d33a643f06dc16eec476e", 3348792),
-        "blob": "6af5f57a9a61ee711a3911bf9de6c751480bbc98",
+        "canonical": ("ee0dc68e66a95e0c1d7a0b36c391077318f981722e3b68794b7f51b0275c8e51", 3383043),
+        "blob": "422dcced6dd5784a7ad26cfec3843c06ca67cb50",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -304,8 +304,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "bytes) frFR, deDE, esES, plPL and ptBR each gain their 55 missing "
                        "draft entries, in English order; then (was canonical 40e327c7..., "
                        "3380989 bytes) all six packs follow the current English of the 35 "
-                       "entries the Orb rework and the Shift-drag change rewrote",
-        "physical": ("2a0fda7335ae312182359d83d873bc44da06acc8b2f772ac1658b61f0cf2ee87", 3373653)},
+                       "entries the Orb rework and the Shift-drag change rewrote; then (was "
+                       "canonical 3594579f..., 3348792 bytes) all six packs gain their 43 draft "
+                       "entries of the auto-pick choice (RARITY_CHOICE_NEW_KEYS), appended last",
+        "physical": ("95da0c4e4adea62f700c7678204ec5242d592f0e19ba048301b9f482181a7e83", 3408162)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -354,13 +356,17 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case; then
 # (was 96e40786...cb1f) the 15 draft entries of the auto-pick hover
 # (RARITY_TOOLTIP_NEW_KEYS) are appended.
+# 2026-11-28 (auto-pick choice in every language): all six maps changed (were
+# eb9d3c78, af35786d, 098b5fbb,
+# d7f8c986, 7799bc36, d6218cb7): each pack gains its 43 draft
+# entries of RARITY_CHOICE_NEW_KEYS, appended last.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "eb9d3c782f3e60c201caacff487155db9e750fcfa2f364895b706fef736b3cd3",
-    "deDE": "af35786d97867a18369bb7b3fb068dc3a6ed60725c4e9fb66863b6e9168eaf58",
-    "esES": "098b5fbbac3f05d26ad93227b798c45e864fcfdc52718ef544c9f0bf11809a8c",
-    "plPL": "d7f8c98607a6470595713e1f81669d21566cb6315f136f4e9d03659e59d98cde",
-    "ptBR": "7799bc361ab8eda7e13893b4d71e67be2553505070e121f9a08cbf4100d8c74c",
-    "ruRU": "d6218cb7a6e3f44092b2b5d523d6c4b3f8a7a95c00f14db6000feddd100c0ad7",
+    "frFR": "ddea9ea74b7f64316ae53fa38012c60aa6f38636bdb71b085615630322715b41",
+    "deDE": "970367656944583bf5106426d8e634a3d311ed917ac0e10b115f1c2530c70467",
+    "esES": "5c876a1c93c4977ac6e4f14ce19f4840494e44c8f4222e2890bf3f240dbe7d14",
+    "plPL": "862f5eac5db8cf6f394a303971c4a3c198871dca7738f3ab15a62b31e4f38dd9",
+    "ptBR": "b957c8f3fe984a34202334840b8f7aef6726f2e3166ec06e4e9669e2282725d6",
+    "ruRU": "a32711b52aec5c2916e305cfeac182467bafd86cc2f41c707f0d8a8fb3d30de8",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -458,7 +464,11 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # button and chooser row (RARITY_TOOLTIP_NEW_KEYS below) are appended after those, in English,
 # declaration and context order (4132 active). Their English is the English that hover already
 # showed from ui/Readout.lua; the bounded runtime limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4132
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of the chat lines, the
+# confirmation, the reasons and the short state words of that choice and of the /nexus leveling
+# lines (RARITY_CHOICE_NEW_KEYS below) are appended after those (4175 active). Their English is the
+# English those surfaces already showed from ui/Readout.lua and core/Main.lua.
+CURRENT_FULL_UI_KEYS = 4175
 
 
 def current_english_oracle():
@@ -551,20 +561,46 @@ RARITY_TOOLTIP_NEW_KEYS = (
     "editor.tooltip.rarity_deselect", "editor.tooltip.rarity_target_first_run",
     "editor.tooltip.rarity_target_unknown",
 )
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of that choice and of the
+# /nexus leveling lines, in their appended order. Every pack holds a draft entry for each
+# (draft_unreviewed, PACK_COMPLETE_IDS); they are outside the protected cohort like the 55 above.
+RARITY_CHOICE_NEW_KEYS = (
+    "journal.chat.rarity_selected", "journal.chat.rarity_unconfirmed",
+    "journal.chat.rarity_unknown", "journal.chat.rarity_deselected", "journal.chat.rarity_changed",
+    "journal.chat.rarity_owner_changed", "journal.chat.rarity_write_failed",
+    "journal.chat.rarity_option_failed", "journal.chat.rarity_option_failed_removed",
+    "journal.chat.rarity_auto_stopped", "journal.chat.rarity_auto_not_stopped",
+    "journal.chat.rarity_pending_save", "journal.chat.rarity_consent_unavailable",
+    "journal.popup.rarity_unassign", "journal.popup.rarity_keep", "journal.popup.rarity_select",
+    "journal.popup.rarity_auto_off", "journal.popup.rarity_auto_on",
+    "journal.button.rarity_confirm", "journal.value.rarity_reason_loading",
+    "journal.value.rarity_reason_restoring", "journal.value.rarity_reason_unavailable",
+    "journal.value.rarity_reason_empty_slot", "journal.value.rarity_reason_first_run_plan",
+    "journal.value.rarity_reason_first_run_plan_pending",
+    "journal.value.rarity_reason_no_saved_build", "journal.value.rarity_reason_owner",
+    "journal.value.rarity_reason_not_confirmed", "journal.value.rarity_reason_unreadable",
+    "editor.value.rarity_short_running", "editor.value.rarity_short_assigned",
+    "editor.value.rarity_short_unknown", "editor.value.rarity_short_level",
+    "editor.value.rarity_short_no_permission", "editor.value.rarity_short_paused",
+    "editor.value.rarity_short_auto_off", "editor.value.rarity_short_waiting",
+    "command.chat.leveling_usage", "command.chat.leveling_state_on",
+    "command.chat.leveling_state_off", "command.chat.leveling_state_on_session",
+    "command.chat.leveling_state_off_session", "command.chat.leveling_explanation",
+)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
-                                 + RARITY_TOOLTIP_NEW_KEYS))
+                                 + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 55 expected missing ones (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
-    auto-pick hover), in English
+    except the 98 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    auto-pick hover, 43 of the auto-pick choice), in English
     (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
-            or len(RARITY_TOOLTIP_NEW_KEYS) != 15
-            or len(missing) != 55 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 55 distinct current English keys")
+            or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
+            or len(missing) != 98 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 98 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
@@ -582,7 +618,9 @@ def current_pack_cohort(oracle):
 # pack holds every current English key and none is missing anywhere. The
 # protected cohort of each of those five is unchanged apart from the refreshed
 # entries recorded at CURRENT_PACK_VALUE_MAPS; no entry-review declaration,
-# language, rights or native gate is changed.
+# language, rights or native gate is changed. The 43 meanings of the auto-pick
+# choice (RARITY_CHOICE_NEW_KEYS, the same day) have a draft entry in every
+# pack from the start.
 PACK_COMPLETE_IDS = ("frFR", "deDE", "esES", "plPL", "ptBR", "ruRU")
 
 

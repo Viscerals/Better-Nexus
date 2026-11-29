@@ -1428,7 +1428,11 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     -- left edge. The rarity-mode line is said whole (it has no "Wishlist:"
     -- before it), and so is a line whose label and name cannot be told apart.
     local buildLine = LF("panel.label.context_build", {build = SafeText(build)})
-    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode", {state = mode.short})
+    -- The state, its reason and the rule in the session's language where its
+    -- pack has them (Readout), else the English RarityMode answers.
+    local readout = Nexus.Readout
+    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode",
+            {state = readout.RarityShortShown(mode.state, mode.short)})
         or LF("panel.label.context_wishlist", {wishlist = SafeText(wishlist)})
     local buildCaption, buildName = M.SplitContextLine("panel.label.context_build", "build", buildLine)
     local wishlistCaption, wishlistName
@@ -1446,7 +1450,8 @@ function M.UpdateContextHeader(model, settled, renderWidth)
             frame._contextWishlistCaption, wishlistCaption, wishlistLine},
     }
     if mode then
-        lines[3][4] = lines[3][7] .. "\n" .. mode.reason .. "\n" .. mode.rule .. "\n" .. tostring(tooltip[3])
+        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
+            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
     end
     -- C-03 (as M.UpdateDestinationRow): on a settled render (no layout pass)
     -- whose header words, hovers, widths and Auto state are the ones already

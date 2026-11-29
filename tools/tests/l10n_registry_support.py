@@ -106,7 +106,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
 # 2026-11-27 (Russian auto-pick hover): the 15 meanings of RARITY_TOOLTIP_NEW_ROWS below are
 # appended after those (4132 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4132
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of RARITY_CHOICE_NEW_ROWS below
+# are appended after those (4175 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4175
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -230,6 +232,115 @@ RARITY_TOOLTIP_NEW_ROWS = (
     ("editor.tooltip.rarity_target_first_run", "text", "your first run (no Saved Build in use)",
      (), None),
     ("editor.tooltip.rarity_target_unknown", "text", "the current Saved Build", (), None),
+)
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of the chat
+# lines, the confirmation, the unknown-assignment reasons and the short state
+# words of the auto-pick by rarity choice, and of the /nexus leveling lines:
+# an independent oracle restated from the English those surfaces showed from
+# ui/Readout.lua (RARITY.text, RARITY.states) and core/Main.lua at 9349a995.
+# The two lines that named the command hold it as {command} (an entry may
+# hold no "|"). Same row shape as SLICE_BC_NEW_ROWS; every template here is a
+# lines = true template, for length room only. They are the LAST 43
+# declarations, English entries and context rows, in this order, after the 15
+# of RARITY_TOOLTIP_NEW_ROWS.
+RARITY_CHOICE_NEW_ROWS = (
+    ("journal.chat.rarity_selected", "template",
+     "Auto-pick by rarity is selected for {target}. {status}", (("target", "text"), ("status", "text"),), 2048),
+    ("journal.chat.rarity_unconfirmed", "template",
+     "The assignment was removed. Nexus is still waiting to confirm that no Wishlist is "
+     "assigned to {target}.", (("target", "text"),), 2048),
+    ("journal.chat.rarity_unknown", "template",
+     "Nothing was changed: Nexus cannot confirm right now whether a Wishlist is assigned to "
+     "{target} ({reason}). Try again when it has loaded, or use Unassign Wishlist in the Echo "
+     "Journal.", (("target", "text"), ("reason", "text"),), 2048),
+    ("journal.chat.rarity_deselected", "block",
+     "Auto-pick by rarity is turned off. Nothing was assigned or unassigned.", (), None),
+    ("journal.chat.rarity_changed", "block",
+     "Nothing was changed: the Saved Build or its assignment changed while the question was "
+     "open. Check it and choose again.", (), None),
+    ("journal.chat.rarity_owner_changed", "block",
+     "Nothing was changed: this character's saved data changed after you were asked.", (), None),
+    ("journal.chat.rarity_write_failed", "block",
+     "Nothing was changed: the assignment could not be removed.", (), None),
+    ("journal.chat.rarity_option_failed", "block",
+     "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.", (), None),
+    ("journal.chat.rarity_option_failed_removed", "block",
+     "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random "
+     "Roll on in Options.", (), None),
+    ("journal.chat.rarity_auto_stopped", "block",
+     "Auto was turned OFF. Press Auto when you want it to pick.", (), None),
+    ("journal.chat.rarity_auto_not_stopped", "block",
+     "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not "
+     "selected.", (), None),
+    ("journal.chat.rarity_pending_save", "block",
+     "Nothing was changed: finish or cancel the pending Save first.", (), None),
+    ("journal.chat.rarity_consent_unavailable", "block",
+     "Nothing was changed: the confirmation could not be shown.", (), None),
+    ("journal.popup.rarity_unassign", "template",
+     "Stop using '{wishlist}' on {target} and auto-pick by rarity instead?", (("wishlist", "text"), ("target", "text"),), 2048),
+    ("journal.popup.rarity_keep", "block",
+     "The Wishlist stays saved; only this assignment is removed. No other Saved Build changes.", (), None),
+    ("journal.popup.rarity_select", "template",
+     "Use auto-pick by rarity on {target}? No Wishlist is assigned there.", (("target", "text"),), 2048),
+    ("journal.popup.rarity_auto_off", "block",
+     "This does not start Auto. Press Auto on the main panel when you want it to pick.", (), None),
+    ("journal.popup.rarity_auto_on", "block",
+     "Auto is ON: choosing this turns Auto OFF. Press Auto again when you want it to pick by "
+     "rarity.", (), None),
+    ("journal.button.rarity_confirm", "text",
+     "Use auto-pick", (), None),
+    ("journal.value.rarity_reason_loading", "text",
+     "still loading", (), None),
+    ("journal.value.rarity_reason_restoring", "text",
+     "restoring", (), None),
+    ("journal.value.rarity_reason_unavailable", "text",
+     "temporarily unavailable", (), None),
+    ("journal.value.rarity_reason_empty_slot", "text",
+     "this Saved Build holds no Echoes", (), None),
+    ("journal.value.rarity_reason_first_run_plan", "text",
+     "this Saved Build follows the first-run plan", (), None),
+    ("journal.value.rarity_reason_first_run_plan_pending", "text",
+     "a first-run plan is stored and would be assigned here in its place", (), None),
+    ("journal.value.rarity_reason_no_saved_build", "text",
+     "no Saved Build is selected", (), None),
+    ("journal.value.rarity_reason_owner", "text",
+     "the character is not known", (), None),
+    ("journal.value.rarity_reason_not_confirmed", "text",
+     "not confirmed", (), None),
+    ("journal.value.rarity_reason_unreadable", "text",
+     "not readable", (), None),
+    ("editor.value.rarity_short_running", "text",
+     "ON", (), None),
+    ("editor.value.rarity_short_assigned", "text",
+     "not in use", (), None),
+    ("editor.value.rarity_short_unknown", "text",
+     "not known", (), None),
+    ("editor.value.rarity_short_level", "text",
+     "levels 2-79 only", (), None),
+    ("editor.value.rarity_short_no_permission", "text",
+     "autoPick off", (), None),
+    ("editor.value.rarity_short_paused", "text",
+     "paused", (), None),
+    ("editor.value.rarity_short_auto_off", "text",
+     "Auto OFF", (), None),
+    ("editor.value.rarity_short_waiting", "text",
+     "waiting", (), None),
+    ("command.chat.leveling_usage", "template",
+     "usage: {command}", (("command", "text"),), 2048),
+    ("command.chat.leveling_state_on", "text",
+     "Random Roll: ON", (), None),
+    ("command.chat.leveling_state_off", "text",
+     "Random Roll: OFF", (), None),
+    ("command.chat.leveling_state_on_session", "text",
+     "Random Roll: ON (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_state_off_session", "text",
+     "Random Roll: OFF (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_explanation", "template",
+     "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+     "assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first "
+     "current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto "
+     "ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new "
+     "pick at level 80. {command}", (("command", "text"),), 2048),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

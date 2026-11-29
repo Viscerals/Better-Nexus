@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4132,
+    "declaredKeys": 4175,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -52998,6 +52998,550 @@
       "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
       "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
       "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "journal.chat.rarity_selected",
+      "kind": "template",
+      "english": "Auto-pick by rarity is selected for {target}. {status}",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "meaning": "one whole sentence of this pack: one of editor.tooltip.rarity_state_* (why it is or is not picking now)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat line after the player selects Auto-pick by rarity for a destination. {status} is a whole sentence saying whether it is picking now. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_unconfirmed",
+      "kind": "template",
+      "english": "The assignment was removed. Nexus is still waiting to confirm that no Wishlist is assigned to {target}.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat line: the Wishlist assignment was removed, but Nexus has not yet confirmed that the destination has no Wishlist. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_unknown",
+      "kind": "template",
+      "english": "Nothing was changed: Nexus cannot confirm right now whether a Wishlist is assigned to {target} ({reason}). Try again when it has loaded, or use Unassign Wishlist in the Echo Journal.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "meaning": "a short fragment of this pack: one of journal.value.rarity_reason_* (why it cannot be confirmed)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat refusal: nothing changed, because Nexus cannot tell whether a Wishlist is assigned to the destination. {reason} is a short lower-case fragment in parentheses. 'Unassign Wishlist' is the Echo Journal button; use this pack's label for it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_deselected",
+      "kind": "block",
+      "english": "Auto-pick by rarity is turned off. Nothing was assigned or unassigned.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat line after the player turns Auto-pick by rarity off: no Wishlist assignment was added or removed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_changed",
+      "kind": "block",
+      "english": "Nothing was changed: the Saved Build or its assignment changed while the question was open. Check it and choose again.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal after the confirmation was accepted: the Saved Build or its Wishlist assignment changed while the popup was open, so nothing was done. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_owner_changed",
+      "kind": "block",
+      "english": "Nothing was changed: this character's saved data changed after you were asked.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal after the confirmation was accepted: the character's saved data changed since the question, so nothing was done.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_write_failed",
+      "kind": "block",
+      "english": "Nothing was changed: the assignment could not be removed.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: the Wishlist assignment could not be removed, so nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_option_failed",
+      "kind": "block",
+      "english": "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat failure: the option could not be turned on. 'Random Roll' is the option's name in Options; use this pack's name for it (readout.menu.random_roll) and for Options.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_option_failed_removed",
+      "kind": "block",
+      "english": "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat failure: the Wishlist assignment was removed, but the option could not be turned on. 'Random Roll' and 'Options' as this pack names them.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_auto_stopped",
+      "kind": "block",
+      "english": "Auto was turned OFF. Press Auto when you want it to pick.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat line: Nexus turned Auto OFF as part of the choice; the player presses the Auto button to start picking. OFF as this pack writes the Auto state.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_auto_not_stopped",
+      "kind": "block",
+      "english": "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not selected.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: Auto could not be turned OFF, so the mode was not selected and nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_pending_save",
+      "kind": "block",
+      "english": "Nothing was changed: finish or cancel the pending Save first.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: a Save of the Wishlist editor is pending; the player must finish or cancel it first. Save as this pack names that button.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_consent_unavailable",
+      "kind": "block",
+      "english": "Nothing was changed: the confirmation could not be shown.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: the confirmation popup could not be shown, so nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_unassign",
+      "kind": "template",
+      "english": "Stop using '{wishlist}' on {target} and auto-pick by rarity instead?",
+      "placeholders": [
+        {
+          "name": "wishlist",
+          "type": "text",
+          "meaning": "the player's own Wishlist name, shown as typed; keep it inside quotation marks"
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "First line of the confirmation popup when a Wishlist is assigned to the destination: asks whether to stop using that Wishlist there and auto-pick by rarity instead. A question.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_keep",
+      "kind": "block",
+      "english": "The Wishlist stays saved; only this assignment is removed. No other Saved Build changes.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Second line of the same popup: the Wishlist itself is kept; only its assignment to this destination is removed; no other Saved Build is affected. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_select",
+      "kind": "template",
+      "english": "Use auto-pick by rarity on {target}? No Wishlist is assigned there.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "First line of the confirmation popup when no Wishlist is assigned to the destination (shown because Auto is ON). A question, then a statement.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_auto_off",
+      "kind": "block",
+      "english": "This does not start Auto. Press Auto on the main panel when you want it to pick.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Last line of the popup while Auto is OFF: accepting does not start Auto; the player presses the Auto button on the main panel later.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_auto_on",
+      "kind": "block",
+      "english": "Auto is ON: choosing this turns Auto OFF. Press Auto again when you want it to pick by rarity.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Last line of the popup while Auto is ON: accepting turns Auto OFF; the player presses Auto again to pick by rarity. ON and OFF as this pack writes the Auto state.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.button.rarity_confirm",
+      "kind": "text",
+      "english": "Use auto-pick",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Accept button of the confirmation popup (the other button is journal.button.assign_cancel). A native popup button: keep it short, about 16 characters or fewer where the language allows.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup button); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_loading",
+      "kind": "text",
+      "english": "still loading",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the game data is still loading. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_restoring",
+      "kind": "text",
+      "english": "restoring",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment is being restored after login or reload. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_unavailable",
+      "kind": "text",
+      "english": "temporarily unavailable",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the data is temporarily unavailable. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_empty_slot",
+      "kind": "text",
+      "english": "this Saved Build holds no Echoes",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the Saved Build slot is empty. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_first_run_plan",
+      "kind": "text",
+      "english": "this Saved Build follows the first-run plan",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the Saved Build follows the first-run plan instead of its own assignment. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_first_run_plan_pending",
+      "kind": "text",
+      "english": "a first-run plan is stored and would be assigned here in its place",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: a stored first-run plan would be assigned to this Saved Build if the assignment were removed. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_no_saved_build",
+      "kind": "text",
+      "english": "no Saved Build is selected",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: no Saved Build is selected. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_owner",
+      "kind": "text",
+      "english": "the character is not known",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the character is not known yet. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_not_confirmed",
+      "kind": "text",
+      "english": "not confirmed",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment is not confirmed. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_unreadable",
+      "kind": "text",
+      "english": "not readable",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment could not be read. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_running",
+      "kind": "text",
+      "english": "ON",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the mode is picking now (Auto is ON). Write ON as this pack writes the ON of the Auto state (panel.label.auto_state_on), without the word Auto. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_assigned",
+      "kind": "text",
+      "english": "not in use",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): a Wishlist is assigned here, so the mode is not in use. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_unknown",
+      "kind": "text",
+      "english": "not known",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Nexus does not know whether a Wishlist is assigned here. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_level",
+      "kind": "text",
+      "english": "levels 2-79 only",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the mode picks only at character levels 2 to 79. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_no_permission",
+      "kind": "text",
+      "english": "autoPick off",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the permission named autoPick is off; keep autoPick exactly as written (a code-owned name). Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_paused",
+      "kind": "text",
+      "english": "paused",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Nexus is paused for this session. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_auto_off",
+      "kind": "text",
+      "english": "Auto OFF",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Auto is OFF; write it as this pack's panel.label.auto_state_off. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_waiting",
+      "kind": "text",
+      "english": "waiting",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Auto is ON but it is not picking right now (waiting or on hold). Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_usage",
+      "kind": "template",
+      "english": "usage: {command}",
+      "placeholders": [
+        {
+          "name": "command",
+          "type": "text",
+          "meaning": "the command and its arguments, code-owned and never translated: /nexus leveling on|off"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "command",
+      "meaning": "Chat line for a wrong argument of /nexus leveling: it names the right form of the command.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_on",
+      "kind": "text",
+      "english": "Random Roll: ON",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: the Random Roll option (auto-pick by rarity while leveling) is ON. Random Roll as this pack names it (readout.menu.random_roll).",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_off",
+      "kind": "text",
+      "english": "Random Roll: OFF",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: the Random Roll option is OFF.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_on_session",
+      "kind": "text",
+      "english": "Random Roll: ON (this session only: saved data is read-only)",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: Random Roll was turned ON for this session only, because the saved data is read-only and is not changed.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_off_session",
+      "kind": "text",
+      "english": "Random Roll: OFF (this session only: saved data is read-only)",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: Random Roll was turned OFF for this session only, because the saved data is read-only and is not changed.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_explanation",
+      "kind": "template",
+      "english": "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. {command}",
+      "placeholders": [
+        {
+          "name": "command",
+          "type": "text",
+          "meaning": "the command and its arguments, code-owned and never translated: /nexus leveling on|off"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "command",
+      "meaning": "Chat explanation printed after the Random Roll state line; it ends with the command. Keep the permission name autoPick exactly as written. It is not random: it takes the highest-rarity offer.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
     }
   ],
   "currentAdoption": {
@@ -55294,7 +55838,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4132,
+    "totalKeys": 4175,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,
@@ -55327,8 +55871,9 @@
       "v33_faq": 16,
       "v47_orb_startstop": 1,
       "tome_option": 1,
-      "rarity_tooltip": 15
+      "rarity_tooltip": 15,
+      "rarity_choice": 43
     },
-    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English. Since 2026-11-28 frFR, deDE, esES, plPL and ptBR also hold a draft entry (draft_unreviewed) for every meaning named above as missing from the packs (cohorts fullui:v33_legacy_context_rows, v33_opacity, v33_faq, v47_orb_startstop, tome_option and rarity_tooltip), so each of the six packs holds one entry for every English key."
+    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English. Since 2026-11-28 frFR, deDE, esES, plPL and ptBR also hold a draft entry (draft_unreviewed) for every meaning named above as missing from the packs (cohorts fullui:v33_legacy_context_rows, v33_opacity, v33_faq, v47_orb_startstop, tome_option and rarity_tooltip), so each of the six packs holds one entry for every English key. rarity_choice (43) holds the chat lines, the confirmation, the short state words and the unknown-assignment reasons of the auto-pick by rarity choice and the /nexus leveling lines, appended last with entries in all six packs."
   }
 }

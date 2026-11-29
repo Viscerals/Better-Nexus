@@ -282,6 +282,31 @@ local function SayWithSessionNote(text, source, sessionOnly)
     PrintText(text, source)
 end
 
+-- The session pack's own entry for `key`, or nil where it has none.
+local function PackText(key)
+    local localization = Nexus.Localization
+    if type(localization) ~= "table" then return nil end
+    local text, source = localization.Text(key)
+    if source == "candidate" then return text end
+    return nil
+end
+
+-- The same for a template with its slot values.
+local function PackFormat(key, arguments)
+    local localization = Nexus.Localization
+    if type(localization) ~= "table" then return nil end
+    local text, source = localization.Format(key, arguments)
+    if source == "candidate" then return text end
+    return nil
+end
+
+-- A line that keeps its exact English: `text` (a pack entry) where there is
+-- one, else `english` through Print as before.
+local function SayPack(text, english)
+    if text ~= nil then return DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. text) end
+    Print(english)
+end
+
 -- "candidate" while a translation is active, for data lines (names) that
 -- may hold translated labels; "base" (Print's path) in English.
 local function ActiveSource()
@@ -1813,22 +1838,35 @@ EnsureMainCommands = function()
             -- and its status. It writes one exact boolean into the settings
             -- this session runs with (the saved settings, or a read-only
             -- root's session view), and never selects Auto, resumes a pause
-            -- or grants a resource. English only: no translation key has
-            -- this meaning yet.
+            -- or grants a resource. Its lines are the session pack's where it
+            -- has them (SayPack), else the English they always were.
             leveling=function(settings,_,value)
                 if value=="on" or value=="off" then
                     settings.autoPickLeveling=(value=="on")
                     RequestRecompute()
                 elseif value~=nil then
-                    Print("usage: /nexus leveling on|off")
+                    SayPack(PackFormat("command.chat.leveling_usage", {command="/nexus leveling on|off"}),
+                        "usage: /nexus leveling on|off")
                     return
                 end
                 local readOnly=Nexus.MainInternals and Nexus.MainInternals.SavedRootReadOnlyV1
                 local sessionOnly=type(readOnly)=="function" and readOnly() and true or false
                 local on=type(settings)=="table" and settings.autoPickLeveling==true
-                Print("Random Roll: "..(on and "ON" or "OFF")
-                    ..((value and sessionOnly) and " (this session only: saved data is read-only)" or ""))
-                Print("Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+                if value and sessionOnly then
+                    if on then
+                        SayPack(PackText("command.chat.leveling_state_on_session"),
+                            "Random Roll: ON (this session only: saved data is read-only)")
+                    else
+                        SayPack(PackText("command.chat.leveling_state_off_session"),
+                            "Random Roll: OFF (this session only: saved data is read-only)")
+                    end
+                elseif on then
+                    SayPack(PackText("command.chat.leveling_state_on"), "Random Roll: ON")
+                else
+                    SayPack(PackText("command.chat.leveling_state_off"), "Random Roll: OFF")
+                end
+                SayPack(PackFormat("command.chat.leveling_explanation", {command="/nexus leveling on|off"}),
+                    "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
                     .."assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current "
                     .."offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never "
                     .."rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. "

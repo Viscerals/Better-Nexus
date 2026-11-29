@@ -602,7 +602,8 @@ function M.RarityButtonState()
     button._nexusSelected = selected
     local destination = selected and type(status.destination) == "table" and status.destination or nil
     frame._rarityMode = destination and {kind = destination.kind, slot = tonumber(destination.slot),
-        text = TF("panel.value.wishlist_rarity_mode", {state = status.mode.short})} or nil
+        text = TF("panel.value.wishlist_rarity_mode", {state =
+            Nexus.Readout.RarityShortShown(status.mode.state, status.mode.short)})} or nil
     frame._rarityFingerprint = M.RarityFingerprint()
 end
 
@@ -648,14 +649,14 @@ function M.RarityTooltip(owner)
     -- The words, in the session's language where its pack has them
     -- (Readout.RarityTip): the heading alone while the status cannot be read.
     local status = M.RarityStatus()
-    local tip = Nexus.Readout.RarityTip(status and status.mode, status and status.target,
-        status and status.place)
+    local heading, rule, reason, click = Nexus.Readout.RarityTipLines(status and status.mode,
+        status and status.target, status and status.place)
     GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-    GameTooltip:AddLine(tip.heading, 1, 0.8, 0.3)
+    GameTooltip:AddLine(heading, 1, 0.8, 0.3)
     if status then
-        GameTooltip:AddLine(tip.rule, 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(tip.reason, 1, 1, 1, true)
-        GameTooltip:AddLine(tip.click, 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(rule, 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(reason, 1, 1, 1, true)
+        GameTooltip:AddLine(click, 0.8, 0.8, 0.8, true)
     end
     GameTooltip:Show()
 end
@@ -693,7 +694,8 @@ function M.RarityModeRow(menu, rowsAbove)
     local status = M.RarityStatus()
     local selected = status and status.mode.selected
     row._label:SetText((status and status.option)
-        and TF("editor.menu.rarity_mode_state", {state = status.mode.short})
+        and TF("editor.menu.rarity_mode_state", {state =
+            Nexus.Readout.RarityShortShown(status.mode.state, status.mode.short)})
         or T("editor.menu.rarity_mode"))
     if selected then
         row._check:Show()

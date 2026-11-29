@@ -24,8 +24,10 @@
 -- pack's four lines too, with the destination in that pack's shared wording.
 -- GUARD: an English session shows the four English lines exactly as before;
 -- the English
--- catalog text of each meaning is the English this hover showed before; the
--- chat and confirmation words of the same mode stay English; a missing or
+-- catalog text of each meaning is the English this hover showed before;
+-- Readout.RarityMode still answers its English reason (the chat line and the
+-- confirmation of the choice have had their own keys since 2026-11-28:
+-- tests/prototype/rarity_choice_languages.lua); a missing or
 -- refused pack entry, an absent seam and an over-long destination show the
 -- whole English line; hovering changes no setting, assignment or action.
 -- Synthetic; no game client: the tooltip's width, wrapping, glyphs and face
@@ -333,7 +335,7 @@ do
     check(tip.heading==ru[KEY.heading] and tip.rule==ru[KEY.rule] and tip.reason==ru[StateKey(state)] and tip.click==click,
      'Russian: state '..state..' is said with the pack\'s heading, rule, reason and click line',
      tostring(tip.reason)..' / '..tostring(tip.click))
-    check(mode.reason==EN.state[state],'Russian: the reason chat and the confirmation read stays English for '..state,mode.reason)
+    check(mode.reason==EN.state[state],'Russian: the reason RarityMode itself answers stays English for '..state,mode.reason)
    end
    local mode=R.RarityMode(FACTS.off)
    local slot=Loc.Format('term.saved_build_slot',{slot='4'})
@@ -383,14 +385,18 @@ do
  local ru=Pack('ruRU')
  if ru[KEY.select] and ru[KEY.first_run] and ru[KEY.deselect] then
   local button=RussianHover('Russian first run',L,ru,ru[KEY.first_run],'off',false)
-  -- The chat line of the same choice is not this hover: it stays English.
+  -- The chat line of the same choice (its own keys since 2026-11-28) is the
+  -- pack's sentence with the pack's destination and state sentence.
   local said={}
   print=function(...) said[#said+1]=tostring((...)) end
   button:GetScript('OnClick')(button);L.Advance(1)
   print=function() end
   check(Nexus.Store.Settings().autoPickLeveling==true,'Russian selected: fixture: the click selected the mode')
-  check(table.concat(said,' '):find('Auto-pick by rarity is selected for your first run (no Saved Build in use).',1,true)~=nil,
-   'Russian selected: the chat line of the choice is unchanged (English, out of this change)',table.concat(said,' '))
+  local chat=type(ru['journal.chat.rarity_selected'])=='string' and (ru['journal.chat.rarity_selected']:gsub('{(%w+)}',
+   {target=ru[KEY.first_run],status=ru[StateKey('auto_off')]})) or nil
+  check(chat~=nil and table.concat(said,' '):find(chat,1,true)~=nil
+   and table.concat(said,' '):find('Auto-pick by rarity is selected',1,true)==nil,
+   'Russian selected: the chat line of the choice is the pack\'s sentence, not the English one',table.concat(said,' '))
   local lines=Hover(button)
   Same(lines,{ru[KEY.heading],ru[KEY.rule],ru[StateKey('auto_off')],ru[KEY.deselect]},
    'Russian selected: the hover says Auto OFF and the turn-off line in Russian')

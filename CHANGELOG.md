@@ -38,6 +38,7 @@ Changes since test.9101.
 - French, German, Spanish, Polish and Portuguese: the 55 texts that still showed English (Random Roll, the compact footer names, auto-pick by rarity and its hover, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox) are now translated.
 - Polish: Nexus uses the bundled font, so that Polish letters such as ą, ę and ł are drawn on clients whose own font lacks them.
 - All six translations: the Orb Help pages, the Orb hovers and the panel-drag hint now match the current rules (no Orb maximum, no Pause or Resume, hold Shift to drag). They still described the earlier ones.
+- All six translations: choosing **Auto-pick by rarity** now speaks the session's language. Its chat lines, its confirmation question and buttons, the short state after the mode's name (for example Auto OFF, paused, waiting) and the `/nexus leveling` lines were in English in every language. The main panel's hover of that line now gives the reason and the rule in the session's language too. English is unchanged.
 
 # Nexus 1.19.5
 
