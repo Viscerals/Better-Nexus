@@ -8,12 +8,15 @@
 --   confirmation's question and both its buttons, the short state word in
 --   the Play header and the /nexus leveling lines are the session pack's own
 --   entries, with the destination, the state sentence and the reason from
---   the same pack; a sentence is never built from two languages; the 43
---   meanings are catalog keys with a valid entry in every pack.
+--   the same pack; a chat line or the confirmation is never built from two
+--   languages; Plan's destination row and the chooser's row say the same
+--   state word; the 43 meanings are catalog keys with a valid entry in every
+--   pack, and no two states share a short word in any language.
 -- GUARD: an English session shows every one of those lines byte for byte as
 --   before (restated here, never read from the code under test); a missing
 --   part, an absent seam and a destination without its parts show the whole
---   English sentence and English buttons; the choice changes exactly what it
+--   English sentence and English buttons (the short state word alone falls
+--   back entry by entry: it is one slot of the mode's line); the choice changes exactly what it
 --   changed before (option, assignment, Auto), in every language; the
 --   language of the words survives a second boot with the same saved data.
 -- Synthetic; no game client: the fluency of the wording, the popup's width
@@ -143,6 +146,16 @@ do
  add(K.explanation,'template')
 end
 
+-- The English base text each of the 43 keys must hold: the restated English
+-- above, with the command of the two /nexus leveling lines as {command}.
+local BASE={[K.selected]=EN.selected,[K.unconfirmed]=EN.unconfirmed,[K.unknown]=EN.unknown,[K.unassign]=EN.unassign,
+ [K.keep]=EN.keep,[K.select]=EN.select,[K.auto_off]=EN.auto_off,[K.auto_on]=EN.auto_on,[K.confirm]=EN.confirm,
+ [K.usage]='usage: {command}',[K.on]=EN.on,[K.off]=EN.off,[K.on_session]=EN.on_session,[K.off_session]=EN.off_session,
+ [K.explanation]=EN.explanation:sub(1,#EN.explanation-#'/nexus leveling on|off')..'{command}'}
+for id,english in pairs(EN.chat) do BASE[CHAT_KEY[id]]=english end
+for code,english in pairs(EN.reason) do BASE[ReasonKey(code)]=english end
+for state,english in pairs(EN.short) do BASE[ShortKey(state)]=english end
+
 local function Fill(template,values)
  return (tostring(template):gsub('{(%w+)}',function(slot) return values[slot] end))
 end
@@ -200,6 +213,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   check(Loc.Has(key)==true and Loc.Kind(key)==kind,tag..'the meaning is a catalog key of its kind: '..key,tostring(Loc.Kind(key)))
   local base=Nexus.LocalizationEnglish[key]
   check(type(base)=='string' and not base:find('|',1,true),tag..'its English is in the base and holds no bar: '..key)
+  check(base==BASE[key],tag..'its English is the English its surface showed before: '..key,tostring(base))
   if pack then
    local entry=pack[key]
    check(type(entry)=='string' and entry~=base and not entry:find('[%c|]'),tag..'the pack holds its own entry: '..key,tostring(entry))
@@ -266,6 +280,15 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
    end
   end
   check(R.RarityShortShown('off','off')=='off' and R.RarityShortShown(nil,'x')=='x',tag..'a state without a key keeps the caller\'s word')
+  -- The header's settled render tells one state from another by this word.
+  do
+   local seen={}
+   for state,english in pairs(EN.short) do
+    local word=Shown(ShortKey(state),english)
+    check(seen[word]==nil,tag..'no two states share a short word: '..state,tostring(word)..' / '..tostring(seen[word]))
+    seen[word]=state
+   end
+  end
   check(R.RarityRuleShown()==Shown(K.rule,EN.rule),tag..'the rule',R.RarityRuleShown())
   for state,sentence in pairs(EN.state) do
    check(R.RarityReasonShown(state,sentence)==Shown(StateKey(state),sentence),tag..'the reason for '..state)
@@ -339,6 +362,25 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  if pack and type(hover)=='string' then
   check(not hover:find(EN.state.auto_off,1,true) and not hover:find(EN.rule,1,true),tag..'and holds neither in English',hover)
  end
+ -- Plan, with the mode still selected: its destination row and the chooser's
+ -- row say the same mode and state word.
+ local modeLine=pack and Fill(pack['panel.value.wishlist_rarity_mode'],{state=pack[ShortKey('auto_off')]})
+  or 'Auto-pick by rarity (Auto OFF)'
+ local rowLine=pack and Fill(pack['editor.menu.rarity_mode_state'],{state=pack[ShortKey('auto_off')]})
+  or 'No Wishlist: auto-pick by rarity (Auto OFF)'
+ Nexus.WishlistEditor.NewWishlist();L.Advance(1)
+ local heldMode=NexusEditorFrame and NexusEditorFrame._rarityMode
+ check(type(heldMode)=='table' and heldMode.text==modeLine,tag..'Plan holds the mode and Auto OFF for its destination row',
+  type(heldMode)=='table' and heldMode.text)
+ local destinationRow=NexusEditorFrame and NexusEditorFrame._destinationRow
+ local cell=destinationRow and destinationRow.cells and destinationRow.cells[3] and tostring(destinationRow.cells[3]:GetText()) or ''
+ check(cell:find(modeLine,1,true)~=nil and (not pack or cell:find('Auto OFF',1,true)==nil),
+  tag..'Plan\'s destination row says the mode and Auto OFF',cell)
+ local switch=NexusWishlistEditorSwitchButton
+ if check(switch~=nil,tag..'fixture: Plan has the chooser button') then switch:GetScript('OnClick')(switch) end
+ local chooser=NexusWishlistEditorSwitchMenu
+ local rowLabel=chooser and chooser.modeRow and chooser.modeRow._label:GetText()
+ check(rowLabel==rowLine,tag..'the chooser\'s row says the mode and Auto OFF',tostring(rowLabel))
  -- Chosen again: turned off.
  said={}
  result=Nexus.JournalTab.UseRarityAutoPick();L.Advance(1)
@@ -349,6 +391,26 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  SlashCmdList.NEXUS('leveling sideways')
  check(Chat(L,PREFIX..Fill(Shown(K.usage,'usage: {command}'),{command=COMMAND})),tag..'a wrong argument gets the usage line',tostring(L.chat[#L.chat]))
  check(Nexus.Store.Settings().autoPickLeveling==false,tag..'and changes nothing')
+ -- On a read-only saved root the command says its change is for this
+ -- session only; the bare status line never does.
+ do
+  local internals=Nexus.MainInternals
+  local readOnly=internals.SavedRootReadOnlyV1
+  internals.SavedRootReadOnlyV1=function() return true end
+  SlashCmdList.NEXUS('leveling on')
+  check(Chat(L,PREFIX..Shown(K.on_session,EN.on_session)),tag..'on a read-only root the command says ON for this session only',tostring(L.chat[#L.chat-1]))
+  SlashCmdList.NEXUS('leveling off')
+  check(Chat(L,PREFIX..Shown(K.off_session,EN.off_session)),tag..'on a read-only root the command says OFF for this session only',tostring(L.chat[#L.chat-1]))
+  local mark=#L.chat
+  SlashCmdList.NEXUS('leveling')
+  local status,noted=false,false
+  for index=mark+1,#L.chat do
+   if L.chat[index]==PREFIX..Shown(K.off,EN.off) then status=true end
+   if L.chat[index]==PREFIX..Shown(K.off_session,EN.off_session) then noted=true end
+  end
+  check(status and not noted,tag..'the bare status line carries no session note',tostring(L.chat[mark+1]))
+  internals.SavedRootReadOnlyV1=readOnly
+ end
  Done()
 
  -- 8. A Wishlist assigned to a Saved Build: asked first, in one language.

@@ -1449,10 +1449,6 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         {frame._contextWishlist, frame._contextWishlistHit, wishlistName or wishlistLine, nil,
             frame._contextWishlistCaption, wishlistCaption, wishlistLine},
     }
-    if mode then
-        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
-            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
-    end
     -- C-03 (as M.UpdateDestinationRow): on a settled render (no layout pass)
     -- whose header words, hovers, widths and Auto state are the ones already
     -- applied, nothing is re-anchored, refitted or set again. A layout pass
@@ -1519,6 +1515,13 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     if settled and frame._nexusHeaderKey == key and frame._nexusHeaderLine == rows
         and rawequal(frame._nexusHeaderFace, faceReader) then return true end
     frame._nexusHeaderKey = nil
+    -- The rarity-mode line's hover: the line whole, the reason, the rule and
+    -- the assignment fact. Built only here, where the header is applied: a
+    -- settled render has returned above and reads none of it.
+    if mode then
+        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
+            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
+    end
     frame._contextTitle:ClearAllPoints()
     frame._contextTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", slots.titleLeft, -(c and slots.lineTop or 8))
     M.EnsureHeaderGrip()
