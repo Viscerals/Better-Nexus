@@ -123,6 +123,13 @@ local function Tables(t,seen)
 end
 local function Same(a,b) return F.Serialize(a)==F.Serialize(b) end
 local function Dps(row) return type(row)=='table' and row.dps or nil end
+-- The player summary the HUD keeps: the public read's score, target, build
+-- and title. The HUD shows no rank, so its summary has none.
+local function Summary(name)
+ local info=Nexus.DpsCapture.GetPlayerInfo(name)
+ if type(info)=='table' then info.rank=nil end
+ return info
+end
 
 -- Uncached oracle: the public reads, now, for the player and the Echo set the
 -- HUD shows.
@@ -131,7 +138,7 @@ local function Oracle(model)
  local me=UnitName('player')
  local echoes=model.progress.dpsEchoes
  local gd=D.GetLeaderboardForEchoes(echoes,'dummy');local gl=D.GetLeaderboardForEchoes(echoes,'lk')
- return {bestDps={dummy=D.GetCharacterBest('dummy',me),lk=D.GetCharacterBest('lk',me),info=D.GetPlayerInfo(me)},
+ return {bestDps={dummy=D.GetCharacterBest('dummy',me),lk=D.GetCharacterBest('lk',me),info=Summary(me)},
   performance={dummy={personal=D.GetPersonalBestForEchoes(echoes,'dummy'),global=gd[1]},
    lk={personal=D.GetPersonalBestForEchoes(echoes,'lk'),global=gl[1]}}}
 end
@@ -280,7 +287,7 @@ do
  local alpha=D.GetSharedHudProjection('Alpha',echoes)
  check(Payload()==payload,'fixture: the bound DPS payload is unchanged')
  check(Same(alpha.bestDps,{dummy=D.GetCharacterBest('dummy','Alpha'),lk=D.GetCharacterBest('lk','Alpha'),
-  info=D.GetPlayerInfo('Alpha')}) and Dps(alpha.bestDps.dummy)==77777,
+  info=Summary('Alpha')}) and Dps(alpha.bestDps.dummy)==77777,
   'a projection for Alpha holds Alpha\'s rows: '..tostring(Dps(alpha.bestDps.dummy)))
  check(Dps(D.GetSharedHudProjection(UnitName('player'),echoes).bestDps.dummy)==Dps(mine.bestDps.dummy),
   'and the own projection is this character\'s again')
@@ -410,7 +417,7 @@ do
  local ok,err=pcall(function()
   local other=D.GetSharedHudProjection(me,echoes)
   check(Same(other.bestDps,{dummy=D.GetCharacterBest('dummy',me),lk=D.GetCharacterBest('lk',me),
-   info=D.GetPlayerInfo(me)}),'another realm: the projection equals the uncached reads')
+   info=Summary(me)}),'another realm: the projection equals the uncached reads')
  end)
  GetNormalizedRealmName=normalized
  assert(ok,err)
@@ -422,7 +429,7 @@ do
  local p2=Projection()
  local none=D.GetSharedHudProjection(me,nil)
  check(Projection().builds==p2.builds+1 and none.performance==nil,'without an Echo set the projection has no exact-set rows')
- check(Same(none.bestDps,{dummy=D.GetCharacterBest('dummy',me),lk=D.GetCharacterBest('lk',me),info=D.GetPlayerInfo(me)})
+ check(Same(none.bestDps,{dummy=D.GetCharacterBest('dummy',me),lk=D.GetCharacterBest('lk',me),info=Summary(me)})
   and Dps(none.bestDps.dummy)==38000,'and still the character rows')
  local again=D.GetSharedHudProjection(me,echoes)
  check(Projection().builds==p2.builds+2 and Dps(again.performance.dummy.personal)==20000,'the Echo set back rebuilds with its rows')

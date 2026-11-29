@@ -513,6 +513,9 @@ NAMES += ['reference_auto_repeat_open']
 # Issue #21, Leaderboard: a published row's record key is kept with its row table, so binding rows that were bound before (a wheel
 # notch, a resize, a selection) no longer establishes each row's owner again; highlight, publication and filter behaviour kept.
 NAMES += ['leaderboard_bind_record_keys']
+# The HUD's own-record summary has no leaderboard rank: a HUD preparation after a DPS revision reads no presented board (projection and
+# Main's compatibility path); the shown record row, its hover and the unit tooltip's rank, ties and same-name rows are unchanged.
+NAMES += ['hud_best_dps_rank_free']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

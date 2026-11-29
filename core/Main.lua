@@ -848,8 +848,11 @@ local function BuildHudDisplayModel(base)
             capture.GetCharacterBest, "dummy", player)),
         lk=viewModel.Copy(capture and DisplayCall(
             capture.GetCharacterBest, "lk", player)),
-        info=viewModel.Copy(capture and DisplayCall(capture.GetPlayerInfo, player)),
+        info=viewModel.Copy(capture and DisplayCall(capture.GetPlayerInfo, player, true)),
     }
+    -- The HUD shows no rank: a facade that returned one anyway has it dropped
+    -- from this copy, as the projection's summary has none.
+    if type(input.bestDps.info) == "table" then input.bestDps.info.rank = nil end
     input.performance = {dummy={},lk={}}
     if capture and echoes then
         input.performance.dummy.personal = viewModel.Copy(DisplayCall(
