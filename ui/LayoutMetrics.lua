@@ -61,11 +61,22 @@ local fontReference, fontFace
 -- whose STANDARD_TEXT_FONT is a Latin face a Russian session showed "?" for
 -- every Cyrillic letter in them (the HUD's Options button). A Russian session
 -- therefore draws them in the bundled PT Sans (third_party/PTSans, SIL OFL
--- 1.1), whose Latin and Russian coverage is checked offline. Every other
--- language keeps the client's face exactly as before; no game font object and
--- no client global is ever set.
+-- 1.1), whose Latin and Russian coverage is checked offline. A Polish session
+-- does the same: its pack needs the Polish letters of Latin Extended-A
+-- (U+0104-U+017C), which the client's Latin face is not known to hold and
+-- the bundled face does (checked offline). Every other language uses only
+-- letters and marks the English text already uses, and keeps the client's
+-- face exactly as before; no game font object and no client global is ever
+-- set.
+local BUNDLED_FACE = "Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf"
 local SESSION_FACES = {
-    ruRU = "Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf",
+    ruRU = BUNDLED_FACE,
+    plPL = BUNDLED_FACE,
+}
+-- The languages whose own name (the autonym shown in every session) needs the
+-- bundled face: the Russian name is Cyrillic; "Polski" is plain ASCII.
+local NAME_FACES = {
+    ruRU = BUNDLED_FACE,
 }
 
 -- The bundled face of this session's active language, or nil (the client's
@@ -81,7 +92,7 @@ end
 -- The bundled face a language's own name needs (its row of the Language
 -- settings, shown in every session), or nil.
 function M.LanguageFace(language)
-    return SESSION_FACES[language]
+    return NAME_FACES[language]
 end
 
 local function Clamp(value, low, high)
@@ -416,7 +427,7 @@ local menuRows = {}
 function M.TextFace(text)
     local face = M.SessionFace()
     if face then return face end
-    if type(text) == "string" and text:find("[\208\209][\128-\191]") then return SESSION_FACES.ruRU end
+    if type(text) == "string" and text:find("[\208\209][\128-\191]") then return BUNDLED_FACE end
     return nil
 end
 

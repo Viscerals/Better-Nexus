@@ -244,16 +244,19 @@ end
 
 -- A Russian session against the English one: the bundled face everywhere,
 -- every size as it was.
-local function Russian(tag,seen,english)
- check(seen.language=='ruRU',tag..': the session language',seen.language)
+-- (`language`: the session's language, Russian unless given. A Polish session
+-- takes the same face for its Latin Extended-A letters.)
+local function Russian(tag,seen,english,language)
+ language=language or 'ruRU'
+ check(seen.language==language,tag..': the session language',seen.language)
  check(seen.face==BUNDLED,tag..': the session face is the bundled font',seen.face)
  for _,kind in ipairs(OWNED) do
   check(seen.owned[kind].face==BUNDLED,tag..': the owned '..kind..' font is the bundled face',seen.owned[kind].face)
   check(seen.owned[kind].size==english.owned[kind].size,tag..': the owned '..kind..' font keeps its size',
    tostring(seen.owned[kind].size)..' / '..tostring(english.owned[kind].size))
  end
- check(type(seen.optionsText)=='string' and seen.optionsText:find('[\208\209]') and seen.optionsText~=english.optionsText,
-  tag..': the Options button shows its Russian label',seen.optionsText)
+ check(type(seen.optionsText)=='string' and (language~='ruRU' or seen.optionsText:find('[\208\209]'))
+  and seen.optionsText~=english.optionsText,tag..': the Options button shows its translated label',seen.optionsText)
  check(seen.options and seen.options.face==BUNDLED,tag..': the Options button is drawn in the bundled face',
   seen.options and seen.options.face)
  check(seen.options and english.options and seen.options.size==english.options.size
@@ -335,9 +338,86 @@ NexusDB.settings.uiLanguage='enUS'
 F.Reload(Install)
 Untouched('english after russian',Observe('english after russian'),'enUS')
 
--- 6. Another translated language keeps the client face.
-Boot('frFR')
-Untouched('french',Observe('french'),'frFR')
+-- 6. The languages whose packs use only letters and marks the English text
+-- already uses keep the client face.
+for _,language in ipairs({'frFR','deDE','esES','ptBR'}) do
+ Boot(language)
+ Untouched(language,Observe(language),language)
+end
+
+-- 7. Polish (2026-11-28): its pack needs the Polish letters of Latin
+-- Extended-A, which the client's Latin face is not known to hold, so a Polish
+-- session takes the bundled face exactly as a Russian one does, and keeps it
+-- across a reload. (Fails before the correction: the client face.)
+Boot('plPL')
+Russian('polish',Observe('polish'),english,'plPL')
+F.Reload(Install)
+Russian('polish reload',Observe('polish reload'),english,'plPL')
+
+-- 8. The bundled face maps every character the Polish and Russian packs use
+-- in what Nexus draws itself. (The arrow U+2192 is in three chat lines only,
+-- which the client's chat frame draws, in English as well.)
+do
+ local file=assert(io.open('third_party/PTSans/PT_Sans-Web-Regular.ttf','rb'))
+ local data=file:read('*a')
+ file:close()
+ local function u16(at) local a,b=data:byte(at+1,at+2);return a*256+b end
+ local function u32(at) return u16(at)*65536+u16(at+2) end
+ local tables={}
+ for index=0,u16(4)-1 do
+  local at=12+16*index
+  tables[data:sub(at+1,at+4)]=u32(at+8)
+ end
+ local map,cmap={},tables.cmap
+ for index=0,u16(cmap+2)-1 do
+  local record=cmap+4+8*index
+  local at=cmap+u32(record+4)
+  if u16(record)==3 and u16(at)==4 then
+   local count=u16(at+6)/2
+   local ends,starts,deltas,ranges=at+14,at+16+2*count,at+16+4*count,at+16+6*count
+   for segment=0,count-1 do
+    local first,last=u16(starts+2*segment),u16(ends+2*segment)
+    local delta,range=u16(deltas+2*segment),u16(ranges+2*segment)
+    for code=first,math.min(last,65534) do
+     local glyph
+     if range==0 then glyph=(code+delta)%65536
+     else
+      glyph=u16(ranges+2*segment+range+2*(code-first))
+      if glyph~=0 then glyph=(glyph+delta)%65536 end
+     end
+     if glyph~=0 then map[code]=true end
+    end
+   end
+  end
+ end
+ check(map[0x41] and map[0x105] and map[0x142] and map[0x17C] and map[0x416],
+  'fixture: the bundled face maps Latin, Polish and Cyrillic letters')
+ for _,language in ipairs({'plPL','ruRU'}) do
+  local entries=Nexus.LocalizationPacks[language].entries
+  local count,polish,unmapped=0,0,nil
+  for key,text in pairs(entries) do
+   count=count+1
+   local at=1
+   while at<=#text do
+    local a=text:byte(at)
+    local code,size
+    if a<128 then code,size=a,1
+    elseif a<224 then code,size=(a-192)*64+(text:byte(at+1)-128),2
+    elseif a<240 then code,size=(a-224)*4096+(text:byte(at+1)-128)*64+(text:byte(at+2)-128),3
+    else code,size=0x10000,4 end
+    if code>=0x104 and code<=0x17C then polish=polish+1 end
+    if code>=32 and code~=0x2192 and not map[code] and not unmapped then
+     unmapped=key..' U+'..string.format('%04X',code)
+    end
+    at=at+size
+   end
+  end
+  check(count>4000 and not unmapped,language..': the bundled face maps every character of the pack',unmapped)
+  if language=='plPL' then
+   check(polish>5000,'plPL: fixture: the pack uses the Polish letters of Latin Extended-A',polish)
+  end
+ end
+end
 
 if #failures>0 then
  io.stderr:write('russian_session_face: '..#failures..' failure(s)\n - '..table.concat(failures,'\n - ')..'\n')

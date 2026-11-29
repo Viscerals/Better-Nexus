@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("7707ac78a8a5d10a5c95a395b450317c75ee3cc9848b4df1fc9f5e21bbd4a7f7", 3324979),
-        "blob": "aceca3ac53b89f12d134c2b23d57a7af49c0c612",
+        "canonical": ("40e327c7b69a364751582aacbd6a56f7a58436b6e47819ca715f1b06dc9f24d3", 3380989),
+        "blob": "1c52b4e3ce852cdaf75cfe00df8ca1ab41302630",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -300,8 +300,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "quote them); then \"вишлист\" for every \"список желаний\" (495 texts); "
                        "then (was blob 900f93a7..., canonical f4751f14..., 3321883 bytes) its 15 "
                        "draft entries of the auto-pick hover (RARITY_TOOLTIP_NEW_KEYS), "
-                       "appended last; the other five packs are unchanged",
-        "physical": ("2bb7fbe3c9d33a64b5f8e342dd1709c44d318bedbac7cb3bbc3c78e4724d61e0", 3349565)},
+                       "appended last; then (2026-11-28, was canonical 7707ac78..., 3324979 "
+                       "bytes) frFR, deDE, esES, plPL and ptBR each gain their 55 missing "
+                       "draft entries, in English order",
+        "physical": ("995ab21a0e8d58607fea4e41b7cd8ba295b186aaf1f00cfce5c9651cd1185535", 3405850)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -340,15 +342,18 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # (was fe9cec2d...5f2a4) the shorter editor.button.new_wishlist; then (was
 # 50e1df46...dd073) panel.tooltip.drag_explained says to hold Shift, and the
 # assign / change Wishlist actions have their short names; then (was
+# 2026-11-28 (all languages): the frFR, deDE, esES, plPL and ptBR maps changed too
+# (were 5e39699b, 87a7ca42, a86c2ff4, b5ad7ceb and 5973ed5d): each gained its 55
+# missing draft entries. Earlier, for ruRU:
 # 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case; then
 # (was 96e40786...cb1f) the 15 draft entries of the auto-pick hover
 # (RARITY_TOOLTIP_NEW_KEYS) are appended.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
-    "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
-    "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
-    "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
-    "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
+    "frFR": "f866f95b71c99e141f125092f0c4afd0b297cec6558402530ddbb3469a6eb10e",
+    "deDE": "0893f5d2be512342227b9c7dad5c333f50658f9f49a5489ca8eb366d116402a9",
+    "esES": "c5ff6dca4f8044771581eaddaab9ab04d02acb9f702e90457e01c88df1c9ea47",
+    "plPL": "423e10c850ed9fab24d2ef15e92a180e18cd8e3ba2cb5bfef3eaa4460a1f59b6",
+    "ptBR": "9b0ac357e7b94aa1d9deae082f6ca1c9c522bc49848032c5512f44ecdb8a83b1",
     "ruRU": "6854e258461befeb2ae982b55408f82e603af015d5710f4ff73b14d3c3b3300a",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
@@ -566,7 +571,13 @@ def current_pack_cohort(oracle):
 # other five packs are unchanged: each is still the protected cohort and lacks
 # exactly those 55. The 55 Russian entries are draft_unreviewed like the rest of the pack:
 # no entry-review declaration, language, rights or native gate is changed.
-PACK_COMPLETE_IDS = ("ruRU",)
+# 2026-11-28 (all languages): frFR, deDE, esES, plPL and ptBR now hold a draft
+# entry for each of those 55 too (draft_unreviewed, in English order), so every
+# pack holds every current English key and none is missing anywhere. The
+# protected cohort of each of those five is unchanged apart from the refreshed
+# entries recorded at CURRENT_PACK_VALUE_MAPS; no entry-review declaration,
+# language, rights or native gate is changed.
+PACK_COMPLETE_IDS = ("frFR", "deDE", "esES", "plPL", "ptBR", "ruRU")
 
 
 def pack_missing_keys(pack_id):
@@ -2029,7 +2040,8 @@ class CatalogParserGrammar(unittest.TestCase):
         # ruRU alone holds all of them (PACK_COMPLETE_IDS).
         english_keys = list(full_english_oracle())
         autonyms = {row[0]: row[3] for row in EXPECTED_PRODUCTS[1:]}
-        self.assertEqual([pack_id for pack_id in packs if not pack_missing_keys(pack_id)], ["ruRU"])
+        self.assertEqual([pack_id for pack_id in packs if not pack_missing_keys(pack_id)],
+                         list(PACK_COMPLETE_IDS))
         for pack_id, pack in packs.items():
             keys = pack_cohort(english_keys, pack_id)
             with self.subTest(pack_id):
@@ -4519,11 +4531,13 @@ class CatalogCurrentSource(unittest.TestCase):
                 # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); no
                 # translation is claimed for them. ruRU alone lacks none
                 # (PACK_COMPLETE_IDS), so 5 packs x 55 = 275 entries are missing.
+                # 2026-11-28: every pack is complete (PACK_COMPLETE_IDS holds all
+                # six), so no entry is missing and the catalog is no longer partial.
                 missing = sum(len(pack_missing_keys(pack_id)) for pack_id in PACK_IDS)
-                self.assertEqual(missing, 275)
+                self.assertEqual(missing, 0)
                 self.assertEqual((technical["validity"], technical["englishKeys"],
                                   technical["missingEntries"], technical["entryPresence"]),
-                                 ("VALID", count, missing, "PARTIAL"))
+                                 ("VALID", count, missing, "EVERY_CURRENT_ENGLISH_KEY_PRESENT"))
                 self.assertEqual([(row["productId"], row["denominator"], row["entriesPresent"])
                                   for row in technical["products"]],
                                  [(pack_id, count, pack_entry_count(pack_id)) for pack_id in PACK_IDS])

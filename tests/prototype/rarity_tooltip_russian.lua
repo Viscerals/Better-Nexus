@@ -18,9 +18,12 @@
 -- each path the hover has (not selected with a named Saved Build, with an
 -- unnamed one and on the first run; selected; every state's reason), with
 -- the destination's name and slot in place; no English sentence is left.
--- GUARD: an English session shows the four English lines exactly as before,
--- and so does a French session (its pack has no entry for these meanings, and
--- no French destination is mixed into the English sentence); the English
+-- EXPECT (2026-11-28, all languages; fails at 44b0f1fa, where only the
+-- Russian pack held these meanings and the other five showed English): in a
+-- French, German, Spanish, Polish and Portuguese session the hover is that
+-- pack's four lines too, with the destination in that pack's shared wording.
+-- GUARD: an English session shows the four English lines exactly as before;
+-- the English
 -- catalog text of each meaning is the English this hover showed before; the
 -- chat and confirmation words of the same mode stay English; a missing or
 -- refused pack entry, an absent seam and an over-long destination show the
@@ -212,15 +215,57 @@ do
 end
 
 ------------------------------------------------------------------------
--- French: no entry for these meanings, so the whole hover stays English.
+-- French, German, Spanish, Polish and Portuguese: every line from the pack.
 ------------------------------------------------------------------------
-do
- local L=Boot('frFR',{before=TwoBuilds})
- check(Language()=='frFR','French: fixture: the French pack is active',Language())
+for _,language in ipairs({'frFR','deDE','esES','plPL','ptBR'}) do
+ local L=Boot(language,{before=TwoBuilds})
+ check(Language()==language,language..': fixture: the pack is active',Language())
+ local pack=Pack(language)
+ local complete=true
  for _,key in ipairs(NEW_KEYS) do
-  check(Pack('frFR')[key]==nil,'French: the pack holds no entry for '..key)
+  local text=pack[key]
+  complete=check(type(text)=='string' and text~=Nexus.LocalizationEnglish[key],
+   language..': the pack holds its own entry for '..key,text) and complete
+  if type(text)=='string' then
+   check(text:find('|',1,true)==nil and text:find('\n',1,true)==nil,language..': the entry for '..key..' is one plain paragraph')
+  end
  end
- EnglishHover('French',L,'Saved Build \'Build one\' (slot 1)','off')
+ if complete then
+  local select=pack[KEY.select]
+  local _,count=select:gsub('{target}','')
+  check(count==1 and not select:gsub('{target}',''):find('[{}]'),language..': the select line keeps {target} once and no other brace',select)
+  local Loc=Nexus.Localization
+  local named,source=Loc.Format('editor.value.saved_build_named_slot',{name='Build one',slot='1'})
+  check(source=='candidate' and named:find('Build one',1,true) and named:find('1',1,true),
+   language..': fixture: the shared named destination is the pack\'s and holds the name and slot',named)
+  local before=Facts(L)
+  local button,row=OpenPlan(L,language)
+  for name,widget in pairs({button=button,row=row}) do
+   local lines=Hover(widget)
+   Same(lines,{pack[KEY.heading],pack[KEY.rule],pack[StateKey('off')],Fill(select,named)},
+    language..': the '..name..'\'s hover is the four lines of the pack')
+   check(lines[1]~=EN.heading and lines[2]~=EN.rule and lines[3]~=EN.state.off
+    and lines[4]~=Fill(EN.select,'Saved Build \'Build one\' (slot 1)'),
+    language..': no line of the '..name..'\'s hover is the English one',lines[1])
+  end
+  check(Facts(L)==before,language..': hovering changed nothing',Facts(L))
+  -- Every state and both click lines, and the other destinations.
+  local R=Nexus.Readout
+  for _,state in ipairs(STATES) do
+   local mode=R.RarityMode(FACTS[state])
+   local tip=R.RarityTip(mode,'Saved Build \'Build one\' (slot 1)',{kind='savedBuild',slot='1',name='Build one'})
+   local click=mode.selected and pack[KEY.deselect] or Fill(select,named)
+   check(tip.heading==pack[KEY.heading] and tip.rule==pack[KEY.rule] and tip.reason==pack[StateKey(state)] and tip.click==click,
+    language..': state '..state..' is said with the pack\'s heading, rule, reason and click line',
+    tostring(tip.reason)..' / '..tostring(tip.click))
+  end
+  local mode=R.RarityMode(FACTS.off)
+  check(R.RarityTip(mode,EN.first_run,{kind='firstRun'}).click==Fill(select,pack[KEY.first_run])
+   and R.RarityTip(mode,EN.unknown,{kind='unknown'}).click==Fill(select,pack[KEY.unknown])
+   and R.RarityTip(mode,'Saved Build slot 4',{kind='savedBuild',slot='4',name=''}).click
+    ==Fill(select,(Loc.Format('term.saved_build_slot',{slot='4'}))),
+   language..': the first run, an unknown destination and an unnamed Saved Build are named in the pack\'s words')
+ end
  Done()
 end
 

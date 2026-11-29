@@ -9,8 +9,9 @@
 --    Tome checkbox) are listed here as literals, apart from the data. In a
 --    Russian session each resolves from the pack, not from the English base,
 --    with its placeholders filled; in an English session each is the exact
---    English. The other five packs are not part of this change: each still
---    holds the same 4077 accepted entries.
+--    English. The other five packs were not part of that change; since
+--    2026-11-28 each of them holds an accepted entry for every English key
+--    too, which is all this file checks of them.
 -- 2. The editor's instruction line (editor.label.list_header) is one unbounded
 --    line from x=34 beside the "Selected Echoes" heading at x=674, above the
 --    600-wide catalog (ui/WishlistRenderer.lua). In the bundled PT Sans face
@@ -126,8 +127,9 @@ do
   'russian: the pack holds an accepted entry for every English key',
   rows.ruRU and (rows.ruRU.accepted..' accepted, '..rows.ruRU.rejected..' rejected of '..#L.Keys()))
  for _,id in ipairs({'frFR','deDE','esES','plPL','ptBR'}) do
-  check(rows[id] and rows[id].accepted==4077 and rows[id].rejected==0,
-   id..': the pack is as it was (4077 accepted entries)',rows[id] and rows[id].accepted)
+  -- (2026-11-28: each of the other five packs holds every English key too.)
+  check(rows[id] and rows[id].accepted==#L.Keys() and rows[id].rejected==0,
+   id..': the pack holds an accepted entry for every English key',rows[id] and rows[id].accepted)
  end
  for _,row in ipairs(ADDED) do
   local key=row[1]

@@ -367,7 +367,10 @@ do
  -- holds a draft entry for each of the 55, so it lacks no English key and
  -- shows its own entry; the other five packs lack exactly the 55 and show
  -- the exact English.
- local COMPLETE={ruRU=true}
+ -- 2026-11-28 (all languages): frFR, deDE, esES, plPL and ptBR hold a draft
+ -- entry for each of the 55 too, so every pack lacks no English key and shows
+ -- its own entry.
+ local COMPLETE={frFR=true,deDE=true,esES=true,plPL=true,ptBR=true,ruRU=true}
  for _,key in ipairs(LEGACY18) do check(type(realData[key])=='string','SETUP '..key..' is a current English key') end
  for _,row in ipairs(NEW20) do
   check(realData[row[1]]==row[3] and L.Kind(row[1])==row[2],

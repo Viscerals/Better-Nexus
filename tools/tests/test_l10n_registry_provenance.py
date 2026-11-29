@@ -107,6 +107,8 @@ class ProvenanceTests(unittest.TestCase):
         # 15 meanings of the auto-pick hover follow the same day: 4132 English
         # keys, ruRU alone holds a draft entry for each (4132 entries; 24517
         # in all), the other five packs unchanged at 4077 (55 missing each).
+        # 2026-11-28 (all languages): each of those five gains a draft entry
+        # for its 55 missing keys, so every pack holds 4132 (24792 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -117,9 +119,9 @@ class ProvenanceTests(unittest.TestCase):
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
         self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
-                         [("frFR", 4077), ("deDE", 4077), ("esES", 4077), ("plPL", 4077),
-                          ("ptBR", 4077), ("ruRU", 4132)])
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24517)
+                         [("frFR", 4132), ("deDE", 4132), ("esES", 4132), ("plPL", 4132),
+                          ("ptBR", 4132), ("ruRU", 4132)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24792)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:
