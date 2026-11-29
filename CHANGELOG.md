@@ -37,6 +37,7 @@ Changes since test.9101.
 - Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
 - French, German, Spanish, Polish and Portuguese: the 55 texts that still showed English (Random Roll, the compact footer names, auto-pick by rarity and its hover, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox) are now translated.
 - Polish: Nexus uses the bundled font, so that Polish letters such as ą, ę and ł are drawn on clients whose own font lacks them.
+- All six translations: the Orb Help pages, the Orb hovers and the panel-drag hint now match the current rules (no Orb maximum, no Pause or Resume, hold Shift to drag). They still described the earlier ones.
 
 # Nexus 1.19.5
 

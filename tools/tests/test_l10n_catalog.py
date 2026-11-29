@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("40e327c7b69a364751582aacbd6a56f7a58436b6e47819ca715f1b06dc9f24d3", 3380989),
-        "blob": "1c52b4e3ce852cdaf75cfe00df8ca1ab41302630",
+        "canonical": ("3594579f08aef61d0377611d048251e0e447ad8e0f3d33a643f06dc16eec476e", 3348792),
+        "blob": "6af5f57a9a61ee711a3911bf9de6c751480bbc98",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -302,8 +302,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "draft entries of the auto-pick hover (RARITY_TOOLTIP_NEW_KEYS), "
                        "appended last; then (2026-11-28, was canonical 7707ac78..., 3324979 "
                        "bytes) frFR, deDE, esES, plPL and ptBR each gain their 55 missing "
-                       "draft entries, in English order",
-        "physical": ("995ab21a0e8d58607fea4e41b7cd8ba295b186aaf1f00cfce5c9651cd1185535", 3405850)},
+                       "draft entries, in English order; then (was canonical 40e327c7..., "
+                       "3380989 bytes) all six packs follow the current English of the 35 "
+                       "entries the Orb rework and the Shift-drag change rewrote",
+        "physical": ("2a0fda7335ae312182359d83d873bc44da06acc8b2f772ac1658b61f0cf2ee87", 3373653)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -344,17 +346,21 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # assign / change Wishlist actions have their short names; then (was
 # 2026-11-28 (all languages): the frFR, deDE, esES, plPL and ptBR maps changed too
 # (were 5e39699b, 87a7ca42, a86c2ff4, b5ad7ceb and 5973ed5d): each gained its 55
-# missing draft entries. Earlier, for ruRU:
+# missing draft entries; then (were f866f95b, 0893f5d2, c5ff6dca, 423e10c8 and
+# 9b0ac357, and ruRU 6854e258) all six follow the current English of the 35 Help,
+# hover and FAQ entries that the Orb rework (119d815b) and the Shift-drag change
+# (55f97d25) rewrote (34 in ruRU, whose drag hover was already current). Earlier,
+# for ruRU:
 # 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case; then
 # (was 96e40786...cb1f) the 15 draft entries of the auto-pick hover
 # (RARITY_TOOLTIP_NEW_KEYS) are appended.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "f866f95b71c99e141f125092f0c4afd0b297cec6558402530ddbb3469a6eb10e",
-    "deDE": "0893f5d2be512342227b9c7dad5c333f50658f9f49a5489ca8eb366d116402a9",
-    "esES": "c5ff6dca4f8044771581eaddaab9ab04d02acb9f702e90457e01c88df1c9ea47",
-    "plPL": "423e10c850ed9fab24d2ef15e92a180e18cd8e3ba2cb5bfef3eaa4460a1f59b6",
-    "ptBR": "9b0ac357e7b94aa1d9deae082f6ca1c9c522bc49848032c5512f44ecdb8a83b1",
-    "ruRU": "6854e258461befeb2ae982b55408f82e603af015d5710f4ff73b14d3c3b3300a",
+    "frFR": "eb9d3c782f3e60c201caacff487155db9e750fcfa2f364895b706fef736b3cd3",
+    "deDE": "af35786d97867a18369bb7b3fb068dc3a6ed60725c4e9fb66863b6e9168eaf58",
+    "esES": "098b5fbbac3f05d26ad93227b798c45e864fcfdc52718ef544c9f0bf11809a8c",
+    "plPL": "d7f8c98607a6470595713e1f81669d21566cb6315f136f4e9d03659e59d98cde",
+    "ptBR": "7799bc361ab8eda7e13893b4d71e67be2553505070e121f9a08cbf4100d8c74c",
+    "ruRU": "d6218cb7a6e3f44092b2b5d523d6c4b3f8a7a95c00f14db6000feddd100c0ad7",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
