@@ -1,7 +1,8 @@
 -- Legacy qualification repair: the resolved copies of a pair's two DPS rows
--- are made only for a pair that reaches the Echo evidence checks (and then
--- recovery). A pair that is exact-current, or rejected by its stored fields,
--- is decided without a copy.
+-- are made only for a pair that reaches the Echo evidence checks, and those
+-- checks and the recovery that follows read the copies, not the stored rows.
+-- A pair that is exact-current, or rejected by its stored fields, is decided
+-- without a copy.
 -- Real TOC boot, real owners (DpsCapture, BuildCatalog, LoadoutEvidence,
 -- Revisions, Scheduler, ViewRefresh, LegacyQualificationRepair); synthetic
 -- data only. Every profile runs the three real triggers in order: login
@@ -16,15 +17,26 @@
 -- rows, including a row whose resolution fails, 4 Repair.Classify called
 -- directly, with and without the copy callback.
 --
+-- What tells a copy from its stored row: the "LockedInline" character of
+-- sections 2 to 4. Its stored rows carry, inline beside the ordinary Echoes,
+-- one Echo flagged locked and no evidence key. Read as stored, such a row is
+-- not complete ordinary evidence; its resolved copy holds the ordinary Echoes
+-- only and is. So its verdict (recoverable history) and its recovered build
+-- (the ordinary Echoes, without the locked one) are reached only when both
+-- the evidence checks and recovery read the copies. Both are pinned.
+-- At every stage of every section each copy made is checked to be a new
+-- table with its own Echo list, every recovered build is checked to carry
+-- the Echoes of the two copies of its own pair, and the copies of the pairs
+-- that reach the evidence checks are pinned by content.
+--
 -- Observation only: DpsCapture.MaterializeRecord, BuildCatalog.PutDeferred
 -- and Repair.Classify are wrapped after their files load; each wrapper calls
 -- the real function with the same arguments and returns its results. One
 -- modeled input, stated where used: LoadoutEvidence.ResolveDpsRow raises for
 -- one named character (section 3), so the plain-copy fallback is taken.
 -- debugprofilestop reads the synthetic frame clock, so no real-time slice
--- allowance depends on the host machine. Assertions count operations; there
--- is no wall-clock threshold. The "LRD" lines are a canonical record of each
--- stage for comparing two source trees outside this test.
+-- allowance depends on the host machine. Assertions count operations and
+-- compare content; there is no wall-clock threshold.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
 local FPS=60
@@ -49,19 +61,24 @@ end
 local function HistoricalId(fingerprint)
  return 'legacy-dps-'..HashText(fingerprint,5381)..'-'..HashText(fingerprint,216613626)
 end
-local function Flat(t,skip)
- local parts={}
- for k,v in pairs(t or {})do
-  if type(v)~='table' and not (skip and skip[k]) then parts[#parts+1]=tostring(k)..'='..tostring(v) end
+-- An Echo list as sorted "<spell>x<stacks>" terms; a locked entry ends in L.
+local function EchoText(list)
+ local counts,keys={},{}
+ for _,echo in ipairs(type(list)=='table' and list or {})do
+  local key=string.format('%09d',tonumber(echo.spellId or echo.id) or 0)..(echo.locked and 'L' or '')
+  if not counts[key] then counts[key]=0;keys[#keys+1]=key end
+  counts[key]=counts[key]+(tonumber(echo.stacks or echo.count) or 1)
  end
- table.sort(parts)
- return table.concat(parts,' ')
+ table.sort(keys)
+ local parts={}
+ for i,key in ipairs(keys)do parts[i]=tostring(tonumber(key:sub(1,9)))..'x'..counts[key]..key:sub(10) end
+ return table.concat(parts,',')
 end
 
 local H,fx,R,byName
 -- Per session: what the repair asked of its collaborators while pumping.
 local seen
-local function NewSeen() return {inPump=0,copies=0,copied={},puts={},reasons={}} end
+local function NewSeen() return {inPump=0,copies=0,copied={},made={},puts={},written={},reasons={}} end
 local HOOKS={
  [ [[core\LoadoutEvidence.lua]] ]=function()
   local E=Nexus.LoadoutEvidence
@@ -80,6 +97,9 @@ local HOOKS={
     seen.copies=seen.copies+1
     seen.copied[#seen.copied+1]=tostring(type(row)=='table' and row.player)..' '..tostring(type(row)=='table' and row.dps)
      ..' '..Hash(type(out)=='table' and F.Serialize(out) or tostring(out))
+    seen.made[#seen.made+1]={row=row,out=out,player=type(row)=='table' and row.player,
+     stored=EchoText(type(row)=='table' and row.echoes),storedKey=type(row)=='table' and row.evidenceKey,
+     copy=EchoText(type(out)=='table' and out.echoes),copyRows=type(out)=='table' and type(out.echoes)=='table' and #out.echoes or 0}
    end
    return out
   end
@@ -88,7 +108,10 @@ local HOOKS={
   local C=Nexus.BuildCatalog
   local put=C.PutDeferred
   C.PutDeferred=function(record,...)
-   if seen.inPump>0 then seen.puts[#seen.puts+1]=F.Serialize(record) end
+   if seen.inPump>0 then
+    seen.puts[#seen.puts+1]=F.Serialize(record)
+    seen.written[#seen.written+1]={author=record.author,echoes=EchoText(record.echoes)}
+   end
    return put(record,...)
   end
  end,
@@ -126,9 +149,6 @@ local function Sorted(list)
  local out={};for i,v in ipairs(list)do out[i]=v end
  table.sort(out);return out
 end
--- Clock readings and pump pacing are reported on their own line.
-local PACING={pumps=true,maxWork=true,lastPassDuration=true,lastPassElapsed=true,lastPassStartedAt=true,
- lastPassFinishedAt=true,nextPassNotBefore=true}
 local function Stage(tag)
  local C=Nexus.BuildCatalog
  local st=R.Stats()
@@ -146,18 +166,27 @@ local function Stage(tag)
   followUpScheduled=Nexus.Scheduler.Pending(FOLLOWUP)~=nil,catalogCount=C.Count(),
   dpsRevision=Nexus.Revisions.Get(Nexus.Revisions.DPS_CHANGED)}
  out.putsHash=Hash(table.concat(out.puts,'\n'))
- print('LRD '..tag..' stats: '..Flat(st,PACING))
- print('LRD '..tag..' pacing: '..Flat({pumps=st.pumps,maxWork=st.maxWork,lastPassDuration=st.lastPassDuration,
-  lastPassElapsed=st.lastPassElapsed,lastPassStartedAt=st.lastPassStartedAt,lastPassFinishedAt=st.lastPassFinishedAt,
-  nextPassNotBefore=st.nextPassNotBefore}))
- print('LRD '..tag..' saved record: '..Flat(meta)..' | last result: '..Flat(out.last))
- print('LRD '..tag..' catalog: count='..tostring(out.catalogCount)..' dpsRevision='..tostring(out.dpsRevision)
-  ..' followUpScheduled='..tostring(out.followUpScheduled)..' writes='..#out.puts..' writesHash='..out.putsHash)
- print('LRD '..tag..' exact id: '..out.who)
- print('LRD '..tag..' classified: '..table.concat(out.reasons,' '))
- print('LRD '..tag..' saved table: '..Hash(F.Serialize(NexusDB)))
- print('LRD-COPIES '..tag..' '..seen.copies)
- for _,line in ipairs(Sorted(seen.copied))do print('LRD-COPY '..tag..' '..line) end
+ -- Every copy made is a new table with its own Echo list.
+ for _,made in ipairs(seen.made)do
+  local name=tostring(made.player)
+  check(type(made.row)=='table' and type(made.out)=='table' and made.out~=made.row,tag..': a copy is a new table, not its stored row ('..name..')')
+  check(made.out.echoes==nil or made.out.echoes~=made.row.echoes,tag..': a copy has its own Echo list ('..name..')')
+  eq(made.out.fingerprint,made.row.fingerprint,tag..': a copy keeps its row fingerprint ('..name..')')
+ end
+ -- Every build written carries the Echoes of the two copies of its own pair.
+ for _,written in ipairs(seen.written)do
+  local name=tostring(written.author)
+  local count=0
+  for _,made in ipairs(seen.made)do
+   if made.player==written.author then
+    count=count+1
+    eq(written.echoes,made.copy,tag..': the recovered build carries the Echoes of the copy of its pair ('..name..')')
+   end
+  end
+  eq(count,2,tag..': the recovered build has the two copies of its own pair ('..name..')')
+  check(written.echoes~='',tag..': the recovered build has Echoes ('..name..')')
+ end
+ out.made,out.copied,out.rawPuts=seen.made,Sorted(seen.copied),seen.puts
  return out
 end
 -- login -> reload -> one inbound DPS record; returns the three stages.
@@ -180,7 +209,7 @@ local function Run(tag,players,shape,record)
  R=Nexus.LegacyQualificationRepair
  Settle(tag..' reload')
  local reload=Stage(tag..' reload')
- seen.copies,seen.copied,seen.puts,seen.reasons=0,{},{},{}
+ seen.copies,seen.copied,seen.made,seen.puts,seen.written,seen.reasons=0,{},{},{},{},{}
  local p=byName[record]
  assert(fx:Receive(record,'dummy',{dps=p.dps.dummy+1000,ts=time()-1}),'fixture: the inbound record is accepted')
  H.Advance(10,1/FPS)
@@ -195,6 +224,45 @@ local function Rows(name)
 end
 local function Each(name,fn) local d,l=Rows(name);if d then fn(d) end;if l then fn(l) end end
 local function Count(list,pattern) local n=0;for _,v in ipairs(list)do if v:find(pattern) then n=n+1 end end;return n end
+-- The copies a stage made of the named characters' rows: sorted
+-- "<character> <dps> <hash of the copy>" lines.
+local function CopiedOf(stage,names)
+ local want,out={},{}
+ for _,name in ipairs(names)do want[name]=true end
+ for _,line in ipairs(stage.copied)do if want[line:match('^(%S+)')] then out[#out+1]=line end end
+ return out
+end
+-- The catalog writes of a stage other than the named author's, hashed.
+local function WritesHashWithout(stage,author)
+ local out={}
+ for _,text in ipairs(Sorted(stage.rawPuts))do if not text:find(author,1,true) then out[#out+1]=text end end
+ return Hash(table.concat(out,'\n')),#out
+end
+-- The stored-row shape whose resolved copy differs in what the evidence
+-- checks and recovery read: one inline Echo flagged locked beside the
+-- ordinary ones, and no evidence key.
+local LOCKED_SPELL=999001
+local function LockInline(row)
+ row.echoes[#row.echoes+1]={spellId=LOCKED_SPELL,count=1,locked=true}
+ row.evidenceKey=nil
+end
+-- LockedInline's two rows as stored and as copied, at the pass that copied them.
+local function CheckLockedInline(tag,stage)
+ local p=byName.LockedInline
+ local ordinary=EchoText(p.dpsOrdinary)
+ local count=0
+ for _,made in ipairs(stage.made)do
+  if made.player=='LockedInline' then
+   count=count+1
+   eq(made.stored,ordinary..','..LOCKED_SPELL..'x1L',tag..': LockedInline: the stored row holds the ordinary Echoes and the locked one')
+   eq(made.storedKey,nil,tag..': LockedInline: the stored row has no evidence key')
+   eq(made.copy,ordinary,tag..': LockedInline: the copy holds the ordinary Echoes only')
+   eq(made.copyRows,#p.dpsOrdinary,tag..': LockedInline: the copy\'s Echo rows')
+  end
+ end
+ eq(count,2,tag..': LockedInline: both rows are copied once')
+ return ordinary
+end
 
 ------------------------------------------------------------------------
 -- 1. Exact-current profile: every pair's exact loadout is a complete
@@ -249,42 +317,52 @@ end
 
 ------------------------------------------------------------------------
 -- 2. Genuine legacy rows: six characters with protocol 2..6 rows, complete
--- evidence and no catalog build. The login pass recovers six builds and
--- copies only those pairs; after that the pairs are exact-current and
--- nothing is copied again.
+-- evidence and no catalog build, and a seventh (LockedInline) whose stored
+-- rows are complete evidence only as resolved copies. The login pass
+-- recovers seven builds and copies only those pairs; after that the pairs
+-- are exact-current and nothing is copied again.
 do
  local N,K=12,6
+ local T=K+1 -- the six and LockedInline
  local players={{name='PrototypeTester',class='MAGE',dps={lk=39000,dummy=38000},isLocal=true,variant=30,ordinary=60}}
  for i=1,N do players[#players+1]={name='Exact'..i,class='PRIEST',variant=100+i,dps={lk=20000+i,dummy=19000+i}} end
  for i=1,K do players[#players+1]={name='Legacy'..i,class='MAGE',build='missing',variant=400+i,ordinary=60,dps={lk=30000+i,dummy=29000+i}} end
- local legacy={'Legacy1','Legacy2','Legacy3','Legacy4','Legacy5','Legacy6'}
+ players[#players+1]={name='LockedInline',class='MAGE',build='missing',variant=450,ordinary=60,dps={lk=30100,dummy=29100}}
+ local legacy={'Legacy1','Legacy2','Legacy3','Legacy4','Legacy5','Legacy6','LockedInline'}
  local login,reload,after=Run('2',players,function(install)
   for i,name in ipairs(legacy)do Each(name,function(row) row.protocolVersion=2+i%5 end) end
+  Each('LockedInline',LockInline)
   return install()
  end,'Exact3')
- -- Login: six loadouts recovered, each written once, one publication.
- eq(login.copies,2*K,'2 login: only the rows of the six recovered pairs are copied')
- eq(#login.puts,K,'2 login: six catalog writes')
- eq(login.putsHash,'4dc27ec0','2 login: the recovered builds handed to the catalog')
- eq(Count(login.reasons,'=recoverable%-history$'),K,'2 login: six pairs are recoverable history')
+ -- Login: seven loadouts recovered, each written once, one publication.
+ eq(login.copies,2*T,'2 login: only the rows of the seven recovered pairs are copied')
+ eq(#login.puts,T,'2 login: seven catalog writes')
+ do
+  local hash,count=WritesHashWithout(login,'LockedInline')
+  eq(count,K,'2 login: six of the catalog writes are the ordinary legacy builds')
+  eq(hash,'4dc27ec0','2 login: the recovered builds handed to the catalog')
+ end
+ eq(login.putsHash,'13d931a2','2 login: the recovered builds handed to the catalog, LockedInline\'s among them')
+ eq(Count(login.reasons,'=recoverable%-history$'),T,'2 login: seven pairs are recoverable history')
+ eq(Count(login.reasons,'^LockedInline/LockedInline=recoverable%-history$'),1,'2 login: LockedInline is recoverable history')
  eq(Count(login.reasons,'=exact%-current$'),N+1,'2 login: the other pairs are exact-current')
- eq(login.stats.recoverable,K,'2 login: recoverable tally')
- eq(login.stats.recovered,K,'2 login: recovered tally')
+ eq(login.stats.recoverable,T,'2 login: recoverable tally')
+ eq(login.stats.recovered,T,'2 login: recovered tally')
  eq(login.stats.reused,N+1,'2 login: reuse tally')
  eq(login.stats.rejected,0,'2 login: nothing rejected')
  eq(login.stats.published,1,'2 login: one publication')
  eq(login.stats.affected,0,'2 login: no build-ID collision')
  eq(login.stats.jobs,1,'2 login: one pass')
  eq(login.stats.failures,0,'2 login: no failure')
- eq(login.stats.scanned,2*(N+1+K),'2 login: every stored row is scanned once')
- eq(login.last.recovered,K,'2 login: saved result: recovered')
- eq(login.last.recoverable,K,'2 login: saved result: recoverable')
+ eq(login.stats.scanned,2*(N+1+T),'2 login: every stored row is scanned once')
+ eq(login.last.recovered,T,'2 login: saved result: recovered')
+ eq(login.last.recoverable,T,'2 login: saved result: recoverable')
  eq(login.last.reused,N+1,'2 login: saved result: reused')
  eq(login.last.published,1,'2 login: saved result: one publication')
  eq(login.meta.pendingWrites,nil,'2 login: no staged write remains')
  eq(login.meta.inProgress,nil,'2 login: no pass is left in progress')
  eq(login.meta.completedDpsRevision,0,'2 login: the covered revision is stamped')
- eq(login.catalogCount,N+1+K,'2 login: the catalog gained six builds')
+ eq(login.catalogCount,N+1+T,'2 login: the catalog gained seven builds')
  local C=Nexus.BuildCatalog
  for _,name in ipairs(legacy)do
   local p=byName[name]
@@ -302,16 +380,41 @@ do
   eq(build.author,name,'2: '..name..': recovered author')
   check(build.ownerKey==nil and build.ownerVerified==nil,'2: '..name..': no owner is granted')
  end
+ -- The copies the login pass made, by content; LockedInline's stored rows
+ -- against their copies; and its build, which is the copies' Echoes.
+ do
+  local copied=CopiedOf(login,legacy)
+  eq(#copied,2*T,'2 login: two copies for each of the seven pairs')
+  eq(Hash(table.concat(copied,'\n')),'0044a85d','2 login: the copies of the seven pairs')
+  eq(table.concat(CopiedOf(login,{'LockedInline'}),' | '),'LockedInline 29100 6ad4a2e8 | LockedInline 30100 2a3a217a','2 login: LockedInline\'s two copies')
+  local ordinary=CheckLockedInline('2 login',login)
+  local p=byName.LockedInline
+  eq(Hash(ordinary),'33e1ea9a','2: LockedInline: its ordinary Echoes')
+  eq(p.fingerprint,ordinary,'2: LockedInline: its row fingerprint is its ordinary Echoes')
+  local id=C.FindExactFingerprintId(p.fingerprint)
+  eq(id,'legacy-dps-33e1ea9a-7d958d4f','2: LockedInline: the ID of its recovered build')
+  local build=C.Get(id)
+  eq(EchoText(build.echoes),ordinary,'2: LockedInline: the recovered build holds the copies\' ordinary Echoes')
+  eq(Hash(F.Serialize(build.echoes)),'5bf384f5','2: LockedInline: the recovered Echo list')
+  eq(#build.echoes,55,'2: LockedInline: the recovered Echo rows')
+  check(not EchoText(build.echoes):find(tostring(LOCKED_SPELL),1,true),'2: LockedInline: the locked inline Echo is not in the recovered build')
+  for _,s in ipairs({login,reload,after})do
+   check(s.who:find(' LockedInline=legacy-dps-33e1ea9a-7d958d4f[verified,direct-or-unknown,LockedInline,MAGE,60]',1,true),s.tag..': LockedInline resolves to its recovered build')
+  end
+  for _,s in ipairs({reload,after})do
+   eq(Count(s.reasons,'^LockedInline/LockedInline=exact%-current$'),1,s.tag..': LockedInline is exact-current')
+  end
+ end
  -- Reload and the inbound record: the same pairs are exact-current now.
  for _,s in ipairs({reload,after})do
   eq(s.copies,0,s.tag..': nothing is copied once the builds exist')
   eq(#s.puts,0,s.tag..': nothing is written again')
   eq(Count(s.reasons,'=exact%-current$'),#s.reasons,s.tag..': every pair is exact-current')
-  eq(s.last.reused,N+1+K,s.tag..': the pass reuses every pair')
+  eq(s.last.reused,N+1+T,s.tag..': the pass reuses every pair')
   eq(s.last.recovered,0,s.tag..': nothing is recovered twice')
   eq(s.last.rejected,0,s.tag..': nothing is rejected')
   eq(s.last.published,0,s.tag..': nothing is published')
-  eq(s.catalogCount,N+1+K,s.tag..': the catalog is unchanged')
+  eq(s.catalogCount,N+1+T,s.tag..': the catalog is unchanged')
   eq(s.who,login.who,s.tag..': every character resolves to the same build')
   eq(s.followUpScheduled,false,s.tag..': no follow-up remains scheduled')
  end
@@ -331,8 +434,9 @@ end
 -- split class and unauthorized owner (one character's two rows, and two
 -- characters sharing a loadout). Outcomes decided on the copies: build-ID
 -- collision, missing / half / contradicted evidence, a removed historical
--- ID, and recovery (verified, unverified, and through the plain-copy
--- fallback when resolution fails). A pair's two rows always carry one
+-- ID, and recovery (verified, unverified, through the plain-copy fallback
+-- when resolution fails, and LockedInline, whose stored rows are complete
+-- evidence only as resolved copies). A pair's two rows always carry one
 -- fingerprint (pairs are formed by fingerprint), so a fingerprint mismatch
 -- is reachable only through Repair.Classify directly (section 4).
 do
@@ -360,8 +464,9 @@ do
  -- Two characters, one legacy loadout: each category's best row is paired.
  Add({name='TwinA',class='MAGE',build='missing',variant=420,ordinary=60,dps={lk=31000,dummy=30500}})
  Add({name='TwinB',class='MAGE',build='missing',variant=420,ordinary=60,dps={lk=31500,dummy=30000}})
+ Add({name='LockedInline',class='MAGE',build='missing',variant=448,ordinary=60,dps={lk=27016,dummy=26016}})
  local legacy={'Legacy1','OneCat','ShortLegacy','Tomb','TombHist','NoEvid','Unauth','Collide','Unverified','BadClaim',
-  'LegacyExact','ClassSplit','HalfEvid','RetentionGone','ResolveFails','TwinA','TwinB'}
+  'LegacyExact','ClassSplit','HalfEvid','RetentionGone','ResolveFails','TwinA','TwinB','LockedInline'}
  local login,reload,after=Run('3',players,function(install)
   for i,name in ipairs(legacy)do Each(name,function(row) row.protocolVersion=2+i%5 end) end
   Each('NoEvid',function(row) row.echoes,row.evidenceKey=nil,nil end)
@@ -372,6 +477,7 @@ do
   do local d=Rows('ZeroDps');d.dps=0 end
   do local _,l=Rows('ClassSplit');l.class='PRIEST' end
   do local _,l=Rows('HalfEvid');l.echoes,l.evidenceKey=nil,nil end
+  Each('LockedInline',LockInline)
   local db=install()
   db.syncTombstones=db.syncTombstones or {}
   db.syncTombstones[HistoricalId(byName.TombHist.fingerprint)]={stamp=L.STAMP-7200,author='TombHist'}
@@ -379,14 +485,16 @@ do
  end,'Exact3')
  local EXPECT_LOGIN='BadClaim/BadClaim=insufficient-evidence ClassSplit/ClassSplit=insufficient-evidence Collide/Collide=build-id-collision Exact1/Exact1=exact-current '
   ..'Exact2/Exact2=exact-current Exact3/Exact3=exact-current Exact4/Exact4=exact-current HalfEvid/HalfEvid=insufficient-evidence '
-  ..'Legacy1/Legacy1=recoverable-history LegacyExact/LegacyExact=exact-current ModernMissing/ModernMissing=insufficient-evidence '
+  ..'Legacy1/Legacy1=recoverable-history LegacyExact/LegacyExact=exact-current LockedInline/LockedInline=recoverable-history '
+  ..'ModernMissing/ModernMissing=insufficient-evidence '
   ..'NoEvid/NoEvid=insufficient-evidence PrototypeTester/PrototypeTester=exact-current ResolveFails/ResolveFails=recoverable-history '
   ..'RetentionGone/RetentionGone=recoverable-history ShortDur/ShortDur=duration-or-category ShortLegacy/ShortLegacy=duration-or-category '
   ..'TombHist/TombHist=recoverable-history TwinA/TwinB=unauthorized-owner Unauth/Unauth=unauthorized-owner Unverified/Unverified=recoverable-history '
   ..'ZeroDps/ZeroDps=insufficient-evidence'
  local EXPECT_LATER='BadClaim/BadClaim=insufficient-evidence ClassSplit/ClassSplit=insufficient-evidence Collide/Collide=build-id-collision Exact1/Exact1=exact-current '
   ..'Exact2/Exact2=exact-current Exact3/Exact3=exact-current Exact4/Exact4=exact-current HalfEvid/HalfEvid=insufficient-evidence '
-  ..'Legacy1/Legacy1=exact-current LegacyExact/LegacyExact=exact-current ModernMissing/ModernMissing=insufficient-evidence '
+  ..'Legacy1/Legacy1=exact-current LegacyExact/LegacyExact=exact-current LockedInline/LockedInline=exact-current '
+  ..'ModernMissing/ModernMissing=insufficient-evidence '
   ..'NoEvid/NoEvid=insufficient-evidence PrototypeTester/PrototypeTester=exact-current ResolveFails/ResolveFails=exact-current '
   ..'RetentionGone/RetentionGone=exact-current ShortDur/ShortDur=duration-or-category ShortLegacy/ShortLegacy=duration-or-category '
   ..'TombHist/TombHist=recoverable-history TwinA/TwinB=unauthorized-owner Unauth/Unauth=unauthorized-owner Unverified/Unverified=exact-current '
@@ -403,20 +511,40 @@ do
   end
   eq(table.concat(got,' '),want,label)
  end
- Tally(login,'recoverable=5 recovered=4 reused=6 rejected=14 published=1 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
+ Tally(login,'recoverable=6 recovered=5 reused=6 rejected=14 published=1 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
   ..'deferredInsufficientEvidence=6 deferredUnauthorizedOwner=2 deferredBuildIdCollision=1 deferredIdentityCollision=0 deferredCatalogWrite=0 '
   ..'deferredNoCatalog=0 deferredNoDps=0','3 login: the saved result of the pass')
- Tally(reload,'recoverable=1 recovered=0 reused=10 rejected=14 published=0 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
+ Tally(reload,'recoverable=1 recovered=0 reused=11 rejected=14 published=0 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
   ..'deferredInsufficientEvidence=6 deferredUnauthorizedOwner=2 deferredBuildIdCollision=1 deferredIdentityCollision=0 deferredCatalogWrite=0 '
   ..'deferredNoCatalog=0 deferredNoDps=0','3 reload: the saved result of the pass')
- Tally(after,'recoverable=1 recovered=0 reused=10 rejected=14 published=0 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
+ Tally(after,'recoverable=1 recovered=0 reused=11 rejected=14 published=0 deferredOneCategory=1 deferredDurationOrCategory=2 deferredStaleOrSuperseded=2 '
   ..'deferredInsufficientEvidence=6 deferredUnauthorizedOwner=2 deferredBuildIdCollision=1 deferredIdentityCollision=0 deferredCatalogWrite=0 '
   ..'deferredNoCatalog=0 deferredNoDps=0','3 record: the saved result of the pass')
- eq(login.copies,18,'3 login: only the nine pairs that reach the evidence checks are copied')
+ eq(login.copies,20,'3 login: only the ten pairs that reach the evidence checks are copied')
  eq(reload.copies,10,'3 reload: only the five pairs that reach the evidence checks are copied')
  eq(after.copies,10,'3 record: only the five pairs that reach the evidence checks are copied')
- eq(#login.puts,4,'3 login: catalog writes')
- eq(login.putsHash,'0b8b7119','3 login: the recovered builds handed to the catalog')
+ -- Those pairs' copies, by content, and LockedInline's stored rows against its copies.
+ do
+  local atLogin={'BadClaim','Collide','HalfEvid','Legacy1','LockedInline','NoEvid','ResolveFails','RetentionGone','TombHist','Unverified'}
+  local later={'BadClaim','Collide','HalfEvid','NoEvid','TombHist'}
+  local copied=CopiedOf(login,atLogin)
+  eq(#copied,20,'3 login: two copies for each of the ten pairs')
+  eq(Hash(table.concat(copied,'\n')),'65461b33','3 login: the copies of the ten pairs')
+  eq(table.concat(CopiedOf(login,{'LockedInline'}),' | '),'LockedInline 26016 1f98cc7a | LockedInline 27016 31cd4315','3 login: LockedInline\'s two copies')
+  for _,s in ipairs({reload,after})do
+   copied=CopiedOf(s,later)
+   eq(#copied,10,s.tag..': two copies for each of the five pairs')
+   eq(Hash(table.concat(copied,'\n')),'0ef9de4a',s.tag..': the copies of the five pairs')
+  end
+  CheckLockedInline('3 login',login)
+ end
+ eq(#login.puts,5,'3 login: catalog writes')
+ do
+  local hash,count=WritesHashWithout(login,'LockedInline')
+  eq(count,4,'3 login: four of the catalog writes are the other recovered builds')
+  eq(hash,'0b8b7119','3 login: the recovered builds handed to the catalog')
+ end
+ eq(login.putsHash,'3d8f0a72','3 login: the recovered builds handed to the catalog, LockedInline\'s among them')
  eq(#reload.puts+#after.puts,0,'3 later passes: nothing is written again')
  eq(login.stats.affected,1,'3 login: build-ID collisions counted')
  eq(login.stats.published,1,'3 login: one publication')
@@ -425,18 +553,28 @@ do
   ..'NoEvid=nil ModernMissing=nil Unauth=nil Collide=nil Unverified=legacy-dps-6f8c374f-393fda04[unverified,direct-or-unknown,Unverified,MAGE,60] '
   ..'BadClaim=nil ZeroDps=lbfx-b-18 LegacyExact=lbfx-b-19 ClassSplit=nil HalfEvid=nil '
   ..'RetentionGone=legacy-dps-3b5cf2b9-510956e[verified,direct-or-unknown,RetentionGone,MAGE,60] '
-  ..'ResolveFails=legacy-dps-5ae58e1a-249930cf[verified,direct-or-unknown,ResolveFails,MAGE,60] TwinA=nil TwinB=nil','3 login: the exact build of every character')
+  ..'ResolveFails=legacy-dps-5ae58e1a-249930cf[verified,direct-or-unknown,ResolveFails,MAGE,60] TwinA=nil TwinB=nil '
+  ..'LockedInline=legacy-dps-715b6cbb-3b0f0f70[verified,direct-or-unknown,LockedInline,MAGE,60]','3 login: the exact build of every character')
  eq(reload.who,login.who,'3 reload: every character resolves to the same build')
  eq(after.who,login.who,'3 record: every character resolves to the same build')
  eq(login.stats.failures+reload.stats.failures+after.stats.failures,0,'3: no failure in any session')
  eq(after.stats.jobs,2,'3 record: one more pass')
  eq(after.meta.completedDpsRevision,1,'3 record: the new revision is stamped')
+ do
+  local p=byName.LockedInline
+  local build=Nexus.BuildCatalog.Get(Nexus.BuildCatalog.FindExactFingerprintId(p.fingerprint))
+  eq(EchoText(build.echoes),EchoText(p.dpsOrdinary),'3: LockedInline: the recovered build holds the copies\' ordinary Echoes')
+  eq(Hash(F.Serialize(build.echoes)),'2a9d5fd6','3: LockedInline: the recovered Echo list')
+  eq(build.echoCount,60,'3: LockedInline: recovered Echo count')
+  eq(build.fingerprint,p.fingerprint,'3: LockedInline: the recovered fingerprint is the row fingerprint')
+ end
 end
 
 ------------------------------------------------------------------------
 -- 4. Repair.Classify directly. Without a callback the given rows are used as
 -- they are. With one, it is called once and only when the Echo evidence is
--- about to be read; every earlier verdict is reached without it.
+-- about to be read; every earlier verdict is reached without it. Given as
+-- they are, LockedInline's stored rows are not evidence and its copies are.
 do
  local D,E=Nexus.DpsCapture,Nexus.LoadoutEvidence
  local store=rawget(rawget(NexusDB,'authorityBundle') or NexusDB,'dpsCapture').characterBest
@@ -466,6 +604,19 @@ do
  eq(Verdict({catalogAvailable=false,dummy=resolvedDummy,lk=resolvedLk}),'no-catalog/false/false/false/none/0','4: no catalog')
  eq(Verdict({}),'no-dps/false/false/false/none/0','4: no rows')
  eq(Verdict({dummy=resolvedDummy}),'one-category/false/false/false/none/0','4: one row')
+ do
+  local storedDummy,storedLk=Stored('LockedInline')
+  local ordinary=EchoText(byName.LockedInline.dpsOrdinary)
+  eq(EchoText(storedDummy.echoes),ordinary..','..LOCKED_SPELL..'x1L','4: setup: LockedInline\'s saved dummy row still holds the locked inline Echo')
+  eq(EchoText(storedLk.echoes),ordinary..','..LOCKED_SPELL..'x1L','4: setup: LockedInline\'s saved lk row still holds the locked inline Echo')
+  local copyDummy,copyLk=D.MaterializeRecord(storedDummy),D.MaterializeRecord(storedLk)
+  check(copyDummy~=storedDummy and copyLk~=storedLk,'4: setup: LockedInline\'s copies are new tables')
+  eq(EchoText(copyDummy.echoes),ordinary,'4: setup: LockedInline\'s dummy copy holds the ordinary Echoes only')
+  eq(EchoText(copyLk.echoes),ordinary,'4: setup: LockedInline\'s lk copy holds the ordinary Echoes only')
+  eq(Verdict({dummy=storedDummy,lk=storedLk}),'insufficient-evidence/false/false/false/none/0','4: LockedInline\'s stored rows as given, no build')
+  eq(Verdict({dummy=copyDummy,lk=copyLk}),'recoverable-history/false/true/false/verified/0','4: LockedInline\'s copies as given, no build')
+  eq(Verdict({dummy=copyDummy,lk=storedLk}),'insufficient-evidence/false/false/false/none/0','4: one copy and one stored row of LockedInline, no build')
+ end
  -- With a callback: stored rows first, copies on demand.
  eq(Verdict({build=build,dummy=dummy,lk=lk},Copies),'exact-current/true/false/false/none/0','4: stored rows, exact build: no copy')
  eq(Verdict({dummy=dummy,lk=lk},Copies),'recoverable-history/false/true/false/unverified/1','4: stored rows, no build: one copy call')
@@ -486,4 +637,4 @@ do
  eq(Verdict({dummy=dummy,lk=lk},function() calls=calls+1;return D.MaterializeRecord(dummy),nil end),'insufficient-evidence/false/false/false/none/1','4: one missing copy is insufficient evidence')
 end
 
-print('PASS legacy_repair_deferred_copies: exact-current profile copies nothing, legacy rows recovered from copies of their own pairs only, every saved-row outcome, direct classification with and without the copy callback checks='..checks)
+print('PASS legacy_repair_deferred_copies: exact-current profile copies nothing, legacy rows recovered from copies of their own pairs only, a pair whose stored rows are evidence only as copies, every saved-row outcome, direct classification with and without the copy callback checks='..checks)
