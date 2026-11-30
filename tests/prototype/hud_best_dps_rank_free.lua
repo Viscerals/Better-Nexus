@@ -20,8 +20,10 @@
 -- its rank; and the unit tooltip's rank through the real
 -- annotation body: its value, tied scores sharing a rank, an unverified row
 -- hidden behind a verified namesake not counted, a visible unverified row
--- ranked, the first hover after a revision reading the board itself whether
--- or not the HUD was prepared in between, and the next hover reusing it.
+-- ranked, a character's own board entry not counted against it when the board
+-- shows a better row of the same identity than the read ranks, the first
+-- hover after a revision reading the board itself whether or not the HUD was
+-- prepared in between, and the next hover reusing it.
 --
 -- Real TOC boot, DPS owner, Main preparation, Panel render and annotation
 -- body; saved data from leaderboard_fixture_support.lua. The local
@@ -306,6 +308,25 @@ C.scenario('N2 same-name rows',function()
  local bravo=D.GetPlayerInfo('Bravo') or {}
  C.guard(bravo.rank==4 and bravo.dps==30000,
   'N2: the hidden 55000 row is neither Bravo\'s record nor counted above anyone',printable(bravo.rank)..'/'..printable(bravo.dps))
+ -- Bravo's identity stored under a second key with a better score: the
+ -- board shows one entry of that identity, the better one, and the read
+ -- ranks the row under Bravo's own key. That entry is Bravo's own, so it is
+ -- not counted above Bravo; it is counted above Carol.
+ local SECOND='bravo@ebonhold second stored key'
+ Bucket('dummy')[SECOND]=H.Clone(Bucket('dummy')['bravo@ebonhold'])
+ Bucket('dummy')[SECOND].dps=36000
+ Announce('N2 own identity under a second key')
+ local board=D.GetDpsBoard('dummy')
+ C.setup(#board==6 and board[3].dps==36000 and board[3].publicIdentityKey=='verified:bravo@ebonhold',
+  'N2: fixture: the Training Dummy board shows Bravo once, 3rd of 6 at 36000',
+  #board..'/'..printable(board[3] and board[3].dps)..'/'..printable(board[3] and board[3].publicIdentityKey))
+ Hover('N2 own identity','Bravo',4)
+ Hover('N2 behind that entry','Carol',5)
+ bravo=D.GetPlayerInfo('Bravo') or {}
+ C.guard(bravo.rank==4 and bravo.dps==30000,
+  'N2: Bravo\'s own 36000 board entry is not counted above Bravo\'s 30000 record: 4th',
+  printable(bravo.rank)..'/'..printable(bravo.dps))
+ Bucket('dummy')[SECOND]=nil
  Bucket('dummy').bravo,Bucket('dummy').foxtrot=nil,nil
  Announce('N2 legacy rows removed')
 end)
