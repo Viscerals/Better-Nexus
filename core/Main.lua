@@ -26,6 +26,182 @@ local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. (Nexus.UserText and Nexus.UserText.Message(msg) or tostring(msg)))
 end
 
+-- Auto and Random Roll status, wait and hold wording (hand-written; the two
+-- generated runtime books below keep their own entries). The raw English of
+-- core/AutomationRuntime.lua (SetStatus, AutoAllowed, actionHold.Effective),
+-- logic/Policy.lua, logic/EchoWeaver.lua and the adapter's numbered Saved
+-- Build notes stays the lookup and is never rewritten: logs, the support
+-- report, exact-match tables and tests keep reading it. UserText.Message and
+-- UserText.Recognized ask AUTO.Phrase as a phrase source, so the panel's
+-- status hover, recommendation line, "Now:" and "held" lines, the Reference
+-- window's live Auto lines and the chat lines after "Nexus:" say these texts
+-- from the session pack. Each key's English base is the raw text itself, so
+-- an English session, a missing entry and an absent seam show the same bytes
+-- as before. A sentence with a worded slot (an action or state word) is said
+-- only when the sentence and every slot come from the same place: all from
+-- the pack, or all English; otherwise the raw text is shown whole.
+local AUTO = {}
+AUTO.EXACT = {
+    -- Status lines (SetStatus); "waiting: " is already stripped by UserText.
+    ["Random Roll: idle at level 1 (no level-up offer yet; no tome setup)"] = "automation.status.random_roll_idle_level1",
+    ["Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)"] = "automation.status.random_roll_stopped_level80",
+    ["Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"] = "automation.status.random_roll_stopped_level80_sent",
+    ["the character level is unknown"] = "automation.status.level_unknown",
+    ["Automatic saving is not available with this game client -- finished run not saved"] = "automation.status.save_unavailable",
+    -- Chat notice (Print), said once.
+    ["Automatic saving is not available with this game client. This finished run was not saved and Nexus will not keep retrying; your Saved Builds are unchanged."] = "automation.chat.save_unavailable",
+    -- Random Roll decisions and waits (logic/Policy.lua DecideLevelingRarity).
+    ["Random Roll: highest-rarity offer (first current offer on a tie)"] = "automation.reason.random_roll_highest_rarity",
+    ["Random Roll: the offer is not a clean three-card board; pick manually"] = "automation.reason.random_roll_not_clean_board",
+    ["Random Roll: one Echo is offered at two rarities"] = "automation.reason.random_roll_two_rarities",
+    ["Random Roll: the rarity of an offer is unknown; pick manually"] = "automation.reason.random_roll_rarity_unknown",
+    ["Random Roll: waiting for pending-pick count"] = "automation.reason.random_roll_wait_pending_pick_count",
+    ["Random Roll: waiting for three-card board"] = "automation.reason.random_roll_wait_three_card_board",
+    ["Random Roll: waiting for action confirmation"] = "automation.reason.random_roll_wait_action_confirmation",
+    ["Random Roll: waiting for the game's own pick window to pass"] = "automation.reason.random_roll_wait_pick_window",
+    ["Random Roll: Orb state active or unknown"] = "automation.reason.random_roll_orb_active_or_unknown",
+    -- Random Roll waits of the runtime (one sentence per assignment state).
+    ["Random Roll waits: owned Echoes not synchronized"] = "automation.reason.random_roll_wait_owned_sync",
+    ["Random Roll waits: no Wishlist is not positively known (unassigned)"] = "automation.reason.random_roll_wait_unassigned",
+    ["Random Roll waits: no Wishlist is not positively known (loading)"] = "automation.reason.random_roll_wait_loading",
+    ["Random Roll waits: no Wishlist is not positively known (restoring)"] = "automation.reason.random_roll_wait_restoring",
+    ["Random Roll waits: no Wishlist is not positively known (unavailable)"] = "automation.reason.random_roll_wait_unavailable",
+    -- Wishlist planner reasons (logic/EchoWeaver.lua, core/GameAdapter.lua).
+    ["assign a Wishlist"] = "automation.reason.assign_wishlist",
+    ["waiting for locked Echo state"] = "automation.reason.wait_locked_echo_state",
+    ["waiting for action confirmation"] = "automation.reason.wait_action_confirmation",
+    ["waiting for the game's own pick window to pass"] = "automation.reason.wait_pick_window",
+    ["Give up the unneeded souvenir and reveal three Echoes (EchoWeaver)"] = "automation.reason.souvenir_reveal",
+    ["souvenir given up; waiting for the three revealed Echoes"] = "automation.reason.souvenir_reveal_sent",
+    ["souvenir: take it or draw three random Echoes; the choice is left to the player"] = "automation.reason.souvenir_player_choice",
+    -- What Auto is doing now (actionHold.Effective).
+    ["Auto is OFF: no rechecks and no automatic actions"] = "automation.reason.auto_off",
+    ["nothing known here holds it"] = "automation.reason.nothing_holds",
+    ["the game shows an Echo action or selection pending; Nexus sends no Echo action until it clears"] = "automation.reason.game_action_pending",
+    -- Hold codes in their short form (the "Now:" line and "auto paused:").
+    -- ui/Readout.lua HOLD_TEXT keeps its own plain-words sentences for them.
+    ["manual mode"] = "automation.reason.hold_manual_mode",
+    ["loading screen (waiting for world entry)"] = "automation.reason.hold_loading_screen",
+    ["settling after world entry"] = "automation.reason.hold_settling",
+    ["user acting"] = "automation.reason.hold_user_acting",
+    ["client auto-accept re-enabled"] = "automation.reason.hold_client_auto_accept",
+    ["Another Echo automation addon is loaded -- disable it"] = "automation.reason.hold_other_addon",
+}
+-- The runtime's action types and action lifecycle states, as words.
+AUTO.ACTIONS = {take = "automation.value.action_take", banish = "automation.value.action_banish",
+    freeze = "automation.value.action_freeze", reroll = "automation.value.action_reroll",
+    reveal = "automation.value.action_reveal"}
+AUTO.STATES = {submitted = "automation.value.intent_submitted", uncertain = "automation.value.intent_uncertain",
+    expired = "automation.value.intent_expired", rejected = "automation.value.intent_rejected"}
+-- The detail of "Working toward '%s' — run complete, no improvement (%s)"
+-- (the generated status book below keeps that line for any other detail).
+AUTO.NO_IMPROVEMENT_HEAD = "Working toward '"
+AUTO.NO_IMPROVEMENT_MIDDLE = "' — run complete, no improvement ("
+AUTO.NO_IMPROVEMENT = {
+    ["this run finished farther from the wishlist than your saved snapshot"] = "automation.value.no_improvement_farther",
+    ["no exact gain (wishlist +0, filler +0)"] = "automation.value.no_improvement_no_exact_gain",
+}
+-- A static text of the seam and where it came from, or nil. A key the
+-- catalog does not hold is not asked for.
+function AUTO.Static(key, L)
+    if type(L.Has) ~= "function" or not L.Has(key) then return nil end
+    local shown, source = L.Text(key)
+    if type(shown) == "string" and (source == "candidate" or source == "base") then return shown, source end
+    return nil
+end
+-- A sentence whose slots are worded values: said only when the sentence and
+-- every slot have one source (see above), else nil. `name`, when given, is a
+-- player-supplied name for the slot `nameSlot`, inserted verbatim.
+function AUTO.Sentence(sentence, slots, L, nameSlot, name)
+    if type(L.Has) ~= "function" or not L.Has(sentence) then return nil end
+    local arguments, origin = {}, nil
+    for slot, key in pairs(slots) do
+        local shown, source = AUTO.Static(key, L)
+        if not shown or (origin and origin ~= source) then return nil end
+        arguments[slot], origin = shown, source
+    end
+    if nameSlot then arguments[nameSlot] = name end
+    local shown, source = L.Format(sentence, arguments)
+    if type(shown) ~= "string" or source ~= origin then return nil end
+    return shown, source
+end
+-- A numbered Saved Build note of the adapter (A._wishlistNote).
+function AUTO.SlotNote(key, digits, L)
+    local slot = tonumber(digits)
+    if not slot or tostring(slot) ~= digits or type(L.Count) ~= "function"
+        or type(L.Has) ~= "function" or not L.Has(key) then return nil end
+    local shown, source = L.Format(key, {slot = L.Count(slot)})
+    if type(shown) == "string" and (source == "candidate" or source == "base") then return shown, source end
+    return nil
+end
+-- One raw text -> shown, source ("candidate" or "base"); nil when it is not
+-- one of these texts or cannot be said whole. `joined` is false inside a
+-- joined pair, which is never split again.
+function AUTO.Resolve(text, L, joined)
+    local key = AUTO.EXACT[text]
+    if key then return AUTO.Static(key, L) end
+    local state, action = text:match("^(%l+) (%l+)$")
+    if state then
+        -- "waiting: <state> <action>" (an automatic action sent and not answered).
+        local stateKey, actionKey = AUTO.STATES[state], AUTO.ACTIONS[action]
+        if not (stateKey and actionKey) then return nil end
+        return AUTO.Sentence("automation.status.action_wait", {state = stateKey, action = actionKey}, L)
+    end
+    action, state = text:match("^waiting for the result of the automatic (%l+) %((%l+)%)$")
+    if action then
+        local stateKey, actionKey = AUTO.STATES[state], AUTO.ACTIONS[action]
+        if not (stateKey and actionKey) then return nil end
+        return AUTO.Sentence("automation.reason.action_result_wait", {action = actionKey, state = stateKey}, L)
+    end
+    action = text:match("^the game refused the last automatic (%l+) on this choice; waiting for a new choice$")
+    if action then
+        local actionKey = AUTO.ACTIONS[action]
+        if not actionKey then return nil end
+        return AUTO.Sentence("automation.reason.action_refused", {action = actionKey}, L)
+    end
+    action = text:match("^no confirmed result for (%l+) sent before the loading screen %-%- turn Auto off and on to continue$")
+    if action then
+        local actionKey = AUTO.ACTIONS[action]
+        if not actionKey then return nil end
+        return AUTO.Sentence("automation.reason.world_pending", {action = actionKey}, L)
+    end
+    local slot = text:match("^Loadout (%d+) is empty%. A Wishlist can be assigned once it holds Echoes%.$")
+    if slot then return AUTO.SlotNote("automation.status.loadout_empty", slot, L) end
+    slot = text:match("^Loadout (%d+) has no wishlist association%. Set it in the Echo Journal%.$")
+    if slot then return AUTO.SlotNote("automation.status.loadout_unassigned", slot, L) end
+    local head, middle = AUTO.NO_IMPROVEMENT_HEAD, AUTO.NO_IMPROVEMENT_MIDDLE
+    if text:sub(1, #head) == head and text:sub(-1) == ")" then
+        -- The level-80 "no improvement" status with a fixed detail. The
+        -- Wishlist name is the player's: used only when the line splits in
+        -- exactly one way.
+        local at = text:find(middle, #head + 1, true)
+        local detailKey = at and AUTO.NO_IMPROVEMENT[text:sub(at + #middle, -2)]
+        if not detailKey or text:find(middle, at + 1, true) then return nil end
+        return AUTO.Sentence("automation.status.no_improvement", {detail = detailKey}, L,
+            "wishlist", text:sub(#head + 1, at - 1))
+    end
+    if joined ~= false then
+        -- "user acting; <reason>": the pause and the wait under it.
+        local rest = text:match("^user acting; (.+)$")
+        if rest then
+            local head, headSource = AUTO.Static("automation.reason.hold_user_acting", L)
+            local tail, tailSource = AUTO.Resolve(rest, L, false)
+            if head and tail and headSource == tailSource then return head .. "; " .. tail, headSource end
+        end
+    end
+    return nil
+end
+function AUTO.Phrase(text)
+    local L = Nexus.Localization
+    if type(text) ~= "string" or type(L) ~= "table" or type(L.Text) ~= "function"
+        or type(L.Format) ~= "function" then return text, false end
+    local shown = AUTO.Resolve(text, L)
+    if shown then return shown, true end
+    return text, false
+end
+Nexus.MainAutoPhrase = AUTO.Phrase
+function Nexus.MainAutoBook() return AUTO end
+
 -- Full-UI localization (v3): the /nexus status lines below that Print
 -- composes from raw English (TARGET: ..., OWNED this run: ...) are said
 -- through this UserText phrase source. Their English is the line UserText's
@@ -65,6 +241,15 @@ local function StatusPhrase(text)
         if note then
             local line, source = L.Format("command.chat.status_target_none_note", {note = note})
             if source == "candidate" then return line, true end
+        end
+        -- A numbered Saved Build note (AUTO above): the line and the note
+        -- from the pack together, else the book's route below as before.
+        if not note and type(L.Text) == "function" and type(L.Format) == "function" then
+            local shown, origin = AUTO.Resolve(text:sub(#NOTE_HEAD + 1, -2), L, false)
+            if origin == "candidate" then
+                local line, source = L.Format("command.chat.status_target_none_note", {note = shown})
+                if source == "candidate" then return line, true end
+            end
         end
     end
     return L.Phrase(text, statusBook)
@@ -206,6 +391,9 @@ end
 if Nexus.UserText and type(Nexus.UserText.AddPhraseSource) == "function" then
     Nexus.UserText.AddPhraseSource(StatusPhrase)
     Nexus.UserText.AddPhraseSource(RuntimePhrase)
+    -- Before the status book: AUTO says the one status line they share (the
+    -- "no improvement" line with a fixed detail) and no other text of it.
+    Nexus.UserText.AddPhraseSource(AUTO.Phrase)
     Nexus.UserText.AddPhraseSource(RuntimeStatusPhrase)
 end
 

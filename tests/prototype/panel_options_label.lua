@@ -1028,7 +1028,8 @@ do
   local keys=#L.Keys()
   -- (2026-11-27: the 15 meanings of the auto-pick hover, whose English that hover already showed: 4132.)
   -- (2026-11-28: the 43 meanings of the auto-pick choice and the /nexus leveling lines, likewise: 4175.)
-  check(keys==4175 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4175-key catalog ('..keys..')')
+  -- (2026-11-30: 106 texts a session in another language still showed in English: 4281.)
+  check(keys==4281 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4281-key catalog ('..keys..')')
   -- v11 (Root's disposition, required 2 and 3): the loader's frFR row is
   -- asked for the hook's own count of the entries it handed over
   -- (shippedFacts.supplied, counted before the loader ran): every one of
@@ -1230,7 +1231,7 @@ do
    'SETUP '..tag..': the hook handed the loader as many entries as the shipped frFR holds, the bad candidate in place of its Options entry ('
     ..tostring(supplied)..' of '..tostring(shippedFacts and shippedFacts.count)..')')
   -- (v45/v47, 2026-11-27, 2026-11-28: the same independent literal as above, 4175 English keys.)
-  check(keys==4175 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
+  check(keys==4281 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
    tag..': the loader refused the one overwritten entry, kept the other '..(supplied-1)..' and Options falls back to English ('
     ..tostring(reason)..', accepted '..tostring(row and row.accepted)..', rejected '..tostring(row and row.rejected)..')')
   check(shipped.frFR.entries[KEY]=='Options' and shipped.frFR.entries[KEY]==shippedFacts.options,

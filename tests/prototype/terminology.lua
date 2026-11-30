@@ -873,7 +873,8 @@ do
  -- (v47, 2026-11-19: one more reviewed meaning, Orb and Tome checkbox added, obsolete Tome row retired: 4117.)
  -- (2026-11-27: the 15 meanings of the auto-pick hover, whose English that hover already showed: 4132.)
  -- (2026-11-28: the 43 meanings of the auto-pick choice and the /nexus leveling lines, likewise: 4175.)
- check(#englishKeys==4175 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4175 keys, each with English')
+ -- (2026-11-30: 106 texts a session in another language still showed in English: 4281.)
+ check(#englishKeys==4281 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4281 keys, each with English')
  local penv={};local pchunk=setfenv and setfenv(assert(loadfile('data/LocalizationPacks.lua')),penv) or assert(loadfile('data/LocalizationPacks.lua','t',penv));pchunk()
  local packData=penv.Nexus and penv.Nexus.LocalizationPacks
  check(count(penv)==1 and count(penv.Nexus)==1 and type(packData)=='table' and getmetatable(packData)==nil and count(packData)==6,'the pack data file sets one plain table of six packs and calls nothing')

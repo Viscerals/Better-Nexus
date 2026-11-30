@@ -34,6 +34,28 @@ local function DisplayUntrusted(value, maxBytes, allowEmpty, allowLineBreaks)
         value, maxBytes, allowEmpty, allowLineBreaks)
 end
 
+-- Why saved data cannot be written (the reason code of core/Store.lua
+-- StateWriteStatus, compared and recorded as it is): its words for the
+-- save-result hover. The session pack's entry where it has one; otherwise the
+-- code as given, which is also what an English session shows.
+local WRITE_REASON_KEYS = {
+    ["saved-format"] = "editor.value.write_reason_saved_format",
+    ["database"] = "editor.value.write_reason_database",
+    ["identity"] = "editor.value.write_reason_identity",
+    ["lifecycle"] = "editor.value.write_reason_lifecycle",
+    ["migration-marker"] = "editor.value.write_reason_migration_marker",
+    ["container"] = "editor.value.write_reason_container",
+    ["row"] = "editor.value.write_reason_row",
+}
+local function WriteReasonShown(code)
+    local key = WRITE_REASON_KEYS[code]
+    if key then
+        local text, source = Nexus.Localization.Text(key)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return code
+end
+
 function Renderer.New(options)
     options = type(options) == "table" and options or {}
     local M = {}
@@ -3756,7 +3778,7 @@ end
         -- What this save wrote on this character was accepted for this session
         -- only (saved data cannot be written now): said, never shown as kept.
         local session = result.sessionOnly and (TF("editor.tooltip.result_session_only", {reason =
-            tostring(DisplayUntrusted(result.writeReason or result.sessionOnly, 140, false)
+            tostring(WriteReasonShown(DisplayUntrusted(result.writeReason or result.sessionOnly, 140, false))
                 or T("editor.value.reason_unavailable"))})
             .. " " .. T("editor.tooltip.result_not_uploaded_again")) or nil
         if kind == "assigned" then

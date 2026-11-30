@@ -40,6 +40,7 @@ Changes since test.9101.
 - Polish: Nexus uses the bundled font, so that Polish letters such as ą, ę and ł are drawn on clients whose own font lacks them.
 - All six translations: the Orb Help pages, the Orb hovers and the panel-drag hint now match the current rules (no Orb maximum, no Pause or Resume, hold Shift to drag). They still described the earlier ones.
 - All six translations: choosing **Auto-pick by rarity** now speaks the session's language. Its chat lines, its confirmation question and buttons, the short state after the mode's name (for example Auto OFF, paused, waiting) and the `/nexus leveling` lines were in English in every language. The main panel's hover of that line now gives the reason and the rule in the session's language too. English is unchanged.
+- All six translations: more texts that were still in English now follow the session's language: the level-1 Echo Tome dialog (question, progress and buttons), the Orb window's run status and the reasons Start gives, Random Roll and Auto status and wait reasons on the main panel and in `/nexus status`, and several Echo Journal and Wishlist editor refusals. English is unchanged.
 
 # Nexus 1.19.5
 

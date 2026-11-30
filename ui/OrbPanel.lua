@@ -950,6 +950,43 @@ local ORB_REMAINDER={exact={
     ["Saved data carries a storage migration marker this build does not support, so it is kept unchanged and read-only."]="orb.runtime.write_marker",
     ["This character's saved data has an unsupported shape."]="orb.runtime.write_row",
     ["Restoring assigned Wishlist..."]="orb.status.restoring_assignment",
+    -- Start/Stop automation (core/OrbRuntime.lua Nexus.OrbAuto) and the
+    -- admission and redraw texts core/OrbAdapter.lua gives it. Whole sentences:
+    -- the two "... The Orb offer is left to you." rows are the adapter's redraw
+    -- refusal with the engine's suffix, the only two the engine composes.
+    ["Waiting for the Orb offer."]="orb.runtime.auto_wait_offer",
+    ["Waiting for the redrawn Orb offer."]="orb.runtime.auto_wait_redrawn_offer",
+    ["Waiting for the chosen Echo."]="orb.runtime.auto_wait_chosen_echo",
+    ["Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends automation."]="orb.runtime.auto_no_answer",
+    ["Stopped. No further Orb action will be sent."]="orb.runtime.auto_stopped",
+    ["One Orb spent; waiting for its offer."]="orb.runtime.auto_orb_spent",
+    ["Orb offer redrawn; waiting for the new offer."]="orb.runtime.auto_offer_redrawn",
+    ["Needed Echo chosen; waiting for the result."]="orb.runtime.auto_echo_chosen",
+    ["Nexus is paused for this session. Resume Nexus first."]="orb.runtime.auto_paused_resume_first",
+    ["Nexus is paused for this session. No Orb action is sent."]="orb.runtime.auto_paused_no_action",
+    ["Waiting after loading."]="orb.runtime.auto_wait_after_loading",
+    ["An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open."]="orb.runtime.auto_choice_left_to_you",
+    ["Waiting for the game's pending action."]="orb.runtime.auto_wait_pending_action",
+    ["The active loadout changed. Orb automation ended."]="orb.runtime.auto_loadout_changed",
+    ["The game did not take the chosen Echo. The offer is left to you."]="orb.runtime.auto_pick_refused_offer",
+    ["The game did not take the chosen Echo. The Echo choice is left to you."]="orb.runtime.auto_pick_refused_choice",
+    ["No Orbs left to redraw. The Orb offer is left to you."]="orb.runtime.auto_no_orbs_to_redraw",
+    ["This game client offers no Orb redraw. The Orb offer is left to you."]="orb.runtime.auto_no_redraw_on_client",
+    ["The game does not allow an Orb redraw now. The Orb offer is left to you."]="orb.runtime.auto_redraw_not_allowed",
+    ["Orb mode is unavailable."]="orb.runtime.auto_unavailable",
+    ["Orb ownership was lost."]="orb.runtime.auto_ownership_lost",
+    ["Assign a resolved Wishlist to the active loadout first."]="orb.runtime.auto_assign_wishlist_first",
+    ["The game refused the Orb request."]="orb.runtime.auto_request_refused",
+    ["The game refused the Orb request. Nothing was sent."]="orb.runtime.auto_request_refused_unsent",
+    ["The last Orb request has an unknown outcome. Nothing is repeated."]="orb.runtime.auto_request_unknown",
+    ["The current Orb state cannot be read."]="orb.runtime.auto_state_unreadable",
+    ["The Orb offer shows a memory card. Nexus leaves that choice to you; no choice was sent."]="orb.adapter.choice_memory_card",
+    ["The game's Echo choice data reports a specialization draw, which is not an Orb choice. No Orb or choice was sent. Use the game's own Orb and choice windows."]="orb.adapter.client_spec_draw",
+    ["The redraw call failed; its outcome is unknown. No repeat will be sent."]="orb.adapter.redraw_call_failed",
+    ["The Orb offer is not a complete three-card choice. No choice was sent."]="orb.adapter.choice_not_three_cards",
+    ["An Echo choice is open. No Orb was spent."]="orb.adapter.spend_choice_open",
+    ["The game's Echo choice state cannot be read. No Orb or choice was sent."]="orb.adapter.client_unreadable",
+    ["The Orb state check failed. No redraw was sent."]="orb.adapter.redraw_state_check_failed",
 },formats={
     {format="The saved data format marker is not a valid format number (%s%s). This build writes format %s. The data is kept unchanged and read-only.",
         key="orb.runtime.format_marker_invalid", fields={"marker_type", "marker_text", "supported"}, nested={marker_type={["unknown type"]="orb.runtime.marker_type_unknown"}}},
@@ -1655,7 +1692,9 @@ function UI.ApplyAutoControls(can,why,partial)
     local rv=Nexus.OrbRuntime and Nexus.OrbRuntime.ReasonView and Nexus.OrbRuntime.ReasonView()
     local legacyRunning=type(rv)=="table" and rv.running==true
     enable(frame.start,not st.on and can);enable(frame.stop,st.on or legacyRunning)
-    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,st.reason or "") end
+    -- The run's own reason is raw runtime English: shown through the same
+    -- display boundary as the strip, the mini panel and the "Start:" line.
+    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,truthful(st.reason) or "") end
     if frame.startWhy and not partial then
         local line=(not st.on and not can and why) and tostring(truthful(why) or why) or ""
         setFull(frame.startWhy,line~="" and (T("orb.label.start_reason").." "..(line:match("^[^\n]*") or "")) or "",

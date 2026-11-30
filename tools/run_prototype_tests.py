@@ -485,6 +485,12 @@ NAMES += ['l10n_orb_help_current']
 # The auto-pick by rarity choice in every language (request of 2026-11-28): its chat lines, confirmation, state words and the
 # /nexus leveling lines are the session pack's in each of the six languages, one language a sentence, English byte for byte as before.
 NAMES += ['rarity_choice_languages']
+# Texts a session in another language still showed in English (request of 2026-11-30), each in English and the six languages
+# through its real trigger, English byte for byte as before, raw engine strings unchanged. Synthetic; no native fit or fluency.
+NAMES += ['tome_popup_languages']
+NAMES += ['orb_reason_languages']
+NAMES += ['auto_reason_languages']
+NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
 # Full-UI v3 remainder: an Auto hold reason is presented once (AutomationRuntime keeps the English wording for its support report line; Readout.AutoHoldText -> UserText.Message says it in the active language), and the Orb block sentence through the Orb book; real boot, real Auto and Orb gate, exact English and pseudo (synthetic; native NOT_RUN).

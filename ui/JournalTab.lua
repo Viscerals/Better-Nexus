@@ -183,8 +183,10 @@ local function TargetHolds(binding)
 end
 
 -- The refusal for a represented Saved Build that changed or cannot be read.
--- English only, with no catalog key: it takes the route the adapter's own
--- unlisted refusal reasons take to chat (UserText.Recognized, as supplied).
+-- The English stays here; it takes the route the adapter's own refusal
+-- reasons take to chat (UserText.Recognized): the Wishlist reason book
+-- (core/WishlistController.lua WISHLIST_REASONS) holds this exact sentence
+-- and names its key, and the sentence is shown as supplied without one.
 local TARGET_CHANGED = "That Saved Build changed or could not be read after you chose it. "
     .. "Nothing was assigned. Open the Wishlist list and choose again."
 local function SayTargetChanged(binding)

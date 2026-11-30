@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("ee0dc68e66a95e0c1d7a0b36c391077318f981722e3b68794b7f51b0275c8e51", 3383043),
-        "blob": "422dcced6dd5784a7ad26cfec3843c06ca67cb50",
+        "canonical": ("d4eb5206f67acc91458f1b9821e66d4369137bcfe86246cfbb0c0cf54e776e78", 3468466),
+        "blob": "9ad055ca2dd8e7c820183531931f43eb434fc842",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -306,8 +306,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "3380989 bytes) all six packs follow the current English of the 35 "
                        "entries the Orb rework and the Shift-drag change rewrote; then (was "
                        "canonical 3594579f..., 3348792 bytes) all six packs gain their 43 draft "
-                       "entries of the auto-pick choice (RARITY_CHOICE_NEW_KEYS), appended last",
-        "physical": ("95da0c4e4adea62f700c7678204ec5242d592f0e19ba048301b9f482181a7e83", 3408162)},
+                       "entries of the auto-pick choice (RARITY_CHOICE_NEW_KEYS), appended last; then "
+                       "(2026-11-30, was canonical ee0dc68e..., 3383043 bytes) all six packs gain their 106 "
+                       "draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last",
+        "physical": ("8b8057c8b248b09065b1c4d869c30089c4c2b3b1fc10845e11f50ca3d5590c00", 3494221)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -360,13 +362,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # eb9d3c78, af35786d, 098b5fbb,
 # d7f8c986, 7799bc36, d6218cb7): each pack gains its 43 draft
 # entries of RARITY_CHOICE_NEW_KEYS, appended last.
+# 2026-11-30 (reachable English): all six maps changed (were ddea9ea7, 97036765, 5c876a1c,
+# 862f5eac, b957c8f3, a32711b5): each pack gains its 106 draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "ddea9ea74b7f64316ae53fa38012c60aa6f38636bdb71b085615630322715b41",
-    "deDE": "970367656944583bf5106426d8e634a3d311ed917ac0e10b115f1c2530c70467",
-    "esES": "5c876a1c93c4977ac6e4f14ce19f4840494e44c8f4222e2890bf3f240dbe7d14",
-    "plPL": "862f5eac5db8cf6f394a303971c4a3c198871dca7738f3ab15a62b31e4f38dd9",
-    "ptBR": "b957c8f3fe984a34202334840b8f7aef6726f2e3166ec06e4e9669e2282725d6",
-    "ruRU": "a32711b52aec5c2916e305cfeac182467bafd86cc2f41c707f0d8a8fb3d30de8",
+    "frFR": "ec340e5ccd85ab23be201d29ccbd220358646c21b171ec8bec50c982bc963c73",
+    "deDE": "5cf2a88a6ffde2fd2c133fb9f6bf666acd33b58757df57afbf4061a09b5ec042",
+    "esES": "04665436074386b0d3762df214360ed41b552775f3d2bfea1f92d065f9a12c28",
+    "plPL": "a0fb45db2db99716a184b5310b049d75cc1091bf1095bdda26b8efc3eaa8ba08",
+    "ptBR": "5da9051de0bc4c0a45bd64dc26dd8dfc6ec25c801a5b38b4cbff6344d90b4675",
+    "ruRU": "c93890db299c4dc4843c5dfe1f2d096bc714fc984dc6478b7de13324ff32b727",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -468,7 +472,9 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # confirmation, the reasons and the short state words of that choice and of the /nexus leveling
 # lines (RARITY_CHOICE_NEW_KEYS below) are appended after those (4175 active). Their English is the
 # English those surfaces already showed from ui/Readout.lua and core/Main.lua.
-CURRENT_FULL_UI_KEYS = 4175
+# 2026-11-30 (reachable English): 106 meanings a session in another language still showed in English
+# (REACHABLE_ENGLISH_NEW_KEYS below) are appended after those (4281 active).
+CURRENT_FULL_UI_KEYS = 4281
 
 
 def current_english_oracle():
@@ -587,20 +593,85 @@ RARITY_CHOICE_NEW_KEYS = (
     "command.chat.leveling_state_off", "command.chat.leveling_state_on_session",
     "command.chat.leveling_state_off_session", "command.chat.leveling_explanation",
 )
+# 2026-11-30 (reachable English): 106 meanings (level-1 Echo Tome dialog, Orb run reasons, Random Roll
+# and Auto reasons, Echo Journal and Wishlist editor refusals), in their appended order. Every pack
+# holds a draft entry for each (draft_unreviewed); they are outside the protected cohort.
+REACHABLE_ENGLISH_NEW_KEYS = (
+    "automation.popup.tome_prompt", "automation.popup.tome_progress",
+    "automation.popup.tome_stalled", "automation.popup.tome_done", "automation.button.tome_ok",
+    "automation.button.tome_hide", "orb.runtime.auto_wait_offer",
+    "orb.runtime.auto_wait_redrawn_offer", "orb.runtime.auto_wait_chosen_echo",
+    "orb.runtime.auto_no_answer", "orb.runtime.auto_stopped", "orb.runtime.auto_orb_spent",
+    "orb.runtime.auto_offer_redrawn", "orb.runtime.auto_echo_chosen",
+    "orb.runtime.auto_paused_resume_first", "orb.runtime.auto_paused_no_action",
+    "orb.runtime.auto_wait_after_loading", "orb.runtime.auto_choice_left_to_you",
+    "orb.runtime.auto_wait_pending_action", "orb.runtime.auto_loadout_changed",
+    "orb.runtime.auto_pick_refused_offer", "orb.runtime.auto_pick_refused_choice",
+    "orb.runtime.auto_no_orbs_to_redraw", "orb.runtime.auto_no_redraw_on_client",
+    "orb.runtime.auto_redraw_not_allowed", "orb.adapter.choice_memory_card",
+    "orb.adapter.client_spec_draw", "orb.adapter.redraw_call_failed",
+    "orb.runtime.auto_unavailable", "orb.runtime.auto_ownership_lost",
+    "orb.runtime.auto_assign_wishlist_first", "orb.runtime.auto_request_refused",
+    "orb.runtime.auto_request_refused_unsent", "orb.runtime.auto_request_unknown",
+    "orb.runtime.auto_state_unreadable", "orb.adapter.choice_not_three_cards",
+    "orb.adapter.spend_choice_open", "orb.adapter.client_unreadable",
+    "orb.adapter.redraw_state_check_failed", "automation.status.random_roll_idle_level1",
+    "automation.status.random_roll_stopped_level80",
+    "automation.status.random_roll_stopped_level80_sent", "automation.status.level_unknown",
+    "automation.status.save_unavailable", "automation.chat.save_unavailable",
+    "automation.reason.random_roll_highest_rarity", "automation.reason.random_roll_not_clean_board",
+    "automation.reason.random_roll_two_rarities", "automation.reason.random_roll_rarity_unknown",
+    "automation.reason.random_roll_wait_pending_pick_count",
+    "automation.reason.random_roll_wait_three_card_board",
+    "automation.reason.random_roll_wait_action_confirmation",
+    "automation.reason.random_roll_wait_pick_window",
+    "automation.reason.random_roll_orb_active_or_unknown",
+    "automation.reason.random_roll_wait_owned_sync",
+    "automation.reason.random_roll_wait_unassigned", "automation.reason.random_roll_wait_loading",
+    "automation.reason.random_roll_wait_restoring",
+    "automation.reason.random_roll_wait_unavailable", "automation.reason.assign_wishlist",
+    "automation.reason.wait_locked_echo_state", "automation.reason.wait_action_confirmation",
+    "automation.reason.wait_pick_window", "automation.reason.souvenir_reveal",
+    "automation.reason.souvenir_reveal_sent", "automation.reason.souvenir_player_choice",
+    "automation.reason.auto_off", "automation.reason.nothing_holds",
+    "automation.reason.game_action_pending", "automation.reason.hold_manual_mode",
+    "automation.reason.hold_loading_screen", "automation.reason.hold_settling",
+    "automation.reason.hold_user_acting", "automation.reason.hold_client_auto_accept",
+    "automation.reason.hold_other_addon", "automation.value.action_take",
+    "automation.value.action_banish", "automation.value.action_freeze",
+    "automation.value.action_reroll", "automation.value.action_reveal",
+    "automation.value.intent_submitted", "automation.value.intent_uncertain",
+    "automation.value.intent_expired", "automation.value.intent_rejected",
+    "automation.value.no_improvement_farther", "automation.value.no_improvement_no_exact_gain",
+    "automation.status.action_wait", "automation.reason.action_result_wait",
+    "automation.reason.action_refused", "automation.reason.world_pending",
+    "automation.status.loadout_empty", "automation.status.loadout_unassigned",
+    "editor.reason.that_saved_build_changed_or_could_not_be_read",
+    "editor.reason.wishlist_changed_refresh_and_try_again",
+    "editor.reason.wishlist_identity_is_ambiguous_refresh",
+    "editor.notify.server_slot_refused_entries", "editor.notify.apply_refused_entries",
+    "editor.notify.note_saved_format_read_only", "editor.notify.note_saved_format_invalid",
+    "editor.value.write_reason_saved_format", "editor.value.write_reason_database",
+    "editor.value.write_reason_identity", "editor.value.write_reason_lifecycle",
+    "editor.value.write_reason_migration_marker", "editor.value.write_reason_container",
+    "editor.value.write_reason_row",
+)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
-                                 + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS))
+                                 + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
+                                 + REACHABLE_ENGLISH_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 98 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
-    auto-pick hover, 43 of the auto-pick choice), in English
+    except the 204 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English), in English
     (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
-            or len(missing) != 98 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 98 distinct current English keys")
+            or len(REACHABLE_ENGLISH_NEW_KEYS) != 106
+            or len(missing) != 204 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 204 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
