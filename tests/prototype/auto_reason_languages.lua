@@ -645,6 +645,60 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
 end
 Done()
 
+-- Review follow-up (2026-11-30). (1) The Auto summary hover bounds its held
+-- reason to 160 bytes (ui/Panel.lua HoldWords): the three long hold reasons
+-- must fit that bound whole in every pack, with every action word, so the
+-- hover never ends mid-sentence. (2) The setup hint says the adapter's
+-- restoring / loading note through its key, as the status line does.
+for _,language in ipairs({'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+ Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil
+ local H=dofile('tests/prototype/harness.lua')
+ NexusDB={settings={uiLanguage=language}}
+ H.perks.serverBuildSlots=nil;H.perks.serverActiveSlot=nil
+ H.Boot()
+ local quiet=print;print=function() end
+ Nexus.Panel.Show();H.Advance(1)
+ print=quiet
+ local pack=Nexus.LocalizationPacks[language].entries
+ local function Filled(key,word) return (tostring(pack[key]):gsub('{action}',function() return word end)) end
+ for _,action in ipairs({'take','banish','freeze','reroll','reveal'}) do
+  local word=tostring(pack['automation.value.action_'..action])
+  for _,key in ipairs({'automation.reason.action_refused','automation.reason.world_pending'}) do
+   check(#Filled(key,word)<=160,language..': the held reason fits the hover\'s 160-byte bound whole: '..key..' / '..action,#Filled(key,word))
+  end
+ end
+ check(#tostring(pack['automation.reason.game_action_pending'])<=160,
+  language..': the held reason fits the hover\'s 160-byte bound whole: automation.reason.game_action_pending',
+  #tostring(pack['automation.reason.game_action_pending']))
+ local model=Nexus.Panel._lastModel
+ local raw=type(model)=='table' and type(model.assignment)=='table' and model.assignment.note or nil
+ check(raw=='Waiting for loadout data...',language..': fixture: the adapter\'s raw loading note is unchanged',tostring(raw))
+ local seen,english=false,false
+ for _,region in ipairs({NexusPanel:GetRegions()}) do
+  if region.GetText and region:IsVisible() then
+   local text=region:GetText()
+   if text==pack['orb.assignment.waiting_loadout'] then seen=true end
+   if text=='Waiting for loadout data...' then english=true end
+  end
+ end
+ check(seen and not english and pack['orb.assignment.waiting_loadout']~='Waiting for loadout data...',
+  language..': the setup hint says the loading note from the pack, not in English')
+end
+do
+ Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil
+ local H=dofile('tests/prototype/harness.lua')
+ H.perks.serverBuildSlots=nil;H.perks.serverActiveSlot=nil
+ H.Boot()
+ local quiet=print;print=function() end
+ Nexus.Panel.Show();H.Advance(1)
+ print=quiet
+ local seen=false
+ for _,region in ipairs({NexusPanel:GetRegions()}) do
+  if region.GetText and region:IsVisible() and region:GetText()=='Waiting for loadout data...' then seen=true end
+ end
+ check(seen,'English: the setup hint says the loading note as before')
+end
+
 if #failures>0 then
  for _,failure in ipairs(failures) do io.stderr:write('FAIL: '..failure..'\n') end
  error(#failures..' auto reason language check(s) failed',0)

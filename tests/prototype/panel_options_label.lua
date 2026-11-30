@@ -1028,7 +1028,7 @@ do
   local keys=#L.Keys()
   -- (2026-11-27: the 15 meanings of the auto-pick hover, whose English that hover already showed: 4132.)
   -- (2026-11-28: the 43 meanings of the auto-pick choice and the /nexus leveling lines, likewise: 4175.)
-  -- (2026-11-30: 106 texts a session in another language still showed in English: 4281.)
+  -- (2026-11-30: 106 texts a session in another language showed in English (95 driven, 11 unreached Orb fallback siblings): 4281.)
   check(keys==4281 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4281-key catalog ('..keys..')')
   -- v11 (Root's disposition, required 2 and 3): the loader's frFR row is
   -- asked for the hook's own count of the entries it handed over

@@ -344,8 +344,8 @@ RARITY_CHOICE_NEW_ROWS = (
      "ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new "
      "pick at level 80. {command}", (("command", "text"),), 2048),
 )
-# 2026-11-30 (reachable English): 106 meanings a session in another language still showed in
-# English: the level-1 Echo Tome dialog (core/AutomationRuntime.lua), Orb run reasons
+# 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven
+# through real triggers; 11 Orb fallback siblings of the same book that no harness route reaches): the level-1 Echo Tome dialog (core/AutomationRuntime.lua), Orb run reasons
 # (core/OrbRuntime.lua, core/OrbAdapter.lua), Random Roll and Auto reasons (core/AutomationRuntime.lua,
 # logic/Policy.lua, logic/EchoWeaver.lua, core/GameAdapter.lua) and Echo Journal and Wishlist editor
 # refusals (ui/JournalTab.lua, core/GameAdapter.lua, core/WishlistController.lua, core/Store.lua): an

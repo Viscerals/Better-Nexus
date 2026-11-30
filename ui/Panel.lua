@@ -9390,12 +9390,15 @@ local function ApplyModel(model, signatures, roll)
         setupText:SetText(LT(restoring and "panel.status.setup_restoring"
             or (assignment.state=="unavailable" and "panel.status.setup_unavailable" or "panel.status.setup_assign")))
         SetPoint(setupHint, "TOP", frame, "TOP", 0, contentTop - 48)
-        setupHint:SetText((restoring or assignment.state=="unavailable") and (assignment.note or LT("panel.body.setup_waiting"))
-            -- The adapter's raw note for an empty Saved Build, said through
-            -- its key when a phrase source knows it (never rewritten).
-            or (assignment.emptySlot and assignment.note and (Nexus.UserText
-                and type(Nexus.UserText.Recognized) == "function"
-                and Nexus.UserText.Recognized(assignment.note) or assignment.note))
+        -- The adapter's raw note (restoring, loading, unavailable, or an
+        -- empty Saved Build), said through its key when a phrase source
+        -- knows it; the note itself is never rewritten.
+        local note = assignment.note
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        setupHint:SetText((restoring or assignment.state=="unavailable") and (note or LT("panel.body.setup_waiting"))
+            or (assignment.emptySlot and note)
             or LT("panel.body.setup_assign_or_create"))
         if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide()end
         setupGetStartedBtn:ClearAllPoints()

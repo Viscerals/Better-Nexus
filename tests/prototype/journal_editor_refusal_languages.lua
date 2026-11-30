@@ -5,7 +5,7 @@
 -- inside the locked-Echo slot automation line, the reason code inside the
 -- save-result hover and the tab code inside the log window's loading line.
 --
--- EXPECT (fails until the 15 meanings below are catalog keys with an entry in
+-- EXPECT (fails until the 14 meanings below are catalog keys with an entry in
 -- every pack):
 --   in each of the six languages each of those texts is the session pack's
 --   own entry for its key, with the slot number, the format number and every
@@ -81,7 +81,7 @@ local TABS={{'boards','log.tab.recent_choices'},{'mismatch','log.tab.manual_over
  {'locked','log.tab.locked_echoes'},{'state','log.tab.status'},{'sync','log.tab.sync'},{'dps','log.tab.dps'},
  {'autolock','log.tab.slot_actions'},{'perf','log.tab.performance'},{'trace','log.tab.roll_trace'},
  {'errors','log.tab.errors'},{'peer','log.tab.advanced_peer'}}
--- The 15 meanings this change gives keys, with their kinds and English.
+-- The 14 meanings this change gives keys, with their kinds and English.
 local NEW={
  {K.target_changed,'block',EN.target_changed},{K.wishlist_changed,'text',EN.wishlist_changed},
  {K.identity_ambiguous,'text',EN.identity_ambiguous},{K.not_saved,'template',EN.not_saved},

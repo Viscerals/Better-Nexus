@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("d4eb5206f67acc91458f1b9821e66d4369137bcfe86246cfbb0c0cf54e776e78", 3468466),
-        "blob": "9ad055ca2dd8e7c820183531931f43eb434fc842",
+        "canonical": ("9049894af70309c8551dd75ff5fb4a60d7e8aab71def450cfc54b3f487d6ac03", 3468248),
+        "blob": "df4b6de9ba74afca9b662e4134d96bbbc0ebc54e",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -308,8 +308,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "canonical 3594579f..., 3348792 bytes) all six packs gain their 43 draft "
                        "entries of the auto-pick choice (RARITY_CHOICE_NEW_KEYS), appended last; then "
                        "(2026-11-30, was canonical ee0dc68e..., 3383043 bytes) all six packs gain their 106 "
-                       "draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last",
-        "physical": ("8b8057c8b248b09065b1c4d869c30089c4c2b3b1fc10845e11f50ca3d5590c00", 3494221)},
+                       "draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last; then (was "
+                       "canonical d4eb5206..., 3468466 bytes) three ruRU hold reasons of that set are "
+                       "shortened to fit the 160-byte hover bound",
+        "physical": ("41fdb2dd528309f67673055d9213483eb85a0a36ad3e8351ec05ff9c88d6013e", 3494003)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -364,13 +366,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # entries of RARITY_CHOICE_NEW_KEYS, appended last.
 # 2026-11-30 (reachable English): all six maps changed (were ddea9ea7, 97036765, 5c876a1c,
 # 862f5eac, b957c8f3, a32711b5): each pack gains its 106 draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last.
+# Then the ruRU map alone (was c93890db): three hold reasons shortened to fit the 160-byte
+# bound of the Auto summary hover.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "ec340e5ccd85ab23be201d29ccbd220358646c21b171ec8bec50c982bc963c73",
     "deDE": "5cf2a88a6ffde2fd2c133fb9f6bf666acd33b58757df57afbf4061a09b5ec042",
     "esES": "04665436074386b0d3762df214360ed41b552775f3d2bfea1f92d065f9a12c28",
     "plPL": "a0fb45db2db99716a184b5310b049d75cc1091bf1095bdda26b8efc3eaa8ba08",
     "ptBR": "5da9051de0bc4c0a45bd64dc26dd8dfc6ec25c801a5b38b4cbff6344d90b4675",
-    "ruRU": "c93890db299c4dc4843c5dfe1f2d096bc714fc984dc6478b7de13324ff32b727",
+    "ruRU": "d1bfc1f659cf0fb219b0ad5299d87a63eca23d7f0dc7e78556a6c3a352e76bb7",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -472,7 +476,7 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # confirmation, the reasons and the short state words of that choice and of the /nexus leveling
 # lines (RARITY_CHOICE_NEW_KEYS below) are appended after those (4175 active). Their English is the
 # English those surfaces already showed from ui/Readout.lua and core/Main.lua.
-# 2026-11-30 (reachable English): 106 meanings a session in another language still showed in English
+# 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven, 11 unreached Orb siblings)
 # (REACHABLE_ENGLISH_NEW_KEYS below) are appended after those (4281 active).
 CURRENT_FULL_UI_KEYS = 4281
 
