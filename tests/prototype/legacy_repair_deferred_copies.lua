@@ -34,9 +34,10 @@
 -- the real function with the same arguments and returns its results. One
 -- modeled input, stated where used: LoadoutEvidence.ResolveDpsRow raises for
 -- one named character (section 3), so the plain-copy fallback is taken.
--- debugprofilestop reads the synthetic frame clock, so no real-time slice
--- allowance depends on the host machine. Assertions count operations and
--- compare content; there is no wall-clock threshold.
+-- debugprofilestop reads the synthetic frame clock for the repair's own slice
+-- allowance. The frame a pass starts on and its number of pumps are not
+-- asserted. Assertions count operations and compare content; there is no
+-- wall-clock threshold.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
 local FPS=60

@@ -479,9 +479,7 @@ local function ClassifyPair(job, fingerprint, pair)
         Reject(job, "stale-or-superseded")
         return
     end
-    -- A table is never a build ID, and two resolved copies never share one.
-    local buildId = type(dummyBuildId) ~= "table"
-        and dummyBuildId == lkBuildId and dummyBuildId or nil
+    local buildId = dummyBuildId == lkBuildId and dummyBuildId or nil
     local build = exactId and ExistingBuild(exactId)
         or buildId and ExistingBuild(buildId) or nil
     local result = Repair.Classify({catalogAvailable=catalog ~= nil,
