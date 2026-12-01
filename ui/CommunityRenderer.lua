@@ -3264,7 +3264,10 @@ local function EnsureFrame()
         if statusTicker >= 0.25 then
             statusTicker = 0
             local receiveCount = Nexus.Sync and Nexus.Sync.LastSyncNewCount and Nexus.Sync.LastSyncNewCount() or 0
-            if receivingNow and syncStatusText and Nexus.Sync
+            -- Also on the first tick after a receive window ends: a window
+            -- that got no answer leaves nothing dirty, so no refresh below
+            -- states that it ended ("Sync Now" again).
+            if (receivingNow or lastReceiving) and syncStatusText and Nexus.Sync
                 and RenderSyncStatus then
                 pump.SyncStatus(receiveCount)
             end
