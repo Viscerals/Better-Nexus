@@ -1741,6 +1741,16 @@ local function RefreshSelectorTooltip()
     end
 end
 
+-- The association strip and its Wishlist picker are built from the client's
+-- own font objects (GameFont* labels, UIPanelButtonTemplate). A Russian or
+-- Polish session draws them in the bundled face instead, once where each
+-- part is made (LayoutMetrics.ApplySessionFace: nothing is read or changed in
+-- any other language, and no client font object is set).
+local function SessionFace(root)
+    local metrics = Nexus and Nexus.LayoutMetrics
+    if metrics and metrics.ApplySessionFace then metrics.ApplySessionFace(root) end
+end
+
 local function EnsureAssociationPanel(journal)
     if not journal then return nil end
     if not associationPanel then
@@ -1846,6 +1856,7 @@ local function EnsureAssociationPanel(journal)
             HideWishlistPicker()
             if M._menuFrame then M._menuFrame:Hide() end
         end)
+        SessionFace(associationPanel)
     end
 
     associationPanel:SetParent(journal)
@@ -1919,6 +1930,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         wishlistPicker.title = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         wishlistPicker.title:SetPoint("TOPLEFT", 10, -8)
         wishlistPicker.title:SetText(T("journal.title.picker_wishlists"))
+        SessionFace(wishlistPicker)
     end
     -- The title names the target this picker's clicks act on (the context
     -- captured with it), not only that these are Wishlists.
@@ -1952,6 +1964,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         if not row then
             row = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             wishlistPicker.emptyRow = row
+            SessionFace(row)
         end
         row:ClearAllPoints(); row:SetPoint("TOPLEFT", 10, -28)
         row:SetText(T(#wishes == 0 and "journal.status.picker_none_found" or "journal.status.picker_no_others"))
@@ -1995,6 +2008,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 end)
                 row.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 wishlistPickerRows[i] = row
+                SessionFace(row)
             end
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 6, -24 - (i-1)*rowH)
             local selected = IsAssignedPickerRow(linked, c)
@@ -2171,6 +2185,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
             row:SetScript("OnLeave",function()GameTooltip:Hide()end)
             row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
             wishlistPicker.clearRow = row
+            SessionFace(row)
         end
         row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
         row.emptySlot = emptySlot

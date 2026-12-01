@@ -530,6 +530,15 @@ local function styled(window,alpha)
     if Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(window,alpha) end
     if Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(window) end
 end
+-- This window's pages are built from the client's own font objects
+-- (GameFont* labels, UIPanelButtonTemplate buttons). A Russian or Polish
+-- session draws them in the bundled face instead, once where each part is
+-- made (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+-- other language, and no client font object is set).
+local function sessionFace(root)
+    local LM=Nexus.LayoutMetrics
+    if LM and LM.ApplySessionFace then LM.ApplySessionFace(root) end
+end
 -- A size change keeps the top-left corner where it is, so the control the
 -- player just pressed stays under the pointer. GetLeft/GetTop and anchor
 -- offsets share the frame's own scale.
@@ -1995,6 +2004,9 @@ local function ensure()
     end)
     local elapsed=0;frame:SetScript("OnUpdate",function(_,dt)elapsed=elapsed+(dt or 0);if elapsed>=.25 then elapsed=0;UI.Refresh()end end)
     styled(frame,0.96)
+    -- The run page, Advanced, the title and the page tabs. The history page
+    -- and its copy view take it where they are made (ensureLog, ensureCopyView).
+    sessionFace(frame)
     frame:Hide();UISpecialFrames=UISpecialFrames or {};UISpecialFrames[#UISpecialFrames+1]="NexusOrbPanel"
 end
 local RESULT_TONE={Confirmed={.55,.85,.55},["Not sent"]={.95,.5,.45},
@@ -2321,6 +2333,7 @@ local function ensureCopyView()
     button(f,515,-410,85,T("orb.button.close"),function()f:Hide()end)
     f:SetScript("OnHide",function()f.editBox:ClearFocus()end)
     styled(f,0.98)
+    sessionFace(f)
     return f
 end
 function ensureLog()
@@ -2441,6 +2454,7 @@ function ensureLog()
         elapsed=elapsed+(dt or 0);if elapsed>=.5 then elapsed=0;logVisibleCheck() end
     end)
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(logFrame) end
+    sessionFace(logFrame)
 end
 UI.LOG_BANDS,UI.LOG_SIZE,UI.RUN_SIZE={},{w=LOG_W,h=LOG_H,top=LOG_TOP},{w=RUN_W,h=RUN_H,advanced=RUN_H_ADVANCED}
 for key,band in pairs(LOG_BANDS)do UI.LOG_BANDS[key]={y=band.y,h=band.h}end
