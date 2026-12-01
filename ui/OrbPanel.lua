@@ -539,6 +539,18 @@ local function sessionFace(root)
     local LM=Nexus.LayoutMetrics
     if LM and LM.ApplySessionFace then LM.ApplySessionFace(root) end
 end
+-- The same pass on the window as it is shown, each time it is opened (the
+-- run page and the history page; not on a refresh tick). Native test of
+-- test.9128-431c907a, Polish: the run page's Wishlist line, given the face
+-- in ensure while the window had never been shown, was in the client's face
+-- once the window was open; the same pass on the open window gave it the
+-- face, and it kept it across hide and reopen (the client treats the text of
+-- a never-shown frame differently once it is shown: ui/Panel.lua "First-show
+-- widths"). It also faces a window built before the session language was
+-- active. A label already in the face is left as it is.
+local function shownFace()
+    if frame then sessionFace(frame) end
+end
 -- A size change keeps the top-left corner where it is, so the control the
 -- player just pressed stays under the pointer. GetLeft/GetTop and anchor
 -- offsets share the frame's own scale.
@@ -2462,7 +2474,9 @@ for key,band in pairs(LOG_BANDS)do UI.LOG_BANDS[key]={y=band.y,h=band.h}end
 function UI.Page() return page end
 -- Opens the window on its history page. Reading only.
 function UI.ShowLog()
-    ensure();showPage("history");frame:Show();logFrame:Show();refreshLog();return logFrame
+    ensure();showPage("history");frame:Show();logFrame:Show();refreshLog()
+    shownFace()
+    return logFrame
 end
 
 -- 035: Continue with an unconfirmed outcome. Reading and opening this window send nothing.
@@ -2553,7 +2567,7 @@ do
     end
 end
 -- Opens the window on its run page.
-function UI.Show()ensure();showPage("run");frame:Show();UI.Refresh();return frame end
+function UI.Show()ensure();showPage("run");frame:Show();UI.Refresh();shownFace();return frame end
 function UI.Hide()if frame then frame:Hide()end end
 
 -- Compact main-panel controls remain usable when the detailed window is hidden.
