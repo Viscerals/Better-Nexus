@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("840ff8757b47f0aeb71c83bcae476d5a540b5bd573e10b4ae1b4396e18d981fd", 3468265),
-        "blob": "cc157355268f1fcd01fe20fed5aef5d681ec24a8",
+        "canonical": ("49bcb51a3cc73ebe1398d7219f280ade86dc4747b4994bab3ea4688b279fdefa", 3468244),
+        "blob": "23cfed7b39eb5e55e9edd0733de9dcaa91ca437e",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -316,8 +316,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "canonical 97ca99b8..., 3468281 bytes) the plPL editor.status.result_save_only "
                        "no longer repeats \"zapisano\" after its heading, so the save-result line "
                        "fits beside Assign now; then (was canonical 7d3b5816..., 3468266 bytes) it "
-                       "says that the choice was the player's own again (\"z twojego wyboru\")",
-        "physical": ("d8717c1285d0f0213f578924be66dc832b61329a8a4bd28af7f52d48e0485d78", 3494020)},
+                       "says that the choice was the player's own again (\"z twojego wyboru\"); then (was canonical 840ff875..., 3468265 bytes), by native widths of "
+                       "test.9130, that line ends \" (twój wybór)\" and usertext.value.build_empty "
+                       "is shorter, so the editor's context row fits for a remembered empty Saved Build",
+        "physical": ("75af63e94267ea96953bccc9680cfc97342a8b6f45cd208b57adece3e971472a", 3493999)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -376,12 +378,13 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # bound of the Auto summary hover; then (was d1bfc1f6) two of them reworded within that bound.
 # 2026-12-01: the plPL map alone (was a0fb45db): editor.status.result_save_only shortened so
 # the editor's save-result line fits its 330-unit width beside Assign now; then (was 8537ff0a)
-# it says that the choice was the player's own again.
+# it says that the choice was the player's own again; then (was 7e0c66ee), by native widths of
+# test.9130, it ends " (twój wybór)" and usertext.value.build_empty is shorter (editor context row).
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "ec340e5ccd85ab23be201d29ccbd220358646c21b171ec8bec50c982bc963c73",
     "deDE": "5cf2a88a6ffde2fd2c133fb9f6bf666acd33b58757df57afbf4061a09b5ec042",
     "esES": "04665436074386b0d3762df214360ed41b552775f3d2bfea1f92d065f9a12c28",
-    "plPL": "7e0c66ee9ff242c1d401cda5a2c2a61f868fafe81abb07a2d5fcfe7e5684f2bf",
+    "plPL": "1ceae2ba4e7d440f55c0eed3cbbcddc299031841ec85f74e36cd15939775e40d",
     "ptBR": "5da9051de0bc4c0a45bd64dc26dd8dfc6ec25c801a5b38b4cbff6344d90b4675",
     "ruRU": "ed2d852d1530e4fa888733868984967eeaa5ec9180f19bac62bd360df701de22",
 }

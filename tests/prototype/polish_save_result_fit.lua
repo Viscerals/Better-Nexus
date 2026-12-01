@@ -15,24 +15,36 @@
 -- the heading "Zapisano • Nie przypisano". Of the other four, one (Saved
 -- Build data not loaded) fits in both languages and three are wider than the
 -- box in English too in that face (the line's existing cut-and-hover design);
--- they are not changed here. A plan name longer than about a dozen letters
--- is still cut in Polish (sooner in English), whole on hover.
+-- they are not changed here. A longer plan name is still cut in Polish
+-- (sooner in English), whole on hover.
+--
+-- NATIVE CALIBRATION (test.9130-869463c5, no ElvUI, Polish): an unconstrained
+-- FontString in the row's actual font measured the 9130 line ("...: bez
+-- przypisania, z twojego wyboru", 'Plan A') at 332.64 UI units, over the 330
+-- the row has, and the same line ending " (twój wybór)" at 306.67. From the
+-- font file's advance widths those are an effective size of 11.17 and 11.25
+-- for the client's small font, whose nominal size here was taken as 10 by
+-- f85b4da7 and 869463c5 (wrongly: their "fits" did not hold natively). This
+-- test measures at the calibrated 11.25 (the larger of the two), checks the
+-- model against both native readings, and keeps 10 units of headroom. The
+-- calibration is two native readings of one font, not the client's rule.
 --
 -- SETUP: real TOC boots (format5_support) with Saved Build 2 active and a new
 -- draft for it; the real Create unassigned button and its confirmation.
--- EXPECT (fails at 1764c8a2): in a Polish session the shown result line, as
--- drawn at the size of the client's small font (10), is no wider than the
--- width the editor gives it with Assign now (330), and no wider than the
--- English line in the same face; it still names the plan, says it is saved
--- and not assigned, and that this was the player's own choice ("z twojego
--- wyboru", as the confirmation's "zgodnie z twoim wyborem" says it).
+-- EXPECT (fails at 1764c8a2 and at 869463c5): in a Polish session the shown
+-- result line, at the calibrated size, leaves at least 10 units of the width
+-- the editor gives it with Assign now (330), and is no wider than the English
+-- line in the same face; it still names the plan, says it is saved and not
+-- assigned, and that this was the player's own choice ("twój wybór", as the
+-- confirmation's "zgodnie z twoim wyborem" says it).
 -- GUARD: the English line is exactly the English text it was, at the same
 -- width; the line's hover repeats the whole line; an open, idle editor sets
 -- the line no more often in Polish than in English, and far less than once a
 -- frame (no per-frame work is added).
--- Offline: advance widths are the font file's, not the client's rendering
--- (hinting and pixel rounding are the client's). That the line shows whole
--- in the client is native evidence this test does not give.
+-- Offline: advance widths are the font file's at a size calibrated from the
+-- two native readings above; English is drawn natively in the client's own
+-- face, whose width is not measured here. That the line shows whole in the
+-- client is native evidence this test does not give.
 local F=dofile('tests/prototype/format5_support.lua')
 
 local failures={}
@@ -89,7 +101,18 @@ local function Advance(path)
  end
 end
 local Width=Advance('third_party/PTSans/PT_Sans-Web-Regular.ttf')
-local SMALL=10 -- the client's small font (GameFontHighlightSmall) size
+-- The row's font (GameFontHighlightSmall, in the bundled face): nominal 10,
+-- drawn at an effective 11.25 by the native calibration above.
+local SMALL=11.25
+local HEADROOM=10
+-- The model against the two native readings (within 1 percent).
+do
+ local head="Zapisano \226\128\162 Nie przypisano 'Plan A': bez przypisania"
+ local was,now=Width(head..", z twojego wyboru",SMALL),Width(head.." (tw\195\179j wyb\195\179r)",SMALL)
+ check(was and math.abs(was-332.64)<=3.3,'calibration: the 9130 line models its native 332.64',was)
+ check(now and math.abs(now-306.67)<=3.1,'calibration: the " (twój wybór)" line models its native 306.67',now)
+ check(was and was>330,'calibration: the 9130 line does not fit 330, as observed natively',was)
+end
 
 local E={{spellId=201175,quality=0,stacks=1}}
 local function Boot(language)
@@ -168,13 +191,13 @@ if row then
  print('OBSERVED','polish line',text,drawn and string.format('%.1f',drawn),'english',english.drawn and string.format('%.1f',english.drawn))
  check(drawn~=nil,'polish: the bundled face maps every character of the line',missing)
  check(row:GetWidth()==330,'polish: the line is 330 wide beside Assign now',row:GetWidth())
- check(drawn and drawn<=row:GetWidth(),'polish: the line fits its width in the bundled face',
-  drawn and string.format('%.1f > %s',drawn,tostring(row:GetWidth())))
+ check(drawn and drawn<=row:GetWidth()-HEADROOM,'polish: the line fits its width with headroom at the calibrated size',
+  drawn and string.format('%.1f > %s - %d',drawn,tostring(row:GetWidth()),HEADROOM))
  check(drawn and english.drawn and drawn<=english.drawn,'polish: the line is no wider than the English line in the same face',
   drawn and english.drawn and string.format('%.1f > %.1f',drawn,english.drawn))
  check(text:find("'Plan A'",1,true)~=nil,'polish: the line names the plan',text)
  check(text:find('^Zapisano \226\128\162 Nie przypisano ')~=nil,'polish: the heading says saved and not assigned',text)
- check(text:find('bez przypisania',1,true)~=nil and text:find('twojego wyboru',1,true)~=nil,
+ check(text:find('bez przypisania',1,true)~=nil and text:find('(tw\195\179j wyb\195\179r)',1,true)~=nil,
   'polish: the line says without an assignment, as chosen',text)
  -- The hover repeats the whole line.
  local hover=NexusEditorFrame._saveResultHover
