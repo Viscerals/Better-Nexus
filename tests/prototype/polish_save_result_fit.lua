@@ -12,9 +12,11 @@
 -- without an assignment (editor.status.result_save_only after the heading
 -- editor.status.result_saved_not_assigned), the common Create unassigned /
 -- Save changes outcome. Its Polish body said "zapisano" (saved) again after
--- the heading "Zapisano • Nie przypisano". The other four are wider than the
--- box in English too in that face; they are the line's existing cut-and-hover
--- design and are not changed here.
+-- the heading "Zapisano • Nie przypisano". Of the other four, one (Saved
+-- Build data not loaded) fits in both languages and three are wider than the
+-- box in English too in that face (the line's existing cut-and-hover design);
+-- they are not changed here. A plan name longer than about a dozen letters
+-- is still cut in Polish (sooner in English), whole on hover.
 --
 -- SETUP: real TOC boots (format5_support) with Saved Build 2 active and a new
 -- draft for it; the real Create unassigned button and its confirmation.
@@ -22,7 +24,8 @@
 -- drawn at the size of the client's small font (10), is no wider than the
 -- width the editor gives it with Assign now (330), and no wider than the
 -- English line in the same face; it still names the plan, says it is saved
--- and not assigned, and that this was the player's choice.
+-- and not assigned, and that this was the player's own choice ("z twojego
+-- wyboru", as the confirmation's "zgodnie z twoim wyborem" says it).
 -- GUARD: the English line is exactly the English text it was, at the same
 -- width; the line's hover repeats the whole line; an open, idle editor sets
 -- the line no more often in Polish than in English, and far less than once a
@@ -171,7 +174,7 @@ if row then
   drawn and english.drawn and string.format('%.1f > %.1f',drawn,english.drawn))
  check(text:find("'Plan A'",1,true)~=nil,'polish: the line names the plan',text)
  check(text:find('^Zapisano \226\128\162 Nie przypisano ')~=nil,'polish: the heading says saved and not assigned',text)
- check(text:find('bez przypisania',1,true)~=nil and text:find('wybor',1,true)~=nil,
+ check(text:find('bez przypisania',1,true)~=nil and text:find('twojego wyboru',1,true)~=nil,
   'polish: the line says without an assignment, as chosen',text)
  -- The hover repeats the whole line.
  local hover=NexusEditorFrame._saveResultHover
