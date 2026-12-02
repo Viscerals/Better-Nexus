@@ -23549,7 +23549,7 @@
     {
       "key": "orb.status.mini_open_to_start",
       "kind": "text",
-      "english": "Open Orbs to review a maximum and start a run.",
+      "english": "Open Orbs to start a run.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Reason line with no run.",
@@ -24820,10 +24820,10 @@
     {
       "key": "orb.status.run_idle",
       "kind": "text",
-      "english": "Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist.",
+      "english": "Press Start to use safe surplus copies for the assigned Wishlist.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Initial run reason before any run: choose a maximum, then press Start. \"Start\" names the button.",
+      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Initial run reason before any run: press Start. \"Start\" names the button.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line (status); family coverage PENDING review",
       "cohort": "fullui:orb"

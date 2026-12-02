@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("1f7af06354bb566887d05a4abf06e19de30644531ec767f28346e131712f5b4c", 3468553),
-        "blob": "3da89ab65d9d4feaff5256a4d5da7c6fd4961820",
+        "canonical": ("d89ceb0bf3e551cf02176be7cf515f339ed6d12e934ce0e9a9a2cf61d698cffb", 3468271),
+        "blob": "cf33c0ff3dd1fbf33ed15e7adc96fb6950c01f51",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -330,8 +330,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "every pack loses its two entries of the retired \"I already have a Saved "
                        "Build\" Welcome row and words the one setup row anew; then (was canonical "
                        "ed767dc4..., 3468553 bytes) the frFR and ruRU orb.status.run_until_goal say, "
-                       "as the English does, that the redraw may be sent once more and can cost an Orb",
-        "physical": ("33e2f199add7da645666a72d247958538487d008945c0ee69cb195d1f2c2bd55", 3494296)},
+                       "as the English does, that the redraw may be sent once more and can cost an Orb; "
+                       "then (2026-12-02, was canonical 1f7af063..., 3468553 bytes) "
+                       "all six packs drop the removed Orb maximum from "
+                       "orb.status.mini_open_to_start and orb.status.run_idle",
+        "physical": ("f9b14b65812864f51160f5c48a0550b5dc1276568b9c6a0ca53959f9ece80c10", 3494014)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -402,13 +405,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # (guide.title.welcome_paths_new_title, guide.body.welcome_paths_new_desc) is worded anew.
 # Then the frFR and ruRU maps (were 643f09e4, c56e9ed8): their orb.status.run_until_goal say
 # the redraw may be sent once more and can cost an Orb, as the English does.
+# 2026-12-02 (idle Orb texts): all six maps changed (were d58e8466, 638f9403,
+# 79ae74eb, e0b32563, b07dab17, e8484471): orb.status.mini_open_to_start and orb.status.run_idle
+# no longer name the removed Orb maximum.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "d58e846692baec4e3d3e10c58888564052c9f9eedabe56007e16cdf38dcfef84",
-    "deDE": "638f940323ecb0ea3f18c813578608af7bf671740e41e14d5b095d9b6fa2fff8",
-    "esES": "79ae74eb47ed87cd59019963148ca8796b51dd4f54de690536a8a5071ae05c47",
-    "plPL": "e0b325630e930e06dec4b2ab32ba791af1a5ff214cd5c5a4f49aee6a012391d2",
-    "ptBR": "b07dab177373ab206a3529b331ee812e7f427a9bc409e4394a98061957c6d37a",
-    "ruRU": "e84844711f80e0c07f0e411538254116ecc998611bba7abc1588912666fc2901",
+    "frFR": "d35de88d689841a804ccbae1545c4a281554a0dc266d4bccf41f77910cdd5b75",
+    "deDE": "d03fc6b5092f06539b3b6e510607944feb0161b2b65976d78672114336b20630",
+    "esES": "e45aea2a34511f4e3f657a573c27bcb46476a8032a2b2346fe229466655c3777",
+    "plPL": "5dbae38c6f79f1ee98bf5d8883eb922487306e728b4ba99ff77efda7a1205586",
+    "ptBR": "772267756c571c9b75cde8a12597c5a778afc427cb2e1574bc830b2ea416b829",
+    "ruRU": "6f03a73c2c95022b1df0126e4b072ceaeb9e4dee2a98e2ff0945aa1248a00548",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

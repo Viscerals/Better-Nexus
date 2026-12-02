@@ -257,7 +257,7 @@ local function init()
     -- genuinely absent (or unusable) one starts a draft that follows the
     -- confirmed balance. Nothing is written here.
     draft={tracking=config.maxOrbs==nil};preparedFor=nil
-    run={state="IDLE",reason="Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist.",running=false,spent=0,reserved=0,limit=0,recent={}}
+    run={state="IDLE",reason="Press Start to use safe surplus copies for the assigned Wishlist.",running=false,spent=0,reserved=0,limit=0,recent={}}
     if type(config.pending)=="table" then
         run.pending=copy(config.pending);run.pending.restored=true;run.pending.since=now()
         run.pending.refreshRequested=false;run.pending.baselineStamp=nil;run.pending.recoverySerial=nil;run.pending.recoveryMatched=nil
