@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("dbff4051812c6a3d6f00dd0a2590489cb6ebe943357d988fe657049271d4432a", 3468209),
-        "blob": "3c8e75bcbdee515972932ccfcdabb94236e054e3",
+        "canonical": ("b49e6800bdf220cd269dcc2d1c7ac9925aabee8ca972edb47f89ddb09f8b3bc0", 3469791),
+        "blob": "cf1d4930ffe7c775bd08f8fb97b4f1d36f78bb5f",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -322,8 +322,12 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "is shorter, so the editor's context row fits for a remembered empty Saved "
                        "Build; then (was canonical 49bcb51a..., 3468244 bytes), by native widths "
                        "of test.9130 with ElvUI, that line's body is \"{plan} (twój wybór)\" and "
-                       "build_empty shorter again",
-        "physical": ("e9b588aa7d78560fef4edf2bdcf4b92eb3c1d6b6d71ba867c5a7d3c707858b1a", 3493964)},
+                       "build_empty shorter again; then (was canonical dbff4051..., 3468209 "
+                       "bytes) all six packs' help.body.orbs_run_steps_5 and "
+                       "orb.status.run_until_goal say, as the English now does, that an "
+                       "unanswered request is not sent again except one redraw after 20 seconds, "
+                       "which can spend another Orb",
+        "physical": ("1a8bd03b4fe6e535c1e7284fa53249c1930ea6cbccb5097baf463aff3552503f", 3495546)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -386,13 +390,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # test.9130, it ends " (twój wybór)" and usertext.value.build_empty is shorter (editor context row);
 # then (was 1ceae2ba), by native widths with ElvUI, its body is "{plan} (twój wybór)" and
 # build_empty is shorter again.
+# 2026-12-02 (Orb Help redraw retry): all six maps changed (were ec340e5c, 5cf2a88a, 04665436,
+# d90c1e29, 5da9051d, ed2d852d): help.body.orbs_run_steps_5 and orb.status.run_until_goal name
+# the one redraw that may be sent again after 20 seconds instead of "never repeated".
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "ec340e5ccd85ab23be201d29ccbd220358646c21b171ec8bec50c982bc963c73",
-    "deDE": "5cf2a88a6ffde2fd2c133fb9f6bf666acd33b58757df57afbf4061a09b5ec042",
-    "esES": "04665436074386b0d3762df214360ed41b552775f3d2bfea1f92d065f9a12c28",
-    "plPL": "d90c1e29982ff71bd9c077576bef38c24c275139ee9e6167f606724d664b7617",
-    "ptBR": "5da9051de0bc4c0a45bd64dc26dd8dfc6ec25c801a5b38b4cbff6344d90b4675",
-    "ruRU": "ed2d852d1530e4fa888733868984967eeaa5ec9180f19bac62bd360df701de22",
+    "frFR": "62ca887684ba6cd0ab62d4c10b966312068a53611446206a408acd9059e893aa",
+    "deDE": "661c4c38d2b9ec5e2fccaa8ed55b05e06f0a726a60d2382adf92162f353f1efc",
+    "esES": "9e96944489645f48a32fc94c5ed67b4db7ea873e0ddf7a6321aba592a7b2c207",
+    "plPL": "9f61ae46a74f1c12e3a88341c3991956f160cc68daf279ff3d5a0598290fbe14",
+    "ptBR": "38ee9968ea71c468dc2e0c384f504b0b4ea53509c361b503d7f95555f79300a7",
+    "ruRU": "7c05fea4ad487bef5db0dfd5c9dc35b9054a7b9c12d4eb31ff554b216ba93f3a",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

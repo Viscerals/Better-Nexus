@@ -9,6 +9,7 @@ Changes since test.9101.
 - Support reports now distinguish a redraw that produced new choices from one that cleared the choices.
 - Added **Auto-manage Tome Echoes** under **Options → Automation settings**. Turning it off leaves the current Tome Echo settings alone without turning off Auto. The separate Wishlist option for locking Echo slots is unchanged.
 - Flexible Plan no longer reports a save or clear as successful when the change couldn't be verified.
+- Fixed: Help > Orbs and the Orb window said an unanswered Orb request is never repeated. Nexus does send one more redraw when the same offer, cards and Orb count are still unanswered after 20 seconds, and that can spend another Orb; spends and picks are not sent again. All seven languages now say so. Orb behaviour is unchanged.
 
 ### DPS, leaderboard, and startup
 

@@ -7926,7 +7926,7 @@
     {
       "key": "help.body.orbs_run_steps_5",
       "kind": "block",
-      "english": "4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A request whose answer Nexus has not seen is waited on and never repeated. During a loading screen the run sends nothing. Stop always applies.",
+      "english": "4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A spend or pick whose answer Nexus has not seen is not sent again. Only a redraw still unanswered after 20 seconds, on the same offer with the same cards and Orb count, may be sent once more, and that can spend another Orb. During a loading screen the run sends nothing. Stop always applies.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 5 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -52808,7 +52808,7 @@
     {
       "key": "orb.status.run_until_goal",
       "kind": "text",
-      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. A request with no answer seen is waited on, not repeated.",
+      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered request is not sent again; only a redraw unanswered after 20 seconds may be sent once more, which can spend another Orb.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum). Do not promise that a run continues past a request whose answer was not seen.",
