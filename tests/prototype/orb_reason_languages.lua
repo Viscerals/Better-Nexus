@@ -152,13 +152,47 @@ case('orb.adapter.client_spec_draw',"The game's Echo choice data reports a speci
  H.perks.currentSpecDraw={};Offer(H,O,OFFER_HIT);ui.f.start:Click();Pass(H) end)
 case('orb.adapter.redraw_call_failed','The redraw call failed; its outcome is unknown. No repeat will be sent.','st',nil,function(H,M,A,O,ui)
  O.redrawThrows=true;Offer(H,O,OFFER_MISS);ui.f.start:Click() end)
+-- The assigned Saved Build's Wishlist holds only an Echo this client's
+-- catalog does not list (499999 is never added): the adapter reads no
+-- resolved Wishlist and gives no note of its own (core/GameAdapter.lua
+-- ReadAssignedWishlist), so Start's own reason is the engine's sentence.
+local function UnresolvedWishlist(H,A)
+ H.perks.serverBuildSlots={[1]={name='One',verified=true,echoes={{spellId=499999,quality=2,stacks=1}}}}
+ H.perks.serverActiveSlot=1;H.Notify();A.Poll()
+ assert(A.SetLoadoutWishlistIdentity(1,'First',{{spellId=499999,quality=2,stacks=1}}))
+end
+case('orb.runtime.auto_assign_wishlist_first','Assign a resolved Wishlist to the active loadout first.','w',nil,function(H,M,A,O,ui)
+ UnresolvedWishlist(H,A);Pass(H) end)
+case('orb.runtime.auto_assign_wishlist_first','Assign a resolved Wishlist to the active loadout first.','n',nil,function(H,M,A,O,ui)
+ UnresolvedWishlist(H,A);Pass(H);local click=ui.f.start:GetScript('OnClick');click(ui.f.start) end)
+-- The notice is written at the click, not at a refresh: said again by a click.
+CASES[#CASES].again=function(ui) local click=ui.f.start:GetScript('OnClick');click(ui.f.start) end
 
--- Fallback sentences of the same book that no harness route reaches: the
+-- Fallback sentences of the same book that no product route reaches: the
 -- display function only (the engine's literal is checked in its source).
+-- Checked against 3bf56fb9 (2026-12-02); none is reachable without replacing
+-- Nexus code:
+-- * auto_unavailable: Nexus.GameAdapter.Orbs is set when the adapter loads,
+--   so OrbAuto's B() is never nil once booted;
+-- * auto_ownership_lost: RunRebind fails only for a token other than the
+--   run's own, and nothing replaces the owner while a run holds it;
+-- * auto_state_unreadable: every nil return of the adapter's Read carries
+--   its own reason;
+-- * auto_request_refused, _refused_unsent and _unknown: every failed Spend,
+--   Select and Redraw gives its own reason, so the 'why or ...' fallback
+--   never shows;
+-- * client_unreadable, choice_not_three_cards and spend_choice_open: the
+--   adapter's Read of the same game data refuses first with its own text,
+--   or agrees with the admission's raw read (the game's
+--   PerkService.GetCurrentChoice returns its plain Perks.currentChoice
+--   field), so only a host shape the real client never has would show them;
+-- * redraw_state_check_failed: shown only if the redraw's validation throws
+--   after Pump's own read of the same moment succeeded, which needs a game
+--   global (IsAddOnLoaded) that throws only some of the time; the real one
+--   does not throw.
 local UNREACHED={
  {'orb.runtime.auto_unavailable','Orb mode is unavailable.'},
  {'orb.runtime.auto_ownership_lost','Orb ownership was lost.'},
- {'orb.runtime.auto_assign_wishlist_first','Assign a resolved Wishlist to the active loadout first.'},
  {'orb.runtime.auto_request_refused','The game refused the Orb request.'},
  {'orb.runtime.auto_request_refused_unsent','The game refused the Orb request. Nothing was sent.'},
  {'orb.runtime.auto_request_unknown','The last Orb request has an unknown outcome. Nothing is repeated.'},

@@ -34,6 +34,7 @@ local function Boot(language,o)
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil;NexusHelpWindow=nil
  NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
  NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ EchoOptimizer=nil
  print=realPrint
  local H=dofile('tests/prototype/harness.lua');H.pendingRolls=40;H.playerLevel=o.level or 10
  if language then NexusDB={settings={uiLanguage=language}} end
@@ -303,6 +304,27 @@ Scenario('Random Roll: the game\'s own pick window',
  StatusAndRec('automation.reason.random_roll_wait_pick_window'))
 Scenario('Random Roll: owned Echoes not synchronized',RandomRoll({before=function(h) h.granted=nil end}),
  StatusAndRec('automation.reason.random_roll_wait_owned_sync'))
+-- A fourth card on the offer: the decision waits for a three-card board.
+Scenario('Random Roll: a four-card offer',RandomRoll({board={BOARD[1],BOARD[2],BOARD[3],{spellId=200002,quality=2}}}),
+ StatusAndRec('automation.reason.random_roll_wait_three_card_board'))
+-- The Wishlist is not positively known: no Saved Build data yet (loading);
+-- a Wishlist assigned, then the Saved Build data gone (restoring); a
+-- Wishlist assigned whose Echo this client's catalog does not list
+-- (unavailable). The player assigns through the adapter's own call.
+Scenario('Random Roll: the Saved Builds are still loading',
+ RandomRoll({before=function(h) h.perks.serverBuildSlots=nil;h.perks.serverActiveSlot=nil end}),
+ StatusAndRec('automation.reason.random_roll_wait_loading'))
+Scenario('Random Roll: the assigned Wishlist is being restored',RandomRoll({pre=function(H)
+  H.perks.serverBuildSlots={[1]={name='One',verified=true,echoes={{spellId=200001,quality=1,stacks=1}}}}
+  H.perks.serverActiveSlot=1;H.Notify();H.Advance(1)
+  assert(Nexus.GameAdapter.SetLoadoutWishlistIdentity(1,'First',{{spellId=200001,quality=1,stacks=1}}))
+  H.perks.serverBuildSlots=nil;H.perks.serverActiveSlot=nil;H.Notify();H.Advance(1)
+ end}),StatusAndRec('automation.reason.random_roll_wait_restoring'))
+Scenario('Random Roll: the assigned Wishlist cannot be resolved',RandomRoll({pre=function(H)
+  H.perks.serverBuildSlots={[1]={name='One',verified=true,echoes={{spellId=499999,quality=2,stacks=1}}}}
+  H.perks.serverActiveSlot=1;H.Notify();H.Advance(1)
+  assert(Nexus.GameAdapter.SetLoadoutWishlistIdentity(1,'First',{{spellId=499999,quality=2,stacks=1}}))
+ end}),StatusAndRec('automation.reason.random_roll_wait_unavailable'))
 local TWO_BUILDS={[1]={name='Build one',verified=true,echoes={{spellId=200001,quality=1,stacks=2}}},
  [2]={name='Build two',verified=true,echoes={}}}
 local function Builds(active)
@@ -345,6 +367,12 @@ do
   {'status',FRAME.paused,'automation.reason.hold_user_acting','auto paused: user acting','user acting'},
   {'now',NOW.paused,{'JOIN','automation.reason.hold_user_acting',pending},'user acting; '..english,'user acting; '..english}})
 end
+-- Another Echo automation addon is loaded (the game environment
+-- rival_picker_detection.lua uses: its EchoOptimizer global, which
+-- GameAdapter.RivalDetected reads), then Auto is turned on.
+Scenario('Random Roll: another Echo automation addon is loaded',
+ RandomRoll({board=false,pre=function() EchoOptimizer={} end}),{
+ {'now',NOW.paused,'automation.reason.hold_other_addon','Another Echo automation addon is loaded -- disable it'}})
 local function FirstRun(language,o)
  o=o or {}
  local H=Boot(language,{level=10,before=function(h) h.pendingRolls=2;if o.before then o.before(h) end end})
@@ -561,6 +589,40 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
     Nexus.Localization=seam
     check(okAbsent and absent==english,label..'with the seam absent the whole English is shown',tostring(absent))
     check(user.EnglishMessage(english)==english,label..'the English presentation keeps the former bytes')
+   end
+   -- (e) The Reference window's Auto page (ui/Help.lua, page 'rolling'),
+   -- opened through its own Show, draws each Now and Paused-because line of
+   -- the scenario whole (the session's words inside the same frame; English
+   -- byte for byte), and the Orbs page of the same window draws none of them.
+   local lines={}
+   for index,row in ipairs(scenario.rows) do
+    if row[1]=='now' or row[1]=='because' then
+     local frame,spec,text=row[2],row[3],nil
+     if language then
+      local shown=Meaning(spec,pack or {})
+      text=shown and frame.loc(shown) or nil
+     else
+      text=frame.en(Meaning(spec,ENGLISH))
+     end
+     if text then lines[#lines+1]={label=where..row[1]..' #'..index..': ',text=text} end
+    end
+   end
+   if #lines>0 then
+    local function Page(id)
+     Nexus.Help.Show(id);H.Advance(.3)
+     return table.concat(VisibleTexts(_G.NexusHelpWindow),'\n')
+    end
+    -- Each line whole: the page's text lines are compared, not substrings.
+    local auto='\n'..Page('rolling')..'\n'
+    for _,l in ipairs(lines) do
+     check(auto:find('\n'..l.text..'\n',1,true)~=nil,l.label..'the Reference Auto page draws the line: '..l.text,#auto..' bytes shown')
+    end
+    local orbs=Page('orbs')
+    check(orbs:find(Nexus.Localization.Text('help.title.page_orbs'),1,true)~=nil,where..'fixture: the Reference Orbs page is drawn')
+    for _,l in ipairs(lines) do
+     check(orbs:find(l.text,1,true)==nil,l.label..'the Reference Orbs page does not draw the line')
+    end
+    Nexus.Help.Hide()
    end
   end
   -- (c) on the panel path: the scenario again with every new key missing
