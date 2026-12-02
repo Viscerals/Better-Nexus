@@ -131,9 +131,63 @@ local function Install()
 end
 
 
+-- The advance width of a UTF-8 text in the bundled face, in font units
+-- (cmap format 4, hmtx), and the face's units per em; nil for a character
+-- the face does not map. Read here from the font itself (binary), as the
+-- other fit tests do, never from another test's source.
+local function Advance(path)
+ local file=assert(io.open(path,'rb'))
+ local data=file:read('*a')
+ file:close()
+ local function u16(at) local a,b=data:byte(at+1,at+2);return a*256+b end
+ local function u32(at) return u16(at)*65536+u16(at+2) end
+ local tables={}
+ for index=0,u16(4)-1 do
+  local at=12+16*index
+  tables[data:sub(at+1,at+4)]=u32(at+8)
+ end
+ local metrics,hmtx=u16(tables.hhea+34),tables.hmtx
+ local map={}
+ local cmap=tables.cmap
+ for index=0,u16(cmap+2)-1 do
+  local record=cmap+4+8*index
+  local at=cmap+u32(record+4)
+  if u16(record)==3 and u16(at)==4 then
+   local count=u16(at+6)/2
+   local ends,starts,deltas,ranges=at+14,at+16+2*count,at+16+4*count,at+16+6*count
+   for segment=0,count-1 do
+    local first,last=u16(starts+2*segment),u16(ends+2*segment)
+    local delta,range=u16(deltas+2*segment),u16(ranges+2*segment)
+    for code=first,math.min(last,65534) do
+     local glyph
+     if range==0 then glyph=(code+delta)%65536
+     else
+      glyph=u16(ranges+2*segment+range+2*(code-first))
+      if glyph~=0 then glyph=(glyph+delta)%65536 end
+     end
+     if glyph~=0 then map[code]=glyph end
+    end
+   end
+  end
+ end
+ return function(text)
+  local total,at=0,1
+  while at<=#text do
+   local a=text:byte(at)
+   local code,size
+   if a<128 then code,size=a,1
+   elseif a<224 then code,size=(a-192)*64+(text:byte(at+1)-128),2
+   else code,size=(a-224)*4096+(text:byte(at+1)-128)*64+(text:byte(at+2)-128),3 end
+   local glyph=map[code]
+   if not glyph then return nil,code end
+   total=total+u16(hmtx+4*math.min(glyph,metrics-1))
+   at=at+size
+  end
+  return total
+ end,u16(tables.head+18)
+end
+
 local Em do
- local src=io.open('tests/prototype/russian_catalog_complete.lua'):read('*a')
- local Advance=assert(loadstring(src:match('(local function Advance%(path%).-\nend)\n')..'\nreturn Advance'))()
  local width,upem=Advance('third_party/PTSans/PT_Sans-Web-Regular.ttf')
  Em=function(text) local w=width(text);return (w or #text*500)/upem end
 end

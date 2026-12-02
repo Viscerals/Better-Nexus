@@ -342,8 +342,13 @@ DEFAULT_TIMEOUT_SECONDS=45
 # (catalog_root_capacity 9.6-11.5 s; 44088186649 job 134056099608, test.9096 base, and
 # 44249390173 attempt 2). Locally they take 30 s, 25 s and 26 s, identical before and after the
 # 9101 rolling changes. 90 s is about 1.5x the slowest observed runner's projected time.
+# auto_reason_languages (seven languages, a full boot per scenario) takes 28.1-28.2 s locally, as
+# orb_bounded_recovery (29.3 s) does. Hosted run 46907342357 stopped it at 45.03 s (literal-head job
+# 143553037102) and 45.07 s (merge job 143553037743), where orb_bounded_recovery took 62.9 s and
+# 51.7 s and automation 49.7 s and 40.4 s (2.1x and 1.7x local): a projected 48-61 s, so it
+# takes orb_bounded_recovery's 90 s.
 TEST_TIMEOUT_SECONDS={'catalog_root_capacity':120,'sync_admission_traffic_acceptance':120,
-    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90}
+    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90}
 
 # Issue #132: an accepted Wishlist upload stays bound to the editor/Create context and draft that
 # authorized it (SETUP/EXPECT/GUARD). Categories are pinned to the fixed public base bc5f495, whose
