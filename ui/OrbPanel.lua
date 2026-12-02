@@ -1557,6 +1557,9 @@ local function refresh()
     end
     frame.balance:SetText((s.charges~=nil and TF("orb.status.balance_confirmed",{count=N(s.charges)})
         or TF("orb.status.balance_state",{state=balanceWord(s.balanceState),reason=truthful(s.balanceReason) or ""}))..mode)
+    -- The Start/Stop run sentence under the balance may take more rows (see
+    -- flowBands).
+    frame._balanceRunLine=Nexus.OrbAuto~=nil and mode~="" or nil
     if s.state~="FINISHED" then confirmNewRun=false;confirmAmount=nil end
     editLimit(not busy)
     local shown
@@ -1938,7 +1941,8 @@ local function ensure()
     -- Start row), the approval text at its full 34 units always, the usage
     -- and status as measured, the notice row only with a notice or its
     -- button, then the close notice, the button row and Advanced. With every
-    -- box full this is the former 620 x 445 layout. Returns the window
+    -- box full this is the former 620 x 445 layout (the balance with the
+    -- Start/Stop run sentence may take 38 more). Returns the window
     -- height. Only places and heights change; no text, control or action does.
     frame.flowBands=function(isAdvanced)
         local LM=Nexus.LayoutMetrics
@@ -1957,7 +1961,11 @@ local function ensure()
         h=measured(frame.permanent,580,12,28)
         if h>0 then y=y+h+4 end
         place(frame.balance,20,y)
-        y=y+measured(frame.balance,580,12,34)+10
+        -- With the Start/Stop run sentence under it (orb.status.run_until_goal)
+        -- the balance takes up to 72 units, so the sentence is whole at a
+        -- larger client font (native QA of test.9133, Russian with ElvUI: it
+        -- was cut at 34, one row under the balance); otherwise 34 as before.
+        y=y+measured(frame.balance,580,12,frame._balanceRunLine and 72 or 34)+10
         -- The Start row: the maximum, Max, Start (or Pause and Resume) and Stop.
         place(frame.limitLabel,20,y+2);place(frame.limit,196,y);place(frame.max,268,y)
         place(frame.pause,334,y);place(frame.resume,398,y);place(frame.start,334,y);place(frame.stop,470,y)

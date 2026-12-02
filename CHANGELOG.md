@@ -39,6 +39,7 @@ Changes since test.9101.
 - Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
 - Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
 - Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
+- Fixed: the Orb window's sentence under the Orb balance (what **Start** does, and the one redraw that may be sent again) was cut off with a larger interface font such as ElvUI's, in Russian and in other languages. The line now takes the room it needs before a run; the text is unchanged.
 - Fixed: in Russian, **Reference** opened during start-up, before the saved language took effect, kept the game's own font on every later open and page change, so its text showed question marks without another interface addon. It now takes the bundled font when it next shows a page. An **Orb** window left open during start-up does the same on its next refresh.
 - Russian: the interface now says «вишлист» everywhere it said «список желаний».
 - Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
