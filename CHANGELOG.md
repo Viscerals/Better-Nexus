@@ -17,6 +17,7 @@ Changes since test.9101.
 - On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
 - Fixed: the Build Library's **Sync Now** button no longer keeps saying **Listening...** after a Sync that got no answer has ended.
 - Scrolling the Leaderboard repeats less work per mouse-wheel step: each listed record's identity is checked once while the list stands, not twice for every visible row on every step. What is shown and how far a step scrolls are unchanged; the in-game effect has not been measured yet.
+- The Wishlist editor no longer redraws its catalog or **Selected Echoes** list when the mouse wheel is turned past the bottom of the list, where the list does not move. Scrolling that moves the list is unchanged; the in-game effect has not been measured yet.
 
 ### Reference window
 

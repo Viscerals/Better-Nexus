@@ -2146,7 +2146,7 @@ local function EnsureFrame()
     frame._leftArea = leftArea
     leftArea:EnableMouseWheel(true)
     leftArea:SetScript("OnMouseWheel", function(_, delta)
-        Controller.AdjustScroll(delta)
+        Controller.AdjustScroll(delta, frame and frame._catalogLastFull)
         requestRefresh()
     end)
 
@@ -2158,7 +2158,7 @@ local function EnsureFrame()
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta)
-            Controller.AdjustScroll(delta)
+            Controller.AdjustScroll(delta, frame and frame._catalogLastFull)
             requestRefresh()
         end)
 
@@ -2219,7 +2219,7 @@ local function EnsureFrame()
     frame._pickArea = pickArea
     pickArea:EnableMouseWheel(true)
     pickArea:SetScript("OnMouseWheel", function(_, delta)
-        Controller.AdjustPick(delta)
+        Controller.AdjustPick(delta, frame and frame._pickLastFull)
         requestRefresh()
     end)
 
@@ -2231,7 +2231,7 @@ local function EnsureFrame()
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta)
-            Controller.AdjustPick(delta)
+            Controller.AdjustPick(delta, frame and frame._pickLastFull)
             requestRefresh()
         end)
 
@@ -2880,6 +2880,10 @@ local function RefreshView(catalogRevision)
         (MAX_ROWS * ROW_HEIGHT - (frame._contentDrop or 0)) / rowPitch)))
     if frame._leftArea then frame._leftArea:SetHeight(catalogVisible * rowPitch) end
     scrollOffset = Controller.ClampScroll(#available, catalogVisible)
+    -- The last full window this list is drawn with: a wheel notch past it
+    -- keeps the offset (Controller.AdjustScroll), so the unmoved list is not
+    -- drawn again.
+    frame._catalogLastFull = math.max(0, #available - catalogVisible)
     for i, row in ipairs(rows) do
         local data = i <= catalogVisible and available[scrollOffset + i] or nil
         row.data = data
@@ -3026,6 +3030,7 @@ local function RefreshView(catalogRevision)
         PICK_ROWS * ROW_HEIGHT + 28 - footerHeight - (frame._contentDrop or 0)) / rowPitch)))
     if frame._pickArea then frame._pickArea:SetHeight(pickVisible * rowPitch) end
     pickOffset = Controller.ClampPick(#list, pickVisible)
+    frame._pickLastFull = math.max(0, #list - pickVisible)  -- as _catalogLastFull
     for i, row in ipairs(pickRows) do
         local data = i <= pickVisible and list[pickOffset + i] or nil
         row.data = data

@@ -1214,8 +1214,20 @@ function Controller.New(options)
         return state.scrollOffset
     end
 
-    function M.AdjustScroll(delta)
-        return M.SetScrollOffset(state.scrollOffset - (tonumber(delta) or 0) * 3)
+    -- One wheel notch. lastFull (optional): the last full window the list
+    -- was drawn with. A notch past it, from an offset already at it, keeps
+    -- the offset, so nothing is touched and the list is not drawn again for
+    -- a window that does not move (the bottom edge). Without lastFull, or
+    -- below it, the notch moves as before; ClampScroll still bounds it.
+    local function Notch(offset, delta, lastFull)
+        local target = offset - (tonumber(delta) or 0) * 3
+        lastFull = tonumber(lastFull)
+        if lastFull and target > lastFull then target = math.max(lastFull, math.min(target, offset)) end
+        return target
+    end
+
+    function M.AdjustScroll(delta, lastFull)
+        return M.SetScrollOffset(Notch(state.scrollOffset, delta, lastFull))
     end
 
     function M.ClampScroll(count, visible)
@@ -1238,8 +1250,8 @@ function Controller.New(options)
         return state.pickOffset
     end
 
-    function M.AdjustPick(delta)
-        return M.SetPickOffset(state.pickOffset - (tonumber(delta) or 0) * 3)
+    function M.AdjustPick(delta, lastFull)
+        return M.SetPickOffset(Notch(state.pickOffset, delta, lastFull))
     end
 
     function M.ClampPick(count, visible)
