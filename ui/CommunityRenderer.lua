@@ -4540,6 +4540,47 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         end
         return true
     end
+    -- An ordinary row's card data for this publication (independent
+    -- performance review of 9131: each window change copied every bound
+    -- row's complete record, all its Echoes, through BuildCatalog.Get). An
+    -- ordinary record is read once per publication and kept here as a
+    -- private shallow copy whose Echo list is cut to the icons a card can
+    -- show (MAX_ROW_ICONS), with the whole count in _nexusEchoTotal. Saved
+    -- Build mirrors and invalid rows are read live on every bind, as before
+    -- (their destination and projection are not a function of the ID). The
+    -- copies belong to this closure (a new publication starts empty) and are
+    -- dropped when the build library revision changes; nothing else reads
+    -- them. Clicks, the tooltip, selection and the detail panel read by ID.
+    local rowData, rowDataRevision = {}, nil
+    local function OrdinaryRowData(projected)
+        local identity = Nexus and Nexus.Identity
+        if not (identity and type(identity.SavedMirrorKind) == "function"
+            and identity.SavedMirrorKind(projected) == "ordinary") then
+            return nil
+        end
+        local buildRevision = viewDiagnostic.pump.Revisions()
+        if rowDataRevision ~= buildRevision then
+            rowData, rowDataRevision = {}, buildRevision
+        end
+        local cached = rowData[projected.id]
+        if cached ~= nil then return cached or nil end
+        local full = LoadBuild(projected.id)
+        if type(full) ~= "table" or identity.SavedMirrorKind(full) ~= "ordinary" then
+            -- Not an ordinary record after all: always read live.
+            rowData[projected.id] = false
+            return nil
+        end
+        local data = {}
+        for key, value in pairs(full) do
+            if key ~= "echoes" then data[key] = value end
+        end
+        local echoes = type(full.echoes) == "table" and full.echoes or {}
+        data.echoes = {}
+        for i = 1, math.min(#echoes, MAX_ROW_ICONS) do data.echoes[i] = echoes[i] end
+        data._nexusEchoTotal = #echoes
+        rowData[projected.id] = data
+        return data
+    end
     renderBuildWindow = function(reason)
         if virtualBinding then return end
         virtualBinding = true
@@ -4570,7 +4611,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
 
     for index = virtual.first, virtual.last do
         local projected = builds[index]
-        local b = LoadBuild(projected.id) or projected
+        local b = OrdinaryRowData(projected) or LoadBuild(projected.id) or projected
         b.displayAuthor = projected.displayAuthor
         b.displayTitle = projected.displayTitle
         b.displayDescription = projected.displayDescription
@@ -4697,6 +4738,9 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
 
         -- Echo icons
         local echoes = b.echoes or {}
+        -- A cached ordinary row keeps only the icons a card shows; its whole
+        -- count is _nexusEchoTotal.
+        local echoTotal = b._nexusEchoTotal or #echoes
         local shown = math.min(#echoes,MAX_ROW_ICONS,
             cardLayout.iconCapacity or MAX_ROW_ICONS)
         for i, ic in ipairs(card.icons) do
@@ -4708,11 +4752,11 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
                 ic:Hide()
             end
         end
-        local extra = #echoes - shown
+        local extra = echoTotal - shown
         card.moreText:ClearAllPoints()
         card.moreText:SetPoint("LEFT",card.icons[math.max(1,shown)],"RIGHT",6,0)
         card.moreText:SetText(extra > 0 and ("|cffff9040+"..extra.."|r") or "")
-        if #echoes > 0 then
+        if echoTotal > 0 then
             do
                 -- Public Community rows already carry the revision-scoped
                 -- dual-record summary. Never fall back to per-build DPS reads
