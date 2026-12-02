@@ -1,26 +1,22 @@
 # Nexus 1.20.0-beta.1 (next public test)
 
-Changes since test.9101.
+## Since test.9116
+
+Changes after the published test.9116. None of these are in test.9116.
 
 ### Echoes and Orb rolling
 
-- The Orb panel now uses **Start** and **Stop**. There is no roll limit to enter. Start rolls toward your active Wishlist until the goal is met, you stop it, or no usable Orb remains.
-- Orb rolling can pick a needed Echo already on screen while waiting for a redraw. If a redraw still has no observed result after 20 seconds, Nexus can retry that request once when the choices and Orb count are still unchanged.
-- Support reports now distinguish a redraw that produced new choices from one that cleared the choices.
-- Added **Auto-manage Tome Echoes** under **Options → Automation settings**. Turning it off leaves the current Tome Echo settings alone without turning off Auto. The separate Wishlist option for locking Echo slots is unchanged.
-- Flexible Plan no longer reports a save or clear as successful when the change couldn't be verified.
 - The setup guide's first step offers one **Set up Nexus** choice instead of **New to Nexus** and **I already have a Saved Build**, which led through the same steps. **Just look around** is unchanged, and a guide you left part-way resumes where it was. In all seven languages.
 - Fixed: Help > Orbs and the Orb window said an unanswered Orb request is never repeated. Nexus may send one more redraw when the same offer, cards and Orb count are still unanswered after 20 seconds and nothing else is waiting, and that can spend another Orb; spends and picks are not sent again. All seven languages now say so. Orb behaviour is unchanged.
 
 ### DPS, leaderboard, and startup
 
-- The HUD's **Yours** and **Best Known** rows abbreviate large DPS numbers, for example **9.08M DPS** instead of **9,077,790 DPS**. Recorded values and rankings are unchanged; the **Best Known** tooltip still shows the exact number.
-- The Leaderboard displays up to 100 results **after** applying your filters and ranking the eligible results. Searches can still find entries outside the overall top 100.
-- On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
 - Fixed: the Build Library's **Sync Now** button no longer keeps saying **Listening...** after a Sync that got no answer has ended.
 - Scrolling the Leaderboard repeats less work per mouse-wheel step: each listed record's identity is checked once while the list stands, not twice for every visible row on every step. What is shown and how far a step scrolls are unchanged; the in-game effect has not been measured yet.
 - Scrolling the Build Library copies less data: a shared build's card reads its record once while the list stands, instead of copying the whole record, with all its Echoes, on every scroll step. Saved Build cards still read their live destination on every step. What is shown is unchanged; the in-game effect has not been measured yet.
 - The Wishlist editor no longer redraws its catalog or **Selected Echoes** list when the mouse wheel is turned past the bottom of the list, where the list does not move. Scrolling that moves the list is unchanged; the in-game effect has not been measured yet.
+- The HUD no longer reads a leaderboard rank for its best-DPS summary, which shows no rank. What the HUD and its hover show is unchanged, and the unit tooltip still shows a rank; the in-game effect has not been measured yet.
+- The repair of older saved DPS records copies a pair of records only when it reads their Echo evidence, instead of copying every pair before checking it. What the repair decides and saves is unchanged; the in-game effect has not been measured yet.
 
 ### Reference window
 
@@ -39,18 +35,36 @@ Changes since test.9101.
 - Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
 - Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
 - Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
-- Fixed: the Orb window's sentence under the Orb balance (what **Start** does, and the one redraw that may be sent again) was cut off with a larger interface font such as ElvUI's, in Russian and in other languages. The line now takes the room it needs before a run; the text is unchanged.
+- Fixed: the Orb window's sentence under the Orb balance (what **Start** does, and the one redraw that may be sent again) was cut off with a larger interface font such as ElvUI's. The line now takes the room it needs before a run; the text is unchanged. Checked in game in Russian, with and without ElvUI; other languages were checked only in an offline layout model, not in game.
 - Fixed: in Russian, **Reference** opened during start-up, before the saved language took effect, kept the game's own font on every later open and page change, so its text showed question marks without another interface addon. It now takes the bundled font when it next shows a page. An **Orb** window left open during start-up does the same on its next refresh.
 - Russian: the interface now says «вишлист» everywhere it said «список желаний».
 - Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
 - French, German, Spanish, Polish and Portuguese: the 55 texts that still showed English (Random Roll, the compact footer names, auto-pick by rarity and its hover, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox) are now translated.
 - Polish: Nexus uses the bundled font, so that Polish letters such as ą, ę and ł are drawn on clients whose own font lacks them.
 - Russian and Polish: the Orb window (run controls, history and the copy view) and the Journal's Wishlist strip and Wishlist picker use the bundled font too. On a client without another interface addon they showed question marks or wrong Polish letters.
-- Polish: after **Create unassigned** or **Save changes** without an assignment, the Wishlist editor's result line beside **Assign now** is shorter ("'Plan' (twój wybór)" after its heading), to fit with an ordinary plan name, with or without ElvUI. A long plan name can still be cut there, with the whole line on hover.
-- Polish: the Wishlist editor's top line for an empty Saved Build with a remembered, refused assignment has shorter state words, to fit the line instead of being cut at the right.
+- Polish: after **Create unassigned** or **Save changes** without an assignment, the Wishlist editor's result line beside **Assign now** is shorter ("'Plan' (twój wybór)" after its heading). A plan name can still be cut there, with the whole line on hover.
+- Polish: the Wishlist editor's top line for an empty Saved Build with a remembered, refused assignment has shorter state words.
 - All six translations: the Orb Help pages, the Orb hovers and the panel-drag hint now match the current rules (no Orb maximum, no Pause or Resume, hold Shift to drag). They still described the earlier ones.
 - All six translations: choosing **Auto-pick by rarity** now speaks the session's language. Its chat lines, its confirmation question and buttons, the short state after the mode's name (for example Auto OFF, paused, waiting) and the `/nexus leveling` lines were in English in every language. The main panel's hover of that line now gives the reason and the rule in the session's language too. English is unchanged.
 - All six translations: more texts that were still in English now follow the session's language: the level-1 Echo Tome dialog (question, progress and buttons), the Orb window's run status and the reasons Start gives, Random Roll and Auto status and wait reasons on the main panel and in `/nexus status`, and several Echo Journal and Wishlist editor refusals. English is unchanged.
+
+## Published in test.9116
+
+Changes since test.9101.
+
+### Echoes and Orb rolling
+
+- The Orb panel now uses **Start** and **Stop**. There is no roll limit to enter. Start rolls toward your active Wishlist until the goal is met, you stop it, or no usable Orb remains.
+- Orb rolling can pick a needed Echo already on screen while waiting for a redraw. If a redraw still has no observed result after 20 seconds, Nexus can retry that request once when the choices and Orb count are still unchanged.
+- Support reports now distinguish a redraw that produced new choices from one that cleared the choices.
+- Added **Auto-manage Tome Echoes** under **Options → Automation settings**. Turning it off leaves the current Tome Echo settings alone without turning off Auto. The separate Wishlist option for locking Echo slots is unchanged.
+- Flexible Plan no longer reports a save or clear as successful when the change couldn't be verified.
+
+### DPS, leaderboard, and startup
+
+- The HUD's **Yours** and **Best Known** rows abbreviate large DPS numbers, for example **9.08M DPS** instead of **9,077,790 DPS**. Recorded values and rankings are unchanged; the **Best Known** tooltip still shows the exact number.
+- The Leaderboard displays up to 100 results **after** applying your filters and ranking the eligible results. Searches can still find entries outside the overall top 100.
+- On login or reload, default maintenance no longer republishes the whole catalog when only its maintenance timestamp would change.
 
 # Nexus 1.19.5
 
