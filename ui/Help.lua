@@ -901,7 +901,25 @@ local function layoutTopic(p)
     frame.scroll:ClearAllPoints();frame.scroll:SetPoint("TOPLEFT",frame,"TOPLEFT",20,top)
     frame.scroll:SetSize(595,math.max(REFERENCE_MIN,top-REFERENCE_BOTTOM))
 end
+-- The window can be built, and opened, before the session's language is
+-- set (an early /nexus reference during start-up; native QA of test.9131 and
+-- test.9132, Russian, without ElvUI: every later open showed the Orbs page in
+-- the client's Latin face). It takes the session face (LayoutMetrics
+-- .ApplySessionFace) once per face: when it is built, and on each page
+-- render (an open, a tab, Previous, Next) before the parts are filled and
+-- measured; a render after the face was given only compares. Nothing is read
+-- or changed in any other language. Parts made later take it where they are
+-- made (NewPart).
+local function FaceOnce()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face and metrics.ApplySessionFace then
+        frame._nexusFaced=face
+        metrics.ApplySessionFace(frame)
+    end
+end
 local function refresh()
+    FaceOnce()
     -- The manual is named Reference everywhere (Help is the guided coach).
     local p=pages[index]
     frame.title:SetText(TF("help.title.window",function() return {page=PageTitle(p)} end,"Nexus Reference - "..p.title))
@@ -970,21 +988,6 @@ local function refresh()
     -- (LayoutMetrics.LiftOwned; levels only, read again on each page).
     local metrics=Nexus.LayoutMetrics
     if frame:IsShown() and metrics and type(metrics.LiftOwned)=="function" then pcall(metrics.LiftOwned,frame) end
-end
--- The window can be built, and opened, before the session's language is
--- set (an early /nexus reference during start-up; native QA of test.9131 and
--- test.9132, Russian, without ElvUI: every later open showed the Orbs page in
--- the client's Latin face). It takes the session face (LayoutMetrics
--- .ApplySessionFace) once per face, when it is built and when it is shown,
--- before its parts are measured and wrapped; nothing is read or changed in
--- any other language. Parts made later take it where they are made (NewPart).
-local function FaceOnce()
-    local metrics=Nexus.LayoutMetrics
-    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
-    if frame and face and frame._nexusFaced~=face and metrics.ApplySessionFace then
-        frame._nexusFaced=face
-        metrics.ApplySessionFace(frame)
-    end
 end
 local function ensure()
     if frame then return end
@@ -1102,7 +1105,6 @@ end
 function H.Show(id,onReturn)
     ensure();if id then for i,p in ipairs(pages) do if p.id==id then index=i end end end
     if type(onReturn)=="function" then returnTo=onReturn end
-    FaceOnce()
     frame:Show();refresh();return frame
 end
 function H.Hide()if frame then frame:Hide()end end

@@ -27,6 +27,13 @@
 -- (as at 9132); opening Reference again without a change, and later Orb
 -- refresh ticks, set no font (the face is given once per face); an English
 -- session reads and changes nothing; no client font object is set.
+-- Also: Reference opened early and left open shows the next page the player
+-- opens in it (a tab) in the bundled face.
+-- Wrapping: offline, Reference's part heights are the larger of the reading
+-- and LayoutMetrics' conservative row model, which does not depend on the
+-- face, so equal heights here show the same layout path as a late open, not
+-- face-specific wrapping (the settled layout is kept only for the same
+-- per-part fonts: Help.lua KeepLayout). Real wrapping is native evidence.
 -- Synthetic; no game client: glyphs, real wrapping and the client's own
 -- font rendering are native evidence (pending).
 local F=dofile('tests/prototype/format5_support.lua')
@@ -245,6 +252,31 @@ for _,m in ipairs({'client','elvui'}) do
  end
  NexusOrbPanel:Hide()
  check(model.nativeSets==0,m..': no client font object is set',model.nativeSets)
+
+ -- Reference opened early and left open while the language is set: the next
+ -- page the player opens in it (a tab) is in the bundled face.
+ local open
+ Boot('ruRU',function()
+  pcall(Nexus.Help.OpenReference,'orbs')
+  open={initialized=select(2,Nexus.Localization.ActiveLanguage()),shown=NexusHelpWindow and NexusHelpWindow:IsShown()}
+ end)
+ check(open and not open.initialized and open.shown,m..': fixture: Reference opened early and stays open')
+ local w=NexusHelpWindow
+ local tab=w and type(w.tabs)=='table' and w.tabs[2]
+ if check(tab and tab:GetScript('OnClick'),m..': fixture: Reference has a second page tab') then
+  tab:GetScript('OnClick')(tab,'LeftButton')
+  local page=Reference()
+  local russian=0
+  for _,part in ipairs(page.parts) do
+   if Cyrillic(part.text) then russian=russian+1 end
+   if not check(part.face==BUNDLED,m..': Reference left open, then a tab: part '..part.i..' is in the bundled face',part.face) then break end
+  end
+  for key,got in pairs(page.topic) do
+   check(got.face==BUNDLED,m..': Reference left open, then a tab: the topic '..key..' is in the bundled face',got.face)
+  end
+  check(russian>=1,m..': fixture: the page opened by the tab is Russian',russian)
+ end
+ if w then w:Hide() end
 
  -- The Orb window opened early and left open while the language is set: its
  -- next refresh shows Russian text, in the bundled face.
