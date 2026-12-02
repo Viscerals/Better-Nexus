@@ -39,6 +39,7 @@ Changes since test.9101.
 - Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
 - Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
 - Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
+- Fixed: in Russian and Polish, **Reference** opened during start-up, before the saved language took effect, kept the game's own font on every later open, so its text showed question marks without another interface addon. It now takes the bundled font when opened. An **Orb** window left open during start-up does the same on its next refresh.
 - Russian: the interface now says «вишлист» everywhere it said «список желаний».
 - Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
 - French, German, Spanish, Polish and Portuguese: the 55 texts that still showed English (Random Roll, the compact footer names, auto-pick by rarity and its hover, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox) are now translated.

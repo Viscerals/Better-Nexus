@@ -971,6 +971,21 @@ local function refresh()
     local metrics=Nexus.LayoutMetrics
     if frame:IsShown() and metrics and type(metrics.LiftOwned)=="function" then pcall(metrics.LiftOwned,frame) end
 end
+-- The window can be built, and opened, before the session's language is
+-- set (an early /nexus reference during start-up; native QA of test.9131 and
+-- test.9132, Russian, without ElvUI: every later open showed the Orbs page in
+-- the client's Latin face). It takes the session face (LayoutMetrics
+-- .ApplySessionFace) once per face, when it is built and when it is shown,
+-- before its parts are measured and wrapped; nothing is read or changed in
+-- any other language. Parts made later take it where they are made (NewPart).
+local function FaceOnce()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face and metrics.ApplySessionFace then
+        frame._nexusFaced=face
+        metrics.ApplySessionFace(frame)
+    end
+end
 local function ensure()
     if frame then return end
     frame=CreateFrame("Frame","NexusHelpWindow",UIParent);frame:SetSize(660,540);frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
@@ -1064,10 +1079,8 @@ local function ensure()
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(frame) end
     -- This window, its page tabs (the open page's tab is the disabled one) and
     -- its buttons are drawn in the client's own font objects: a Russian
-    -- session draws them in the bundled face instead
-    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
-    -- other language).
-    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(frame) end
+    -- session draws them in the bundled face instead (FaceOnce).
+    FaceOnce()
     frame:HookScript("OnHide",function()
         -- v29: a hidden Reference does no pending height work.
         StopSettle()
@@ -1089,6 +1102,7 @@ end
 function H.Show(id,onReturn)
     ensure();if id then for i,p in ipairs(pages) do if p.id==id then index=i end end end
     if type(onReturn)=="function" then returnTo=onReturn end
+    FaceOnce()
     frame:Show();refresh();return frame
 end
 function H.Hide()if frame then frame:Hide()end end

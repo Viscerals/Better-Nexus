@@ -549,7 +549,23 @@ end
 -- widths"). It also faces a window built before the session language was
 -- active. A label already in the face is left as it is.
 local function shownFace()
-    if frame then sessionFace(frame) end
+    if frame then
+        sessionFace(frame)
+        local LM=Nexus.LayoutMetrics
+        frame._nexusFaced=LM and LM.SessionFace and LM.SessionFace() or nil
+    end
+end
+-- A window left open while start-up sets the session's language (opened
+-- early; native QA of test.9132, Russian, without ElvUI) shows the new
+-- language's text from its next refresh: it takes that face then, once (a
+-- comparison on each refresh tick; the pass runs only when the face changed).
+local function faceIfChanged()
+    local LM=Nexus.LayoutMetrics
+    local face=LM and LM.SessionFace and LM.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face then
+        frame._nexusFaced=face
+        sessionFace(frame)
+    end
 end
 -- A size change keeps the top-left corner where it is, so the control the
 -- player just pressed stays under the pointer. GetLeft/GetTop and anchor
@@ -1662,6 +1678,7 @@ local function refresh()
 end
 function UI.Refresh()
     if not frame or not frame:IsShown()then return end
+    faceIfChanged()
     local ok,err=pcall(refresh)
     if not ok then
         inactiveControls()
