@@ -15,13 +15,14 @@
 -- wheel script; BuildCatalog.Get counted.
 -- EXPECT (fails at d6792bde): 20 alternating real notches read at most the
 -- rows first shown in this publication (not every row of every window).
--- GUARD: at every notch each bound card shows its record's title, as many
--- icons as before (at most 12 and the layout's capacity) and the same "+N"
--- count of the rest; a change of the build library revision reads the rows
--- again; a click still selects the clicked card's build and the highlight
--- follows; the number of bound cards is unchanged. Saved Build mirrors and
--- invalid rows are not cached (read live as before; their destination line
--- is covered by ux_qualified_counts Q5).
+-- GUARD: at every notch each bound card shows a title, as many icons as its
+-- record allows (at most 12 and the layout's capacity) and the "+N" count of
+-- the rest; a change of the build library revision reads the rows again; a
+-- click still selects the clicked card's build and the highlight follows;
+-- the number of bound cards is unchanged. Not covered here: which Echoes the
+-- icons show (the harness gives every spell the same texture) and Saved
+-- Build mirrors or invalid rows (this fixture has none; the renderer reads
+-- them live, by its code, as before).
 -- Offline: synthetic widget and read counts, not native frame time.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')

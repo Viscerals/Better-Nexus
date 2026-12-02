@@ -20,9 +20,12 @@
 -- more widths or heights than 20 plain refreshes, and leave the shown rows
 -- as they were.
 -- GUARD: a notch that really moves redraws the list and moves it, in both
--- directions and on both lists; the wheel still delivers a refresh (a
--- pending content change is still drawn); a list that shrank after it was
--- drawn is still clamped to its last full window.
+-- directions and on both lists; a notch past the bottom still runs the
+-- editor's refresh (its warm path; the refresh itself is unchanged); after
+-- the Selected list shrinks, a notch past its bottom still shows a full
+-- window. (A bound left stale by a change that skipped a refresh is not
+-- reached through the editor's controls here; the controller clamp it falls
+-- back to is covered by wishlist_scroll_clamp.)
 -- Offline: counts of synthetic widget calls, not native frame time.
 local F=dofile('tests/prototype/format5_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
@@ -99,15 +102,13 @@ for _,case in ipairs({{name='catalog',area=frame._leftArea},{name='Selected list
  check(Shown(area)~=bottom and up.text>refreshes.text/20,case.name..': a notch up moves the list and redraws it',Show(up))
  wheel(area,-1)
  check(Shown(area)==bottom,case.name..': a notch down moves it back to the bottom')
- -- The wheel still delivers a refresh: a content change pending at the
- -- bottom is drawn by the next notch.
+ -- The wheel still runs the editor's refresh (its warm path).
  local pending=Measure(function() wheel(area,-1) end)
- check(pending.text>0,case.name..': a notch past the bottom still refreshes the editor',Show(pending))
+ check(pending.text>0,case.name..': a notch past the bottom still runs the editor refresh',Show(pending))
 end
 
--- A list that shrank after it was drawn: remove Selected rows, then wheel
--- down with the earlier bound; the list is still clamped to its last full
--- window (no partly empty window).
+-- After the Selected list shrinks (its minus buttons, which refresh), a
+-- notch past its bottom still shows a full window.
 do
  local area=frame._pickArea
  local wheel=area:GetScript('OnMouseWheel')

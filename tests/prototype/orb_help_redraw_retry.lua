@@ -18,8 +18,8 @@
 -- EXPECT (fails at d6792bde): in each of the seven languages the composed
 -- Orbs page and the Orb window's line say the session pack's (or English)
 -- words: an unanswered request is not sent again, except one redraw after
--- 20 seconds, which can spend another Orb; neither says the request is never
--- repeated.
+-- 20 seconds, sent once more, which can spend another Orb; neither says the
+-- request is never repeated.
 -- GUARD: the separate paragraph about an Orb record left from before a
 -- reload still says Nexus never retries or refunds it (it is history, not
 -- the live run); English shows the English base.
@@ -44,15 +44,17 @@ local function Boot(language)
  return H
 end
 
--- Each language's word for the redraw, and the old claim's words.
+-- Each language's word for the redraw, its words for "once" and for the
+-- possible extra Orb (one of each must be in both texts), and the old
+-- claim's words.
 local WORDS={
- enUS={redraw='redraw',old={'never repeated','not repeated'}},
- frFR={redraw='nouveau tirage',old={'jamais répétée','pas répétée'}},
- deDE={redraw='Neuziehen',old={'nie wiederholt','nicht wiederholt'}},
- esES={redraw='renovación',old={'nunca se repite','no se repite'}},
- plPL={redraw='przelosowanie',old={'nigdy się go nie powtarza','nie jest powtarzane'}},
- ptBR={redraw='novo sorteio',old={'nunca repetido','não repetido'}},
- ruRU={redraw='пересдач',old={'никогда не повторяется','не повторяется'}},
+ enUS={redraw='redraw',once={'once more'},cost={'can spend another Orb'},old={'never repeated','not repeated'}},
+ frFR={redraw='nouveau tirage',once={'une fois'},cost={'peut dépenser un Orb','coûter un Orb'},old={'jamais répétée','pas répétée'}},
+ deDE={redraw='Neuziehen',once={'noch einmal'},cost={'Orb kosten'},old={'nie wiederholt','nicht wiederholt'}},
+ esES={redraw='renovación',once={'una vez más','otra vez'},cost={'gastar otro Orb'},old={'nunca se repite','no se repite'}},
+ plPL={redraw='przelosowanie',once={'jeszcze raz','raz jeszcze'},cost={'zużyć'},old={'nigdy się go nie powtarza','nie jest powtarzane'}},
+ ptBR={redraw='novo sorteio',once={'mais uma vez'},cost={'gastar outro Orb'},old={'nunca repetido','não repetido'}},
+ ruRU={redraw='пересдач',once={'ещё раз','одна пересдача'},cost={'может потратить ещё один Orb','может стоить Orb'},old={'никогда не повторяется','не повторяется'}},
 }
 local function Holds(text,words)
  for _,word in ipairs(words) do if text:find(word,1,true) then return word end end
@@ -90,6 +92,8 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   end
   check(type(text)=='string' and text:find(words.redraw,1,true)~=nil and text:find('20',1,true)~=nil,
    language..': '..key..' names the one redraw sent again after 20 seconds',text)
+  check(type(text)=='string' and Holds(text,words.once)~=nil and Holds(text,words.cost)~=nil,
+   language..': '..key..' says the redraw is sent once more and can spend another Orb',text)
   check(type(text)=='string' and not Holds(text,words.old),language..': '..key..' no longer says a request is never repeated',
    type(text)=='string' and Holds(text,words.old))
  end
