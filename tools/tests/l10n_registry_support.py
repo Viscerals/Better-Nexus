@@ -110,7 +110,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # are appended after those (4175 active); the bounded limit stays 5120.
 # 2026-11-30 (reachable English): the 106 meanings of REACHABLE_ENGLISH_NEW_ROWS below are appended
 # after those (4281 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4281
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row are removed (4279 active).
+CURRENT_FULL_UI_KEYS = 4279
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).

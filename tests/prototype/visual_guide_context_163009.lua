@@ -205,9 +205,9 @@ local function Boot(tag,host,db)
  return Settle(tag)
 end
 local function TW() return Nexus.UserText.Guide.wishlist end
--- Welcome's existing path, then the Wishlist step.
+-- Welcome's setup path (Set up Nexus), then the Wishlist step.
 local function ToWishlist()
- U.Show();Press(Opt('I already have'));Press(Btn('Continue'))
+ U.Show();Press(Opt('Set up Nexus'));Press(Btn('Continue'))
  return Step()=='wishlist'
 end
 local function Assign(dest,slot,name)
@@ -367,7 +367,7 @@ C.scenario('V5 replay and reload keep the coach\'s choice and the assignment rea
   and Kept()=='saved','V5: fixture: W-Six chosen; the place is kept',Kept()) then return end
  U.Replay()
  C.guard(Step()=='welcome' and G.State().wishlist==nil,'V5 replay: Welcome again, with no choice',Step())
- if not C.setup(Press(Opt('I already have')) and Press(Btn('Continue')) and Step()=='wishlist','V5 replay: fixture: the Wishlist step again') then return end
+ if not C.setup(Press(Opt('Set up Nexus')) and Press(Btn('Continue')) and Step()=='wishlist','V5 replay: fixture: the Wishlist step again') then return end
  C.expect(Tags()=='W-Free','V5 replay: W-Free still says Assigned now, read again',Tags())
  C.guard(Selected()=='' and G.State().wishlist==nil and Text():find(TW().selectedNone,1,true)~=nil,
   'V5 replay: nothing is selected for the player',Selected())
@@ -557,8 +557,12 @@ C.scenario('V7 choice cards carry the client\'s round radio mark, checked for th
   C.expect(table.concat(checked,',')==(want or ''),tag..': the checked mark is exactly the choice',table.concat(checked,','))
  end
  Marks('V7 Welcome',nil)
- Press(Opt('New to Nexus'));Marks('V7 Welcome New','New to Nexus')
- Press(Opt('I already have'));Marks('V7 Welcome existing','I already have a Saved Build')
+ Press(Opt('Set up Nexus'));Marks('V7 Welcome setup','Set up Nexus')
+ -- A place kept as 'existing' (from before the two setup rows became one)
+ -- shows the one setup row chosen, and the kept path is not rewritten.
+ G.SetPath('existing');U.Render()
+ Marks('V7 Welcome kept existing','Set up Nexus')
+ C.guard(G.State().path=='existing','V7: the kept \'existing\' path is shown as Set up Nexus, not rewritten',tostring(G.State().path))
  Press(Btn('Continue'))
  if not C.setup(Step()=='wishlist','V7: fixture: the Wishlist step',Step()) then return end
  Marks('V7 Wishlist',nil)
@@ -674,7 +678,7 @@ C.scenario('V9 a top-held header, the Reference article and its Escape order, an
   heights[height]=true
   if not Near(h,h0) then moved[#moved+1]=tag..' '..table.concat(h,',') end
  end
- Press(Opt('I already have'));Press(Btn('Continue'))
+ Press(Opt('Set up Nexus'));Press(Btn('Continue'))
  if not C.setup(Step()=='wishlist','V9: fixture: the Wishlist step',Step()) then return end
  Same('wishlist')
  Press(Btn('All steps v'));Same('all steps')

@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("b49e6800bdf220cd269dcc2d1c7ac9925aabee8ca972edb47f89ddb09f8b3bc0", 3469791),
-        "blob": "cf1d4930ffe7c775bd08f8fb97b4f1d36f78bb5f",
+        "canonical": ("ed767dc401c94fcae8bb4f3006c045907d6fb4ad1907a14c4454fd6cdd37e5ca", 3468553),
+        "blob": "67133bce16064f7a52e36b24c35784b4766a6ba2",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -326,8 +326,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "bytes) all six packs' help.body.orbs_run_steps_5 and "
                        "orb.status.run_until_goal say, as the English now does, that an "
                        "unanswered request is not sent again except one redraw after 20 seconds, "
-                       "which can spend another Orb",
-        "physical": ("1a8bd03b4fe6e535c1e7284fa53249c1930ea6cbccb5097baf463aff3552503f", 3495546)},
+                       "which can spend another Orb; then (was canonical b49e6800..., 3469791 bytes) "
+                       "every pack loses its two entries of the retired \"I already have a Saved "
+                       "Build\" Welcome row and words the one setup row anew",
+        "physical": ("3233f61f82945c1bab8e4a0a46a0866299411d76a16230a8eede42d349ff9fb6", 3494296)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -393,13 +395,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-02 (Orb Help redraw retry): all six maps changed (were ec340e5c, 5cf2a88a, 04665436,
 # d90c1e29, 5da9051d, ed2d852d): help.body.orbs_run_steps_5 and orb.status.run_until_goal name
 # the one redraw that may be sent again after 20 seconds instead of "never repeated".
+# 2026-12-02 (one setup route): all six maps changed again (were 62ca8876, 661c4c38, 9e969444,
+# 9f61ae46, 38ee9968, 7c05fea4): the two retired Welcome entries leave, and the setup row
+# (guide.title.welcome_paths_new_title, guide.body.welcome_paths_new_desc) is worded anew.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "62ca887684ba6cd0ab62d4c10b966312068a53611446206a408acd9059e893aa",
-    "deDE": "661c4c38d2b9ec5e2fccaa8ed55b05e06f0a726a60d2382adf92162f353f1efc",
-    "esES": "9e96944489645f48a32fc94c5ed67b4db7ea873e0ddf7a6321aba592a7b2c207",
-    "plPL": "9f61ae46a74f1c12e3a88341c3991956f160cc68daf279ff3d5a0598290fbe14",
-    "ptBR": "38ee9968ea71c468dc2e0c384f504b0b4ea53509c361b503d7f95555f79300a7",
-    "ruRU": "7c05fea4ad487bef5db0dfd5c9dc35b9054a7b9c12d4eb31ff554b216ba93f3a",
+    "frFR": "643f09e4d00bc7aaf40045b98a069b4a2af4a66188cb9085cbaeeade7860883a",
+    "deDE": "638f940323ecb0ea3f18c813578608af7bf671740e41e14d5b095d9b6fa2fff8",
+    "esES": "79ae74eb47ed87cd59019963148ca8796b51dd4f54de690536a8a5071ae05c47",
+    "plPL": "e0b325630e930e06dec4b2ab32ba791af1a5ff214cd5c5a4f49aee6a012391d2",
+    "ptBR": "b07dab177373ab206a3529b331ee812e7f427a9bc409e4394a98061957c6d37a",
+    "ruRU": "c56e9ed8524d9083f02f0950e8bd52a333ae8ccd3cc78e1f93447c367e9d96c2",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -503,7 +508,10 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # English those surfaces already showed from ui/Readout.lua and core/Main.lua.
 # 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven, 11 unreached Orb siblings)
 # (REACHABLE_ENGLISH_NEW_KEYS below) are appended after those (4281 active).
-CURRENT_FULL_UI_KEYS = 4281
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row (guide.body.welcome_paths_existing_desc, guide.title.welcome_paths_existing_title)
+# are removed (4279 active).
+CURRENT_FULL_UI_KEYS = 4279
 
 
 def current_english_oracle():
@@ -550,7 +558,9 @@ def full_english_oracle():
 # language or native gates, which stay OPEN. A pack that loses a cohort key,
 # gains any key or lacks any other English key fails, and the cohort's order
 # and exact value-map pins (CURRENT_PACK_VALUE_MAPS) differ only by the retired Tome info row.
-CURRENT_PACK_COHORT_KEYS = 4077
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row leave the cohort with the English and every pack (4075).
+CURRENT_PACK_COHORT_KEYS = 4075
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",

@@ -894,9 +894,13 @@ function VIEW.welcome(g, s, ctx, c, y)
     local t = c.welcome or {}
     y = Head(s.replay and t.titleReplay or t.title, y)
     y = y - Text(s.replay and t.bodyReplay or t.body, PAD, y, CW, 'body', TEXT) - GAP
+    -- A place kept as 'existing' (before the two setup routes became one)
+    -- is the setup route: its row shows chosen. The kept place is not
+    -- rewritten until the player chooses again.
+    local chosen = s.path == 'existing' and 'new' or s.path
     for _, p in ipairs(t.paths or {}) do
         local id = p.id
-        y = y - Row({label = p.title, desc = p.desc, radio = s.path == id,
+        y = y - Row({label = p.title, desc = p.desc, radio = chosen == id,
             act = function() note = nil; g.SetPath(id) end}, PAD, y, CW) - 4
     end
     -- The navigation safety words are the outcome slot's WHAT YOU WILL SEE

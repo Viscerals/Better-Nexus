@@ -113,6 +113,9 @@ class ProvenanceTests(unittest.TestCase):
         # draft entry in every pack: 4175 each (25050 in all).
         # 2026-11-30 (reachable English): 106 more meanings, each with a draft
         # entry in every pack: 4281 each (25686 in all).
+        # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings
+        # of the retired "I already have a Saved Build" row leave the English
+        # and every pack: 4279 each (25674 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -123,9 +126,9 @@ class ProvenanceTests(unittest.TestCase):
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
         self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
-                         [("frFR", 4281), ("deDE", 4281), ("esES", 4281), ("plPL", 4281),
-                          ("ptBR", 4281), ("ruRU", 4281)])
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25686)
+                         [("frFR", 4279), ("deDE", 4279), ("esES", 4279), ("plPL", 4279),
+                          ("ptBR", 4279), ("ruRU", 4279)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25674)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

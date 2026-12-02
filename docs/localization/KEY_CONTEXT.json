@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4281,
+    "declaredKeys": 4279,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -41,6 +41,8 @@
   },
   "retiredKeys": {
     "keys": [
+      "guide.body.welcome_paths_existing_desc",
+      "guide.title.welcome_paths_existing_title",
       "readout.menu.tomes"
     ],
     "rule": "semantic keys deliberately removed from the declarations: each a valid key, listed once in ascending order, never an active declaration. The opt-in diagnostics report a pack entry for a listed key as obsolete and any other unknown pack key as an orphan; the strict gate still refuses both as orphan-entry, and neither counts toward the active keys",
@@ -5079,7 +5081,7 @@
       "english": "This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -5090,19 +5092,8 @@
       "english": "Running the guide again resets nothing. It checks again what is set now, and you can change anything.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.bodyReplay",
-      "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "guide.body.welcome_paths_existing_desc",
-      "kind": "text",
-      "english": "Point one of your Saved Builds at a Wishlist. You will see what gets replaced first.",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.existing.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -5112,7 +5103,7 @@
       "english": "See how recommendations and Auto work. Nothing is set up or changed.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.explore.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -5120,10 +5111,10 @@
     {
       "key": "guide.body.welcome_paths_new_desc",
       "kind": "text",
-      "english": "Start a Wishlist and give it a build slot. About 3 minutes.",
+      "english": "Choose or make a Wishlist and where it applies. You will see what gets replaced first. About 3 minutes.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.new.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7451,23 +7442,12 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "guide.title.welcome_paths_existing_title",
-      "kind": "text",
-      "english": "I already have a Saved Build",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.existing.title",
-      "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "guide.title.welcome_paths_explore_title",
       "kind": "text",
       "english": "Just look around",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.explore.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7475,10 +7455,10 @@
     {
       "key": "guide.title.welcome_paths_new_title",
       "kind": "text",
-      "english": "New to Nexus",
+      "english": "Set up Nexus",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.new.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7489,7 +7469,7 @@
       "english": "Welcome to Nexus",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7500,7 +7480,7 @@
       "english": "Welcome back",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.titleReplay",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -57122,7 +57102,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4281,
+    "totalKeys": 4279,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

@@ -1407,8 +1407,10 @@ T.Guide = {
         body = 'This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.',
         bodyReplay = 'Running the guide again resets nothing. It checks again what is set now, and you can change anything.',
         paths = {
-            {id = 'new', title = 'New to Nexus', desc = 'Start a Wishlist and give it a build slot. About 3 minutes.'},
-            {id = 'existing', title = 'I already have a Saved Build', desc = 'Point one of your Saved Builds at a Wishlist. You will see what gets replaced first.'},
+            -- One setup route (independent first-use review, rank 2): "New to
+            -- Nexus" and "I already have a Saved Build" chose the same seven
+            -- steps. A place kept as 'existing' resumes as this row.
+            {id = 'new', title = 'Set up Nexus', desc = 'Choose or make a Wishlist and where it applies. You will see what gets replaced first. About 3 minutes.'},
             {id = 'explore', title = 'Just look around', desc = 'See how recommendations and Auto work. Nothing is set up or changed.'}}},
     wishlist = {title = 'Choose a Wishlist',
         conceptWish = 'Wishlist - what you want', conceptWishBody = 'The Echoes you are aiming for.',

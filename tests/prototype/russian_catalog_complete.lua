@@ -106,7 +106,8 @@ do
  -- shown in tests/prototype/rarity_tooltip_russian.lua.)
  -- (4175 since the 43 meanings of the auto-pick choice joined on 2026-11-28.)
  -- (4281 since the 106 reachable-English meanings joined on 2026-11-30.)
- check(#L.Keys()==4281,'fixture: the English catalog holds its 4281 keys',#L.Keys())
+ -- (4279 since the retired "I already have a Saved Build" Welcome row, 2026-12-02.)
+check(#L.Keys()==4279,'fixture: the English catalog holds its 4279 keys',#L.Keys())
  for _,row in ipairs(ADDED) do
   local text,source,reason=Show(L,row)
   check(L.Has(row[1]) and (source=='base' or source=='template') and reason==nil,

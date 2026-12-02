@@ -1035,9 +1035,13 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_d2_real_retired_tome_key_is_checked(self):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
-        self.assertEqual(context["retiredKeys"]["keys"], ["readout.menu.tomes"])
+        # 2026-12-02: the two meanings of the retired "I already have a Saved
+        # Build" Welcome row join the retired Tome info row.
+        retired = ["guide.body.welcome_paths_existing_desc",
+                   "guide.title.welcome_paths_existing_title", "readout.menu.tomes"]
+        self.assertEqual(context["retiredKeys"]["keys"], retired)
         receipt = self.diagnose(*self.inputs)
-        self.assertEqual(receipt["retiredKeys"], ["readout.menu.tomes"])
+        self.assertEqual(receipt["retiredKeys"], retired)
         self.assertTrue(receipt["valid"])
         self.assertEqual(receipt["problemCounts"]["obsolete"], 0)
         self.assertEqual(self.catalog.DIAGNOSTIC_CODES, EXPECTED_DIAGNOSTIC_CODES)
