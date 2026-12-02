@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("d89ceb0bf3e551cf02176be7cf515f339ed6d12e934ce0e9a9a2cf61d698cffb", 3468271),
-        "blob": "cf33c0ff3dd1fbf33ed15e7adc96fb6950c01f51",
+        "canonical": ("c47b8b48048ccd73d038695d8d03129ba5ecdea14910e08e8e88979fed422a26", 3469133),
+        "blob": "887adafb3ed77c1f551e2e7cf5856b285bbe06c3",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -333,8 +333,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "as the English does, that the redraw may be sent once more and can cost an Orb; "
                        "then (2026-12-02, was canonical 1f7af063..., 3468553 bytes) "
                        "all six packs drop the removed Orb maximum from "
-                       "orb.status.mini_open_to_start and orb.status.run_idle",
-        "physical": ("f9b14b65812864f51160f5c48a0550b5dc1276568b9c6a0ca53959f9ece80c10", 3494014)},
+                       "orb.status.mini_open_to_start and orb.status.run_idle; then (was canonical "
+                       "d89ceb0b..., 3468271 bytes) all six packs say orb.tooltip.mini_usage and the "
+                       "coach's Orbs topic (guide.body.reference_topics_orbs_paras_1/2) as "
+                       "Start/Stop works: no approved maximum, no Max, no Pause",
+        "physical": ("3f49bdd508f8dfe0b6f702c9c1e984b7ea7721236b439bd2f72f76a6b95f89f2", 3494876)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -408,13 +411,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-02 (idle Orb texts): all six maps changed (were d58e8466, 638f9403,
 # 79ae74eb, e0b32563, b07dab17, e8484471): orb.status.mini_open_to_start and orb.status.run_idle
 # no longer name the removed Orb maximum.
+# 2026-12-02 (Orb usage hover and coach topic): all six maps changed again (were d35de88d,
+# d03fc6b5, e45aea2a, 5dbae38c, 77226775, 6f03a73c): orb.tooltip.mini_usage and
+# guide.body.reference_topics_orbs_paras_1/2 describe Start/Stop.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "d35de88d689841a804ccbae1545c4a281554a0dc266d4bccf41f77910cdd5b75",
-    "deDE": "d03fc6b5092f06539b3b6e510607944feb0161b2b65976d78672114336b20630",
-    "esES": "e45aea2a34511f4e3f657a573c27bcb46476a8032a2b2346fe229466655c3777",
-    "plPL": "5dbae38c6f79f1ee98bf5d8883eb922487306e728b4ba99ff77efda7a1205586",
-    "ptBR": "772267756c571c9b75cde8a12597c5a778afc427cb2e1574bc830b2ea416b829",
-    "ruRU": "6f03a73c2c95022b1df0126e4b072ceaeb9e4dee2a98e2ff0945aa1248a00548",
+    "frFR": "6859bbfea4f8001dfab5da1a1a05ed97d6aed1b73013ada5881116b0a3677832",
+    "deDE": "da0be84c13e5d9c94ae7dd244eb0ae3534b7231744e6f07d7e1f597534f6fd02",
+    "esES": "197743013b51b7d80999d08600e25653808107333df2b64fcfaefbf578c554a1",
+    "plPL": "65453e53b9494f05ae2cfbc95f8f3339df006a6520c7eb7b0538c2edb53b2a28",
+    "ptBR": "6af864a5ec721b58cce6e8de2add65c1ae0b65ae245cd7a3fbb060714ba94007",
+    "ruRU": "610618e58ae51a9f03be720b373db19bd33df9b76e89fef85f12027fd8df4e4f",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

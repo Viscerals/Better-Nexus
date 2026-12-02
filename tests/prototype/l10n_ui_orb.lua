@@ -215,10 +215,10 @@ check(shown:find('^Orb run: Running %- Waiting for the Orb offer; Used 0 of 3 ap
 check(full:find('Orbs used: 0 of 3 approved. ',1,true)~=nil,'panel line hover keeps the full usage: '..full)
 local mini=UI.ShowMini()
 check(mini.title:GetText()=='Orb run status' and mini.usage:GetText()=='Orbs used: 0 of 3 approved','mini English')
--- R5 copy correction: the usage hover names the run's current approved maximum.
+-- The usage hover: an earlier version's run is counted against its maximum; a Start/Stop run has none.
 do
  local lines=S.CaptureTooltip(mini.usageHit:GetScript('OnEnter'),mini.usageHit)
- local want='Orbs this run has used, against its current approved maximum. Unavailable means it could not be read; it is not 0.'
+ local want='Orbs used against its maximum by a run kept from an earlier version. A Start/Stop run has no maximum and leaves this line empty. Unavailable means it could not be read; it is not 0.'
  local found=false
  for _,l in ipairs(lines) do if l==want then found=true end end
  check(found,'R5 mini_usage: the usage hover says the corrected English: '..table.concat(lines,' | '))

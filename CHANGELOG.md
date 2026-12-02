@@ -8,6 +8,7 @@ Changes after the published test.9116. None of these are in test.9116.
 
 - The setup guide's first step offers one **Set up Nexus** choice instead of **New to Nexus** and **I already have a Saved Build**, which led through the same steps. **Just look around** is unchanged, and a guide you left part-way resumes where it was. In all seven languages.
 - Fixed: Help > Orbs and the Orb window said an unanswered Orb request is never repeated. Nexus may send one more redraw when the same offer, cards and Orb count are still unanswered after 20 seconds and nothing else is waiting, and that can spend another Orb; spends and picks are not sent again. All seven languages now say so. Orb behaviour is unchanged.
+- Fixed: four Orb texts that still described the earlier maximum now match **Start** and **Stop**, in all seven languages. The mini panel's no-run line and the Orb window's status before Start no longer ask you to choose or review a maximum. The mini panel's usage hover says a Start/Stop run has no maximum. The setup guide's Orbs topic says that Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely, and that closing the window does not stop a run. Orb behaviour is unchanged.
 
 ### DPS, leaderboard, and startup
 

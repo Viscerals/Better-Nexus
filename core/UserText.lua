@@ -1395,8 +1395,8 @@ T.Guide = {
                 'Without Auto, Nexus only recommends: you choose every offer yourself.',
                 'Auto is a separate switch on the Nexus panel, with its own warning. This guide never turns it on or off.'}},
             {page = 'orbs', title = 'Orbs / Lost Memories', paras = {
-                'Orb runs are optional and separate from setup. Opening the Orbs window, reading it or using Max spends nothing.',
-                'A run spends Orbs only after you press Start, within the maximum you approve. Closing the window does not stop a run: use Pause or Stop.'}},
+                'Orb runs are optional and separate from setup. Opening the Orbs window or reading it spends nothing.',
+                'A run spends Orbs only after you press Start. It rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. Closing the window does not stop a run: press Stop to end it.'}},
             {page = 'sharing', title = 'Shared builds and DPS', paras = {
                 'Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled.',
                 'What Sync sends depends on your saved Sync mode; with Sync Off, Nexus sends nothing. This guide never sends anything.'}},

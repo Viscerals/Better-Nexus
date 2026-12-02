@@ -505,6 +505,8 @@ NAMES += ['reference_face_after_activation']
 NAMES += ['orb_balance_run_line']
 # Idle Orb texts no longer name the removed maximum (2026-12-02), in every language.
 NAMES += ['orb_idle_no_maximum']
+# The mini panel's usage hover and the coach's Orbs topic describe Start/Stop (2026-12-02), in every language.
+NAMES += ['orb_usage_reference_wording']
 # The Build Library's Sync Now after a receive window with no answer (scratch repro on 9127: receiving off, view clean, binds unchanged, button still Listening): once the windows of a real Sync Now end, the button says Sync Now and the line no longer says it is listening, with no rebind or deferred refresh; the ended window is stated once and an idle Library renders no status again; a window whose data changed still publishes once (synthetic; no peer, native NOT_RUN)
 NAMES += ['library_listening_expiry']
 # Russian auto-pick hover (tester report on private test 9121): the hover of Plan's Auto-pick by rarity button and chooser row shows the ruRU pack's heading, rule, state reason and click line with the destination in the pack's shared Saved Build wording, on every state and destination path, and a French, German, Spanish, Polish and Portuguese session shows its own pack's four lines the same way; an English session shows the four English lines exactly as before, a missing entry or an absent seam shows the whole English line, the mode's chat and confirmation words stay English, and hovering changes nothing (synthetic tooltip capture; the client's tooltip width, wrapping and glyphs are not observed)

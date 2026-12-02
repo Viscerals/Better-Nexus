@@ -4320,7 +4320,7 @@
     {
       "key": "guide.body.reference_topics_orbs_paras_1",
       "kind": "block",
-      "english": "Orb runs are optional and separate from setup. Opening the Orbs window, reading it or using Max spends nothing.",
+      "english": "Orb runs are optional and separate from setup. Opening the Orbs window or reading it spends nothing.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Optional Reference view inside the coach: topic list and short articles; never shown under a step. Keep /nexus commands exact. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays. Shown as one paragraph: do not add line breaks (block kind only for length room).",
@@ -4331,7 +4331,7 @@
     {
       "key": "guide.body.reference_topics_orbs_paras_2",
       "kind": "block",
-      "english": "A run spends Orbs only after you press Start, within the maximum you approve. Closing the window does not stop a run: use Pause or Stop.",
+      "english": "A run spends Orbs only after you press Start. It rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. Closing the window does not stop a run: press Stop to end it.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Optional Reference view inside the coach: topic list and short articles; never shown under a step. Keep /nexus commands exact. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays. Shown as one paragraph: do not add line breaks (block kind only for length room).",
@@ -25722,10 +25722,10 @@
     {
       "key": "orb.tooltip.mini_usage",
       "kind": "text",
-      "english": "Orbs this run has used, against its current approved maximum. Unavailable means it could not be read; it is not 0.",
+      "english": "Orbs used against its maximum by a run kept from an earlier version. A Start/Stop run has no maximum and leaves this line empty. Unavailable means it could not be read; it is not 0.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Hover of the usage line. v5 copy correction: 'current approved maximum' is the run's maximum as read now; do not promise that it can or cannot change, and do not mention any increase control.",
+      "meaning": "Hover of the usage line. Only a run kept from an earlier version is counted against its maximum there; a Start/Stop run has no maximum and leaves the line empty. Do not promise that a maximum can or cannot change, and do not mention any increase control.",
       "consumer": "Orb run status mini panel (NexusOrbMini), opened by Mini panel in the Orb window tooltip",
       "familySurface": "orb: Orb run status mini panel (NexusOrbMini), opened by Mini panel in the Orb window (tooltip); family coverage PENDING review",
       "cohort": "fullui:orb"
