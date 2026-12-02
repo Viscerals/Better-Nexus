@@ -20,13 +20,17 @@
 -- the native result at the old cap (Russian whole without ElvUI, cut with
 -- it); the fake Orb service gives a confirmed balance; the Orb window opened
 -- through its own entry.
--- EXPECT (fails at 0d71ef7a in the ElvUI mode): in each of the seven
--- languages, in both modes, the balance line is at least as tall as its
--- wrapped text (the run sentence is whole).
--- GUARD: the line still shows the balance and the session's run sentence;
--- other languages' text and the English are unchanged.
--- Offline: modelled widths and rows (the client's own faces are not
--- measured); native fit with and without ElvUI is pending.
+-- EXPECT (fails at 0d71ef7a in 11 cases: all seven languages in the ElvUI
+-- mode, and French, German, Spanish and Portuguese in the client mode): in
+-- each of the seven languages, in both modes, the balance line is at least
+-- as tall as its wrapped text (the run sentence is whole).
+-- SETUP check: the line shows the session's run sentence.
+-- Not checked here: the 34-unit cap while no run sentence is shown (an
+-- active run, or no Orb mode), which the code keeps as before.
+-- Offline: modelled widths and rows. Every language is measured in PT Sans,
+-- but only Russian and Polish are drawn in it; the other languages' numbers
+-- are not calibrated to their own faces. Native fit with and without ElvUI is
+-- pending.
 local F=dofile('tests/prototype/format5_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 
