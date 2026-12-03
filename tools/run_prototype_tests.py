@@ -347,8 +347,14 @@ DEFAULT_TIMEOUT_SECONDS=45
 # 143553037102) and 45.07 s (merge job 143553037743), where orb_bounded_recovery took 62.9 s and
 # 51.7 s and automation 49.7 s and 40.4 s (2.1x and 1.7x local): a projected 48-61 s, so it
 # takes orb_bounded_recovery's 90 s.
+# orb_reason_languages (seven languages, a fresh Orb world per case) takes 23.4-23.6 s locally at
+# c3ac6692 (21.7-21.8 s before its two auto_assign_wishlist_first cases). Hosted run 47004465035
+# stopped it at 45 s in both jobs (literal-head 143905701842, merge 143905701859), where
+# auto_reason_languages took 65.4 s and 65.9 s, orb_bounded_recovery 59.8 s and 60.3 s and
+# automation 48.0 s and 48.3 s (2.0x local): a projected 47-48 s, so it takes the same 90 s.
 TEST_TIMEOUT_SECONDS={'catalog_root_capacity':120,'sync_admission_traffic_acceptance':120,
-    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90}
+    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90,
+    'orb_reason_languages':90}
 
 # Issue #132: an accepted Wishlist upload stays bound to the editor/Create context and draft that
 # authorized it (SETUP/EXPECT/GUARD). Categories are pinned to the fixed public base bc5f495, whose
@@ -579,6 +585,13 @@ PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
 PYTHON_TESTS += ['tools/tests/test_l10n_full_ui_gate.py']
 # Wall-clock limit for one Python test process, read by tools/ci_check.py.
 PYTHON_TEST_TIMEOUT_SECONDS=DEFAULT_TIMEOUT_SECONDS
+# Exact registered Python files with a larger limit; every other one gets PYTHON_TEST_TIMEOUT_SECONDS.
+# tools/ci_check.py refuses a path here that is not in PYTHON_TESTS. test_l10n_full_ui_gate.py
+# (44 tests, including its LuaJIT runtime cross-check) takes 27.6 s locally; hosted it took 45.02 s
+# (TIMEOUT) in run 47004465035 literal-head job 143905701842 and 44.61 s in its merge job
+# 143905701859, and timed out at 45 s in run 46907342357 literal-head job 143553037102: 1.6x local,
+# at the limit. It takes the Lua tests' 90 s (about 2x the slowest observed run).
+PYTHON_TEST_TIMEOUT_OVERRIDES={'tools/tests/test_l10n_full_ui_gate.py':90}
 
 def timeout_for(name:str)->int:
     return TEST_TIMEOUT_SECONDS.get(name,DEFAULT_TIMEOUT_SECONDS)

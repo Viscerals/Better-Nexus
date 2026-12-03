@@ -24,7 +24,7 @@ import contextlib, importlib.util, io, json, pathlib, subprocess, sys, tempfile,
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LONG = {'catalog_root_capacity': 120, 'sync_admission_traffic_acceptance': 120,
         'orb_bounded_recovery': 90, 'automation': 90, 'community_failure_hold': 90,
-        'auto_reason_languages': 90}
+        'auto_reason_languages': 90, 'orb_reason_languages': 90}
 # The registered Python tests, and the scope wording of tools/ci_check.py's Python lines.
 PY = 'tools/tests/test_l10n_inventory.py'
 CATALOG_PY = 'tools/tests/test_l10n_catalog.py'
@@ -40,6 +40,12 @@ PYTHON_REGISTRY = [PY, CATALOG_PY, PARITY_PY, REGISTRY_PY,
                    'tools/tests/test_l10n_registry_consumer_cli.py',
                    GATE_PY]
 REGISTERED = len(PYTHON_REGISTRY)
+# The one Python file with its own limit (PYTHON_TEST_TIMEOUT_OVERRIDES); every other one gets 45 s.
+PY_LIMITS = {GATE_PY: 90}
+
+
+def py_limit(path) -> int:
+    return PY_LIMITS.get(path, 45)
 PY_SCOPE = '(separate processes; not counted with the listed Lua tests)'
 
 
@@ -146,8 +152,9 @@ def ci_check_call(report: dict, *args: str, python=None, prepare=None, runner_ex
     """Call tools/ci_check.py main() with every process replaced by a stand-in.
 
     The runner process writes `report`. Any other process is a registered Python test: python
-    maps its path to an exit code, 'timeout' (TimeoutExpired with partial bytes output, after
-    45.25 s) or 'launch' (FileNotFoundError); the default is exit 0 after 0.5 s. The clock is
+    maps its path to an exit code, 'timeout' (TimeoutExpired with partial bytes output, 0.25 s
+    after the limit it was given) or 'launch' (FileNotFoundError); the default is exit 0 after
+    0.5 s. The clock is
     fake and starts at 2000.0. prepare(ci) may change the module before main() runs. A report
     of None makes the runner process write no report. The runner process prints 'runner out'
     and 'runner err' and exits runner_exit; by default 0 when it writes a report and 1 when not.
@@ -170,7 +177,7 @@ def ci_check_call(report: dict, *args: str, python=None, prepare=None, runner_ex
         name = python_test_name(command[-1], ci.ROOT)
         outcome = outcomes.get(name, 0)
         if outcome == 'timeout':
-            clock[0] += 45.25
+            clock[0] += kwargs.get('timeout', 45) + 0.25
             raise subprocess.TimeoutExpired(command, kwargs.get('timeout'), output=b'py partial out',
                                             stderr=b'py partial err')
         clock[0] += 0.5
@@ -216,13 +223,20 @@ def python_row(report) -> dict:
     return results[0] if isinstance(results[0], dict) else {}
 
 
-def with_runner(python_tests=None, root=None):
-    """A prepare(ci) for ci_check_call: a fresh runner, optionally with other PYTHON_TESTS, and
-    optionally another repository root for the Python inventory."""
+def with_runner(python_tests=None, root=None, overrides=None):
+    """A prepare(ci) for ci_check_call: a fresh runner, optionally with other PYTHON_TESTS or
+    PYTHON_TEST_TIMEOUT_OVERRIDES, and optionally another repository root for the Python inventory."""
     def prepare(ci):
         runner = load_runner()
         if python_tests is not None:
             runner.PYTHON_TESTS = list(python_tests)
+            # A case that registers other files keeps only the overrides of files it registers,
+            # so its own inventory problem stays the only one (14a checks a stray override).
+            runner.PYTHON_TEST_TIMEOUT_OVERRIDES = {
+                path: limit for path, limit in getattr(runner, 'PYTHON_TEST_TIMEOUT_OVERRIDES', {}).items()
+                if path in runner.PYTHON_TESTS}
+        if overrides is not None:
+            runner.PYTHON_TEST_TIMEOUT_OVERRIDES = dict(overrides)
         ci.runner_module = lambda: runner
         if root is not None:
             ci.ROOT = root
@@ -242,7 +256,7 @@ def main() -> int:
     expect('the default per-test timeout is 45 s',
            getattr(runner, 'DEFAULT_TIMEOUT_SECONDS', None) == 45,
            f'DEFAULT_TIMEOUT_SECONDS={getattr(runner, "DEFAULT_TIMEOUT_SECONDS", None)!r}')
-    expect('the timeout map is exactly catalog_root_capacity=120, sync_admission_traffic_acceptance=120, orb_bounded_recovery=90, automation=90, community_failure_hold=90 and auto_reason_languages=90',
+    expect('the timeout map is exactly catalog_root_capacity=120, sync_admission_traffic_acceptance=120, orb_bounded_recovery=90, automation=90, community_failure_hold=90, auto_reason_languages=90 and orb_reason_languages=90',
            getattr(runner, 'TEST_TIMEOUT_SECONDS', None) == LONG,
            f'TEST_TIMEOUT_SECONDS={getattr(runner, "TEST_TIMEOUT_SECONDS", None)!r}')
 
@@ -260,7 +274,7 @@ def main() -> int:
            'not 45: ' + ', '.join(f'{n}={passed.get(n)}' for n in ordinary if passed.get(n) != 45))
     raised = {n: t for n, t in fake.calls if t != 45}
     expect('exactly catalog_root_capacity and sync_admission_traffic_acceptance get 120 s and orb_bounded_recovery,'
-           ' automation, community_failure_hold and auto_reason_languages 90 s, nothing else',
+           ' automation, community_failure_hold, auto_reason_languages and orb_reason_languages 90 s, nothing else',
            raised == LONG, f'tests not at 45 s: {raised}')
     r = rows(report)
     expect('each row records the timeout passed to subprocess.run as timeout_seconds',
@@ -352,11 +366,12 @@ def main() -> int:
               'timing: orb_bounded_recovery PASS 0.25 s (limit 90 s)',
               'timing: catalog_root_capacity PASS 71.25 s (limit 120 s)',
               'timing: sync_admission_traffic_acceptance PASS 88.5 s (limit 120 s)',
+              'timing: orb_reason_languages PASS 0.25 s (limit 90 s)',
               'timing: auto_reason_languages PASS 0.25 s (limit 90 s)',
               'timing: startup_budget PASS 40.75 s (limit unknown s)',
               'timing: boot PASS 30.5 s (limit 45 s)',
               'timing: orbs PASS 20.25 s (limit 45 s)']
-    python = [f'python: {path} PASS 0.5 s (limit 45 s)' for path in PYTHON_REGISTRY] + [
+    python = [f'python: {path} PASS 0.5 s (limit {py_limit(path)} s)' for path in PYTHON_REGISTRY] + [
               f'python: passed {REGISTERED}, failed 0, registered {REGISTERED} {PY_SCOPE}']
     expect('ci_check prints the raised limits, then the five slowest, each test once, then the lines of all'
            ' registered Python tests in registry order, just before RESULT',
@@ -413,6 +428,9 @@ def main() -> int:
     expect('a Python test process gets 45 s',
            getattr(runner, 'PYTHON_TEST_TIMEOUT_SECONDS', None) == 45,
            f'PYTHON_TEST_TIMEOUT_SECONDS={getattr(runner, "PYTHON_TEST_TIMEOUT_SECONDS", None)!r}')
+    expect(f'the Python override map is exactly {GATE_PY}=90, nothing else',
+           getattr(runner, 'PYTHON_TEST_TIMEOUT_OVERRIDES', None) == PY_LIMITS,
+           f'PYTHON_TEST_TIMEOUT_OVERRIDES={getattr(runner, "PYTHON_TEST_TIMEOUT_OVERRIDES", None)!r}')
     fake = FakeProcesses()
     code, report, err = run_main(runner, fake)
     not_lua = [c for c in fake.commands
@@ -485,23 +503,23 @@ def main() -> int:
            len(commands) == 1 + len(PYTHON_REGISTRY) and lua_ok, f'{len(commands)} processes: {[c[:2] for c in commands]}')
     py_ok = len(py_calls) == len(PYTHON_REGISTRY) and all(
         py_command == [sys.executable, '-B', str(ROOT / path)] and py_keywords.get('cwd') == ROOT
-        and py_keywords.get('timeout') == 45 and not py_keywords.get('shell')
+        and py_keywords.get('timeout') == py_limit(path) and not py_keywords.get('shell')
         and py_keywords.get('capture_output') is True
         for path, (py_command, py_keywords) in zip(PYTHON_REGISTRY, py_calls))
     expect('each registered Python test runs, in registry order, as [this interpreter, -B, its file] from the'
-           ' repository root, without a shell, with captured output and a 45 s limit',
+           f' repository root, without a shell, with captured output and a 45 s limit ({GATE_PY}: 90 s)',
            py_ok, f'calls {py_calls}')
     pyrep = (result.report or {}).get('python_tests') or {}
     py_rows = [r for r in (pyrep.get('results') or []) if isinstance(r, dict)]
     rows_ok = ([r.get('test') for r in py_rows] == PYTHON_REGISTRY
                and all(r.get('status') == 'PASS' and r.get('exit') == 0 and r.get('seconds') == 0.5
-                       and r.get('timeout_seconds') == 45 for r in py_rows))
-    expect('all passing Python tests are PASS (exit 0, 0.5 s, limit 45 s) in the report and the output, counted'
+                       and r.get('timeout_seconds') == py_limit(r.get('test')) for r in py_rows))
+    expect('all passing Python tests are PASS (exit 0, 0.5 s, their own limit) in the report and the output, counted'
            f' {REGISTERED}/0 of {REGISTERED} registered; the Lua counts stay Lua-only, exit 0',
            result.code == 0 and rows_ok and pyrep.get('selected') is True
            and pyrep.get('registered') == PYTHON_REGISTRY
            and (pyrep.get('passed'), pyrep.get('failed')) == (REGISTERED, 0)
-           and all(f'python: {path} PASS 0.5 s (limit 45 s)' in result.out for path in PYTHON_REGISTRY)
+           and all(f'python: {path} PASS 0.5 s (limit {py_limit(path)} s)' in result.out for path in PYTHON_REGISTRY)
            and f'python: passed {REGISTERED}, failed 0, registered {REGISTERED} {PY_SCOPE}' in result.out
            and f'passed {len(names)}, failed 0, NOT RUN 0, no result row 0, listed {len(names)}' in result.out
            and result.out[-1:] == ['RESULT: no listed test failed; every listed test ran'],
@@ -518,10 +536,12 @@ def main() -> int:
         others = [p for p in PYTHON_REGISTRY if p != path]
         rows_ok = [r.get('test') for r in py_rows] == PYTHON_REGISTRY and all(
             (r.get('status'), r.get('exit'), r.get('seconds'), r.get('timeout_seconds'))
-            == ((status, exit_code, seconds, 45) if r.get('test') == path else ('PASS', 0, 0.5, 45))
+            == ((status, exit_code, seconds, py_limit(path)) if r.get('test') == path
+                else ('PASS', 0, 0.5, py_limit(r.get('test'))))
             for r in py_rows)
         tail = [f'--- python {path}: {status}', stdout, stderr] + [
-            f'python: {p} {status} {seconds} s (limit 45 s)' if p == path else f'python: {p} PASS 0.5 s (limit 45 s)'
+            f'python: {p} {status} {seconds} s (limit {py_limit(p)} s)' if p == path
+            else f'python: {p} PASS 0.5 s (limit {py_limit(p)} s)'
             for p in PYTHON_REGISTRY] + [
             f'python: passed {REGISTERED - 1}, failed 1, registered {REGISTERED} {PY_SCOPE}', 'RESULT: FAILED']
         expect(f'{case} of {label} is {status}, printed and counted apart from the Lua tests while'
@@ -542,8 +562,18 @@ def main() -> int:
                   f'{REGISTRY_PY}, not the last Python test,')
     failed_worker('a nonzero exit', GATE_PY, 1, 'FAIL', 0.5, 1, f'{GATE_PY} out', f'{GATE_PY} err',
                   f'the last Python test {GATE_PY}')
-    failed_worker('a timeout', GATE_PY, 'timeout', 'TIMEOUT', 45.25, None, 'py partial out', 'py partial err',
+    failed_worker('a timeout', GATE_PY, 'timeout', 'TIMEOUT', 90.25, None, 'py partial out', 'py partial err',
                   f'the last Python test {GATE_PY}')
+
+    # 14a. An override naming a file that PYTHON_TESTS does not register (a misspelt path would
+    # silently keep 45 s) is an inventory problem: exit 1, no process started.
+    stray = 'tools/tests/test_l10n_full_ui_gates.py'
+    result = ci_check_call(complete, prepare=with_runner(overrides={GATE_PY: 90, stray: 90}))
+    expect('a Python override for an unregistered file fails the inventory before any process starts, exit 1',
+           result.code == 1 and result.calls == []
+           and any(line.startswith('INVENTORY PROBLEM: PYTHON_TEST_TIMEOUT_OVERRIDES') and stray in line
+                   for line in result.out),
+           f'exit {result.code}, {len(result.calls)} processes, {result.out[-3:]}')
 
     # 14b. A complete run whose Lua report lacks one listed test is not complete, even with every registered
     # Python test passing; with no runner report at all, no Python test is started.
