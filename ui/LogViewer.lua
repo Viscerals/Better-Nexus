@@ -34,6 +34,19 @@ local TABS = {
     { key = "peer",     label = "Advanced peer",    textKey = "log.tab.advanced_peer" },
 }
 
+-- The tab's name inside the loading line: the session pack's label of the
+-- tab where it has one; otherwise the tab code, as an English session shows.
+local function LoadingTabName(code)
+    for _, tab in ipairs(TABS) do
+        if tab.key == code then
+            local key = tab.textKey
+            local text, source = Nexus.Localization.Text(key)
+            if type(text) == "string" and source == "candidate" then return text end
+        end
+    end
+    return tostring(code)
+end
+
 local frame, editBox, scroll, tabButtons, statusFS, exportButton
 local peerLabel, peerEdit, peerStart, peerStop
 local repaintRunner, exportRunner, exportFinisher, clearResetRunner
@@ -546,7 +559,7 @@ function M.Show(tabKey)
     if tabKey then activeTab = tabKey end
     SyncPeerRefreshState()
     frame:Show()
-    if editBox then editBox:SetText(TF("log.status.loading_tab",{tab=tostring(activeTab)})) end
+    if editBox then editBox:SetText(TF("log.status.loading_tab",{tab=LoadingTabName(activeTab)})) end
     ScheduleRepaint()
 end
 

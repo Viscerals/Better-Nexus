@@ -239,6 +239,21 @@ function M.BindSharedButton(button,label)
     -- The button may open the guarded placeholder, never a premature query.
     PaintButtons(lastSnapshot or Snapshot())
 end
+-- This window is drawn in the client's own font objects and can be built
+-- before the session's language is set. A Russian session draws it in the
+-- bundled face, once per face (LayoutMetrics.ApplySessionFace: nothing is read
+-- or changed in any other language).
+local faced
+local function FaceFrame()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    -- The window is reached by its name: this pass only reads and sets fonts.
+    local window=_G.NexusLoadingStatusFrame
+    if window and face and faced~=face then
+        faced=face
+        metrics.ApplySessionFace(window)
+    end
+end
 local function EnsureFrame()
     if frame then return frame end
     local f=CreateFrame("Frame","NexusLoadingStatusFrame",UIParent)
@@ -315,6 +330,7 @@ function M.Update(status,force)
         f:SetHeight(130+extra)
     end
     local elapsed=math.max(0,math.floor(now-startedAt))
+    FaceFrame()
     f.progress:SetText(status.state=="ready" and "" or TF("loading.status.elapsed",
         {time=string.format("%d:%02d",math.floor(elapsed/60),elapsed%60)}))
     -- Unknown size: no bar at all, rather than an empty one that looks stuck.

@@ -152,7 +152,15 @@ offset=0
 
 -- 4. A busy catalog during the marker pass: the busy retry repeats the marker
 -- pass without starting another overlay scan, and records once the catalog is
--- free.
+-- free. The marker pass is entered on purpose: as in 2, a real commit lands
+-- while the start-up scan is in progress and ends it. Without it, whether the
+-- start-up scan is ended by another commit (the start-up data compaction,
+-- whose work is budgeted in real milliseconds) or completes depends on the
+-- machine's speed; when it completes, its busy retries scan again, as
+-- documented for the ranked mode at ScheduleRetention in
+-- core/DataRetention.lua (hosted run 47018292697: 7 scans), which is not the
+-- branch this case is about. The run's own results (observed, passed on
+-- unchanged) show which branch ran.
 local busyUntil
 F.fileHooks={[ [[core\DataRetention.lua]] ]=function()
  HookCursor()
@@ -167,15 +175,36 @@ end}
 retentionScans=0;scanLog,scanLogDropped={},0
 H=F.Boot(RankedDb(40),function(h) Clock(h);busyUntil=h.now+400 end);F.fileHooks=nil
 C,R=Nexus.BuildCatalog,Nexus.DataRetention
+local ended,landed,markerBusy,scanBusy=false,false,0,0
+enforce=R.Enforce
+R.Enforce=function(database,reason)
+ local result=enforce(database,reason)
+ if type(result)=='table' then
+  if result.pending==true and result.workDomain=='retention-overlay-scan' and not ended then
+   ended=true
+   landed=Settle(C.Put(Record('busy-late-1'),{source='sync'}))
+  elseif result.blocked==true and result.reason=='ROOT_MUTATION_PENDING' then
+   if result.markerPass=='busy' then markerBusy=markerBusy+1 else scanBusy=scanBusy+1 end
+  end
+ end
+ return result
+end
 Run(380)
+check(ended and landed,'fixture: a real commit landed while the start-up scan was in progress')
+check(markerBusy>=1,'the marker pass met the busy catalog: '..markerBusy..' busy marker passes')
+check(scanBusy==0,'no busy run followed a completed scan: '..scanBusy)
 check(Count(Seen())==0,'fixture: nothing is recorded while the catalog stays busy')
 local scansWhileBusy=retentionScans
 check(scansWhileBusy<=2,'busy retries start no new overlay scans: '..scansWhileBusy..' scans'
  ..(scansWhileBusy<=2 and '' or ScanLog()))
 Run(200)
+R.Enforce=enforce
 check(Count(Seen())==2,'after the busy period the retried marker pass records both first observations: '..Count(Seen()))
 check(retentionScans==scansWhileBusy,'the retried marker pass started no scan: '..retentionScans
  ..(retentionScans==scansWhileBusy and '' or ScanLog()))
+last=(Bundle().dataRetention or {}).last or {}
+check(last.overlayScanIncomplete=='MARKER_PASS_RETRY' and (last.overlayRemoved or 0)==0,
+ 'the recorded run is the retried marker pass: '..tostring(last.overlayScanIncomplete))
 
 -- 5. Positive control: a complete ranked run that removes DPS rows still
 -- writes them. 20 personal-best fingerprints with a limit of 16 keep 16,

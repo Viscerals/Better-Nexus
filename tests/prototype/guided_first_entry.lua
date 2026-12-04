@@ -96,6 +96,14 @@ end
 local function CoachButton(text) return Find(NexusGuidedSetup,text,true) end
 local function CoachOption(text) return Find(NexusGuidedSetup,text,false) end
 local function On(b) return b~=nil and b:IsEnabled() end
+-- The shown choice rows (buttons with their radio mark shown), in order.
+local function ChoiceRows()
+ local rows={}
+ for _,c in ipairs(NexusGuidedSetup and NexusGuidedSetup.children or {}) do
+  if c.kind=='Button' and c:IsShown() and c.radio and c.radio:IsShown() then rows[#rows+1]=V.Plain(c:GetText() or '') end
+ end
+ return rows
+end
 -- The designed Welcome records a choice; Continue then moves on.
 local function Continue() local b=Coach() and CoachButton('Continue') or nil;if b then b:Click() end end
 local function WelcomeButton(text) return Find(NexusQuickStart,text,true) end
@@ -119,8 +127,11 @@ C.scenario('E1 explicit first-launch Continue opens the coach directly; its Clos
  C.guard(not Nexus.OverwriteWarning.IsOpen() and Nexus.OverwriteWarning.EnsureOnboarding()=='accepted','E1: Continue answers the warning')
  C.expect(Coach(),'E1: first use is the guided setup coach, shown directly')
  C.expect(not Welcome(),'E1: no legacy Welcome is shown')
- C.expect(Coach() and Step()=='welcome' and CoachOption('New to Nexus')~=nil and CoachOption('Just look around')~=nil,
-  'E1: the coach starts at its Welcome step with one choice per path',Step())
+ local rows=Coach() and ChoiceRows() or {}
+ C.expect(Coach() and Step()=='welcome' and #rows==2 and rows[1]=='Set up Nexus' and rows[2]=='Just look around'
+  and CoachOption('Set up Nexus')~=nil and CoachOption('Just look around')~=nil,
+  'E1: the coach starts at its Welcome step with exactly two choices: Set up Nexus and Just look around',
+  tostring(Step())..' ['..table.concat(rows,' | ')..']')
  C.guard(Seen()==nil and Saved()==saved,'E1: showing first use records and writes nothing')
  Quiet('E1',b)
  local close=Coach() and CoachButton('X') or nil
@@ -166,7 +177,7 @@ C.scenario('E3 raw hides, a route that steps aside and a changed character do no
  C.expect(not Coach() and Seen()==nil,'E3: a raw hide records nothing')
  Nexus.QuickStart.ShowIfFirstTime()
  C.expect(Coach() and not Welcome(),'E3: the next first-use check offers the coach again, with no Welcome')
- local new=CoachOption('New to Nexus');if new then new:Click() end;Continue()
+ local new=CoachOption('Set up Nexus');if new then new:Click() end;Continue()
  local create=CoachButton('Start an empty Wishlist')
  if not C.setup(Step()=='wishlist' and create~=nil,'E3: fixture: the Wishlist step offers Create a new Wishlist') then return end
  create:Click()
@@ -255,7 +266,7 @@ C.scenario('E9 canceling first-use Wishlist creation returns to the same coach',
  NexusOverwriteWarning.yes:Click()
  if not C.setup(Coach(),'E9: fixture: first-use coach open') then return end
  local b=Counts()
- local new=CoachOption('New to Nexus');if new then new:Click() end;Continue()
+ local new=CoachOption('Set up Nexus');if new then new:Click() end;Continue()
  local create=CoachButton('Start an empty Wishlist')
  if not C.setup(Step()=='wishlist' and create~=nil,'E9: fixture: create action on Wishlist step') then return end
  create:Click()
@@ -282,13 +293,13 @@ local function Code() return Nexus.Codec.EncodeEBH1({{spellId=201175,quality=0,s
 local function Paste(text) local box=Box();if box then box:SetText(text) end end
 local function Check() local b=CoachButton('Check code');if b then b:Click() end;return b~=nil end
 local function Popup(which) return H.popup~=nil and H.popup.which==which end
--- The Wishlist step of a first-use New to Nexus path, with its paste field
+-- The Wishlist step of a first-use Set up Nexus path, with its paste field
 -- chosen. Returns false (after a failed SETUP) when it cannot be reached.
 local function PasteStep(tag)
  if not FirstBoot(tag) then return false end
  NexusOverwriteWarning.yes:Click()
  if not C.setup(Coach(),tag..': fixture: first-use coach open') then return false end
- local new=CoachOption('New to Nexus');if new then new:Click() end;Continue()
+ local new=CoachOption('Set up Nexus');if new then new:Click() end;Continue()
  local import=CoachButton('Paste a Wishlist code')
  if not C.setup(Step()=='wishlist' and import~=nil,tag..': fixture: the Wishlist step offers Paste a Wishlist code') then return false end
  H.popup=nil

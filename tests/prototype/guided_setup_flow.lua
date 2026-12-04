@@ -304,7 +304,7 @@ C.scenario('F1 first use: every navigation control moves the guide only',functio
  C.expect(Btn('Continue')~=nil and not On(Btn('Continue')),'F1: Continue waits for a choice')
  C.expect(Btn('Skip for now')==nil,'F1: Welcome cannot be skipped')
  C.expect(Text():find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'F1: the navigation safety line is shown')
- Press(Opt('New to Nexus'))
+ Press(Opt('Set up Nexus'))
  C.expect(Step()=='welcome' and On(Btn('Continue')),'F1: a choice is recorded without moving on')
  Press(Btn('Continue'));C.expect(Step()=='wishlist','F1: Continue opens the Wishlist step')
  Press(Btn('Skip for now'))
@@ -350,7 +350,7 @@ C.scenario('F2 existing path: choice, target, one explicit assignment, verified 
  Boot()
  C.setup(#(A.GetWishlistCandidates() or {})>=2 and A.SelectedSavedBuild()==2,'F2: fixture: two server Wishlists; Fire PvE selected')
  if not Open('F2') then return end
- Start('I already have')
+ Start('Set up Nexus')
  C.expect(Step()=='wishlist' and Opt('W-Free')~=nil and Opt('W-Six')~=nil,'F2: the existing Wishlists are listed')
  C.expect(Text():find('Wishlist - what you want',1,true)~=nil and Text():find('Saved Build - what you play',1,true)~=nil,
   'F2: Wishlist and Saved Build are explained apart',Text())
@@ -393,7 +393,7 @@ C.scenario('F3 replace an existing assignment: consequences, Choose another, Aut
  C.setup(Auto(),'F3: fixture: Auto is ON before the guide')
  local before=Effects()
  if not Open('F3') then return end
- Start('I already have');Press(Opt('W-Free'));Press(Btn('Continue'));Press(Opt('Fire PvE'))
+ Start('Set up Nexus');Press(Opt('W-Free'));Press(Btn('Continue'));Press(Opt('Fire PvE'))
  C.expect(Text():find('W-Six',1,true)~=nil and Text():find('switches it to',1,true)~=nil and Text():find('Nothing is deleted',1,true)~=nil,
   'F3: the consequence names the current Wishlist and keeps it',Text())
  C.expect(Text():find('Auto is ON',1,true)~=nil,'F3: the consequence names the Auto ON effect')
@@ -468,7 +468,7 @@ C.scenario('F5 420 px, 125% text and a long UTF-8 name stay inside the coach wit
  Boot({free=LONG})
  L.UseFont({name='125%',char=8.75,line=15,size=15})
  if not Open('F5') then return end
- Start('I already have')
+ Start('Set up Nexus')
  local g=Guide()
  C.expect(g:GetWidth()==420,'F5: nominal 420 px width',g:GetWidth())
  local o=Opt('Wunschliste')
@@ -549,7 +549,7 @@ C.scenario('F7 a wide screen shows the design desktop window: side checklist, st
  UIParent:SetSize(1400,900)
  local before=Effects()
  if not Open('F7') then UIParent:SetSize(uiW,uiH);return end
- Start('I already have')
+ Start('Set up Nexus')
  local g=Guide()
  C.expect(g:GetWidth()==900,'F7: the desktop window is 900 px wide',g:GetWidth())
  C.expect(Btn('All steps v')==nil and Btn('All steps ^')==nil,'F7: no collapsible checklist: the checklist is always shown')
@@ -617,7 +617,7 @@ C.scenario('F8 the compact window at 125% text with 35% longer localized labels:
   Nexus.GuidedSetupUI.Show()
   local g=Guide()
   if not C.setup(Shown(),'F8: fixture: the coach is shown') then return end
-  Press(Opt('I already have'));Press(Btn(buttons.next))
+  Press(Opt('Set up Nexus'));Press(Btn(buttons.next))
   C.setup(Step()=='wishlist','F8: fixture: the Wishlist step')
   C.expect(g:GetWidth()==420,'F8: the compact 420 px window',g:GetWidth())
   local shown=Laid('F8',g)
@@ -661,7 +661,7 @@ end)
 C.scenario('F9 full Help replaces the coach while open; closing it returns the same step; a Help route takes over',function()
  Boot()
  if not Open('F9') then return end
- Start('I already have')
+ Start('Set up Nexus')
  C.setup(Step()=='wishlist','F9: fixture: the Wishlist step',Step())
  local quiet,sent,seen=Quiet(),#H.sent,rawget(NexusDB,'hasSeenQuickStart')
  local known,tally=Known(),Tally()
@@ -720,7 +720,7 @@ end)
 C.scenario('F10 a receipt or an editor closing while full Help is open does not bring the coach over Help',function()
  Boot()
  if not Open('F10') then return end
- Start('I already have')
+ Start('Set up Nexus')
  if not C.setup(Step()=='wishlist','F10: fixture: the Wishlist step',Step()) then return end
  local G=Nexus.GuidedSetup
  local quiet,sent,seen=Quiet(),#H.sent,rawget(NexusDB,'hasSeenQuickStart')
@@ -792,7 +792,7 @@ C.scenario('F11 the footer: Continue filled, Skip for now underlined text, Back 
  L.UseFont({name='125%',char=8.75,line=15,size=15})
  local ok,err=pcall(function()
   if not Open('F11') then return end
-  Start('I already have')
+  Start('Set up Nexus')
   local g=Guide()
   if not C.setup(Step()=='wishlist' and g:GetWidth()==420,'F11: fixture: the Wishlist step in the compact window',g:GetWidth()) then return end
   local before=Effects()
@@ -886,7 +886,7 @@ C.scenario('F12 step actions: the main one filled like Continue, the others seco
   local before=Effects()
   if not Open('F12') then return end
   T.buttons=buttons
-  Start('I already have')
+  Start('Set up Nexus')
   local g,G=Guide(),Nexus.GuidedSetup
   if not C.setup(Step()=='wishlist' and g:GetWidth()==420,'F12: fixture: the Wishlist step in the compact window',g:GetWidth()) then return end
   local nxt=g.next
@@ -1044,7 +1044,7 @@ C.scenario('F13 the Wishlist step checks a pasted code in place; outcomes inline
  L.UseFont({name='125%',char=8.75,line=15,size=15})
  local ok,err=pcall(function()
   if not Open('F13') then return end
-  Start('New to Nexus')
+  Start('Set up Nexus')
   local g,G=Guide(),Nexus.GuidedSetup
   if not C.setup(Step()=='wishlist' and g:GetWidth()==420,'F13: fixture: the Wishlist step in the compact window',g:GetWidth()) then return end
   local before,receipts=Effects(),#G.Receipts()
@@ -1124,7 +1124,7 @@ C.scenario('F13 the Wishlist step checks a pasted code in place; outcomes inline
   C.expect(box:IsShown() and not On(Btn('Continue')) and Text():find('Chosen: W-Free',1,true)==nil,
    'F13: back on the paste field the listed choice is set aside; Continue waits on the code again',Text())
   Nexus.GuidedSetupUI.Replay()
-  Start('New to Nexus')
+  Start('Set up Nexus')
   C.expect(Step()=='wishlist' and not box:IsShown() and Btn('Check code')==nil,'F13: replay starts the step with the field closed')
   Press(Btn(T.wishlist.importTitle))
   C.expect(box:GetText()=='' and Btn('Open it as a draft')==nil,'F13: and with no earlier code or check')
@@ -1161,7 +1161,7 @@ C.scenario('F14 target routes: not active, empty, first-run, already linked, ref
  local function Poll() H.Notify();A.Poll();H.Advance(1) end
  local ok,err=pcall(function()
   if not Open('F14') then return end
-  Start('I already have');Press(Opt('W-Free'));Press(Btn('Continue'))
+  Start('Set up Nexus');Press(Opt('W-Free'));Press(Btn('Continue'))
   if not C.setup(Step()=='target' and A.SelectedSavedBuild()==2,'F14: fixture: the target step; Fire PvE is active') then return end
   local quiet=Quiet()
   -- 1. A populated Saved Build that is not active.
@@ -1296,7 +1296,7 @@ local function F15(convention) return function()
  local keepTimer,queue=C_Timer,{}
  local ok,err=pcall(function()
   if not Open(F) then return end
-  Start('I already have');Press(Opt('W-Free'));Press(Btn('Continue'));Press(Opt('Slot 1 - One'))
+  Start('Set up Nexus');Press(Opt('W-Free'));Press(Btn('Continue'));Press(Opt('Slot 1 - One'))
   if not C.setup(Btn('Open My Builds')~=nil and not journal:IsShown(),F..': fixture: a Saved Build that is not active; the page is closed') then return end
   local quiet=Quiet()
   local function Aside() return not Shown() and Guide().waiting==true and Guide().waitingKind=='builds' end
@@ -1546,7 +1546,7 @@ C.scenario('F16 a My Builds answer from before Close and reopen is stale: the re
   local function Ready(tag)
    if not Shown() then Nexus.GuidedSetupUI.Show() end
    journal:Hide();loadouts:Show();other:Hide()
-   if Step()=='welcome' then Start('I already have');Press(Opt('W-Free'));Press(Btn('Continue')) end
+   if Step()=='welcome' then Start('Set up Nexus');Press(Opt('W-Free'));Press(Btn('Continue')) end
    if not (G.State().target and G.State().target.destination==1) then Press(Opt('Slot 1 - One')) end
    return C.setup(Shown() and Step()=='target' and Btn('Open My Builds')~=nil and not journal:IsShown(),
     tag..': fixture: Slot 1 chosen at the Saved Build step; the page is closed',Step())
@@ -1751,7 +1751,7 @@ C.scenario('F17 choosing card B then card C leaves exactly one selected card: th
   end
 
   -- The Wishlist step.
-  Click(Opt('I already have'));Click(Btn('Continue'))
+  Click(Opt('Set up Nexus'));Click(Btn('Continue'))
   local keys={}
   for _,c in ipairs(G.WishlistOptions() or {}) do keys[c.name]=c.key end
   if not C.setup(Step()=='wishlist' and keys['W-Free']~=nil and keys['W-Free']==keys['W-Copy']
@@ -1879,9 +1879,12 @@ C.scenario('F17 choosing card B then card C leaves exactly one selected card: th
    C.guard(G.State().path==PATH[title] and On(Btn('Continue')),tag..': the coach\'s path is '..PATH[title]..' and Continue is offered',tostring(G.State().path))
   end
   None('F17 welcome',IsPath)
-  Click(Opt('New to Nexus'));Path('F17 welcome B','New to Nexus')
-  Click(Opt('I already have'));Path('F17 welcome B then C','I already have a Saved Build')
-  Click(Opt('Just look around'));Path('F17 welcome explore','Just look around')
+  -- Two paths: Set up Nexus (the seven steps) and Just look around.
+  local TITLES={}
+  for _,p in ipairs(T.welcome.paths) do TITLES[#TITLES+1]=p.title end
+  C.expect(table.concat(TITLES,'|')=='Set up Nexus|Just look around','F17: Welcome offers exactly two paths, Set up Nexus and Just look around',table.concat(TITLES,'|'))
+  Click(Opt('Set up Nexus'));Path('F17 welcome B','Set up Nexus')
+  Click(Opt('Just look around'));Path('F17 welcome B then explore','Just look around')
   Click(Btn('Continue'))
   if not C.setup(Step()=='manual','F17: fixture: the look-around opens the SIMULATED preview',Step()) then return end
   local m,CARD=T.sim,{}
@@ -1955,7 +1958,7 @@ C.scenario('F18 Start an empty Wishlist beside a set-aside Plan draft: said in p
  local ok,err=pcall(function()
   -- No draft set aside: the button opens the empty editor as before.
   if not Open('F18') then return end
-  Start('New to Nexus')
+  Start('Set up Nexus')
   if not C.setup(Step()=='wishlist' and Btn('Start an empty Wishlist')~=nil,'F18: fixture: the Wishlist step offers Start an empty Wishlist',Step()) then return end
   local before=Effects()
   Press(Btn('Start an empty Wishlist'))
@@ -2115,7 +2118,7 @@ C.scenario('F19 Keep or discard a Plan draft set aside under another character: 
   local draft=Park(NAME)
   if not C.setup(draft~=nil,'F19: fixture: an unsaved Plan draft is set aside by the real Plan -> Explore tab') then return end
   local quiet=Effects()
-  Nexus.GuidedSetupUI.Show();Start('New to Nexus')
+  Nexus.GuidedSetupUI.Show();Start('Set up Nexus')
   if not C.setup(Shown() and Step()=='wishlist','F19: fixture: the coach is at the Wishlist step',Step()) then return end
   Other()
   Press(Btn('Start an empty Wishlist'))
@@ -2274,7 +2277,7 @@ C.scenario('F21 theme: Continue follows a chosen skin, repainted on the change, 
  local TH=Nexus.Theme
  if not C.setup(TH and TH.SetStyle and TH.SetPalette and TH.Resolve,'F21: fixture: the Theme is loaded') then return end
  if not Open('F21') then return end
- Start('I already have')
+ Start('Set up Nexus')
  local nxt=Btn('Continue')
  if not C.setup(Step()=='wishlist' and nxt~=nil and nxt:GetFontString()~=nil,
   'F21: fixture: the Wishlist step; the host model holds Continue\'s registered label',Step()) then return end
@@ -2421,7 +2424,7 @@ for _,style in ipairs(F22.styles) do for _,palette in ipairs(F22.palettes) do
   if not C.setup(TH and TH.SetStyle and TH.SetPalette and TH.Resolve and T and T.buttons,
    tag..': fixture: the Theme and the guide text are loaded') then return end
   if not Open(tag) then return end
-  Start('I already have')
+  Start('Set up Nexus')
   local g,nxt=Guide(),Btn('Continue')
   if not C.setup(Step()=='wishlist' and nxt~=nil and nxt:GetFontString()~=nil and not On(nxt),
    tag..': fixture: the Wishlist step with a waiting Continue',Step()) then return end
@@ -2679,7 +2682,7 @@ do
  function F23.Route(tag,stop)
   local G=Nexus.GuidedSetup
   if not Open(tag) then return false end
-  F23.Use(Opt('I already have'));F23.Use(Btn('Continue'))
+  F23.Use(Opt('Set up Nexus'));F23.Use(Btn('Continue'))
   if not C.setup(Step()=='wishlist' and Opt('W-Free')~=nil,tag..': fixture: the Wishlist step lists W-Free',Step()) then return false end
   F23.Use(Opt('W-Free'))
   if stop=='wishlist' then return true end
@@ -2711,7 +2714,7 @@ do
  -- The existing path up to `id` with that step still waiting.
  function F23.Waiting(tag,id)
   if not Open(tag) then return false end
-  F23.Use(Opt('I already have'));F23.Use(Btn('Continue'))
+  F23.Use(Opt('Set up Nexus'));F23.Use(Btn('Continue'))
   if not C.setup(Step()=='wishlist',tag..': fixture: the Wishlist step',Step()) then return false end
   if id=='wishlist' then return true end
   if id=='manual' or id=='auto' then
@@ -2867,7 +2870,7 @@ do
   if not C.setup(A.SetLoadoutWishlist(1,107)==true and writes.SetLoadoutWishlist==1 and Writes()==1,
    tag..': fixture: Saved Build 1 already follows W-Free (one declared setup write, kept in the count)',Writes()) then return end
   if not Open(tag) then return end
-  F23.Use(Opt('I already have'));F23.Use(Btn('Continue'))
+  F23.Use(Opt('Set up Nexus'));F23.Use(Btn('Continue'))
   F23.Use(Opt('W-Free'));F23.Use(Btn('Continue'))
   if not C.setup(Step()=='target' and Opt('Slot 1 - One')~=nil,tag..': fixture: the Saved Build step lists Slot 1 - One',Step()) then return end
   F23.Use(Opt('Slot 1 - One'))

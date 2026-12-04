@@ -1428,7 +1428,11 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     -- left edge. The rarity-mode line is said whole (it has no "Wishlist:"
     -- before it), and so is a line whose label and name cannot be told apart.
     local buildLine = LF("panel.label.context_build", {build = SafeText(build)})
-    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode", {state = mode.short})
+    -- The state, its reason and the rule in the session's language where its
+    -- pack has them (Readout), else the English RarityMode answers.
+    local readout = Nexus.Readout
+    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode",
+            {state = readout.RarityShortShown(mode.state, mode.short)})
         or LF("panel.label.context_wishlist", {wishlist = SafeText(wishlist)})
     local buildCaption, buildName = M.SplitContextLine("panel.label.context_build", "build", buildLine)
     local wishlistCaption, wishlistName
@@ -1445,9 +1449,6 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         {frame._contextWishlist, frame._contextWishlistHit, wishlistName or wishlistLine, nil,
             frame._contextWishlistCaption, wishlistCaption, wishlistLine},
     }
-    if mode then
-        lines[3][4] = lines[3][7] .. "\n" .. mode.reason .. "\n" .. mode.rule .. "\n" .. tostring(tooltip[3])
-    end
     -- C-03 (as M.UpdateDestinationRow): on a settled render (no layout pass)
     -- whose header words, hovers, widths and Auto state are the ones already
     -- applied, nothing is re-anchored, refitted or set again. A layout pass
@@ -1514,6 +1515,13 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     if settled and frame._nexusHeaderKey == key and frame._nexusHeaderLine == rows
         and rawequal(frame._nexusHeaderFace, faceReader) then return true end
     frame._nexusHeaderKey = nil
+    -- The rarity-mode line's hover: the line whole, the reason, the rule and
+    -- the assignment fact. Built only here, where the header is applied: a
+    -- settled render has returned above and reads none of it.
+    if mode then
+        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
+            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
+    end
     frame._contextTitle:ClearAllPoints()
     frame._contextTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", slots.titleLeft, -(c and slots.lineTop or 8))
     M.EnsureHeaderGrip()
@@ -9382,8 +9390,15 @@ local function ApplyModel(model, signatures, roll)
         setupText:SetText(LT(restoring and "panel.status.setup_restoring"
             or (assignment.state=="unavailable" and "panel.status.setup_unavailable" or "panel.status.setup_assign")))
         SetPoint(setupHint, "TOP", frame, "TOP", 0, contentTop - 48)
-        setupHint:SetText((restoring or assignment.state=="unavailable") and (assignment.note or LT("panel.body.setup_waiting"))
-            or (assignment.emptySlot and assignment.note)
+        -- The adapter's raw note (restoring, loading, unavailable, or an
+        -- empty Saved Build), said through its key when a phrase source
+        -- knows it; the note itself is never rewritten.
+        local note = assignment.note
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        setupHint:SetText((restoring or assignment.state=="unavailable") and (note or LT("panel.body.setup_waiting"))
+            or (assignment.emptySlot and note)
             or LT("panel.body.setup_assign_or_create"))
         if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide()end
         setupGetStartedBtn:ClearAllPoints()
@@ -10488,7 +10503,7 @@ function M.LanguageMenuItems(action)
             label = LF("panel.menu.language_saved_after_reload", {language = label})
         end
         items[#items + 1] = {text = label, checked = status.automatic == true,
-            disabled = refusal ~= nil,
+            disabled = refusal ~= nil, nexusLanguage = status.automaticLanguage,
             func = refusal == nil and action(function() M.ChooseLanguage(automatic) end) or nil}
     end
     for _, row in ipairs(type(status.languages) == "table" and status.languages or {}) do
@@ -10500,7 +10515,7 @@ function M.LanguageMenuItems(action)
                 label = LF("panel.menu.language_saved_after_reload", {language = label})
             end
             items[#items + 1] = {text = label, checked = status.automatic ~= true and id == status.saved,
-                disabled = refusal ~= nil,
+                disabled = refusal ~= nil, nexusLanguage = id,
                 func = action(function() M.ChooseLanguage(id) end)}
         end
     end

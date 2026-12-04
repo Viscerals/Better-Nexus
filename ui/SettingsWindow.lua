@@ -63,7 +63,7 @@ local function AddMenuRows(out, items)
         if type(item) == "table" and not item.isTitle and type(item.text) == "string"
             and (type(item.func) == "function" or item.disabled) then
             out[#out+1] = {id=item.nexusId, text=Plain(item.text), action=not item.disabled and item.func or nil,
-                checked=item.checked == true, disabled=item.disabled == true,
+                checked=item.checked == true, disabled=item.disabled == true, language=item.nexusLanguage,
                 detail=Plain(item.tooltipText or "")}
         end
     end
@@ -289,6 +289,12 @@ local function EnsureFrame()
     nextPage = StyledButton(frame, T("settings.button.next", "Next"), 92, 25, "BOTTOMRIGHT", -16, 13)
     nextPage:SetScript("OnClick", function() page=page+1;M.Refresh() end)
     if UISpecialFrames then table.insert(UISpecialFrames, "NexusSettingsWindow") end
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -317,6 +323,16 @@ function M.Refresh()
             -- the complete original text remains available on hover.
             widget.button._nexusFullLabel:SetText(#label > 100
                 and T("settings.label.long_setting", "Long setting — hover for full label") or label)
+            -- A language row names its language in that language. The Russian
+            -- row is Cyrillic in every session, so it and its hover text are
+            -- drawn in the bundled face (LayoutMetrics.SetLabelFace); a slot
+            -- that shows another row has its own font back.
+            local metrics = Nexus.LayoutMetrics
+            if metrics and type(metrics.SetLabelFace) == "function" and type(metrics.LanguageFace) == "function" then
+                local face = row.language and metrics.LanguageFace(row.language) or nil
+                metrics.SetLabelFace(widget.button._nexusFullLabel, face)
+                widget.button._nexusFace = face
+            end
             widget.button:SetScript("OnClick", function() M.Activate(index, row.text) end)
             if row.action then
                 widget.button:Enable();widget.infoHover:Hide()

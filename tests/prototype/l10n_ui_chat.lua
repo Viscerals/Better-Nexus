@@ -148,7 +148,8 @@ end
 -- 1 of the v5 supplemental cohort (main.value.unknown_tome, Source86 P73) and
 -- the 3 Random Roll reference keys (command.chat.reference_random_roll, its
 -- _rule and _limits detail texts).
-check(familyKeys==160+8+1+3,'the 172 chat-family keys (160 v2 + 8 v3 + 1 v5 supplemental + 3 Random Roll) are in the English catalog: '..familyKeys)
+-- (2026-11-28: the 6 lines of /nexus leveling itself, command.chat.leveling_*, join them: 178.)
+check(familyKeys==160+8+1+3+6,'the 178 chat-family keys (160 v2 + 8 v3 + 1 v5 supplemental + 3 Random Roll + 6 /nexus leveling) are in the English catalog: '..familyKeys)
 
 ------------------------------------------------------------------------------
 -- 2. Pseudo pack: real commands

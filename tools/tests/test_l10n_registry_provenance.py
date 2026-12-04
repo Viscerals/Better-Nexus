@@ -101,7 +101,21 @@ class ProvenanceTests(unittest.TestCase):
                           self.release["packProvenance"]["contractVersion"]),
                          ("nexus.l10n.pack_provenance", 1))
         # Retiring the unused Tome row leaves 4117 English keys and 4077
-        # draft entries per pack (24462 total, 40 missing per pack).
+        # draft entries per pack (24462 total, 40 missing per pack). Since
+        # 2026-11-27 ruRU alone holds a draft entry for each of those 40
+        # (4117 entries; 24502 in all, the other five packs unchanged). The
+        # 15 meanings of the auto-pick hover follow the same day: 4132 English
+        # keys, ruRU alone holds a draft entry for each (4132 entries; 24517
+        # in all), the other five packs unchanged at 4077 (55 missing each).
+        # 2026-11-28 (all languages): each of those five gains a draft entry
+        # for its 55 missing keys, so every pack holds 4132 (24792 in all).
+        # The 43 meanings of the auto-pick choice follow the same day, with a
+        # draft entry in every pack: 4175 each (25050 in all).
+        # 2026-11-30 (reachable English): 106 more meanings, each with a draft
+        # entry in every pack: 4281 each (25686 in all).
+        # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings
+        # of the retired "I already have a Saved Build" row leave the English
+        # and every pack: 4279 each (25674 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -111,8 +125,10 @@ class ProvenanceTests(unittest.TestCase):
         # acceptance facts below stay as they were.
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
-        self.assertEqual([row["entriesPresent"] for row in report["products"]], [4077] * 6)
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24462)
+        self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
+                         [("frFR", 4279), ("deDE", 4279), ("esES", 4279), ("plPL", 4279),
+                          ("ptBR", 4279), ("ruRU", 4279)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25674)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

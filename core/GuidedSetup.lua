@@ -53,6 +53,9 @@ end
 ------------------------------------------------------------------------
 -- The kept place. One flat record per character row, version 1:
 --   {version=1, step=<G.STEPS id>, path='new'|'existing'|'explore'|nil,
+--    ('new' and 'existing' are the one setup route since 2026-12-02: Welcome
+--    offers one setup row, id 'new'; an 'existing' place is still read and
+--    resumed as it is, on G.STEPS, and never rewritten on read),
 --    skipped='wishlist,assign'|nil, manual=1..3|nil,
 --    wishlist=<Wishlist key, <= 128 bytes>|nil, target=1..1000|'first'|nil}
 -- Unknown fields of a version-1 record are kept as they are; a record of any

@@ -54,7 +54,46 @@ local FONT_SIZES = {small=10,normal=12,large=14,secondary=11,title=15}
 -- has to exist or be shown; only the owned objects are ever set, never a
 -- game font or a UI scale.
 local FONT_REFERENCE = "GameFontHighlightSmall"
-local fontReference
+local fontReference, fontFace
+
+-- The face of a session whose Nexus language the client's own face is not
+-- known to cover. The owned fonts are one file each (SetFont), so on a client
+-- whose STANDARD_TEXT_FONT is a Latin face a Russian session showed "?" for
+-- every Cyrillic letter in them (the HUD's Options button). A Russian session
+-- therefore draws them in the bundled PT Sans (third_party/PTSans, SIL OFL
+-- 1.1), whose Latin and Russian coverage is checked offline. A Polish session
+-- does the same: its pack needs the Polish letters of Latin Extended-A
+-- (U+0104-U+017C), which the client's Latin face is not known to hold and
+-- the bundled face does (checked offline). Every other language uses only
+-- letters and marks the English text already uses, and keeps the client's
+-- face exactly as before; no game font object and no client global is ever
+-- set.
+local BUNDLED_FACE = "Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf"
+local SESSION_FACES = {
+    ruRU = BUNDLED_FACE,
+    plPL = BUNDLED_FACE,
+}
+-- The languages whose own name (the autonym shown in every session) needs the
+-- bundled face: the Russian name is Cyrillic; "Polski" is plain ASCII.
+local NAME_FACES = {
+    ruRU = BUNDLED_FACE,
+}
+
+-- The bundled face of this session's active language, or nil (the client's
+-- own face stands).
+function M.SessionFace()
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.ActiveLanguage) == "function" then
+        return SESSION_FACES[localization.ActiveLanguage()]
+    end
+    return nil
+end
+
+-- The bundled face a language's own name needs (its row of the Language
+-- settings, shown in every session), or nil.
+function M.LanguageFace(language)
+    return NAME_FACES[language]
+end
 
 local function Clamp(value, low, high)
     value = tonumber(value) or low
@@ -119,14 +158,17 @@ end
 -- Builds the owned fonts once, and again only when the reference's height
 -- has changed since (a client that sets its fonts after this file first
 -- ran). The runtime font scale below then differs, which advances the
--- runtime revision every layout cache is keyed by.
+-- runtime revision every layout cache is keyed by. They are also built again
+-- when the session's face has changed since (M.SessionFace: the active
+-- language is set once per session, possibly after this first ran).
 function M.EnsureFonts()
-    local reference = ReferenceScale()
-    if fontsReady and reference == fontReference then return FONT_NAMES end
-    fontsReady, fontReference = true, reference
+    local reference, face = ReferenceScale(), M.SessionFace()
+    if fontsReady and reference == fontReference and face == fontFace then return FONT_NAMES end
+    fontsReady, fontReference, fontFace = true, reference, face
+    if face then M.EnsureTooltipFace() end
     if type(CreateFont) ~= "function" then return FONT_NAMES end
-    local path = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
-        or "Fonts\\FRIZQT__.TTF"
+    local path = face or (type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
+        or "Fonts\\FRIZQT__.TTF")
     for kind, name in pairs(FONT_NAMES) do
         local font = _G[name]
         if not font then
@@ -175,7 +217,296 @@ function M.ApplyFontTree(root, kind)
     end
     Walk(root)
     stats.fontApplications = stats.fontApplications + applied
+    -- The pass above sets a template button's label, but the button still
+    -- holds the client's font objects for its states and shows them again on
+    -- hover, press, disable and enable. A Russian session gives those the
+    -- bundled face too (M.ApplySessionFace; nothing in any other language).
+    M.ApplySessionFace(root)
     return applied
+end
+
+-- The session's face (M.SessionFace) for a window drawn in the client's own
+-- font objects (the Wishlist editor). Without such a face, in every language
+-- but Russian, nothing is read or changed and 0 is returned. With one, each
+-- FontString under `root` keeps its size and flags and takes the face on
+-- itself, and each button takes, per state, a Nexus-owned copy of the font
+-- object it had (same colour, shadow and size, the session's face). The
+-- client's font objects are read, never set. One pass where a window or a
+-- row is built, not a render loop; a repeated pass changes nothing more.
+local BUTTON_STATES = {"Normal", "Highlight", "Disabled"}
+local function SessionCopy(object, face)
+    local name = type(object.GetName) == "function" and object:GetName() or nil
+    if type(name) ~= "string" or name:find("^Nexus") then return nil end
+    local copy = _G["NexusFace" .. name]
+    if not copy then
+        copy = CreateFont("NexusFace" .. name)
+        copy:SetFontObject(object)
+        local _, size, flags = object:GetFont()
+        copy:SetFont(face, size, flags or "")
+    end
+    return copy
+end
+
+function M.ApplySessionFace(root)
+    local face = M.SessionFace()
+    if not (face and root) then return 0 end
+    M.EnsureTooltipFace()
+    local seen, applied = {}, 0
+    local function Walk(widget)
+        if not widget or seen[widget] then return end
+        seen[widget] = true
+        if type(widget.GetObjectType) == "function" and widget:GetObjectType() == "FontString" then
+            local file, size, flags = widget:GetFont()
+            if size then
+                -- One already drawn in the face (an owned font, an earlier
+                -- pass) keeps the font object it follows.
+                if file ~= face then widget:SetFont(face, size, flags or "") end
+                applied = applied + 1
+            end
+        elseif type(widget.GetNormalFontObject) == "function" then
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = widget["Get" .. state .. "FontObject"](widget)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    widget["Set" .. state .. "FontObject"](widget, copy)
+                    applied = applied + 1
+                end
+            end
+        end
+        if type(widget.GetRegions) == "function" then
+            for _, region in ipairs({widget:GetRegions()}) do Walk(region) end
+        end
+        if type(widget.GetChildren) == "function" then
+            for _, child in ipairs({widget:GetChildren()}) do Walk(child) end
+        end
+    end
+    Walk(root)
+    return applied
+end
+
+-- Gives a font string the font object (or font) it had before it took a face
+-- here. Setting a font object on a font string also gives it that object's
+-- colour and alignment, so the colour and alignment the string shows now (a
+-- Theme colour, a left-aligned row label) are read first and set again: only
+-- the face changes back.
+local function HandBack(region, held)
+    local r, g, b, a, horizontal, vertical
+    if type(region.GetTextColor) == "function" then r, g, b, a = region:GetTextColor() end
+    if type(region.GetJustifyH) == "function" then horizontal = region:GetJustifyH() end
+    if type(region.GetJustifyV) == "function" then vertical = region:GetJustifyV() end
+    if held.object then region:SetFontObject(held.object)
+    else region:SetFont(held.file, held.size, held.flags or "") end
+    if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+        region:SetTextColor(r, g, b, type(a) == "number" and a or 1)
+    end
+    if type(horizontal) == "string" then region:SetJustifyH(horizontal) end
+    if type(vertical) == "string" then region:SetJustifyV(vertical) end
+end
+
+-- One label in another face than its session's: the Russian row of the
+-- Language settings names the language in Cyrillic in every session. With a
+-- face the label keeps its size and flags and takes the face on itself;
+-- without one a label that took a face here gets back the font object (or
+-- font) it had. In a session that has its own face (M.SessionFace) the label
+-- already has it and nothing is done. Returns whether the label changed.
+function M.SetLabelFace(label, face)
+    if not label or M.SessionFace() then return false end
+    local held = label._nexusLabelFace
+    if face then
+        if held and held.face == face then return false end
+        local file, size, flags = label:GetFont()
+        if not size then return false end
+        if not held then
+            held = {object = type(label.GetFontObject) == "function" and label:GetFontObject() or nil,
+                file = file, size = size, flags = flags}
+            label._nexusLabelFace = held
+        end
+        held.face = face
+        label:SetFont(face, size, flags or "")
+        M.EnsureTooltipFace()
+        return true
+    end
+    if not held then return false end
+    label._nexusLabelFace = nil
+    HandBack(label, held)
+    return true
+end
+
+-- Tooltips. Nexus shows its hover texts in the client's shared GameTooltip,
+-- whose lines are drawn in the client's own font objects (GameTooltipHeaderText
+-- and GameTooltipText), so a Russian session showed "?" there on a client
+-- whose face has no Cyrillic. While the tooltip's owner is a Nexus frame (it
+-- or an ancestor is named Nexus...: every Nexus window, the HUD and the
+-- minimap button), each of its lines keeps its size and flags and takes the
+-- face on itself: the session's (M.SessionFace), or the one an owner asks for
+-- in _nexusFace (the Russian row of the Language settings in another
+-- session). The font object or font each line had is recorded and given back
+-- when the tooltip hides or takes another owner, so every other tooltip (the
+-- game's, another addon's) is drawn as before; the client's font objects are
+-- read, never set. Hooked once, and only in a session that needs a face.
+local tooltipHooked, tooltipBusy = false, false
+local tooltipLines = {}
+
+local function TooltipFaceFor(tip)
+    if type(tip.GetOwner) ~= "function" then return nil end
+    local ok, node = pcall(tip.GetOwner, tip)
+    if not ok then return nil end
+    local asked, owned, depth = nil, false, 0
+    while type(node) == "table" and depth < 24 do
+        if asked == nil and type(node._nexusFace) == "string" then asked = node._nexusFace end
+        local name = type(node.GetName) == "function" and node:GetName() or nil
+        if type(name) == "string" and name:find("^Nexus") then owned = true; break end
+        -- A row of a shared menu list that shows a Nexus menu now (its hover hint).
+        local theme = Nexus.Theme
+        if type(theme) == "table" and type(theme.ShowsNexusMenu) == "function"
+            and theme.ShowsNexusMenu(node) then owned = true; break end
+        if type(node.GetParent) ~= "function" then break end
+        node = node:GetParent()
+        depth = depth + 1
+    end
+    if not owned then return nil end
+    return asked or M.SessionFace()
+end
+
+local function RestoreTooltip()
+    for line, held in pairs(tooltipLines) do
+        HandBack(line, held)
+        tooltipLines[line] = nil
+    end
+end
+
+local function SyncTooltipFace(tip)
+    if tooltipBusy then return end
+    local face = TooltipFaceFor(tip)
+    if not face then RestoreTooltip(); return end
+    local name = type(tip.GetName) == "function" and tip:GetName() or nil
+    local count = type(tip.NumLines) == "function" and tonumber(tip:NumLines()) or 0
+    if type(name) ~= "string" then return end
+    local changed = false
+    for index = 1, count do
+        for _, side in ipairs({"TextLeft", "TextRight"}) do
+            local line = _G[name .. side .. index]
+            if line and type(line.GetFont) == "function" then
+                local file, size, flags = line:GetFont()
+                if size and file ~= face and not tooltipLines[line] then
+                    tooltipLines[line] = {file = file, size = size, flags = flags,
+                        object = type(line.GetFontObject) == "function" and line:GetFontObject() or nil}
+                    line:SetFont(face, size, flags or "")
+                    changed = true
+                end
+            end
+        end
+    end
+    -- The tooltip sized itself for the former face: one more Show sizes it
+    -- for the lines as they are now.
+    if changed then
+        tooltipBusy = true
+        pcall(tip.Show, tip)
+        tooltipBusy = false
+    end
+end
+
+-- Menus. A Nexus menu (Options and its submenus, the hubs, Appearance) is
+-- shown by the client in its shared DropDownList<n> frames, whose rows hold
+-- the client's own font objects, so a Russian session showed "?" for their
+-- labels, and every session for the Russian row of the Language submenu.
+-- While a shared list shows a Nexus menu (Theme tells: `owned`), each shown
+-- row whose label needs a face takes, per state, a Nexus-owned copy of the
+-- font object it had (same colour, shadow, alignment and size; the bundled
+-- face): every row in a session with its own face, else only a row whose
+-- label holds Cyrillic letters. A row that is then drawn wider than the
+-- widest one was widens the list and its rows by that difference; the client
+-- sizes the list anew for the next menu it shows. When the list hides, shows
+-- another owner's menu or no longer shows the row, each row gets back the
+-- very font objects it had, unless the client has set others since. The
+-- client's font objects are read, never set; no other menu is touched.
+local menuRows = {}
+
+-- The face a text needs here: the session's, else the Russian one for a text
+-- that holds Cyrillic letters (U+0400-U+047F: lead bytes 208 and 209).
+function M.TextFace(text)
+    local face = M.SessionFace()
+    if face then return face end
+    if type(text) == "string" and text:find("[\208\209][\128-\191]") then return BUNDLED_FACE end
+    return nil
+end
+
+local function RestoreMenuRow(row)
+    local held = menuRows[row]
+    if not held then return end
+    menuRows[row] = nil
+    for _, state in ipairs(BUTTON_STATES) do
+        local swap = held[state]
+        if swap and row["Get" .. state .. "FontObject"](row) == swap.copy then
+            row["Set" .. state .. "FontObject"](row, swap.object)
+        end
+    end
+end
+
+local function RowWidth(row)
+    local label = type(row.GetFontString) == "function" and row:GetFontString() or nil
+    local width = label and type(label.GetStringWidth) == "function" and tonumber(label:GetStringWidth()) or nil
+    return width or 0
+end
+
+function M.SyncMenuFace(list, owned)
+    local name = list and type(list.GetName) == "function" and list:GetName() or nil
+    if type(name) ~= "string" then return 0 end
+    local faced, widestBefore, widestNow, shown = 0, 0, 0, {}
+    local index = 1
+    local row = _G[name .. "Button" .. index]
+    while row do
+        local face = owned and row:IsShown() and M.TextFace(row:GetText()) or nil
+        if not face then
+            RestoreMenuRow(row)
+            if owned and row:IsShown() then
+                local width = RowWidth(row)
+                widestBefore, widestNow = math.max(widestBefore, width), math.max(widestNow, width)
+                shown[#shown + 1] = row
+            end
+        else
+            local before = RowWidth(row)
+            local held = menuRows[row]
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = row["Get" .. state .. "FontObject"](row)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    held = held or {}
+                    held[state] = {object = object, copy = copy}
+                    row["Set" .. state .. "FontObject"](row, copy)
+                    faced = faced + 1
+                end
+            end
+            menuRows[row] = held
+            widestBefore, widestNow = math.max(widestBefore, before), math.max(widestNow, RowWidth(row))
+            shown[#shown + 1] = row
+        end
+        index = index + 1
+        row = _G[name .. "Button" .. index]
+    end
+    local grow = widestNow - widestBefore
+    if faced > 0 and grow > 0.5 and grow < 400 then
+        for _, each in ipairs(shown) do each:SetWidth((tonumber(each:GetWidth()) or 0) + grow) end
+        list:SetWidth((tonumber(list:GetWidth()) or 0) + grow)
+        if type(list.maxWidth) == "number" then list.maxWidth = list.maxWidth + grow end
+    end
+    return faced
+end
+
+function M.EnsureTooltipFace()
+    if tooltipHooked then return true end
+    local tip = GameTooltip
+    if not (type(tip) == "table" and type(tip.HookScript) == "function"
+        and type(hooksecurefunc) == "function") then return false end
+    tooltipHooked = true
+    local function Sync(self) pcall(SyncTooltipFace, self) end
+    -- Post-hooks: a new owner first gives every line its own font back (the
+    -- lines are then filled anew); each Show faces the lines of a Nexus owner.
+    hooksecurefunc(tip, "SetOwner", function() pcall(RestoreTooltip) end)
+    hooksecurefunc(tip, "Show", Sync)
+    tip:HookScript("OnShow", Sync)
+    tip:HookScript("OnHide", function() pcall(RestoreTooltip) end)
+    return true
 end
 
 local function RuntimeFontScale()

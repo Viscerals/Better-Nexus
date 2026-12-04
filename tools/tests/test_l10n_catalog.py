@@ -289,10 +289,55 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("86f44ca605fb503a89eed8bc81eb644e3608dc3427d4c3042e178df786fcbb56", 3316030),
-        "blob": "4a0567f1445a04f4c603f9f38ad049b8399d7279",
-        "derivedFrom": "193d9a1c993300f71ea72222bd8a937d51fbd301 (remove only readout.menu.tomes)",
-        "physical": ("de5d8500542c1427f0d70eeb3a400552f38689e289f2fb8fc9ea9c9d62739ff6", 3340561)},
+        "canonical": ("c47b8b48048ccd73d038695d8d03129ba5ecdea14910e08e8e88979fed422a26", 3469133),
+        "blob": "887adafb3ed77c1f551e2e7cf5856b285bbe06c3",
+        "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
+                       "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
+                       "alone gains its 40 missing draft entries, a shorter "
+                       "editor.label.list_header and a shorter editor.button.new_wishlist; then "
+                       "the Shift wording of panel.tooltip.drag_explained and the short "
+                       "assign / change Wishlist action names (9 labels, 7 texts that "
+                       "quote them); then \"вишлист\" for every \"список желаний\" (495 texts); "
+                       "then (was blob 900f93a7..., canonical f4751f14..., 3321883 bytes) its 15 "
+                       "draft entries of the auto-pick hover (RARITY_TOOLTIP_NEW_KEYS), "
+                       "appended last; then (2026-11-28, was canonical 7707ac78..., 3324979 "
+                       "bytes) frFR, deDE, esES, plPL and ptBR each gain their 55 missing "
+                       "draft entries, in English order; then (was canonical 40e327c7..., "
+                       "3380989 bytes) all six packs follow the current English of the 35 "
+                       "entries the Orb rework and the Shift-drag change rewrote; then (was "
+                       "canonical 3594579f..., 3348792 bytes) all six packs gain their 43 draft "
+                       "entries of the auto-pick choice (RARITY_CHOICE_NEW_KEYS), appended last; then "
+                       "(2026-11-30, was canonical ee0dc68e..., 3383043 bytes) all six packs gain their 106 "
+                       "draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last; then (was "
+                       "canonical d4eb5206..., 3468466 bytes) three ruRU hold reasons of that set are "
+                       "shortened to fit the 160-byte hover bound; then (was "
+                       "canonical 9049894a..., 3468248 bytes) two of those three say again that only Echo "
+                       "actions are withheld and that the refused action was the last one; then (was "
+                       "canonical 97ca99b8..., 3468281 bytes) the plPL editor.status.result_save_only "
+                       "no longer repeats \"zapisano\" after its heading, so the save-result line "
+                       "fits beside Assign now; then (was canonical 7d3b5816..., 3468266 bytes) it "
+                       "says that the choice was the player's own again (\"z twojego wyboru\"); "
+                       "then (was canonical 840ff875..., 3468265 bytes), by native widths of "
+                       "test.9130, that line ends \" (twój wybór)\" and usertext.value.build_empty "
+                       "is shorter, so the editor's context row fits for a remembered empty Saved "
+                       "Build; then (was canonical 49bcb51a..., 3468244 bytes), by native widths "
+                       "of test.9130 with ElvUI, that line's body is \"{plan} (twój wybór)\" and "
+                       "build_empty shorter again; then (was canonical dbff4051..., 3468209 "
+                       "bytes) all six packs' help.body.orbs_run_steps_5 and "
+                       "orb.status.run_until_goal say, as the English now does, that an "
+                       "unanswered request is not sent again except one redraw after 20 seconds, "
+                       "which can spend another Orb; then (was canonical b49e6800..., 3469791 bytes) "
+                       "every pack loses its two entries of the retired \"I already have a Saved "
+                       "Build\" Welcome row and words the one setup row anew; then (was canonical "
+                       "ed767dc4..., 3468553 bytes) the frFR and ruRU orb.status.run_until_goal say, "
+                       "as the English does, that the redraw may be sent once more and can cost an Orb; "
+                       "then (2026-12-02, was canonical 1f7af063..., 3468553 bytes) "
+                       "all six packs drop the removed Orb maximum from "
+                       "orb.status.mini_open_to_start and orb.status.run_idle; then (was canonical "
+                       "d89ceb0b..., 3468271 bytes) all six packs say orb.tooltip.mini_usage and the "
+                       "coach's Orbs topic (guide.body.reference_topics_orbs_paras_1/2) as "
+                       "Start/Stop works: no approved maximum, no Max, no Pause",
+        "physical": ("3f49bdd508f8dfe0b6f702c9c1e984b7ea7721236b439bd2f72f76a6b95f89f2", 3494876)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -326,13 +371,56 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # (ensure_ascii false, sorted keys, separators "," and ":") of the key-to-text
 # map independently derived from six prior-map controls plus the 12 reviewed
 # caption literals accepted in 193d9a1c (derivation 0841e837; other values exact).
+# 2026-11-27: the ruRU map alone changed (was 94f226a3...75687): 40 added draft
+# entries (PACK_COMPLETE_IDS) and the shorter editor.label.list_header; then
+# (was fe9cec2d...5f2a4) the shorter editor.button.new_wishlist; then (was
+# 50e1df46...dd073) panel.tooltip.drag_explained says to hold Shift, and the
+# assign / change Wishlist actions have their short names; then (was
+# 2026-11-28 (all languages): the frFR, deDE, esES, plPL and ptBR maps changed too
+# (were 5e39699b, 87a7ca42, a86c2ff4, b5ad7ceb and 5973ed5d): each gained its 55
+# missing draft entries; then (were f866f95b, 0893f5d2, c5ff6dca, 423e10c8 and
+# 9b0ac357, and ruRU 6854e258) all six follow the current English of the 35 Help,
+# hover and FAQ entries that the Orb rework (119d815b) and the Shift-drag change
+# (55f97d25) rewrote (34 in ruRU, whose drag hover was already current). Earlier,
+# for ruRU:
+# 17ed3dcf...f48c8) every "список желаний" says "вишлист" in its own case; then
+# (was 96e40786...cb1f) the 15 draft entries of the auto-pick hover
+# (RARITY_TOOLTIP_NEW_KEYS) are appended.
+# 2026-11-28 (auto-pick choice in every language): all six maps changed (were
+# eb9d3c78, af35786d, 098b5fbb,
+# d7f8c986, 7799bc36, d6218cb7): each pack gains its 43 draft
+# entries of RARITY_CHOICE_NEW_KEYS, appended last.
+# 2026-11-30 (reachable English): all six maps changed (were ddea9ea7, 97036765, 5c876a1c,
+# 862f5eac, b957c8f3, a32711b5): each pack gains its 106 draft entries of REACHABLE_ENGLISH_NEW_KEYS, appended last.
+# Then the ruRU map alone (was c93890db): three hold reasons shortened to fit the 160-byte
+# bound of the Auto summary hover; then (was d1bfc1f6) two of them reworded within that bound.
+# 2026-12-01: the plPL map alone (was a0fb45db): editor.status.result_save_only shortened so
+# the editor's save-result line fits its 330-unit width beside Assign now; then (was 8537ff0a)
+# it says that the choice was the player's own again; then (was 7e0c66ee), by native widths of
+# test.9130, it ends " (twój wybór)" and usertext.value.build_empty is shorter (editor context row);
+# then (was 1ceae2ba), by native widths with ElvUI, its body is "{plan} (twój wybór)" and
+# build_empty is shorter again.
+# 2026-12-02 (Orb Help redraw retry): all six maps changed (were ec340e5c, 5cf2a88a, 04665436,
+# d90c1e29, 5da9051d, ed2d852d): help.body.orbs_run_steps_5 and orb.status.run_until_goal name
+# the one redraw that may be sent again after 20 seconds instead of "never repeated".
+# 2026-12-02 (one setup route): all six maps changed again (were 62ca8876, 661c4c38, 9e969444,
+# 9f61ae46, 38ee9968, 7c05fea4): the two retired Welcome entries leave, and the setup row
+# (guide.title.welcome_paths_new_title, guide.body.welcome_paths_new_desc) is worded anew.
+# Then the frFR and ruRU maps (were 643f09e4, c56e9ed8): their orb.status.run_until_goal say
+# the redraw may be sent once more and can cost an Orb, as the English does.
+# 2026-12-02 (idle Orb texts): all six maps changed (were d58e8466, 638f9403,
+# 79ae74eb, e0b32563, b07dab17, e8484471): orb.status.mini_open_to_start and orb.status.run_idle
+# no longer name the removed Orb maximum.
+# 2026-12-02 (Orb usage hover and coach topic): all six maps changed again (were d35de88d,
+# d03fc6b5, e45aea2a, 5dbae38c, 77226775, 6f03a73c): orb.tooltip.mini_usage and
+# guide.body.reference_topics_orbs_paras_1/2 describe Start/Stop.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "5e39699bccf28c647049d5c4c534d060bd324d0d909d9166cf6190f16e06ac6d",
-    "deDE": "87a7ca42ab98b1fe27ef00ef9ecd4daf640c01bfae392fba96e132471491c363",
-    "esES": "a86c2ff45947c9c29c95e2397b5376e03609a7dce00b07e5aee89d5b02916e53",
-    "plPL": "b5ad7ceb82c826b74bfbea48754b87e398274b76e88dc70f951eed6ed3c7f365",
-    "ptBR": "5973ed5d14afd373b637aa39ca1c76c3298fd7221428f89cdbd891f3ab562b38",
-    "ruRU": "94f226a3770b0b00edd51c396434079e86530d7ce9f5b7be861e641500e75687",
+    "frFR": "6859bbfea4f8001dfab5da1a1a05ed97d6aed1b73013ada5881116b0a3677832",
+    "deDE": "da0be84c13e5d9c94ae7dd244eb0ae3534b7231744e6f07d7e1f597534f6fd02",
+    "esES": "197743013b51b7d80999d08600e25653808107333df2b64fcfaefbf578c554a1",
+    "plPL": "65453e53b9494f05ae2cfbc95f8f3339df006a6520c7eb7b0538c2edb53b2a28",
+    "ptBR": "6af864a5ec721b58cce6e8de2add65c1ae0b65ae245cd7a3fbb060714ba94007",
+    "ruRU": "610618e58ae51a9f03be720b373db19bd33df9b76e89fef85f12027fd8df4e4f",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -426,7 +514,20 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # full_english_oracle() and the sources agree at 4116.
 # v47 (2026-11-19, user/coordinator-approved Start/Stop wording): one more
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
-CURRENT_FULL_UI_KEYS = 4117
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of Plan's Auto-pick by rarity
+# button and chooser row (RARITY_TOOLTIP_NEW_KEYS below) are appended after those, in English,
+# declaration and context order (4132 active). Their English is the English that hover already
+# showed from ui/Readout.lua; the bounded runtime limit stays 5120.
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of the chat lines, the
+# confirmation, the reasons and the short state words of that choice and of the /nexus leveling
+# lines (RARITY_CHOICE_NEW_KEYS below) are appended after those (4175 active). Their English is the
+# English those surfaces already showed from ui/Readout.lua and core/Main.lua.
+# 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven, 11 unreached Orb siblings)
+# (REACHABLE_ENGLISH_NEW_KEYS below) are appended after those (4281 active).
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row (guide.body.welcome_paths_existing_desc, guide.title.welcome_paths_existing_title)
+# are removed (4279 active).
+CURRENT_FULL_UI_KEYS = 4279
 
 
 def current_english_oracle():
@@ -473,7 +574,9 @@ def full_english_oracle():
 # language or native gates, which stay OPEN. A pack that loses a cohort key,
 # gains any key or lacks any other English key fails, and the cohort's order
 # and exact value-map pins (CURRENT_PACK_VALUE_MAPS) differ only by the retired Tome info row.
-CURRENT_PACK_COHORT_KEYS = 4077
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row leave the cohort with the English and every pack (4075).
+CURRENT_PACK_COHORT_KEYS = 4075
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",
@@ -506,21 +609,163 @@ SLICE_BC_NEW_KEYS = (
 # hand-reviewed meaning appended after the B/C cohort; no pack holds it yet
 # (it shows English), so each pack lacks 40 including the Tome checkbox.
 V47_AND_TOME_NEW_KEYS = ("orb.status.run_until_goal", "readout.menu.auto_manage_tomes")
-PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS))
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of that hover, in their appended order.
+# Only ruRU holds them (draft_unreviewed, PACK_COMPLETE_IDS); each other pack lacks them and
+# shows their English, so each of those five lacks 55.
+RARITY_TOOLTIP_NEW_KEYS = (
+    "editor.tooltip.rarity_heading", "editor.tooltip.rarity_rule",
+    "editor.tooltip.rarity_state_off", "editor.tooltip.rarity_state_running",
+    "editor.tooltip.rarity_state_assigned", "editor.tooltip.rarity_state_unknown",
+    "editor.tooltip.rarity_state_level", "editor.tooltip.rarity_state_no_permission",
+    "editor.tooltip.rarity_state_paused", "editor.tooltip.rarity_state_auto_off",
+    "editor.tooltip.rarity_state_waiting", "editor.tooltip.rarity_select",
+    "editor.tooltip.rarity_deselect", "editor.tooltip.rarity_target_first_run",
+    "editor.tooltip.rarity_target_unknown",
+)
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of that choice and of the
+# /nexus leveling lines, in their appended order. Every pack holds a draft entry for each
+# (draft_unreviewed, PACK_COMPLETE_IDS); they are outside the protected cohort like the 55 above.
+RARITY_CHOICE_NEW_KEYS = (
+    "journal.chat.rarity_selected", "journal.chat.rarity_unconfirmed",
+    "journal.chat.rarity_unknown", "journal.chat.rarity_deselected", "journal.chat.rarity_changed",
+    "journal.chat.rarity_owner_changed", "journal.chat.rarity_write_failed",
+    "journal.chat.rarity_option_failed", "journal.chat.rarity_option_failed_removed",
+    "journal.chat.rarity_auto_stopped", "journal.chat.rarity_auto_not_stopped",
+    "journal.chat.rarity_pending_save", "journal.chat.rarity_consent_unavailable",
+    "journal.popup.rarity_unassign", "journal.popup.rarity_keep", "journal.popup.rarity_select",
+    "journal.popup.rarity_auto_off", "journal.popup.rarity_auto_on",
+    "journal.button.rarity_confirm", "journal.value.rarity_reason_loading",
+    "journal.value.rarity_reason_restoring", "journal.value.rarity_reason_unavailable",
+    "journal.value.rarity_reason_empty_slot", "journal.value.rarity_reason_first_run_plan",
+    "journal.value.rarity_reason_first_run_plan_pending",
+    "journal.value.rarity_reason_no_saved_build", "journal.value.rarity_reason_owner",
+    "journal.value.rarity_reason_not_confirmed", "journal.value.rarity_reason_unreadable",
+    "editor.value.rarity_short_running", "editor.value.rarity_short_assigned",
+    "editor.value.rarity_short_unknown", "editor.value.rarity_short_level",
+    "editor.value.rarity_short_no_permission", "editor.value.rarity_short_paused",
+    "editor.value.rarity_short_auto_off", "editor.value.rarity_short_waiting",
+    "command.chat.leveling_usage", "command.chat.leveling_state_on",
+    "command.chat.leveling_state_off", "command.chat.leveling_state_on_session",
+    "command.chat.leveling_state_off_session", "command.chat.leveling_explanation",
+)
+# 2026-11-30 (reachable English): 106 meanings (level-1 Echo Tome dialog, Orb run reasons, Random Roll
+# and Auto reasons, Echo Journal and Wishlist editor refusals), in their appended order. Every pack
+# holds a draft entry for each (draft_unreviewed); they are outside the protected cohort.
+REACHABLE_ENGLISH_NEW_KEYS = (
+    "automation.popup.tome_prompt", "automation.popup.tome_progress",
+    "automation.popup.tome_stalled", "automation.popup.tome_done", "automation.button.tome_ok",
+    "automation.button.tome_hide", "orb.runtime.auto_wait_offer",
+    "orb.runtime.auto_wait_redrawn_offer", "orb.runtime.auto_wait_chosen_echo",
+    "orb.runtime.auto_no_answer", "orb.runtime.auto_stopped", "orb.runtime.auto_orb_spent",
+    "orb.runtime.auto_offer_redrawn", "orb.runtime.auto_echo_chosen",
+    "orb.runtime.auto_paused_resume_first", "orb.runtime.auto_paused_no_action",
+    "orb.runtime.auto_wait_after_loading", "orb.runtime.auto_choice_left_to_you",
+    "orb.runtime.auto_wait_pending_action", "orb.runtime.auto_loadout_changed",
+    "orb.runtime.auto_pick_refused_offer", "orb.runtime.auto_pick_refused_choice",
+    "orb.runtime.auto_no_orbs_to_redraw", "orb.runtime.auto_no_redraw_on_client",
+    "orb.runtime.auto_redraw_not_allowed", "orb.adapter.choice_memory_card",
+    "orb.adapter.client_spec_draw", "orb.adapter.redraw_call_failed",
+    "orb.runtime.auto_unavailable", "orb.runtime.auto_ownership_lost",
+    "orb.runtime.auto_assign_wishlist_first", "orb.runtime.auto_request_refused",
+    "orb.runtime.auto_request_refused_unsent", "orb.runtime.auto_request_unknown",
+    "orb.runtime.auto_state_unreadable", "orb.adapter.choice_not_three_cards",
+    "orb.adapter.spend_choice_open", "orb.adapter.client_unreadable",
+    "orb.adapter.redraw_state_check_failed", "automation.status.random_roll_idle_level1",
+    "automation.status.random_roll_stopped_level80",
+    "automation.status.random_roll_stopped_level80_sent", "automation.status.level_unknown",
+    "automation.status.save_unavailable", "automation.chat.save_unavailable",
+    "automation.reason.random_roll_highest_rarity", "automation.reason.random_roll_not_clean_board",
+    "automation.reason.random_roll_two_rarities", "automation.reason.random_roll_rarity_unknown",
+    "automation.reason.random_roll_wait_pending_pick_count",
+    "automation.reason.random_roll_wait_three_card_board",
+    "automation.reason.random_roll_wait_action_confirmation",
+    "automation.reason.random_roll_wait_pick_window",
+    "automation.reason.random_roll_orb_active_or_unknown",
+    "automation.reason.random_roll_wait_owned_sync",
+    "automation.reason.random_roll_wait_unassigned", "automation.reason.random_roll_wait_loading",
+    "automation.reason.random_roll_wait_restoring",
+    "automation.reason.random_roll_wait_unavailable", "automation.reason.assign_wishlist",
+    "automation.reason.wait_locked_echo_state", "automation.reason.wait_action_confirmation",
+    "automation.reason.wait_pick_window", "automation.reason.souvenir_reveal",
+    "automation.reason.souvenir_reveal_sent", "automation.reason.souvenir_player_choice",
+    "automation.reason.auto_off", "automation.reason.nothing_holds",
+    "automation.reason.game_action_pending", "automation.reason.hold_manual_mode",
+    "automation.reason.hold_loading_screen", "automation.reason.hold_settling",
+    "automation.reason.hold_user_acting", "automation.reason.hold_client_auto_accept",
+    "automation.reason.hold_other_addon", "automation.value.action_take",
+    "automation.value.action_banish", "automation.value.action_freeze",
+    "automation.value.action_reroll", "automation.value.action_reveal",
+    "automation.value.intent_submitted", "automation.value.intent_uncertain",
+    "automation.value.intent_expired", "automation.value.intent_rejected",
+    "automation.value.no_improvement_farther", "automation.value.no_improvement_no_exact_gain",
+    "automation.status.action_wait", "automation.reason.action_result_wait",
+    "automation.reason.action_refused", "automation.reason.world_pending",
+    "automation.status.loadout_empty", "automation.status.loadout_unassigned",
+    "editor.reason.that_saved_build_changed_or_could_not_be_read",
+    "editor.reason.wishlist_changed_refresh_and_try_again",
+    "editor.reason.wishlist_identity_is_ambiguous_refresh",
+    "editor.notify.server_slot_refused_entries", "editor.notify.apply_refused_entries",
+    "editor.notify.note_saved_format_read_only", "editor.notify.note_saved_format_invalid",
+    "editor.value.write_reason_saved_format", "editor.value.write_reason_database",
+    "editor.value.write_reason_identity", "editor.value.write_reason_lifecycle",
+    "editor.value.write_reason_migration_marker", "editor.value.write_reason_container",
+    "editor.value.write_reason_row",
+)
+PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
+                                 + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
+                                 + REACHABLE_ENGLISH_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 40 expected missing ones (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox), in English
+    except the 204 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English), in English
     (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
-            or len(missing) != 40 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 40 distinct current English keys")
+            or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
+            or len(REACHABLE_ENGLISH_NEW_KEYS) != 106
+            or len(missing) != 204 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 204 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
     return cohort
+
+
+# 2026-11-27 (Russian UI completion, then the auto-pick hover): ruRU alone holds
+# a draft entry for each of the 55 keys of PACK_MISSING_KEYS, so it holds every
+# current English key, in English order (CURRENT_FULL_UI_KEYS entries). The
+# other five packs are unchanged: each is still the protected cohort and lacks
+# exactly those 55. The 55 Russian entries are draft_unreviewed like the rest of the pack:
+# no entry-review declaration, language, rights or native gate is changed.
+# 2026-11-28 (all languages): frFR, deDE, esES, plPL and ptBR now hold a draft
+# entry for each of those 55 too (draft_unreviewed, in English order), so every
+# pack holds every current English key and none is missing anywhere. The
+# protected cohort of each of those five is unchanged apart from the refreshed
+# entries recorded at CURRENT_PACK_VALUE_MAPS; no entry-review declaration,
+# language, rights or native gate is changed. The 43 meanings of the auto-pick
+# choice (RARITY_CHOICE_NEW_KEYS, the same day) have a draft entry in every
+# pack from the start.
+PACK_COMPLETE_IDS = ("frFR", "deDE", "esES", "plPL", "ptBR", "ruRU")
+
+
+def pack_missing_keys(pack_id):
+    """The sorted English keys pack_id lacks: none for a complete pack
+    (PACK_COMPLETE_IDS), else the 55 of PACK_MISSING_KEYS."""
+    return [] if pack_id in PACK_COMPLETE_IDS else sorted(PACK_MISSING_KEYS)
+
+
+def pack_cohort(oracle, pack_id):
+    """The keys pack_id holds, in English (context) order: every key of the
+    oracle for a complete pack, else the protected cohort."""
+    cohort = current_pack_cohort(oracle)
+    return list(oracle) if pack_id in PACK_COMPLETE_IDS else cohort
+
+
+def pack_entry_count(pack_id):
+    """The literal entry count of pack_id."""
+    return CURRENT_FULL_UI_KEYS if pack_id in PACK_COMPLETE_IDS else CURRENT_PACK_COHORT_KEYS
 
 
 # v43 (review S2): the Main panel (HUD) family adoption, restated here as
@@ -1962,18 +2207,21 @@ class CatalogParserGrammar(unittest.TestCase):
         # each language; the English keys it lacks are exactly the 18 measured
         # ones (v33 slice A, SLICE_A_PACK_MISSING_KEYS) and the 20 new ones (v39
         # B/C, SLICE_BC_NEW_KEYS), with no extra key.
+        # ruRU alone holds all of them (PACK_COMPLETE_IDS).
         english_keys = list(full_english_oracle())
-        keys = current_pack_cohort(english_keys)
         autonyms = {row[0]: row[3] for row in EXPECTED_PRODUCTS[1:]}
+        self.assertEqual([pack_id for pack_id in packs if not pack_missing_keys(pack_id)],
+                         list(PACK_COMPLETE_IDS))
         for pack_id, pack in packs.items():
+            keys = pack_cohort(english_keys, pack_id)
             with self.subTest(pack_id):
                 self.assertEqual(list(pack), ["name", "entries"])
                 self.assertEqual(pack["name"], autonyms[pack_id])
                 self.assertEqual(pack["name"], CATALOG_CURRENT_PACKS[pack_id]["name"])
                 self.assertEqual(list(pack["entries"]), keys)
-                self.assertEqual(len(pack["entries"]), CURRENT_PACK_COHORT_KEYS)
+                self.assertEqual(len(pack["entries"]), pack_entry_count(pack_id))
                 self.assertEqual(sorted(set(english_keys) - set(pack["entries"])),
-                                 sorted(PACK_MISSING_KEYS))
+                                 pack_missing_keys(pack_id))
                 self.assertEqual(sorted(set(pack["entries"]) - set(english_keys)), [])
                 self.assertLessEqual(set(CATALOG_CURRENT_PACKS[pack_id]["entries"]), set(keys))
                 self.assertEqual(pack_value_map_sha256(pack["entries"]),
@@ -2303,14 +2551,15 @@ class CatalogSchemaApi(unittest.TestCase):
                          list(oracle.items()))
         self.assertEqual(current["release"], self.current_release)
         self.assertEqual(list(current["packs"]), PACK_IDS)
-        cohort = current_pack_cohort(list(oracle))
         for pack_id, pack in current["packs"].items():
+            cohort = pack_cohort(list(oracle), pack_id)
             with self.subTest(pack_id):
                 # The protected cohort, lacking exactly the 38 of
-                # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C).
+                # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); ruRU alone
+                # holds every key (PACK_COMPLETE_IDS).
                 self.assertEqual(list(pack["entries"]), cohort)
                 self.assertEqual(sorted(set(oracle) - set(pack["entries"])),
-                                 sorted(PACK_MISSING_KEYS))
+                                 pack_missing_keys(pack_id))
                 self.assertLessEqual(set(CURRENT_PACK_KEYS), set(pack["entries"]))
                 self.assertEqual(pack["name"], CATALOG_CURRENT_PACKS[pack_id]["name"])
                 self.assertEqual(pack_value_map_sha256(pack["entries"]),
@@ -4072,10 +4321,11 @@ class CatalogCurrentSource(unittest.TestCase):
         # and the 20 new ones); the 38 are reported as missing, every English
         # key is still reported (denominator), and none of the 38 is counted
         # as translated.
-        cohort = current_pack_cohort(list(oracle))
-        present = sorted(cohort)
-        missing = sorted(PACK_MISSING_KEYS)
+        # ruRU alone holds every key and reports none missing
+        # (PACK_COMPLETE_IDS); its 55 added entries are draft_unreviewed.
         for pack_id, pack in result["packs"].items():
+            cohort = pack_cohort(list(oracle), pack_id)
+            present = sorted(cohort)
             draft, declared, placeholder = current_categories(self.release, pack_id, present)
             with self.subTest(pack_id, part="values"):
                 self.assertEqual(list(pack["entries"]), cohort)
@@ -4091,9 +4341,12 @@ class CatalogCurrentSource(unittest.TestCase):
                 self.assertEqual(list(row["counts"]), list(REPORT_CATEGORIES))
                 for category in REPORT_CATEGORIES:
                     self.assertEqual(row["counts"][category], len(row["keys"][category]), category)
+                present = sorted(pack_cohort(list(oracle), row["productId"]))
+                missing = pack_missing_keys(row["productId"])
                 draft, declared, placeholder = current_categories(self.release, row["productId"], present)
                 self.assertEqual((row["denominator"], row["entriesPresent"]),
-                                 (len(keys), len(present)))
+                                 (len(keys), pack_entry_count(row["productId"])))
+                self.assertEqual(len(present), pack_entry_count(row["productId"]))
                 self.assertEqual(row["reconciliation"],
                                  {"denominator": len(keys), "inDenominatorTotal": len(keys)})
                 self.assertEqual(row["keys"]["draft_unreviewed"], draft)
@@ -4107,7 +4360,8 @@ class CatalogCurrentSource(unittest.TestCase):
                         self.assertEqual(row["keys"][category], [], category)
                 self.assertEqual(row["declarationsApplied"], len(declared))
         self.assertEqual([(r["subject"], r["keys"]) for r in report_reasons(report, "entries-missing")],
-                         [(pack_id, missing) for pack_id in PACK_IDS])
+                         [(pack_id, pack_missing_keys(pack_id)) for pack_id in PACK_IDS
+                          if pack_missing_keys(pack_id)])
         self.assertEqual([r["subject"] for r in report_reasons(report, "entries-draft-unreviewed")],
                          PACK_IDS)
         # The report states a category reason only for a pack whose list is
@@ -4159,17 +4413,21 @@ class CatalogCurrentSource(unittest.TestCase):
                 # is missing, and every other adopted key stays draft.
                 # The four opacity keys and Tome checkbox are adopted by the
                 # HUD and held by no pack, so they are that family's missing keys
-                # for every pack; no other family adopts a missing key. They
-                # are never counted as draft, reviewed or translated.
+                # for every pack but ruRU, which holds them as draft
+                # (PACK_COMPLETE_IDS); no other family adopts a missing key.
+                # A missing key is never counted as draft, reviewed or
+                # translated.
                 self.assertEqual([row["productId"] for row in family["products"]], PACK_IDS)
                 adopted_set = set(family["adoptedKeys"])
                 missing = sorted(adopted_set & set(PACK_MISSING_KEYS))
                 self.assertEqual(missing, missing_hud if family is hud else [])
+                family_missing = missing
                 for row in family["products"]:
+                    missing = sorted(set(family_missing) & set(pack_missing_keys(row["productId"])))
                     reviewed = sorted(adopted_set & reviewed_by_pack[row["productId"]])
                     placeholder = sorted(adopted_set
                                          & set(CURRENT_ENGLISH_PLACEHOLDER_KEYS[row["productId"]]))
-                    self.assertEqual(set(missing) & (set(reviewed) | set(placeholder)), set())
+                    self.assertEqual(set(family_missing) & (set(reviewed) | set(placeholder)), set())
                     self.assertEqual(row["keys"]["reviewed_legitimately_identical"], reviewed)
                     self.assertEqual(row["keys"]["deliberate_english_placeholder"], placeholder)
                     self.assertEqual(row["keys"]["missing"], missing)
@@ -4389,13 +4647,13 @@ class CatalogCurrentSource(unittest.TestCase):
                                  (len(keys), len(keys)))
                 # The actual packs are the protected cohort; the 38 English
                 # keys of PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C)
-                # stay missing in every pack.
-                present = sorted(current_pack_cohort(full_english_oracle()))
+                # stay missing in every pack but ruRU (PACK_COMPLETE_IDS).
+                present = sorted(pack_cohort(list(full_english_oracle()), row["productId"]))
                 draft, declared, placeholder = current_categories(self.release, row["productId"], present)
                 if row["productId"] == "frFR":
-                    draft, missing = sorted(draft + [extra]), sorted(PACK_MISSING_KEYS)
+                    draft, missing = sorted(draft + [extra]), pack_missing_keys("frFR")
                 else:
-                    missing = sorted(list(PACK_MISSING_KEYS) + [extra])
+                    missing = sorted(pack_missing_keys(row["productId"]) + [extra])
                 self.assertEqual(row["keys"]["draft_unreviewed"], draft)
                 self.assertEqual(row["keys"]["missing"], missing)
                 self.assertEqual(row["keys"]["reviewed_legitimately_identical"], declared)
@@ -4441,14 +4699,18 @@ class CatalogCurrentSource(unittest.TestCase):
                 technical = record["technicalCatalog"]
                 # Valid partial packs. Each lacks exactly the 38 keys of
                 # PACK_MISSING_KEYS (18 of v33 slice A, 20 of B/C); no
-                # translation is claimed for them.
-                missing = len(PACK_MISSING_KEYS)
+                # translation is claimed for them. ruRU alone lacks none
+                # (PACK_COMPLETE_IDS), so 5 packs x 55 = 275 entries are missing.
+                # 2026-11-28: every pack is complete (PACK_COMPLETE_IDS holds all
+                # six), so no entry is missing and the catalog is no longer partial.
+                missing = sum(len(pack_missing_keys(pack_id)) for pack_id in PACK_IDS)
+                self.assertEqual(missing, 0)
                 self.assertEqual((technical["validity"], technical["englishKeys"],
                                   technical["missingEntries"], technical["entryPresence"]),
-                                 ("VALID", count, missing * len(PACK_IDS), "PARTIAL"))
+                                 ("VALID", count, missing, "EVERY_CURRENT_ENGLISH_KEY_PRESENT"))
                 self.assertEqual([(row["productId"], row["denominator"], row["entriesPresent"])
                                   for row in technical["products"]],
-                                 [(pack_id, count, CURRENT_PACK_COHORT_KEYS) for pack_id in PACK_IDS])
+                                 [(pack_id, count, pack_entry_count(pack_id)) for pack_id in PACK_IDS])
                 readiness = record["externalReadiness"]
                 self.assertEqual((readiness["state"], readiness["externalAcceptance"],
                                   readiness["reportCompletenessState"]),

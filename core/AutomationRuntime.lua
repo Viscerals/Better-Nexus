@@ -96,6 +96,64 @@ local function Level1TomeProgressHide()
     end
 end
 
+-- The level-1 dialog in the session's language. The dialog table above is
+-- filled at load, before a language is known, so the words are resolved each
+-- time the dialog is (re)written. Each helper answers the session pack's own
+-- entry or nil: the English base, a refused or missing entry, an undeclared
+-- key and an absent seam all answer nil, and the caller then shows its own
+-- English, text and buttons together, never two languages in one dialog.
+local function Level1PackText(key)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Text) == "function" then
+        local text, source = localization.Text(key)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return nil
+end
+
+local function Level1PackFormat(key, args)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Format) == "function" then
+        local text, source = localization.Format(key, args)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return nil
+end
+
+-- A count slot's record for a whole number >= 0, or nil.
+local function Level1PackCount(value)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Count) == "function" then
+        local count = localization.Count(value)
+        if type(count) == "table" and count.known == true then return count end
+    end
+    return nil
+end
+
+-- The pack's sentence and button for a progress dialog mode, or nil.
+local function Level1TomeProgressPack(mode, done, total)
+    local doneCount, totalCount = Level1PackCount(done), Level1PackCount(total)
+    if not (doneCount and totalCount) then return nil end
+    local text, button
+    if mode == "done" then
+        text = Level1PackFormat("automation.popup.tome_done",
+            {done = doneCount, total = totalCount})
+        button = text and Level1PackText("automation.button.tome_ok")
+    elseif mode == "stalled" then
+        text = Level1PackFormat("automation.popup.tome_stalled",
+            {done = doneCount, total = totalCount})
+        button = text and Level1PackText("automation.button.tome_ok")
+    else
+        local percentCount = Level1PackCount(
+            total > 0 and math.floor((done * 100) / total + 0.5) or 100)
+        text = percentCount and Level1PackFormat("automation.popup.tome_progress",
+            {done = doneCount, total = totalCount, percent = percentCount})
+        button = text and Level1PackText("automation.button.tome_hide")
+    end
+    if text and button then return text, button end
+    return nil
+end
+
 local function Level1TomePromptShow()
     local a = level1Arm
     if a then
@@ -105,9 +163,19 @@ local function Level1TomePromptShow()
     end
     local info = StaticPopupDialogs["NEXUS_LEVEL1_AUTO_TOMES"]
     if info then
-        info.text = LEVEL1_PROMPT_TEXT
-        info.button1 = "Yes"
-        info.button2 = "No"
+        local packText = Level1PackText("automation.popup.tome_prompt")
+        local packYes = packText and Level1PackText("consent.button.yes")
+        local packNo = packYes and Level1PackText("consent.button.no")
+        if packNo then
+            -- StaticPopup_Show formats info.text: a '%' of the entry is doubled.
+            info.text = (packText:gsub("%%", "%%%%"))
+            info.button1 = packYes
+            info.button2 = packNo
+        else
+            info.text = LEVEL1_PROMPT_TEXT
+            info.button1 = "Yes"
+            info.button2 = "No"
+        end
     end
     if type(StaticPopup_Show) == "function" then
         StaticPopup_Show("NEXUS_LEVEL1_AUTO_TOMES")
@@ -223,6 +291,10 @@ local function Level1TomeProgressUpdate(mode, done, total)
             done, total,
             total > 0 and math.floor((done * 100) / total + 0.5) or 100)
         buttonLabel = "Hide"
+    end
+    do
+        local packText, packButton = Level1TomeProgressPack(mode, done, total)
+        if packText then text, buttonLabel = packText, packButton end
     end
     info = StaticPopupDialogs["NEXUS_LEVEL1_AUTO_TOMES"]
     if info then

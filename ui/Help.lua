@@ -135,7 +135,7 @@ Sync words: queued means waiting to send. Sent means it left this client; receip
 1. Open /nexus orbs, Orbs on the Nexus panel, Orbs / Lost Memories in the Options menu under More help and windows, or Open Orbs... (shown with Orb guidance). Check the assigned Wishlist, missing rolled copies and the confirmed Orb balance. Loading or unavailable data is not a zero balance.
 2. There is no maximum to set. A maximum saved by an earlier version is kept but not used.
 3. Click Start. Nexus uses one Orb at a time on eligible surplus copies and also takes a needed Echo from a free draw. Starting leaves ordinary Automation as it is. Locked and required copies stay protected. An Orb record left from before a reload is kept as history; it does not hold a new Start.
-4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A request whose answer Nexus has not seen is waited on and never repeated. During a loading screen the run sends nothing. Stop always applies. The run also ends when no Orb is left, when no safe source copy is left, or when the game does not take a chosen Echo. Pending means an Orb was requested and its answer has not been seen yet.
+4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A spend or pick whose answer Nexus has not seen is not sent again. Only a redraw still unanswered after 20 seconds, on the same offer with the same cards and Orb count, may be sent once more, and that can spend another Orb. During a loading screen the run sends nothing. Stop always applies. The run also ends when no Orb is left, when no safe source copy is left, or when the game does not take a chosen Echo. Pending means an Orb was requested and its answer has not been seen yet.
 
 The game's auto-accept and other addons' pickers must be off. If the game has no Orb service, only Orb mode is unavailable and ordinary rolling still works. If the Orb service exists but Nexus cannot read its state, ordinary rolling waits too. Login, reconnect, new resources or reload never restart spending.
 
@@ -470,6 +470,38 @@ function H.FormatReference(title, text)
     if head=="" then return body end
     return "|cffffd100"..head.."|r\n\n"..body
 end
+-- A page's shown text without the Auto page's live lines: its blocks, as
+-- H.FormatQuestions or H.FormatReference shows them. The Localization seam
+-- answers the same text for a key for as long as its active language stands
+-- (core/Localization.lua: the base and the packs are copied at load, the
+-- active language is set once a session), so a page is resolved and formatted
+-- once and kept while the seam and its active language are the ones it was
+-- resolved with. Opening a page again then resolves none of its blocks again
+-- (a translated block is checked byte by byte on every lookup). A language
+-- set after the window was first shown resolves every page anew. H.PageText
+-- is unchanged: it reads the seam on every call.
+local shownPages={pages={}}
+local function PageDocument(p)
+    local seam=Nexus.Localization
+    local language=type(seam)=="table" and type(seam.ActiveLanguage)=="function" and (seam.ActiveLanguage()) or nil
+    if shownPages.seam~=seam or shownPages.language~=language then
+        shownPages={seam=seam,language=language,pages={}}
+    end
+    local text=shownPages.pages[p.id]
+    if not text then
+        text=PageText(p)
+        -- Questions (FAQ), owner-approved readability (issue #169): each
+        -- group's first line is its question, drawn in the Nexus heading gold;
+        -- the answer keeps the white body font, and the groups are one more
+        -- blank line apart. The wording is unchanged. Every other page opens
+        -- with its own title in the same gold (v23, H.FormatReference); its
+        -- complete text and every command are unchanged.
+        if p.id=="faq" then text=H.FormatQuestions(text)
+        else text=H.FormatReference(PageTitle(p),text) end
+        shownPages.pages[p.id]=text
+    end
+    return text
+end
 -- v28 r3 (native test.163033, one English session: H.PageText gave the Orbs
 -- page as 8452 bytes and its formatted text as 8486 before SetText, but the
 -- one body FontString stored 8189, so the tail and its final sentence were
@@ -616,6 +648,8 @@ local function NewPart(i)
     fs:SetPoint("TOPLEFT",frame.parts[i-1],"BOTTOMLEFT",0,0)
     fs:SetWidth(585);fs:SetJustifyH("LEFT");fs:SetJustifyV("TOP");fs:SetWordWrap(true)
     fs:Hide()
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(fs) end
     frame.parts[i]=fs
     return fs
 end
@@ -653,15 +687,21 @@ end
 local function Wrapped(v,breaks,line)
     return v and v>=(breaks+1)*math.max(1,(line or 17)*0.4) and v or nil
 end
-local function PlaceDocument(heights,count)
-    local total=0
-    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+-- The scroll child for parts of that total height: the parts plus
+-- DOCUMENT_PAD, at least the viewport, the scroll offset within the range.
+local function FitContent(total)
     local view=tonumber(frame.scroll:GetHeight()) or 0
     local height=math.max(view,total+DOCUMENT_PAD)
     frame.content:SetHeight(height)
     local at=tonumber(frame.scroll:GetVerticalScroll()) or 0
     local range=math.max(0,height-view)
     if at>range then frame.scroll:SetVerticalScroll(range) end
+end
+local function PlaceDocument(heights,count)
+    local total=0
+    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+    FitContent(total)
+    return total
 end
 local SettleStep
 local function StopSettle()
@@ -687,16 +727,35 @@ SettleStep=function(self,elapsed)
         end
     end
     if pending==0 or s.frames>=SETTLE_FRAMES then
-        PlaceDocument(s.heights,s.count)
+        local total=PlaceDocument(s.heights,s.count)
+        -- Every part settled: the document keeps this layout, with what it
+        -- was measured under (KeepLayout). A pass that ran out of frames
+        -- keeps none.
+        if pending==0 then
+            s.drawing.total=total
+            s.document.settled=s.drawing
+        end
         StopSettle()
     end
 end
--- Lays out the shown parts now (each at least its text model) and starts the
--- settle pass for them.
-local function LayoutDocument(shownParts)
+-- What the shown parts' wrapped heights follow besides their text and their
+-- fixed width (NewPart), as the client reports it now: each part's font
+-- (file, size, flags), the scale they are drawn at, and the display size
+-- changes so far (ensure: another pixel size, which no part reports).
+local function Drawing(count)
+    local drawing={scale=frame.content:GetEffectiveScale(),display=frame.displaySizes}
+    for i=1,count do drawing[i]={frame.parts[i]:GetFont()} end
+    return drawing
+end
+-- Lays out the shown parts of `document` now (each at least its text model)
+-- and starts the settle pass for them.
+local function LayoutDocument(document)
     StopSettle()
+    document.settled=nil
+    local shownParts=document.count
     local metrics,scale,line=TextModel()
-    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0}
+    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0,
+        document=document,drawing=Drawing(shownParts)}
     for i=1,shownParts do
         local fs=frame.parts[i]
         fs:SetHeight(0)
@@ -715,6 +774,27 @@ local function LayoutDocument(shownParts)
         frame.settle=s
         frame:SetScript("OnUpdate",SettleStep)
     end
+end
+-- A document the parts still hold (refresh) keeps the heights it settled at
+-- while what it was measured under still stands (Drawing, taken when its
+-- measuring began): the same text at the same width, each part's font, the
+-- scale and the display size. No part is then given a height or measured
+-- again and no settle pass starts. These are compared, not a height read: a
+-- part's reading inside the height it has cannot show that its text has come
+-- to need more room (LayoutMetrics.WrapHeight and Overflows measure at height
+-- 0 for that reason). A document that has not settled, or any difference, is
+-- laid out again exactly as a new one.
+local function KeepLayout(document)
+    local settled=document.settled
+    if not settled or frame.content:GetEffectiveScale()~=settled.scale
+        or frame.displaySizes~=settled.display then return false end
+    for i=1,document.count do
+        local file,size,flags=frame.parts[i]:GetFont()
+        local face=settled[i]
+        if file~=face[1] or size~=face[2] or flags~=face[3] then return false end
+    end
+    FitContent(settled.total)
+    return true
 end
 -- Short task topics (the full-UI design's Help: Getting started, Wishlists vs
 -- Saved Builds, Auto, Sync, Orbs, Support), one per page: a few lines and one
@@ -821,22 +901,34 @@ local function layoutTopic(p)
     frame.scroll:ClearAllPoints();frame.scroll:SetPoint("TOPLEFT",frame,"TOPLEFT",20,top)
     frame.scroll:SetSize(595,math.max(REFERENCE_MIN,top-REFERENCE_BOTTOM))
 end
+-- The window can be built, and opened, before the session's language is
+-- set (an early /nexus reference during start-up; native QA of test.9131 and
+-- test.9132, Russian, without ElvUI: every later open showed the Orbs page in
+-- the client's Latin face). It takes the session face (LayoutMetrics
+-- .ApplySessionFace) once per face: when it is built, and on each page
+-- render (an open, a tab, Previous, Next) before the parts are filled and
+-- measured; a render after the face was given only compares. Nothing is read
+-- or changed in any other language. Parts made later take it where they are
+-- made (NewPart).
+local function FaceOnce()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face and metrics.ApplySessionFace then
+        frame._nexusFaced=face
+        metrics.ApplySessionFace(frame)
+    end
+end
 local function refresh()
+    FaceOnce()
     -- The manual is named Reference everywhere (Help is the guided coach).
     local p=pages[index]
     frame.title:SetText(TF("help.title.window",function() return {page=PageTitle(p)} end,"Nexus Reference - "..p.title))
-    -- Issue #169: the Auto page adds what Auto may do now (Panel
-    -- .AutoDetailLines, from the last committed model and saved settings),
-    -- below the complete reference. Reading it changes nothing.
-    local text=PageText(p)
-    -- Questions (FAQ), owner-approved readability (issue #169): each group's
-    -- first line is its question, drawn in the Nexus heading gold; the answer
-    -- keeps the white body font, and the groups are one more blank line
-    -- apart. The wording is unchanged and the height is measured below.
-    -- Every other page opens with its own title in the same gold (v23,
-    -- H.FormatReference); its complete text and every command are unchanged.
-    if p.id=="faq" then text=H.FormatQuestions(text)
-    else text=H.FormatReference(PageTitle(p),text) end
+    -- The page's own text (PageDocument: resolved and formatted once a
+    -- session language). Issue #169: the Auto page adds what Auto may do now
+    -- (Panel.AutoDetailLines, from the last committed model and saved
+    -- settings), below the complete reference; those lines are read on every
+    -- open. Reading it changes nothing.
+    local text=PageDocument(p)
     local panel=Nexus.Panel
     if p.id=="rolling" and panel and type(panel.AutoDetailLines)=="function" then
         local ok,lines=pcall(panel.AutoDetailLines)
@@ -852,15 +944,28 @@ local function refresh()
     -- still reaches whole FontStrings: the pool grows to what it needs, once,
     -- and is reused (bounded by that document; recorded in
     -- frame.documentBeyondContract), instead of anything being cut or merged.
-    local docParts=SplitDocument(text,PART_BUDGET)
-    if #docParts>#frame.parts then
-        frame.documentBeyondContract=#docParts
-        for i=#frame.parts+1,#docParts do NewPart(i) end
-    end
-    local shownParts=0
-    for i,fs in ipairs(frame.parts) do
-        local s=docParts[i]
-        if s then fs:SetText(s);fs:Show();shownParts=i else fs:SetText("");fs:Hide() end
+    -- The document the parts already hold (the window opened again on the
+    -- page it still shows, with the same "Auto right now" lines) is not split
+    -- and given to them again. For any other document, the parts it uses get
+    -- its text, and of the rest only those the earlier document used are
+    -- emptied and hidden: no other part has held text since it was made.
+    local document=frame.document
+    if not (document and document.text==text) then
+        local docParts=SplitDocument(text,PART_BUDGET)
+        if #docParts>#frame.parts then
+            frame.documentBeyondContract=#docParts
+            for i=#frame.parts+1,#docParts do NewPart(i) end
+        end
+        for i,s in ipairs(docParts) do
+            local fs=frame.parts[i]
+            fs:SetText(s);fs:Show()
+        end
+        for i=#docParts+1,document and document.count or 0 do
+            local fs=frame.parts[i]
+            fs:SetText("");fs:Hide()
+        end
+        document={text=text,count=#docParts}
+        frame.document=document
     end
     frame.page:SetText(TF("help.label.page_position",function(seam)
         return {page=seam.Count(index),total=seam.Count(#pages)} end,"Page "..index.." / "..#pages))
@@ -875,8 +980,9 @@ local function refresh()
     end
     if frame.note and frame.noteIndex~=index then frame.note:SetText("");frame.noteIndex=nil end
     -- v29: the shown parts' heights (LayoutDocument above): the text model
-    -- until the client's wrapped heights settle, then those heights.
-    if frame.content then LayoutDocument(shownParts) end
+    -- until the client's wrapped heights settle, then those heights. The
+    -- document the parts already held keeps its settled heights (KeepLayout).
+    if frame.content and not KeepLayout(document) then LayoutDocument(document) end
     -- v26 (native X1): while the game's "Select an Echo" control is shown in
     -- this strata above the Reference, its own frames are laid out over it
     -- (LayoutMetrics.LiftOwned; levels only, read again on each page).
@@ -974,6 +1080,10 @@ local function ensure()
     -- controls. Palette changes then repaint the same frame through Theme.
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(frame,0.94) end
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(frame) end
+    -- This window, its page tabs (the open page's tab is the disabled one) and
+    -- its buttons are drawn in the client's own font objects: a Russian
+    -- session draws them in the bundled face instead (FaceOnce).
+    FaceOnce()
     frame:HookScript("OnHide",function()
         -- v29: a hidden Reference does no pending height work.
         StopSettle()
@@ -983,6 +1093,12 @@ local function ensure()
         local back=returnTo;returnTo=nil
         if back then pcall(back) end
     end)
+    -- A display size change (another resolution or window mode) draws the text
+    -- at another pixel size: a layout measured before it is not kept
+    -- (Drawing, KeepLayout); the next open or page measures again.
+    frame.displaySizes=0
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:SetScript("OnEvent",function() frame.displaySizes=frame.displaySizes+1 end)
     frame:Hide();UISpecialFrames=UISpecialFrames or {};UISpecialFrames[#UISpecialFrames+1]="NexusHelpWindow"
 end
 -- onReturn (optional): see returnTo above. Without it a pending return stays.

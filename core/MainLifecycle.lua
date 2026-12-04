@@ -640,6 +640,16 @@ function Lifecycle.New(options)
         if type(initialize) ~= "function" then return end
         local ok, err = pcall(initialize, start)
         if not ok then RecordError("Localization.InitializeActiveLanguage", err) end
+        -- A session whose language has a bundled face (Russian) draws its
+        -- hover texts in it from the first one on, before any window or
+        -- owned font is built (LayoutMetrics.EnsureTooltipFace). Every other
+        -- session does nothing here.
+        local metrics = Nexus.LayoutMetrics
+        if type(metrics) == "table" and type(metrics.SessionFace) == "function"
+            and type(metrics.EnsureTooltipFace) == "function" then
+            local faced, face = pcall(metrics.SessionFace)
+            if faced and face then pcall(metrics.EnsureTooltipFace) end
+        end
     end
 
     -- Why a durable language choice cannot be made right now, or nil. Reads

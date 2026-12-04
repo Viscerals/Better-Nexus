@@ -104,7 +104,15 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # stays 5120 (not patched for the features).
 # v47 (2026-11-19, user/coordinator-approved Start/Stop wording): one more
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
-CURRENT_FULL_UI_KEYS = 4117
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of RARITY_TOOLTIP_NEW_ROWS below are
+# appended after those (4132 active); the bounded limit stays 5120.
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of RARITY_CHOICE_NEW_ROWS below
+# are appended after those (4175 active); the bounded limit stays 5120.
+# 2026-11-30 (reachable English): the 106 meanings of REACHABLE_ENGLISH_NEW_ROWS below are appended
+# after those (4281 active); the bounded limit stays 5120.
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row are removed (4279 active).
+CURRENT_FULL_UI_KEYS = 4279
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -186,6 +194,394 @@ SLICE_BC_NEW_ROWS = (
      "random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, "
      "banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An "
      "assigned Wishlist always uses the normal rules instead.", (), None),
+)
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of Plan's
+# Auto-pick by rarity button and chooser row, an independent oracle restated
+# from the English that hover showed from ui/Readout.lua at 640e19c3 (RARITY:
+# tip_heading, rule, the nine state reasons, tip_select, tip_deselect,
+# target_first_run, target_unknown). Same row shape as SLICE_BC_NEW_ROWS. They
+# are the LAST 15 declarations, English entries and context rows, in this
+# order, after the Orb Start/Stop line and the Tome checkbox.
+RARITY_TOOLTIP_NEW_ROWS = (
+    ("editor.tooltip.rarity_heading", "text", "Use auto-pick instead of a Wishlist", (), None),
+    ("editor.tooltip.rarity_rule", "block",
+     "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an "
+     "ordinary level-up offer, the first current offer on a tie. It is not random (Options calls "
+     "it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.", (), None),
+    ("editor.tooltip.rarity_state_off", "text", "Not selected.", (), None),
+    ("editor.tooltip.rarity_state_running", "text",
+     "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.", (), None),
+    ("editor.tooltip.rarity_state_assigned", "text",
+     "Not in use: a Wishlist is assigned here, so that Wishlist is followed.", (), None),
+    ("editor.tooltip.rarity_state_unknown", "text",
+     "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes "
+     "nothing.", (), None),
+    ("editor.tooltip.rarity_state_level", "text",
+     "Selected, not running: it picks only at levels 2 to 79.", (), None),
+    ("editor.tooltip.rarity_state_no_permission", "text",
+     "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for "
+     "you.", (), None),
+    ("editor.tooltip.rarity_state_paused", "text",
+     "Selected, not running: Nexus is paused for this session.", (), None),
+    ("editor.tooltip.rarity_state_auto_off", "text",
+     "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting "
+     "this never starts Auto.", (), None),
+    ("editor.tooltip.rarity_state_waiting", "text",
+     "Selected and Auto is ON, but it is not picking right now (waiting or on hold).", (), None),
+    ("editor.tooltip.rarity_select", "template",
+     "Click to select it for {target}. It asks before it removes an assignment, and it never "
+     "starts Auto.", (("target", "text"),), 2048),
+    ("editor.tooltip.rarity_deselect", "text",
+     "Click to turn it off. Nothing is assigned or unassigned.", (), None),
+    ("editor.tooltip.rarity_target_first_run", "text", "your first run (no Saved Build in use)",
+     (), None),
+    ("editor.tooltip.rarity_target_unknown", "text", "the current Saved Build", (), None),
+)
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of the chat
+# lines, the confirmation, the unknown-assignment reasons and the short state
+# words of the auto-pick by rarity choice, and of the /nexus leveling lines:
+# an independent oracle restated from the English those surfaces showed from
+# ui/Readout.lua (RARITY.text, RARITY.states) and core/Main.lua at 9349a995.
+# The two lines that named the command hold it as {command} (an entry may
+# hold no "|"). Same row shape as SLICE_BC_NEW_ROWS; every template here is a
+# lines = true template, for length room only. They are the LAST 43
+# declarations, English entries and context rows, in this order, after the 15
+# of RARITY_TOOLTIP_NEW_ROWS.
+RARITY_CHOICE_NEW_ROWS = (
+    ("journal.chat.rarity_selected", "template",
+     "Auto-pick by rarity is selected for {target}. {status}", (("target", "text"), ("status", "text"),), 2048),
+    ("journal.chat.rarity_unconfirmed", "template",
+     "The assignment was removed. Nexus is still waiting to confirm that no Wishlist is "
+     "assigned to {target}.", (("target", "text"),), 2048),
+    ("journal.chat.rarity_unknown", "template",
+     "Nothing was changed: Nexus cannot confirm right now whether a Wishlist is assigned to "
+     "{target} ({reason}). Try again when it has loaded, or use Unassign Wishlist in the Echo "
+     "Journal.", (("target", "text"), ("reason", "text"),), 2048),
+    ("journal.chat.rarity_deselected", "block",
+     "Auto-pick by rarity is turned off. Nothing was assigned or unassigned.", (), None),
+    ("journal.chat.rarity_changed", "block",
+     "Nothing was changed: the Saved Build or its assignment changed while the question was "
+     "open. Check it and choose again.", (), None),
+    ("journal.chat.rarity_owner_changed", "block",
+     "Nothing was changed: this character's saved data changed after you were asked.", (), None),
+    ("journal.chat.rarity_write_failed", "block",
+     "Nothing was changed: the assignment could not be removed.", (), None),
+    ("journal.chat.rarity_option_failed", "block",
+     "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.", (), None),
+    ("journal.chat.rarity_option_failed_removed", "block",
+     "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random "
+     "Roll on in Options.", (), None),
+    ("journal.chat.rarity_auto_stopped", "block",
+     "Auto was turned OFF. Press Auto when you want it to pick.", (), None),
+    ("journal.chat.rarity_auto_not_stopped", "block",
+     "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not "
+     "selected.", (), None),
+    ("journal.chat.rarity_pending_save", "block",
+     "Nothing was changed: finish or cancel the pending Save first.", (), None),
+    ("journal.chat.rarity_consent_unavailable", "block",
+     "Nothing was changed: the confirmation could not be shown.", (), None),
+    ("journal.popup.rarity_unassign", "template",
+     "Stop using '{wishlist}' on {target} and auto-pick by rarity instead?", (("wishlist", "text"), ("target", "text"),), 2048),
+    ("journal.popup.rarity_keep", "block",
+     "The Wishlist stays saved; only this assignment is removed. No other Saved Build changes.", (), None),
+    ("journal.popup.rarity_select", "template",
+     "Use auto-pick by rarity on {target}? No Wishlist is assigned there.", (("target", "text"),), 2048),
+    ("journal.popup.rarity_auto_off", "block",
+     "This does not start Auto. Press Auto on the main panel when you want it to pick.", (), None),
+    ("journal.popup.rarity_auto_on", "block",
+     "Auto is ON: choosing this turns Auto OFF. Press Auto again when you want it to pick by "
+     "rarity.", (), None),
+    ("journal.button.rarity_confirm", "text",
+     "Use auto-pick", (), None),
+    ("journal.value.rarity_reason_loading", "text",
+     "still loading", (), None),
+    ("journal.value.rarity_reason_restoring", "text",
+     "restoring", (), None),
+    ("journal.value.rarity_reason_unavailable", "text",
+     "temporarily unavailable", (), None),
+    ("journal.value.rarity_reason_empty_slot", "text",
+     "this Saved Build holds no Echoes", (), None),
+    ("journal.value.rarity_reason_first_run_plan", "text",
+     "this Saved Build follows the first-run plan", (), None),
+    ("journal.value.rarity_reason_first_run_plan_pending", "text",
+     "a first-run plan is stored and would be assigned here in its place", (), None),
+    ("journal.value.rarity_reason_no_saved_build", "text",
+     "no Saved Build is selected", (), None),
+    ("journal.value.rarity_reason_owner", "text",
+     "the character is not known", (), None),
+    ("journal.value.rarity_reason_not_confirmed", "text",
+     "not confirmed", (), None),
+    ("journal.value.rarity_reason_unreadable", "text",
+     "not readable", (), None),
+    ("editor.value.rarity_short_running", "text",
+     "ON", (), None),
+    ("editor.value.rarity_short_assigned", "text",
+     "not in use", (), None),
+    ("editor.value.rarity_short_unknown", "text",
+     "not known", (), None),
+    ("editor.value.rarity_short_level", "text",
+     "levels 2-79 only", (), None),
+    ("editor.value.rarity_short_no_permission", "text",
+     "autoPick off", (), None),
+    ("editor.value.rarity_short_paused", "text",
+     "paused", (), None),
+    ("editor.value.rarity_short_auto_off", "text",
+     "Auto OFF", (), None),
+    ("editor.value.rarity_short_waiting", "text",
+     "waiting", (), None),
+    ("command.chat.leveling_usage", "template",
+     "usage: {command}", (("command", "text"),), 2048),
+    ("command.chat.leveling_state_on", "text",
+     "Random Roll: ON", (), None),
+    ("command.chat.leveling_state_off", "text",
+     "Random Roll: OFF", (), None),
+    ("command.chat.leveling_state_on_session", "text",
+     "Random Roll: ON (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_state_off_session", "text",
+     "Random Roll: OFF (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_explanation", "template",
+     "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+     "assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first "
+     "current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto "
+     "ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new "
+     "pick at level 80. {command}", (("command", "text"),), 2048),
+)
+# 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven
+# through real triggers; 11 Orb fallback siblings of the same book that no harness route reaches): the level-1 Echo Tome dialog (core/AutomationRuntime.lua), Orb run reasons
+# (core/OrbRuntime.lua, core/OrbAdapter.lua), Random Roll and Auto reasons (core/AutomationRuntime.lua,
+# logic/Policy.lua, logic/EchoWeaver.lua, core/GameAdapter.lua) and Echo Journal and Wishlist editor
+# refusals (ui/JournalTab.lua, core/GameAdapter.lua, core/WishlistController.lua, core/Store.lua): an
+# independent oracle restated from the English those producers hold at dc9f972e, with each variable
+# part as a named slot. Same row shape as SLICE_BC_NEW_ROWS; a slot is "text" or "count"; every
+# template here is a lines = true template, for length room only. They are the LAST 106 declarations,
+# English entries and context rows, in this order, after the 43 of RARITY_CHOICE_NEW_ROWS.
+REACHABLE_ENGLISH_NEW_ROWS = (
+    ("automation.popup.tome_prompt", "block",
+     "Your wishlist requires Echo Tome changes, but Auto is OFF. Enable Auto to configure them"
+     " before you level past 1?", (), None),
+    ("automation.popup.tome_progress", "template",
+     "Configuring Echo Tomes: {done} / {total} ({percent}%) \u2014 Please wait before leveling "
+     "up...", (("done", "count"), ("total", "count"), ("percent", "count"),), 2048),
+    ("automation.popup.tome_stalled", "template",
+     "Echo Tomes: {done} of {total} confirmed. Remaining tomes are unconfirmed or unreadable \u2014"
+     " Nexus will not send another automatic change.", (("done", "count"), ("total", "count"),), 2048),
+    ("automation.popup.tome_done", "template",
+     "Echo Tomes configured ({done} / {total})! You may now level up.", (("done", "count"), ("total", "count"),), 2048),
+    ("automation.button.tome_ok", "text",
+     "OK", (), None),
+    ("automation.button.tome_hide", "text",
+     "Hide", (), None),
+    ("orb.runtime.auto_wait_offer", "text",
+     "Waiting for the Orb offer.", (), None),
+    ("orb.runtime.auto_wait_redrawn_offer", "text",
+     "Waiting for the redrawn Orb offer.", (), None),
+    ("orb.runtime.auto_wait_chosen_echo", "text",
+     "Waiting for the chosen Echo.", (), None),
+    ("orb.runtime.auto_no_answer", "block",
+     "Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends "
+     "automation.", (), None),
+    ("orb.runtime.auto_stopped", "text",
+     "Stopped. No further Orb action will be sent.", (), None),
+    ("orb.runtime.auto_orb_spent", "text",
+     "One Orb spent; waiting for its offer.", (), None),
+    ("orb.runtime.auto_offer_redrawn", "text",
+     "Orb offer redrawn; waiting for the new offer.", (), None),
+    ("orb.runtime.auto_echo_chosen", "text",
+     "Needed Echo chosen; waiting for the result.", (), None),
+    ("orb.runtime.auto_paused_resume_first", "text",
+     "Nexus is paused for this session. Resume Nexus first.", (), None),
+    ("orb.runtime.auto_paused_no_action", "text",
+     "Nexus is paused for this session. No Orb action is sent.", (), None),
+    ("orb.runtime.auto_wait_after_loading", "text",
+     "Waiting after loading.", (), None),
+    ("orb.runtime.auto_choice_left_to_you", "text",
+     "An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.", (), None),
+    ("orb.runtime.auto_wait_pending_action", "text",
+     "Waiting for the game's pending action.", (), None),
+    ("orb.runtime.auto_loadout_changed", "text",
+     "The active loadout changed. Orb automation ended.", (), None),
+    ("orb.runtime.auto_pick_refused_offer", "text",
+     "The game did not take the chosen Echo. The offer is left to you.", (), None),
+    ("orb.runtime.auto_pick_refused_choice", "text",
+     "The game did not take the chosen Echo. The Echo choice is left to you.", (), None),
+    ("orb.runtime.auto_no_orbs_to_redraw", "text",
+     "No Orbs left to redraw. The Orb offer is left to you.", (), None),
+    ("orb.runtime.auto_no_redraw_on_client", "text",
+     "This game client offers no Orb redraw. The Orb offer is left to you.", (), None),
+    ("orb.runtime.auto_redraw_not_allowed", "text",
+     "The game does not allow an Orb redraw now. The Orb offer is left to you.", (), None),
+    ("orb.adapter.choice_memory_card", "text",
+     "The Orb offer shows a memory card. Nexus leaves that choice to you; no choice was sent.", (), None),
+    ("orb.adapter.client_spec_draw", "block",
+     "The game's Echo choice data reports a specialization draw, which is not an Orb choice. "
+     "No Orb or choice was sent. Use the game's own Orb and choice windows.", (), None),
+    ("orb.adapter.redraw_call_failed", "text",
+     "The redraw call failed; its outcome is unknown. No repeat will be sent.", (), None),
+    ("orb.runtime.auto_unavailable", "text",
+     "Orb mode is unavailable.", (), None),
+    ("orb.runtime.auto_ownership_lost", "text",
+     "Orb ownership was lost.", (), None),
+    ("orb.runtime.auto_assign_wishlist_first", "text",
+     "Assign a resolved Wishlist to the active loadout first.", (), None),
+    ("orb.runtime.auto_request_refused", "text",
+     "The game refused the Orb request.", (), None),
+    ("orb.runtime.auto_request_refused_unsent", "text",
+     "The game refused the Orb request. Nothing was sent.", (), None),
+    ("orb.runtime.auto_request_unknown", "text",
+     "The last Orb request has an unknown outcome. Nothing is repeated.", (), None),
+    ("orb.runtime.auto_state_unreadable", "text",
+     "The current Orb state cannot be read.", (), None),
+    ("orb.adapter.choice_not_three_cards", "text",
+     "The Orb offer is not a complete three-card choice. No choice was sent.", (), None),
+    ("orb.adapter.spend_choice_open", "text",
+     "An Echo choice is open. No Orb was spent.", (), None),
+    ("orb.adapter.client_unreadable", "text",
+     "The game's Echo choice state cannot be read. No Orb or choice was sent.", (), None),
+    ("orb.adapter.redraw_state_check_failed", "text",
+     "The Orb state check failed. No redraw was sent.", (), None),
+    ("automation.status.random_roll_idle_level1", "text",
+     "Random Roll: idle at level 1 (no level-up offer yet; no tome setup)", (), None),
+    ("automation.status.random_roll_stopped_level80", "text",
+     "Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)", (), None),
+    ("automation.status.random_roll_stopped_level80_sent", "block",
+     "Random Roll: stopped at level 80; the Echo selection already sent still waits for its "
+     "result (nothing is resent)", (), None),
+    ("automation.status.level_unknown", "text",
+     "the character level is unknown", (), None),
+    ("automation.status.save_unavailable", "text",
+     "Automatic saving is not available with this game client -- finished run not saved", (), None),
+    ("automation.chat.save_unavailable", "block",
+     "Automatic saving is not available with this game client. This finished run was not saved"
+     " and Nexus will not keep retrying; your Saved Builds are unchanged.", (), None),
+    ("automation.reason.random_roll_highest_rarity", "text",
+     "Random Roll: highest-rarity offer (first current offer on a tie)", (), None),
+    ("automation.reason.random_roll_not_clean_board", "text",
+     "Random Roll: the offer is not a clean three-card board; pick manually", (), None),
+    ("automation.reason.random_roll_two_rarities", "text",
+     "Random Roll: one Echo is offered at two rarities", (), None),
+    ("automation.reason.random_roll_rarity_unknown", "text",
+     "Random Roll: the rarity of an offer is unknown; pick manually", (), None),
+    ("automation.reason.random_roll_wait_pending_pick_count", "text",
+     "Random Roll: waiting for pending-pick count", (), None),
+    ("automation.reason.random_roll_wait_three_card_board", "text",
+     "Random Roll: waiting for three-card board", (), None),
+    ("automation.reason.random_roll_wait_action_confirmation", "text",
+     "Random Roll: waiting for action confirmation", (), None),
+    ("automation.reason.random_roll_wait_pick_window", "text",
+     "Random Roll: waiting for the game's own pick window to pass", (), None),
+    ("automation.reason.random_roll_orb_active_or_unknown", "text",
+     "Random Roll: Orb state active or unknown", (), None),
+    ("automation.reason.random_roll_wait_owned_sync", "text",
+     "Random Roll waits: owned Echoes not synchronized", (), None),
+    ("automation.reason.random_roll_wait_unassigned", "text",
+     "Random Roll waits: no Wishlist is not positively known (unassigned)", (), None),
+    ("automation.reason.random_roll_wait_loading", "text",
+     "Random Roll waits: no Wishlist is not positively known (loading)", (), None),
+    ("automation.reason.random_roll_wait_restoring", "text",
+     "Random Roll waits: no Wishlist is not positively known (restoring)", (), None),
+    ("automation.reason.random_roll_wait_unavailable", "text",
+     "Random Roll waits: no Wishlist is not positively known (unavailable)", (), None),
+    ("automation.reason.assign_wishlist", "text",
+     "assign a Wishlist", (), None),
+    ("automation.reason.wait_locked_echo_state", "text",
+     "waiting for locked Echo state", (), None),
+    ("automation.reason.wait_action_confirmation", "text",
+     "waiting for action confirmation", (), None),
+    ("automation.reason.wait_pick_window", "text",
+     "waiting for the game's own pick window to pass", (), None),
+    ("automation.reason.souvenir_reveal", "text",
+     "Give up the unneeded souvenir and reveal three Echoes (EchoWeaver)", (), None),
+    ("automation.reason.souvenir_reveal_sent", "text",
+     "souvenir given up; waiting for the three revealed Echoes", (), None),
+    ("automation.reason.souvenir_player_choice", "text",
+     "souvenir: take it or draw three random Echoes; the choice is left to the player", (), None),
+    ("automation.reason.auto_off", "text",
+     "Auto is OFF: no rechecks and no automatic actions", (), None),
+    ("automation.reason.nothing_holds", "text",
+     "nothing known here holds it", (), None),
+    ("automation.reason.game_action_pending", "text",
+     "the game shows an Echo action or selection pending; Nexus sends no Echo action until it "
+     "clears", (), None),
+    ("automation.reason.hold_manual_mode", "text",
+     "manual mode", (), None),
+    ("automation.reason.hold_loading_screen", "text",
+     "loading screen (waiting for world entry)", (), None),
+    ("automation.reason.hold_settling", "text",
+     "settling after world entry", (), None),
+    ("automation.reason.hold_user_acting", "text",
+     "user acting", (), None),
+    ("automation.reason.hold_client_auto_accept", "text",
+     "client auto-accept re-enabled", (), None),
+    ("automation.reason.hold_other_addon", "text",
+     "Another Echo automation addon is loaded -- disable it", (), None),
+    ("automation.value.action_take", "text",
+     "take", (), None),
+    ("automation.value.action_banish", "text",
+     "banish", (), None),
+    ("automation.value.action_freeze", "text",
+     "freeze", (), None),
+    ("automation.value.action_reroll", "text",
+     "reroll", (), None),
+    ("automation.value.action_reveal", "text",
+     "reveal", (), None),
+    ("automation.value.intent_submitted", "text",
+     "submitted", (), None),
+    ("automation.value.intent_uncertain", "text",
+     "uncertain", (), None),
+    ("automation.value.intent_expired", "text",
+     "expired", (), None),
+    ("automation.value.intent_rejected", "text",
+     "rejected", (), None),
+    ("automation.value.no_improvement_farther", "text",
+     "this run finished farther from the wishlist than your saved snapshot", (), None),
+    ("automation.value.no_improvement_no_exact_gain", "text",
+     "no exact gain (wishlist +0, filler +0)", (), None),
+    ("automation.status.action_wait", "template",
+     "{state} {action}", (("state", "text"), ("action", "text"),), 2048),
+    ("automation.reason.action_result_wait", "template",
+     "waiting for the result of the automatic {action} ({state})", (("action", "text"), ("state", "text"),), 2048),
+    ("automation.reason.action_refused", "template",
+     "the game refused the last automatic {action} on this choice; waiting for a new choice", (("action", "text"),), 2048),
+    ("automation.reason.world_pending", "template",
+     "no confirmed result for {action} sent before the loading screen -- turn Auto off and on "
+     "to continue", (("action", "text"),), 2048),
+    ("automation.status.loadout_empty", "template",
+     "Loadout {slot} is empty. A Wishlist can be assigned once it holds Echoes.", (("slot", "count"),), 2048),
+    ("automation.status.loadout_unassigned", "template",
+     "Loadout {slot} has no wishlist association. Set it in the Echo Journal.", (("slot", "count"),), 2048),
+    ("editor.reason.that_saved_build_changed_or_could_not_be_read", "block",
+     "That Saved Build changed or could not be read after you chose it. Nothing was assigned. "
+     "Open the Wishlist list and choose again.", (), None),
+    ("editor.reason.wishlist_changed_refresh_and_try_again", "text",
+     "wishlist changed; refresh and try again", (), None),
+    ("editor.reason.wishlist_identity_is_ambiguous_refresh", "text",
+     "wishlist identity is ambiguous; refresh and try again", (), None),
+    ("editor.notify.server_slot_refused_entries", "template",
+     "Not saved: server Wishlist slot {slot} refuses some Echoes. The Nexus editor shows only "
+     "its wanted Echoes and cannot keep those refusals, so saving it from Nexus would remove "
+     "those refusals. Nothing was uploaded or assigned, and your edits are kept. Change this "
+     "Wishlist in the game's Echo Journal instead.", (("slot", "text"),), 2048),
+    ("editor.notify.apply_refused_entries", "block",
+     "this server Wishlist refuses some Echoes, and saving it from Nexus would remove those "
+     "refusals; nothing was saved -- change it in the game's Echo Journal instead", (), None),
+    ("editor.notify.note_saved_format_read_only", "template",
+     "saved data format {number} is kept unchanged and read-only", (("number", "count"),), 2048),
+    ("editor.notify.note_saved_format_invalid", "block",
+     "the saved data format marker is not valid, so saved data is kept unchanged and read-only", (), None),
+    ("editor.value.write_reason_saved_format", "text",
+     "saved-format", (), None),
+    ("editor.value.write_reason_database", "text",
+     "database", (), None),
+    ("editor.value.write_reason_identity", "text",
+     "identity", (), None),
+    ("editor.value.write_reason_lifecycle", "text",
+     "lifecycle", (), None),
+    ("editor.value.write_reason_migration_marker", "text",
+     "migration-marker", (), None),
+    ("editor.value.write_reason_container", "text",
+     "container", (), None),
+    ("editor.value.write_reason_row", "text",
+     "row", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

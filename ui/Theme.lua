@@ -648,9 +648,13 @@ local function SyncMenuList(list)
     local fill = list and menuFills[list]
     if not fill then return false end
     local open = _G.UIDROPDOWNMENU_OPEN_MENU
+    local metrics = Nexus.LayoutMetrics
+    local face = type(metrics) == "table" and type(metrics.SyncMenuFace) == "function" and metrics.SyncMenuFace or nil
     if not (open ~= nil and menuOwners[open] and list:IsShown()) then
         fill:Hide()
         menuLists[list] = nil
+        -- Its rows get the client's font objects back (LayoutMetrics.SyncMenuFace).
+        if face then pcall(face, list, false) end
         return false
     end
     if not active then Active() end
@@ -658,13 +662,25 @@ local function SyncMenuList(list)
     pcall(fill.SetVertexColor, fill, c[1], c[2], c[3], 1)
     fill:Show()
     menuLists[list] = open
+    -- Rows whose label needs the bundled face take it while this list shows
+    -- the Nexus menu (a Russian session; the Russian language row anywhere).
+    if face then pcall(face, list, true) end
     return true
+end
+
+-- Whether this shared list shows a Nexus menu now (read only).
+function T.ShowsNexusMenu(list)
+    return list ~= nil and menuLists[list] ~= nil
 end
 
 local function HideMenuFill(list)
     local fill = menuFills[list]
     if fill then fill:Hide() end
     menuLists[list] = nil
+    local metrics = Nexus.LayoutMetrics
+    if type(metrics) == "table" and type(metrics.SyncMenuFace) == "function" then
+        pcall(metrics.SyncMenuFace, list, false)
+    end
 end
 
 -- Made once per shared list, the first time a Nexus menu shows in it.

@@ -40,6 +40,19 @@ for _,pair in ipairs({{'catalog list',c.SetScrollOffset,c.ClampScroll,c.AdjustSc
  -- An empty list.
  Set(5)
  check(Clamp(0,10)==0,name..': an empty list is at the top: '..Clamp(0,10))
+ -- The wheel with the last full window the list was drawn with (2026-12-02):
+ -- a notch past it from an offset at it keeps the offset and touches
+ -- nothing; below it the notch moves (at most to it); up always moves; with
+ -- no bound the notch moves as before.
+ local function Revision() return select(2,c.RefreshState()) end
+ Set(10)
+ local before=Revision()
+ check(Adjust(-1,10)==10 and Revision()==before,name..': a notch past the drawn bottom keeps the offset and the revision')
+ check(Adjust(-1,12)==12 and Revision()~=before,name..': a notch below the drawn bottom moves to it: '..tostring(Adjust(0,12)))
+ Set(10)
+ check(Adjust(1,10)==7,name..': a notch up moves 3 rows')
+ Set(10)
+ check(Adjust(-1)==13,name..': without a bound a notch moves 3 rows as before')
 end
 
 print('PASS wishlist_scroll_clamp checks='..checks)

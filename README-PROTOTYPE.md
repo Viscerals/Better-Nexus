@@ -270,8 +270,10 @@ and Help spend nothing.
 4. The run continues after each answer the game publishes. It ends when the
    Wishlist goal is met, when no Orb or safe source copy is left, when the game
    does not take a chosen Echo, when the active loadout changes, or when you
-   press **Stop**. A request whose answer Nexus has not seen is waited on and
-   never repeated.
+   press **Stop**. A spend or pick whose answer Nexus has not seen is not sent
+   again. Only a redraw still unanswered after 20 seconds, on the same offer
+   with the same cards and Orb count, may be sent once more, and that can
+   spend another Orb.
 
 Login, reconnect, new resources or reload never restart spending. If the game
 has no Orb service, only Orb mode is unavailable and ordinary rolling still

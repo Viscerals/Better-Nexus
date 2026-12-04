@@ -166,6 +166,10 @@ function M.ShowIfNeeded()
     if Nexus.Panel and Nexus.Panel.AttachMenuFrame then Nexus.Panel.AttachMenuFrame(popup) end
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(popup, 0.96) end
     if Nexus.Panel and Nexus.Panel.CloseOtherWindows then Nexus.Panel.CloseOtherWindows("NexusChangelogPopup") end
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(popup) end
     popup:Show()
 end
 

@@ -1395,8 +1395,8 @@ T.Guide = {
                 'Without Auto, Nexus only recommends: you choose every offer yourself.',
                 'Auto is a separate switch on the Nexus panel, with its own warning. This guide never turns it on or off.'}},
             {page = 'orbs', title = 'Orbs / Lost Memories', paras = {
-                'Orb runs are optional and separate from setup. Opening the Orbs window, reading it or using Max spends nothing.',
-                'A run spends Orbs only after you press Start, within the maximum you approve. Closing the window does not stop a run: use Pause or Stop.'}},
+                'Orb runs are optional and separate from setup. Opening the Orbs window or reading it spends nothing.',
+                'A run spends Orbs only after you press Start. It rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. Closing the window does not stop a run: press Stop to end it.'}},
             {page = 'sharing', title = 'Shared builds and DPS', paras = {
                 'Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled.',
                 'What Sync sends depends on your saved Sync mode; with Sync Off, Nexus sends nothing. This guide never sends anything.'}},
@@ -1407,8 +1407,10 @@ T.Guide = {
         body = 'This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.',
         bodyReplay = 'Running the guide again resets nothing. It checks again what is set now, and you can change anything.',
         paths = {
-            {id = 'new', title = 'New to Nexus', desc = 'Start a Wishlist and give it a build slot. About 3 minutes.'},
-            {id = 'existing', title = 'I already have a Saved Build', desc = 'Point one of your Saved Builds at a Wishlist. You will see what gets replaced first.'},
+            -- One setup route (independent first-use review, rank 2): "New to
+            -- Nexus" and "I already have a Saved Build" chose the same seven
+            -- steps. A place kept as 'existing' resumes as this row.
+            {id = 'new', title = 'Set up Nexus', desc = 'Choose or make a Wishlist and where it applies. You will see what gets replaced first. About 3 minutes.'},
             {id = 'explore', title = 'Just look around', desc = 'See how recommendations and Auto work. Nothing is set up or changed.'}}},
     wishlist = {title = 'Choose a Wishlist',
         conceptWish = 'Wishlist - what you want', conceptWishBody = 'The Echoes you are aiming for.',

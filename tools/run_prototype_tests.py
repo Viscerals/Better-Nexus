@@ -342,8 +342,19 @@ DEFAULT_TIMEOUT_SECONDS=45
 # (catalog_root_capacity 9.6-11.5 s; 44088186649 job 134056099608, test.9096 base, and
 # 44249390173 attempt 2). Locally they take 30 s, 25 s and 26 s, identical before and after the
 # 9101 rolling changes. 90 s is about 1.5x the slowest observed runner's projected time.
+# auto_reason_languages (seven languages, a full boot per scenario) takes 28.1-28.2 s locally, as
+# orb_bounded_recovery (29.3 s) does. Hosted run 46907342357 stopped it at 45.03 s (literal-head job
+# 143553037102) and 45.07 s (merge job 143553037743), where orb_bounded_recovery took 62.9 s and
+# 51.7 s and automation 49.7 s and 40.4 s (2.1x and 1.7x local): a projected 48-61 s, so it
+# takes orb_bounded_recovery's 90 s.
+# orb_reason_languages (seven languages, a fresh Orb world per case) takes 23.4-23.6 s locally at
+# c3ac6692 (21.7-21.8 s before its two auto_assign_wishlist_first cases). Hosted run 47004465035
+# stopped it at 45 s in both jobs (literal-head 143905701842, merge 143905701859), where
+# auto_reason_languages took 65.4 s and 65.9 s, orb_bounded_recovery 59.8 s and 60.3 s and
+# automation 48.0 s and 48.3 s (2.0x local): a projected 47-48 s, so it takes the same 90 s.
 TEST_TIMEOUT_SECONDS={'catalog_root_capacity':120,'sync_admission_traffic_acceptance':120,
-    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90}
+    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90,
+    'orb_reason_languages':90}
 
 # Issue #132: an accepted Wishlist upload stays bound to the editor/Create context and draft that
 # authorized it (SETUP/EXPECT/GUARD). Categories are pinned to the fixed public base bc5f495, whose
@@ -468,6 +479,60 @@ NAMES += ['l10n_ui_panel']
 NAMES += ['l10n_ui_wishlist']
 # Full-UI family orb (helper a2e9c1797a97d607b): Orb window states, history, Continue chrome, strip, mini panel and hovers under a pseudo pack; runtime texts mapped at display; no spend/action/send/write (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_orb']
+# Russian font rendering (reports on public test 9116): in a Russian session the Nexus-owned fonts, the HUD Options button and the Wishlist editor's labels and buttons take the bundled PT Sans face at unchanged sizes, across a reload; a Polish session takes the same face for its Latin Extended-A letters, and the face maps every character the Polish and Russian packs draw; English, French, German, Spanish and Portuguese sessions and every client font object are untouched (synthetic font model; native glyph rendering not proven).
+NAMES += ['russian_session_face']
+# Russian UI completion: the ruRU pack holds an accepted entry for every English key through the runtime loader (the 40 meanings it lacked resolve from the pack with their placeholders and slash commands; English shows the exact English; each of the other five packs holds an accepted entry for every English key too), and the editor's instruction line is no wider than the English one in the bundled face (font advance widths; offline, not the client's rendering)
+NAMES += ['russian_catalog_complete']
+# Russian text outside the HUD and editor (field reports on private test 9118): in a Russian session the first-launch warning, the Welcome, the checklist, the guided coach and the settings window take the bundled face at unchanged sizes, and a tooltip of a Nexus frame takes it per line and gives the client font objects back on hide or another owner; in English and French only the Russian row of the Language settings and its hover text take it, nothing else is read or changed and the shared tooltip is not hooked before that; the editor's New Wishlist button has the shorter Russian label (synthetic font and tooltip model; native rendering not proven)
+NAMES += ['russian_surface_faces']
+# Russian menus and start-up windows (tester reports on private test 9119 and its review): rows of a Nexus menu in the client's shared dropdown lists take bundled-face copies of the client font objects they hold (every row in a Russian session, only the Russian language row otherwise) and get the very objects back on close, a closed submenu and another addon's menu; a Language settings slot keeps its colour and alignment after the Russian row; the loading window (also one built before the language is set), the release note and the shared start-up window take the face; the drag grip's hover says Shift and left button; both Auto-manage hovers are Nexus tooltips (synthetic dropdown, font and tooltip model; the client's dropdown code and rendering are not observed)
+NAMES += ['russian_menu_faces']
+# Russian workspace and Help tabs (tester screenshots; exact build not stated): in a Russian session the workspace tabs (open and not open), Help, Reference and titles of the Build Library and the Leaderboard after FullUIWorkspaces.ApplyHeader, the Help window's page tabs (the disabled open one and the enabled others, across a page change), and every label and template button of those three windows hold the bundled face at unchanged sizes; English and French read and change nothing; no Russian text says "список желаний" (synthetic font model; native rendering not proven)
+NAMES += ['russian_workspace_faces']
+# Russian and Polish glyphs in the Orb window and the Journal's Wishlist strip (native test of 9127 without another UI addon: question marks and wrong diacritics there): in a Russian and a Polish session every label and template button of the Orb window's run page, history page and copy view, of the Journal strip and of its picker (empty row, rows made at a later open, Unassign row) holds the bundled face at unchanged sizes; English and French read and change nothing; no client font object is set (synthetic font model; native rendering not proven)
+NAMES += ['session_face_orb_journal']
+# Polish main Orb on test.9128-431c907a (native: the Wishlist line stayed in the client face until the face pass ran on the open window): under a modelled client rule (a SetFont made while the window had never been shown is dropped at its first Show), opening the Orb window leaves its Wishlist line and every run and history label in the bundled face in Polish and Russian, also after reopen, when opened on the history page first, and when the window was built before the session language was active; no font is set on a refresh tick; English and French unchanged (synthetic font model; the client's rule and glyphs are native evidence)
+NAMES += ['session_face_orb_first_show']
+# The Wishlist editor's save-result line in Polish (native tests of 9127 and 9130, without and with ElvUI): after Create unassigned the Polish line beside Assign now leaves 10 units of its 330 width in both natively measured configurations (bundled PT Sans advance widths at the effective sizes calibrated from four native readings: 11.25 for nominal 10, 13.2 for ElvUI's 12) and is no wider than the English line; heading saved and not assigned, body the plan and the player's own choice; the English line is unchanged; the hover repeats it whole; an idle editor sets it no more often than in English (calibrated offline widths; the client's rendering is native evidence)
+NAMES += ['polish_save_result_fit']
+# The Wishlist editor's top context row in Polish for a remembered empty Saved Build (native tests of 9130, without and with ElvUI: the state cell cut at the right): the row made as the editor makes it shows every Polish cell whole with 40 units to spare, gaps included, in both configurations (bundled PT Sans at factors extrapolated from the small-font calibration, conservative against the native cut point it reproduces at 1.09); English shows its exact four cells; a repeated update is settled (calibrated offline widths; the client's rendering is native evidence)
+NAMES += ['polish_destination_row_fit']
+# The Wishlist editor's mouse wheel past the bottom of a list (independent performance review of 9131, 2026-12-02: each such notch redrew the unmoved list): at the bottom of the catalog and of the Selected list, 20 notches past the bottom cost no more text writes or width/height reads than 20 plain refreshes and leave the rows as they were; a notch that moves still redraws and moves, in both directions; the wheel still refreshes; a list that shrank is still clamped (synthetic widget counts, not native frame time)
+NAMES += ['wishlist_wheel_edge']
+# Community Builds scrolling (independent performance review of 9131, 2026-12-02: 20 alternating real wheel notches read 100 full records): an ordinary row's card data is read once per publication and kept as a private copy with only the icons a card shows; 20 notches read only rows first shown; every bound card keeps its title, icons and +N count; a build library revision reads again; a click still selects and highlights; Saved Build mirrors stay read live (synthetic counts, not native frame time)
+NAMES += ['community_scroll_record_reads']
+# Orb Help and the Orb window's run line in all seven languages (independent first-use review, rank 1: they said an unanswered request is never repeated, but one overdue redraw may be sent again and can spend another Orb): Help > Orbs and the Orb window, opened through their own entries, name the one redraw sent again after 20 seconds and no longer say never repeated; the pre-reload record paragraph is unchanged (synthetic; draft translations)
+NAMES += ['orb_help_redraw_retry']
+# One setup action in the coach's Welcome (independent first-use review, rank 2: New to Nexus and I already have a Saved Build chose the same seven steps): in all seven languages Help opens the coach on a Welcome step with exactly two choices, the pack's Set up Nexus row and Just look around, and no persona title; setup is the seven steps, Just look around the four-step lesson; a place kept as existing is still the setup route and is not rewritten (synthetic; draft translations)
+NAMES += ['guide_one_setup_route']
+# Reference and the Orb window opened before start-up sets the saved Russian language (native QA of 9131 and 9132 without ElvUI: Reference > Orbs in the client's Latin face on every later open): in a client-face and an ElvUI-like mode, Reference > Orbs opened early and again shows every part and the topic card in the bundled face with a late session's text and wrapped heights; the Orb window left open shows its lines in the bundled face from its next refresh; reopening and later ticks set no font; English unchanged (synthetic font model; native rendering pending)
+NAMES += ['reference_face_after_activation']
+# The Orb window's balance line with the Start/Stop run sentence (native QA of 9133, Russian with ElvUI: the sentence was cut at the line's 34-unit cap): in a client and an ElvUI-like font mode and in all seven languages, the line holds its whole wrapped text (it may take up to 72 units while it shows that sentence; 34 otherwise) (modelled PT Sans widths and rows; native fit pending)
+NAMES += ['orb_balance_run_line']
+# Idle Orb texts no longer name the removed maximum (2026-12-02), in every language.
+NAMES += ['orb_idle_no_maximum']
+# The mini panel's usage hover and the coach's Orbs topic describe Start/Stop (2026-12-02), in every language.
+NAMES += ['orb_usage_reference_wording']
+# The Build Library's Sync Now after a receive window with no answer (scratch repro on 9127: receiving off, view clean, binds unchanged, button still Listening): once the windows of a real Sync Now end, the button says Sync Now and the line no longer says it is listening, with no rebind or deferred refresh; the ended window is stated once and an idle Library renders no status again; a window whose data changed still publishes once (synthetic; no peer, native NOT_RUN)
+NAMES += ['library_listening_expiry']
+# Russian auto-pick hover (tester report on private test 9121): the hover of Plan's Auto-pick by rarity button and chooser row shows the ruRU pack's heading, rule, state reason and click line with the destination in the pack's shared Saved Build wording, on every state and destination path, and a French, German, Spanish, Polish and Portuguese session shows its own pack's four lines the same way; an English session shows the four English lines exactly as before, a missing entry or an absent seam shows the whole English line, the mode's chat and confirmation words stay English, and hovering changes nothing (synthetic tooltip capture; the client's tooltip width, wrapping and glyphs are not observed)
+NAMES += ['rarity_tooltip_russian']
+# Translations that follow the current English (request of 2026-11-28): in each of the six languages the 35 Help, hover and FAQ entries whose English the Orb rework and the Shift-drag change rewrote resolve from the session's pack and no longer name an Orb maximum, Pause or Resume, name the Shift key and the Tome checkbox where the English does, and the Help window's Orbs page shows the current steps; English shows its English (synthetic; named terms only, the wording is unreviewed draft)
+NAMES += ['l10n_orb_help_current']
+# The auto-pick by rarity choice in every language (request of 2026-11-28): its chat lines, confirmation, state words and the
+# /nexus leveling lines are the session pack's in each of the six languages, one language a sentence, English byte for byte as before.
+NAMES += ['rarity_choice_languages']
+# The same words reached through real triggers (release check of 2026-12-03): each state of the mode, as a player reaches
+# it, says the pack's own word on the Play header, Plan's destination row and the chooser's row, and Plan's rarity button,
+# pressed while the assignment cannot be known, prints one whole red line with the pack's words for each real reason.
+# Synthetic; no native fit or fluency (a row cut by width is listed, not judged).
+NAMES += ['rarity_choice_real_triggers']
+# Texts a session in another language still showed in English (request of 2026-11-30), each in English and the six languages
+# through its real trigger, English byte for byte as before, raw engine strings unchanged. Synthetic; no native fit or fluency.
+NAMES += ['tome_popup_languages']
+NAMES += ['orb_reason_languages']
+NAMES += ['auto_reason_languages']
+NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
 # Full-UI v3 remainder: an Auto hold reason is presented once (AutomationRuntime keeps the English wording for its support report line; Readout.AutoHoldText -> UserText.Message says it in the active language), and the Orb block sentence through the Orb book; real boot, real Auto and Orb gate, exact English and pseudo (synthetic; native NOT_RUN).
@@ -490,6 +555,18 @@ NAMES += ['orb_restored_ordinary_release']
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
 NAMES += ['orb_auto_surfaces']
+# Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
+# session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
+NAMES += ['reference_auto_repeat_open']
+# Issue #21, Leaderboard: a published row's record key is kept with its row table, so binding rows that were bound before (a wheel
+# notch, a resize, a selection) no longer establishes each row's owner again; highlight, publication and filter behaviour kept.
+NAMES += ['leaderboard_bind_record_keys']
+# The HUD's own-record summary has no leaderboard rank: a HUD preparation after a DPS revision reads no presented board (projection and
+# Main's compatibility path); the shown record row, its hover and the unit tooltip's rank, ties and same-name rows are unchanged.
+NAMES += ['hud_best_dps_rank_free']
+# Legacy qualification repair: a pair's two DPS rows are copied and resolved only when the pair goes on to the evidence checks
+# and recovery; an exact-current pair is decided on its stored rows. Results over login, reload and a new DPS record kept.
+NAMES += ['legacy_repair_deferred_copies']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
@@ -513,6 +590,13 @@ PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
 PYTHON_TESTS += ['tools/tests/test_l10n_full_ui_gate.py']
 # Wall-clock limit for one Python test process, read by tools/ci_check.py.
 PYTHON_TEST_TIMEOUT_SECONDS=DEFAULT_TIMEOUT_SECONDS
+# Exact registered Python files with a larger limit; every other one gets PYTHON_TEST_TIMEOUT_SECONDS.
+# tools/ci_check.py refuses a path here that is not in PYTHON_TESTS. test_l10n_full_ui_gate.py
+# (44 tests, including its LuaJIT runtime cross-check) takes 27.6 s locally; hosted it took 45.02 s
+# (TIMEOUT) in run 47004465035 literal-head job 143905701842 and 44.61 s in its merge job
+# 143905701859, and timed out at 45 s in run 46907342357 literal-head job 143553037102: 1.6x local,
+# at the limit. It takes the Lua tests' 90 s (about 2x the slowest observed run).
+PYTHON_TEST_TIMEOUT_OVERRIDES={'tools/tests/test_l10n_full_ui_gate.py':90}
 
 def timeout_for(name:str)->int:
     return TEST_TIMEOUT_SECONDS.get(name,DEFAULT_TIMEOUT_SECONDS)
