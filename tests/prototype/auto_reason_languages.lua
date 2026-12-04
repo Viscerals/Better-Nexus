@@ -399,6 +399,15 @@ do
   {'status',FRAME.plain,Status('automation.value.intent_expired'),'waiting: expired freeze','expired freeze'},
   {'now',NOW.waiting,expired,english,english},{'because',FRAME.because,expired,english,english},
   {'held',FRAME.held,expired,english,english}})
+ -- The game clears its pending-freeze marker while the same offer stays and
+ -- no freeze is granted: the result is uncertain (AutomationRuntime).
+ local uncertainEnglish='waiting for the result of the automatic freeze (uncertain)'
+ local uncertain=Wait('automation.value.intent_uncertain')
+ Scenario('Wishlist: the automatic Freeze uncertain on the same offer',function(language)
+  local H=Frozen(language,1.2);H.perks.pendingFreezeIndex=nil;H.Advance(1);return H end,{
+  {'status',FRAME.plain,Status('automation.value.intent_uncertain'),'waiting: uncertain freeze','uncertain freeze'},
+  {'now',NOW.waiting,uncertain,uncertainEnglish,uncertainEnglish},{'because',FRAME.because,uncertain,uncertainEnglish,uncertainEnglish},
+  {'held',FRAME.held,uncertain,uncertainEnglish,uncertainEnglish}})
  local world={'automation.reason.world_pending',action='automation.value.action_freeze'}
  local worldEnglish='no confirmed result for freeze sent before the loading screen -- turn Auto off and on to continue'
  Scenario('Wishlist: a Freeze unanswered across a loading screen',function(language)

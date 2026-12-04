@@ -522,6 +522,11 @@ NAMES += ['l10n_orb_help_current']
 # The auto-pick by rarity choice in every language (request of 2026-11-28): its chat lines, confirmation, state words and the
 # /nexus leveling lines are the session pack's in each of the six languages, one language a sentence, English byte for byte as before.
 NAMES += ['rarity_choice_languages']
+# The same words reached through real triggers (release check of 2026-12-03): each state of the mode, as a player reaches
+# it, says the pack's own word on the Play header, Plan's destination row and the chooser's row, and Plan's rarity button,
+# pressed while the assignment cannot be known, prints one whole red line with the pack's words for each real reason.
+# Synthetic; no native fit or fluency (a row cut by width is listed, not judged).
+NAMES += ['rarity_choice_real_triggers']
 # Texts a session in another language still showed in English (request of 2026-11-30), each in English and the six languages
 # through its real trigger, English byte for byte as before, raw engine strings unchanged. Synthetic; no native fit or fluency.
 NAMES += ['tome_popup_languages']

@@ -195,7 +195,7 @@ end
 
 -- Fixture C: a saved profile this version keeps read-only (format5_support.lua).
 local F=dofile('tests/prototype/format5_support.lua')
-local function BootReadOnly(language,version,mutate)
+local function BootReadOnly(language,version,mutate,host)
  Reset()
  local db=F.Database({version=version,mutate=mutate})
  if language then db.settings.uiLanguage=language end
@@ -207,6 +207,7 @@ local function BootReadOnly(language,version,mutate)
   h.AddEcho(200767,'Arcane Bond',0,5)
   h.perks.serverActiveSlot=0
   h.perks.serverBuildSlots={}
+  if host then host(h) end
  end)
  for _=1,100 do H.Advance(.05,.05) end
  return H
@@ -471,27 +472,30 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
    for _,l in ipairs(lines or {}) do if l==line then return true end end
    return false
   end
-  Capture()
-  if not ProjectEbonholdEchoJournal then CreateFrame('Frame','ProjectEbonholdEchoJournal',UIParent) end
-  ProjectEbonholdEchoJournal:Show();Nexus.JournalTab.RefreshAssociations()
-  local new=Button('editor.button.new_wishlist','journal.button.new_wishlist')
-  if check(new~=nil,tag..'fixture: Plan has New Wishlist') then
-   new:Click()
-   local rowButton=Catalog(201172)
-   if check(rowButton~=nil,tag..'fixture: the catalog lists the Echo') then rowButton:Click() end
-   _G.NexusWishlistNameInput:SetText('RO-PLAN')
-   local create
-   for _,f in ipairs(H.frames) do
-    if f.kind=='Button' and f:IsVisible() and f:IsEnabled() and (f:GetText()==Loc.Text('editor.button.create_and_assign')
-     or f:GetText()==Loc.Text('editor.button.create_unassigned')) then create=f end
+  local function Create()
+   Capture()
+   if not ProjectEbonholdEchoJournal then CreateFrame('Frame','ProjectEbonholdEchoJournal',UIParent) end
+   ProjectEbonholdEchoJournal:Show();Nexus.JournalTab.RefreshAssociations()
+   local new=Button('editor.button.new_wishlist','journal.button.new_wishlist')
+   if check(new~=nil,tag..'fixture: Plan has New Wishlist') then
+    new:Click()
+    local rowButton=Catalog(201172)
+    if check(rowButton~=nil,tag..'fixture: the catalog lists the Echo') then rowButton:Click() end
+    _G.NexusWishlistNameInput:SetText('RO-PLAN')
+    local create
+    for _,f in ipairs(H.frames) do
+     if f.kind=='Button' and f:IsVisible() and f:IsEnabled() and (f:GetText()==Loc.Text('editor.button.create_and_assign')
+      or f:GetText()==Loc.Text('editor.button.create_unassigned')) then create=f end
+    end
+    if check(create~=nil,tag..'fixture: Plan has its Create button') then
+     create:Click()
+     if H.popup then H.AcceptPopup() end
+     H.Advance(4)
+    end
    end
-   if check(create~=nil,tag..'fixture: Plan has its Create button') then
-    create:Click()
-    if H.popup then H.AcceptPopup() end
-    H.Advance(4)
-   end
+   Done()
   end
-  Done()
+  Create()
   local englishHover=Fill(EN.hover,{reason='saved-format'})..' '..EN.hover_tail
   local function Sentence(reason)
    return tostring(Fill(Shown(K.hover,EN.hover),{reason=reason}))..' '..tostring(Shown(K.hover_tail,EN.hover_tail))
@@ -528,6 +532,29 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
     local _,detail=renderer.SaveResultLines(result)
     check(HasLine(detail,Sentence('some-later-code')),tag..'save-result hover: a code without a key is shown as given',
      table.concat(detail or {},' // '))
+   end
+  end
+
+  -- The same save while the game does not yet name the character: the Store
+  -- reports `identity`, and the real hover says it in the session's words.
+  H=BootReadOnly(language,nil,nil,function() UnitName=function() return 'Unknown' end end)
+  Loc=Nexus.Localization;text,format=Loc.Text,Loc.Format
+  status=Nexus.Store.StateWriteStatus()
+  check(status.reason=='identity',tag..'fixture: the Store\'s reason code is identity',tostring(status.mode)..'/'..tostring(status.reason))
+  renderer=nil
+  for _,fn in pairs(Nexus.WishlistEditor) do
+   if type(fn)=='function' then renderer=renderer or Up(fn,'wishlistRenderer') end
+  end
+  Create()
+  lines=Hover()
+  if check(type(lines)=='table',tag..'fixture: identity: the save-result row has a hover') then
+   check(HasLine(lines,Sentence(Shown(WRITE_REASONS.identity,'identity'))),
+    tag..'save-result hover, identity: the session-only sentence with its reason',table.concat(lines,' // '))
+   check(pack==nil or not table.concat(lines,' // '):find('(identity)',1,true),tag..'save-result hover, identity: not the reason code',
+    table.concat(lines,' // '))
+   if not pack then
+    check(HasLine(lines,Fill(EN.hover,{reason='identity'})..' '..EN.hover_tail),tag..'save-result hover, identity: the English bytes it had',
+     table.concat(lines,' // '))
    end
   end
  end
