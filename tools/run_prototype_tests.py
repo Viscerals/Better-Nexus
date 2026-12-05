@@ -579,6 +579,8 @@ NAMES += ['command_auto_on_off']
 NAMES += ['catalog_index_author_key']
 # Guided setup's Wishlist step lists every Wishlist (it showed eight), so a ninth or later one can be chosen in the guide.
 NAMES += ['guided_setup_wishlist_rows']
+# The locked-target picker changes nothing when no currently locked Echo matches: default line, the player's picks kept.
+NAMES += ['role_picker_no_match']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

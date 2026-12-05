@@ -106,4 +106,14 @@ local policy=Raw('policy bogus')
 check(policy:find('adaptive||released',1,true) and not policy:find('adaptive|released',1,true),'the policy usage line writes adaptive||released: '..policy)
 local trace=Raw('trace bogus')
 check(trace:find('on|off||clear',1,true)~=nil,'the trace usage line writes off||clear: '..trace)
-print('command_auto_on_off: '..checks..' checks OK (with chat pipes)')
+-- /nexus err opens the Errors tab, as /nexus errors does. It printed the one
+-- latest message, or "Nexus: nil" when no error was recorded.
+if NexusLogViewer then NexusLogViewer:Hide() end
+lines=Said(function() SlashCmdList.NEXUS('err') end)
+check(NexusLogViewer and NexusLogViewer:IsShown(),'/nexus err shows the log window')
+check(Has(lines,'nil')==0,'/nexus err prints no "nil" line: '..table.concat(lines,' / '))
+local viaErr=#lines
+NexusLogViewer:Hide()
+lines=Said(function() SlashCmdList.NEXUS('errors') end)
+check(NexusLogViewer:IsShown() and #lines==viaErr,'/nexus err and /nexus errors do the same')
+print('command_auto_on_off: '..checks..' checks OK (with chat pipes and err)')

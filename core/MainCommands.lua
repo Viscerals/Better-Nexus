@@ -15,7 +15,9 @@ local EXACT = {
     builds="builds", leaderboard="leaderboard", ranks="leaderboard",
     ["log errors"]="errors", errors="errors",
     perf="performance", performance="performance",
-    log="log", logs="log", err="err", undemote="undemote",
+    -- err opens the Errors tab, as errors does: its own reply printed the one
+    -- latest message, or "nil" when there was none.
+    log="log", logs="log", err="errors", undemote="undemote",
     overlay="overlay", logclear="logclear",
 }
 

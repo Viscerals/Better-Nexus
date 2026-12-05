@@ -1728,15 +1728,6 @@ local function UpdateStoreState(mutator)
     return true, mutator(injected)
 end
 
-local function CommandErr()
-    local latest
-    if Nexus.Errors and type(Nexus.Errors.Latest) == "function" then
-        local ok, retained = pcall(Nexus.Errors.Latest)
-        if ok then latest = retained end
-    end
-    Print(latest and latest.message or ErrorText(Nexus.lastError))
-end
-
 -- `settings` is the Store owner's settings (Store.Settings). For a read-only
 -- saved root that is the session's own validated copy, so the change is real
 -- for this session and the reply says it is not saved.
@@ -2145,7 +2136,6 @@ EnsureMainCommands = function()
                 if Nexus.LogViewer then Nexus.LogViewer.Toggle()
                 else Say("command.chat.log_viewer_unavailable") end
             end,
-            err=function() CommandErr() end,
             undemote=function()
                 UpdateStoreState(function(state) state.flagDemotions = {} end)
                 RequestRecompute()

@@ -394,7 +394,7 @@ function PeerDebug.Report()
             "status=disabled (zero collection work)",
             string.format("version=%s build=%s",
                 CleanText(Nexus.VERSION or "?", 40), runtimeBuild),
-            "Use Start on the Peer Test tab to begin a bounded session.",
+            "Use Start on this tab to begin a bounded session.",
         }, "\n")
     end
 
