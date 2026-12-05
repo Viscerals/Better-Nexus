@@ -577,6 +577,8 @@ NAMES += ['guided_setup_own_save']
 NAMES += ['command_auto_on_off']
 # The catalog's related-builds index resolves a row's author key once per row, not once per Echo spell; index answers unchanged.
 NAMES += ['catalog_index_author_key']
+# Guided setup's Wishlist step lists every Wishlist (it showed eight), so a ninth or later one can be chosen in the guide.
+NAMES += ['guided_setup_wishlist_rows']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
