@@ -567,10 +567,18 @@ local HOLD_TEXT = {
         .. "accept loadout Echoes automatically is on; Nexus does not act while it is on. Turn it off in the "
         .. "game's options."},
 }
-function M.AutoHoldText(reason)
+-- `whole`: the reason as the runtime gave it (the Auto details list and the
+-- support report keep every word). Without it, a pick whose result the game
+-- has not shown is said in the one short sentence the catalog and the manual
+-- already hold in every language: the runtime's own reason for that wait is
+-- an English sentence of about eighty words, which the hover cut mid-word.
+function M.AutoHoldText(reason, whole)
     local s = tostring(reason or "")
     local entry = HOLD_TEXT[s]
     if entry then return T(entry[1], entry[2]) end
+    if not whole and s:find("waiting for the result of the Echo selection already sent", 1, true) == 1 then
+        return T("orb.guidance.waiting_confirm", "Waiting for the game to confirm the last Echo action.")
+    end
     local text = Nexus.UserText and Nexus.UserText.Message
     return type(text) == "function" and text(s) or s
 end
@@ -670,7 +678,7 @@ function M.AutomationScopeLines(facts)
         or T("readout.body.scope_auto_off", "Auto: OFF. Nexus only recommends; it takes, banishes, rerolls, "
             .. "freezes, saves and locks nothing.")
     if facts.selected and facts.held then
-        local held = M.AutoHoldText(facts.held)
+        local held = M.AutoHoldText(facts.held, true)
         lines[#lines + 1] = TF("readout.body.scope_paused_because", {reason = held}, "Paused because: " .. held)
     end
     lines[#lines + 1] = T("readout.body.scope_intro", "With Auto ON, Nexus may only do what these permissions allow:")

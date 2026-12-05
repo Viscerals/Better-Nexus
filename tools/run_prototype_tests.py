@@ -583,6 +583,8 @@ NAMES += ['guided_setup_wishlist_rows']
 NAMES += ['role_picker_no_match']
 # The panel's Auto button stays while Auto is ON on a complete Wishlist with no offer (it was removed, leaving no control to turn Auto OFF).
 NAMES += ['panel_auto_button_stays_on']
+# The Auto hover and inline line say an unanswered pick in the short catalog sentence, whole and in the session's language.
+NAMES += ['auto_hold_pick_wait_text']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
