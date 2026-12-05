@@ -570,6 +570,9 @@ NAMES += ['legacy_repair_deferred_copies']
 # The Orb texts a player reads follow the Start/Stop runner: the window's idle box (Start's own refusal, the unavailable-target
 # warning), a disabled Start beside a second automation addon, and the hub hover, setup checklist and mini panel during and after a run.
 NAMES += ['orb_live_state_text']
+# Guided setup: after the guide's own verified Create & assign, Continue opens the lesson instead of asking to pick and confirm the
+# same destination again; Create unassigned, an observed link, an unrelated save, a stale or pending result walk the steps as before.
+NAMES += ['guided_setup_own_save']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

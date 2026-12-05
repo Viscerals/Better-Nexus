@@ -747,8 +747,53 @@ local function Move(d)
     s.index, s.notice = G.INDEX[order[i]], nil
     return true
 end
+-- The guide's own "Create & assign" already chose the destination and did the
+-- assignment, so the Saved Build and Assign steps have nothing left to ask.
+-- True only when all of this holds now: the Wishlist step's Wishlist is the
+-- one the guide's awaited editor save created (never a listed choice or an
+-- unrelated save: Note adopts a save only after AwaitSave); that save wrote a
+-- destination (assigned or first-run, never unassigned or kept); the player
+-- chose no other destination; and the Assign step reads "verified" from that
+-- very save receipt (bound to this owner, epoch and session, its action
+-- token still the destination's current one, the fresh read back showing
+-- this Wishlist). An observed link, a pending role choice, a stale or
+-- outdated receipt, an unknown read back, or an empty or missing destination
+-- all leave the steps to be walked one at a time. The destination is taken
+-- as the guide's choice in memory, as ChooseTarget takes a click; when the
+-- check fails nothing is kept.
+local function OwnSaveAssigned(s)
+    local w = s.wishlist
+    local r = w and w.source == 'saved' and w.receipt or nil
+    if not (r and (r.saveKind == 'assigned' or r.saveKind == 'firstRun') and r.written ~= nil) then return false end
+    local prior = s.target
+    if prior and prior.destination ~= r.written then return false end
+    if s.request then return false end
+    if not prior then
+        local name
+        for _, o in ipairs(G.TargetOptions() or {}) do
+            if o.destination == r.written and not o.blocked then name = o.name end
+        end
+        if name == nil then return false end
+        s.target = {destination = r.written, name = name}
+    end
+    local f, st = G.TargetFacts(), G.AssignStatus()
+    if f and f.canContinue == true and st.state == 'verified' and st.origin == 'save' then
+        s.skipped.target, s.skipped.assign = nil, nil
+        return true
+    end
+    s.target = prior
+    return false
+end
 function G.Next()
     if not G.CanNext() then return false end
+    local s = G.State()
+    -- From the Wishlist step straight to the lesson after the guide's own
+    -- verified Create & assign; both steps between stay done and reachable
+    -- by Back and All steps.
+    if G.StepId() == 'wishlist' and s.path ~= 'explore' and OwnSaveAssigned(s) then
+        s.index, s.notice = G.INDEX.manual, nil
+        Changed(); return true
+    end
     Move(1); Changed(); return true
 end
 function G.Back()
