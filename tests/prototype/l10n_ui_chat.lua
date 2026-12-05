@@ -110,7 +110,8 @@ english.reference=Run('reference')
 check(#english.reference==5
  and english.reference[1]==PREFIX..'Nexus reference: /nexus help | guide | reference | editor | panel | status | loading | orbs | policy | trace'
  and english.reference[2]==PREFIX..'Rolling permissions: /nexus reroll on|off, /nexus freeze on|off. Automation is a separate switch.'
- and english.reference[3]==PREFIX..'Rolling strategy: /nexus policy adaptive|released. Local roll record: /nexus trace.'
+ -- The chat bytes: "||" is the client's escape for one shown pipe ("|r" alone is its colour reset).
+ and english.reference[3]==PREFIX..'Rolling strategy: /nexus policy adaptive||released. Local roll record: /nexus trace.'
  and english.reference[4]==PREFIX..'Session pause: /nexus pause, /nexus resume, /nexus paused. Pauses Auto, Orb actions, sharing and DPS recording until Resume or reload.'
  and english.reference[5]==PREFIX..'/nexus leveling on|off -- Random Roll: optional, off by default. With no Wishlist at levels 2-79 Auto takes the highest-rarity offer (first current offer on a tie); needs Auto ON and autoPick; no reroll or spending; no new pick at level 80.',
  'reference lines exact')

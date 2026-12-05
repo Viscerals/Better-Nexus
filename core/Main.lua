@@ -1799,7 +1799,9 @@ local function CommandReference()
     SayFormat("command.chat.reference_rolling_permissions",
         {reroll="/nexus reroll on|off", freeze="/nexus freeze on|off"})
     SayFormat("command.chat.reference_rolling_strategy",
-        {policy="/nexus policy adaptive|released", trace="/nexus trace"})
+        -- A chat line reads "|r" as its colour reset: the pipe is doubled so
+        -- the client prints it (as the manual does for the same command).
+        {policy="/nexus policy adaptive||released", trace="/nexus trace"})
     Say("command.chat.reference_session_pause")
     -- Random Roll: said through its key; its rule and limits are two reviewed
     -- texts passed as text slots and the command syntax is a code-owned slot
@@ -1983,7 +1985,7 @@ EnsureMainCommands = function()
                     local text, source = UiFormat("command.chat.policy_selected", {strategy=value})
                     SayWithSessionNote(text, source, sessionOnly)
                 elseif value~=nil then
-                    SayFormat("command.chat.usage", {usage="/nexus policy adaptive|released"})
+                    SayFormat("command.chat.usage", {usage="/nexus policy adaptive||released"})
                 end
                 SayRollingStatus()
                 if value==nil then
@@ -2004,7 +2006,8 @@ EnsureMainCommands = function()
                     local ok=Nexus.DiagnosticLogs and Nexus.DiagnosticLogs.Clear(recorder.HISTORY)
                     Say(ok and "command.chat.trace_cleared" or "command.chat.trace_clear_failed")
                 elseif value~=nil then
-                    SayFormat("command.chat.usage", {usage="/nexus trace, /nexus trace on|off|clear"})
+                    -- "|c" would open a colour code: that pipe is doubled.
+                    SayFormat("command.chat.usage", {usage="/nexus trace, /nexus trace on|off||clear"})
                     return
                 end
                 SayRollingStatus()

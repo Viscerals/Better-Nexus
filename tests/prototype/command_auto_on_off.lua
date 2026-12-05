@@ -88,3 +88,22 @@ SlashCmdList.NEXUS('auto off')
 lines=Said(function() SlashCmdList.NEXUS('auto maybe') end)
 check(not On() and Reference(),'an unknown word after auto still opens the Reference, as before')
 print('command_auto_on_off: '..checks..' checks OK')
+
+-- Chat lines that show a typed command write its pipe doubled where the next
+-- letter would make a colour code ("|r" resets the colour, "|c" opens one):
+-- the client then prints one pipe. Raw chat bytes, colour codes kept.
+local function Raw(word)
+ local from=#H.chat
+ SlashCmdList.NEXUS(word)
+ local out={}
+ for i=from+1,#H.chat do out[#out+1]=tostring(H.chat[i]) end
+ return table.concat(out,' / ')
+end
+local reference=Raw('reference')
+check(reference:find('adaptive||released',1,true) and not reference:find('adaptive|released',1,true),
+ 'the reference line writes adaptive||released: '..reference)
+local policy=Raw('policy bogus')
+check(policy:find('adaptive||released',1,true) and not policy:find('adaptive|released',1,true),'the policy usage line writes adaptive||released: '..policy)
+local trace=Raw('trace bogus')
+check(trace:find('on|off||clear',1,true)~=nil,'the trace usage line writes off||clear: '..trace)
+print('command_auto_on_off: '..checks..' checks OK (with chat pipes)')
