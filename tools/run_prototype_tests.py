@@ -585,6 +585,8 @@ NAMES += ['role_picker_no_match']
 NAMES += ['panel_auto_button_stays_on']
 # The Auto hover and inline line say an unanswered pick in the short catalog sentence, whole and in the session's language.
 NAMES += ['auto_hold_pick_wait_text']
+# /nexus status says when the saved profile is read-only and changes last for the session only.
+NAMES += ['readonly_status_notice']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

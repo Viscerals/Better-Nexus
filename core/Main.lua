@@ -1513,6 +1513,14 @@ local function CommandStatus()
         local line = StartupFailureLine(startup)
         if line then Print(line) end
     end
+    -- A saved profile this build may not write (a newer or unknown format) is
+    -- kept as it is: every change then lasts for this session only, and this
+    -- reply is where a player looks for why.
+    local readOnly = Nexus.MainInternals and Nexus.MainInternals.SavedRootReadOnlyV1
+    if type(readOnly) == "function" then
+        local okRead, class = pcall(readOnly)
+        if okRead and class ~= nil then Say("command.chat.session_only_note") end
+    end
     -- Capacity use of the admitted shared catalog and its saturation record
     -- (read-only, the same lines the Copy summary carries).
     local report = Nexus.SupportReport
