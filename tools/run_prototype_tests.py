@@ -581,6 +581,8 @@ NAMES += ['catalog_index_author_key']
 NAMES += ['guided_setup_wishlist_rows']
 # The locked-target picker changes nothing when no currently locked Echo matches: default line, the player's picks kept.
 NAMES += ['role_picker_no_match']
+# The panel's Auto button stays while Auto is ON on a complete Wishlist with no offer (it was removed, leaving no control to turn Auto OFF).
+NAMES += ['panel_auto_button_stays_on']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

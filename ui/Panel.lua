@@ -9038,7 +9038,12 @@ local function ApplyModel(model, signatures, roll)
     -- Keep the master Auto control visible for every active offering,
     -- including level 80 and completed-target boards. Toggling Auto off must
     -- never make the control used to turn it back on disappear.
-    local showAutoControl = not noBuild and (rollBlock or (not complete and playerLevel < 80))
+    -- A selected Auto keeps its control wherever it is ON (level 80, a
+    -- complete destination, no offer shown): it still acts on the next
+    -- offer, and this button is the panel's way to turn it OFF. With Auto
+    -- OFF the rule above is unchanged.
+    local showAutoControl = not noBuild
+        and (rollBlock or model.auto == true or (not complete and playerLevel < 80))
     -- With no Wishlist (no Wishlist name) the button is Random Roll's control
     -- (M.RandomRollAutoControl). A named Wishlist without targets keeps the line above.
     if not name then showAutoControl = M.RandomRollAutoControl(model.auto, playerLevel) end
