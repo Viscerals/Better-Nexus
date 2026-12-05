@@ -553,7 +553,13 @@ EnsureMainViewModel = function()
 end
 
 local function Automation()
-    return EnsureAutomationRuntime and EnsureAutomationRuntime()
+    local runtime = EnsureAutomationRuntime and EnsureAutomationRuntime()
+    -- A Yes on the Auto warning arrives after the request's own reply (which
+    -- said OFF, truthfully): the runtime reports it here, once per approval.
+    if runtime and runtime.OnAutoApproved == nil then
+        runtime.OnAutoApproved = function() PrintText(UiText("command.chat.automation_on")) end
+    end
+    return runtime
 end
 
 local function Lifecycle()
@@ -1381,7 +1387,16 @@ EH:SetScript("OnUpdate", function(_, elapsed)
     if lifecycle then return lifecycle.OnUpdate(elapsed) end
 end)
 
-local function CommandAuto()
+-- `want`: "on" or "off" from /nexus auto on|off, nil for the bare toggle. A
+-- request for the state Auto already has changes nothing and says that state;
+-- any other goes through the same toggle, warning and replies as before.
+local function CommandAuto(want)
+    local current = Automation()
+    local isOn = current and current.AutoEnabled() or false
+    if (want == "on" and isOn) or (want == "off" and not isOn) then
+        Say(isOn and "command.chat.automation_on" or "command.chat.automation_off")
+        return
+    end
     if Nexus.OrbRuntime and (Nexus.OrbRuntime.BlocksOrdinaryRolling or Nexus.OrbRuntime.BlocksOrdinary)() then
         Say("command.chat.auto_blocked_by_orb")
         return false
@@ -1956,7 +1971,7 @@ EnsureMainCommands = function()
                     Say("command.chat.pause_status_running")
                 end
             end,
-            auto=function() CommandAuto() end,
+            auto=function(_, _, want) CommandAuto(want) end,
             -- Rolling strategy selector. The saved setting is written at once;
             -- the runtime applies it at the next safe action boundary.
             policy=function(settings,_,value)

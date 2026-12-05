@@ -5135,7 +5135,10 @@ end
             }
             arm.promptOverwriteContext = promptContext
         end
-        return warning.RequestAuto(M, function()
+        -- Set once the request returned without enabling: a later Yes is then
+        -- reported (M.OnAutoApproved), since the request's own reply said OFF.
+        local deferred = false
+        local requested = warning.RequestAuto(M, function()
             -- Approval belongs to this still-OFF request. Recheck interruption
             -- and Orb exclusion rather than authorizing a stale UI callback.
             if sched.autoEnabled or (Nexus.OrbRuntime and (Nexus.OrbRuntime.BlocksOrdinaryRolling or Nexus.OrbRuntime.BlocksOrdinary)())
@@ -5167,8 +5170,11 @@ end
             end
             local enabled = CommitToggle()
             if Nexus.Panel and Nexus.Panel.SetAuto then Nexus.Panel.SetAuto(enabled) end
+            if deferred and enabled and type(M.OnAutoApproved) == "function" then pcall(M.OnAutoApproved) end
             return enabled
         end)
+        deferred = true
+        return requested
     end
     -- File-scope StaticPopup OnAccept routes here (no New-local upvalue needed).
     -- Revalidate the bound Wishlist, current mismatch, tome permission,

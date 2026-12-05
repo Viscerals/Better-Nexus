@@ -99,6 +99,12 @@ function Commands.New(options)
             Invoke(exact, context, normalized)
             return
         end
+        -- /nexus auto on|off: the toggle's own path, asked for by state.
+        local autoValue = normalized:match("^auto%s+(%a+)$")
+        if autoValue == "on" or autoValue == "off" then
+            Invoke("auto", context, normalized, autoValue)
+            return
+        end
         local option, value = normalized:match("^(reroll)%s+(%a+)$")
         if not option then option,value=normalized:match("^(freeze)%s+(%a+)$") end
         if not option then option,value=normalized:match("^(currentlocks)%s+(%a+)$") end

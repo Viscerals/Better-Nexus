@@ -573,6 +573,8 @@ NAMES += ['orb_live_state_text']
 # Guided setup: after the guide's own verified Create & assign, Continue opens the lesson instead of asking to pick and confirm the
 # same destination again; Create unassigned, an observed link, an unrelated save, a stale or pending result walk the steps as before.
 NAMES += ['guided_setup_own_save']
+# /nexus auto on|off are commands through the toggle's own warning and replies; one "Automation ON" line when Yes commits.
+NAMES += ['command_auto_on_off']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
