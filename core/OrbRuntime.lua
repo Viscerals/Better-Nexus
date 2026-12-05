@@ -4209,8 +4209,12 @@ end
 -- OrbRuntime.ReasonView, whose translated words those surfaces already hold.
 -- While ON: what the run waits on (an Orb offer after a spend or a redraw,
 -- the result after a choice, otherwise its next step). After it: how it
--- ended. nil when no run was started this session. Reads, pumps and sends
--- nothing; no check or action of the run uses it.
+-- ended, and `pending` while a request the run sent is still carried without
+-- a seen answer (Stop ends every future action, not that request): ended and
+-- unresolved, never running. The carried request is only looked at here; the
+-- run's own pass (ensureFrame) is what settles and clears it. nil when no run
+-- was started this session. Reads, pumps and sends nothing; no check or
+-- action of the run uses it.
 function M.SurfaceView()
     if run.on then
         local kind=run.inflight and run.inflight.kind or nil
@@ -4218,7 +4222,7 @@ function M.SurfaceView()
             state=(kind=="spend" or kind=="redraw") and "WAIT_OFFER" or kind and "WAIT_RESULT" or "READY"}
     end
     if run.state=="OFF" then return nil end
-    return {observed=true,run=true,running=false,pending=false,restored=false,state=run.ended or "STOPPED"}
+    return {observed=true,run=true,running=false,pending=carried~=nil,restored=false,state=run.ended or "STOPPED"}
 end
 -- What the client showed for an Orb request of the run: at its send (sent)
 -- and at the run's last read (seen). Memory only; never saved or sent.

@@ -2950,7 +2950,8 @@ local function miniView()
         if type(auto)=="table" and type(auto.SurfaceView)=="function" then okLive,live=pcall(auto.SurfaceView) end
         if okLive and type(live)=="table" and live.running~=true and type(live.state)=="string" then
             local st=auto.Status()
-            return {kind="ended",state=live.state,reason=type(st.reason)=="string" and st.reason or nil}
+            return {kind="ended",state=live.state,reason=type(st.reason)=="string" and st.reason or nil,
+                pending=live.pending==true}
         end
         return {kind="none"}
     end
@@ -3050,7 +3051,9 @@ local function miniPending(v)
         -- A request in flight is an outstanding result, never "none".
         return v.inflight and T("orb.status.mini_result_not_settled") or T("orb.status.mini_pending_none")
     end
-    if v.kind=="none" or v.kind=="ended" then return T("orb.status.mini_pending_none") end
+    -- An ended run whose last request has no seen answer yet is not "none".
+    if v.kind=="ended" then return v.pending and T("orb.status.mini_result_not_settled") or T("orb.status.mini_pending_none") end
+    if v.kind=="none" then return T("orb.status.mini_pending_none") end
     if v.reserved==nil or v.pending==nil then return T("orb.status.mini_pending_unavailable") end
     if v.uncertain==nil or v.unconfirmedResults==nil or v.historyKnown~=true
         or v.uncertain>0 or v.unconfirmedResults>0 then
@@ -3093,6 +3096,9 @@ end
 -- boundary inside its quotes. The hover keeps the complete count, the
 -- complete target with its kind and the line's meaning.
 local function miniMissingLine(v)
+    -- A Start/Stop run keeps no count of its own here: the line is left out
+    -- rather than read "unavailable" through every run and after it.
+    if v.kind=="auto" or v.kind=="ended" then return "","" end
     local shown,full=miniText(miniMissing(v))
     local what=v.kind=="run" and v.state=="PAUSED" and compactTarget(v.target) or nil
     if not what then return shown,full end
@@ -3206,8 +3212,12 @@ local function miniRender()
     local pause,resume,stop=miniGates(v)
     enable(mini.pause,pause and not miniBusy);enable(mini.resume,resume and not miniBusy)
     enable(mini.stop,stop and not miniBusy)
-    -- Start/Stop: no Pause or Resume control exists for the runner.
-    if Nexus.OrbAuto then mini.pause:Hide();mini.resume:Hide() end
+    -- Start/Stop: no Pause or Resume control exists for the runner, and an
+    -- ended run has nothing left to stop.
+    if Nexus.OrbAuto then
+        mini.pause:Hide();mini.resume:Hide()
+        if v.kind=="ended" then mini.stop:Hide() else mini.stop:Show() end
+    end
     if mini._nexusStack then mini._nexusStack() end
     clampMini()
     if v.kind=="error" then return tostring(v.error) end

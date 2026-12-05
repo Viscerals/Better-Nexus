@@ -290,4 +290,96 @@ C.scenario('R1 a record of the earlier runtime keeps its own words',function()
  C.guard(not hub:find('Not started',1,true) and not hub:find('none approved',1,true),'R1: the hub hover keeps the earlier record\'s state',hub)
 end)
 
+-- Ended is not one state. A run that Stop ended while a request was in flight
+-- still carries that request until its answer is seen: the surfaces say the
+-- run stopped AND that a result is outstanding, never "running" and never
+-- "Pending: none". Each normal end keeps its own words. Showing any of it
+-- sends nothing and changes neither the carried request nor saved data.
+local MISS={{spellId=410004,quality=3},{spellId=410005,quality=0},{spellId=410006,quality=3}}
+local function Dump(v,seen)
+ if type(v)~='table' then return tostring(v) end
+ seen=seen or {};if seen[v] then return '<cycle>' end;seen[v]=true
+ local keys={};for k in pairs(v) do keys[#keys+1]=tostring(k) end;table.sort(keys)
+ local out={}
+ for _,k in ipairs(keys) do
+  local val=v[k];if val==nil then val=v[tonumber(k)] end
+  out[#out+1]=k..'='..Dump(val,seen)
+ end
+ seen[v]=nil
+ return '{'..table.concat(out,',')..'}'
+end
+local function Request() local r=M.RequestView();return tostring(r.kind)..'/'..tostring(r.on)..'/'..tostring(r.rejoined)..'/'..tostring(r.state) end
+local function MiniStopShown()
+ Nexus.OrbPanel.ShowMini();H.Advance(.3)
+ local shown=NexusOrbMini.stop:IsVisible() and true or false
+ NexusOrbMini:Hide()
+ return shown
+end
+
+C.scenario('E1 Stop with a request in flight: stopped and still unresolved, then settled',function()
+ World();Nexus.Panel.Show();Render()
+ local f=Open()
+ f.start:Click();H.Advance(.5)
+ C.setup(M.Active() and M.Status().inflight=='spend','E1: fixture: a spend is in flight')
+ f.stop:Click();H.Advance(.3);f:Hide();Render()
+ C.setup(not M.Active() and M.RequestView().kind=='spend','E1: fixture: the run is stopped and still carries the spend',Request())
+ local view=M.SurfaceView()
+ C.expect(view.running==false and view.pending==true and view.state=='STOPPED','E1: the state view is stopped, not running, with a result pending',
+  tostring(view.state)..'/'..tostring(view.running)..'/'..tostring(view.pending))
+ local actions,request,saved=#H.actions,Request(),Dump(NexusDB)
+ local hub,list,mini=Hub(),Checklist(),Mini()
+ local stopShown=MiniStopShown()
+ print('OBSERVED','E1 carried hub=['..hub..'] list=['..list..'] mini=['..mini..'] stop='..tostring(stopShown))
+ C.expect(hub:find('Orb run: Stopped; an action may still settle',1,true)~=nil,'E1: the hub hover says stopped and that an action may still settle',hub)
+ C.expect(list:find('run stopped; a result is pending',1,true)~=nil,'E1: the checklist says stopped with a result pending',list)
+ C.expect(mini:find('Stopped',1,true)~=nil and mini:find('Last Orb result is not settled',1,true)~=nil and not mini:find('Pending: none',1,true),
+  'E1: the mini panel says Stopped and that the last result is not settled',mini)
+ C.expect(not mini:find('Running',1,true) and not hub:find('Waiting for the Orb offer',1,true),'E1: nothing calls the stopped run running',mini)
+ C.expect(not stopShown,'E1: the mini panel offers no Stop for an ended run')
+ C.guard(#H.actions==actions and Request()==request and Dump(NexusDB)==saved,
+  'E1: showing the surfaces sent nothing and changed neither the carried request nor saved data',Request())
+ -- The answer arrives; the run's own pass clears the carried request.
+ O.charges=O.charges-1;Offer(MISS);H.Advance(.5);Render()
+ C.setup(M.RequestView().kind=='none','E1: fixture: the carried request was answered',Request())
+ hub,list,mini=Hub(),Checklist(),Mini()
+ print('OBSERVED','E1 settled hub=['..hub..'] mini=['..mini..']')
+ C.expect(hub:find('Orb run: Stopped',1,true)~=nil and not hub:find('may still settle',1,true),'E1: once answered the hub hover says Stopped alone',hub)
+ C.expect(mini:find('Pending: none',1,true)~=nil,'E1: and the mini panel says Pending: none',mini)
+ C.guard(Count('orb-spend')==1 and Count('orb-redraw')==0 and Count('take')==0,'E1: the stopped run sent nothing after Stop',Actions())
+end)
+
+C.scenario('E2 a run that ends with no Orbs left says so',function()
+ World();O.charges=1;Nexus.Panel.Show();Render()
+ local f=Open()
+ f.start:Click();H.Advance(.5)
+ O.charges=0;Offer(MISS);H.Advance(.5);f:Hide();Render()
+ C.setup(not M.Active() and M.Status().state=='DONE','E2: fixture: the run ended',tostring(M.Status().reason))
+ local hub,list,mini=Hub(),Checklist(),Mini()
+ print('OBSERVED','E2 hub=['..hub..'] list=['..list..'] mini=['..mini..']')
+ C.expect(hub:find('Orb run: No Orbs remain',1,true)~=nil,'E2: the hub hover says No Orbs remain',hub)
+ C.expect(list:find('no Orbs were left',1,true)~=nil,'E2: the checklist says no Orbs were left',list)
+ C.expect(mini:find('No Orbs remain',1,true)~=nil and not mini:find('Targets complete',1,true),'E2: the mini panel says No Orbs remain',mini)
+end)
+
+C.scenario('E3 a run that ends with no safe surplus copy says so',function()
+ World()
+ local ok,err=A.SetFirstLoadoutWishlistIdentity('Orb test',{{spellId=410002,quality=2,stacks=3}});assert(ok,err)
+ Nexus.Panel.Show();Render()
+ local f=Open()
+ f.start:Click();H.Advance(.5)
+ for _=1,4 do
+  if not M.Active() then break end
+  if M.Status().inflight=='spend' then O.charges=O.charges-1;Offer(HIT);H.Advance(.5) end
+  if M.Active() and M.Status().inflight~=nil then Taken(410002,2);H.Advance(1) end
+ end
+ f:Hide();Render()
+ C.setup(not M.Active() and tostring(M.Status().reason):find('No safe surplus',1,true)~=nil,'E3: fixture: the run ended for lack of a safe source',
+  tostring(M.Status().state)..' '..tostring(M.Status().reason))
+ local hub,list,mini=Hub(),Checklist(),Mini()
+ print('OBSERVED','E3 hub=['..hub..'] list=['..list..'] mini=['..mini..']')
+ C.expect(hub:find('Orb run: No safe surplus copies remain',1,true)~=nil,'E3: the hub hover says no safe surplus copies remain',hub)
+ C.expect(list:find('no safe source copies were left',1,true)~=nil,'E3: the checklist says no safe source copies were left',list)
+ C.expect(mini:find('No safe surplus copies remain',1,true)~=nil,'E3: the mini panel says no safe surplus copies remain',mini)
+end)
+
 C.finish('(Orb texts follow the Start/Stop runner; synthetic harness, native drawing not run)')
