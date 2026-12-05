@@ -575,6 +575,8 @@ NAMES += ['orb_live_state_text']
 NAMES += ['guided_setup_own_save']
 # /nexus auto on|off are commands through the toggle's own warning and replies; one "Automation ON" line when Yes commits.
 NAMES += ['command_auto_on_off']
+# The catalog's related-builds index resolves a row's author key once per row, not once per Echo spell; index answers unchanged.
+NAMES += ['catalog_index_author_key']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

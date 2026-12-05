@@ -3738,6 +3738,15 @@ function Candidate.IndexCharge(state, work, bytes, nodes, edges)
     return true
 end
 
+-- RelatedKey for a row whose author part PumpIndexRow already resolved (once
+-- per row, in its author phase): the same key, without validating the same
+-- author text again for every Echo spell of the row.
+function Candidate.RowRelatedKey(authorPart, value)
+    value = tostring(value or "")
+    if authorPart == "" or value == "" then return nil end
+    return authorPart .. "\0" .. value
+end
+
 function Candidate.PumpIndexRow(handle, verdict, work)
     local index, key, snapshot = handle.index, verdict.typedKey, verdict.snapshot
     local state = handle.indexRow
@@ -3783,6 +3792,8 @@ function Candidate.PumpIndexRow(handle, verdict, work)
                 author[key], membership.author = true, authorKey
             end
             state.author = RelatedText(snapshot.author)
+            -- What RelatedKey makes of this author, resolved here once.
+            state.authorPart = Identity.PlayerKey(state.author) or RelatedText(state.author)
             state.phase = state.author == "" and "done"
                 or (verdict.savedKind == "saved" and "saved" or "spell")
             if state.phase == "spell" then membership.spells = {} end
@@ -3794,20 +3805,20 @@ function Candidate.PumpIndexRow(handle, verdict, work)
                 if finish then
                     state.spellPosition = finish + 1
                     if tonumber(rawCount) > 0 then
-                        state.spellKey = RelatedKey(state.author, tostring(tonumber(rawId)))
+                        state.spellKey = Candidate.RowRelatedKey(state.authorPart, tostring(tonumber(rawId)))
                     end
                 else state.phase = "fingerprint" end
             end
             bucketKey, map, nextPhase = state.spellKey, index.spells, state.phase
         elseif phase == "fingerprint" then
-            bucketKey = RelatedKey(state.author, verdict.relatedFingerprint)
+            bucketKey = Candidate.RowRelatedKey(state.authorPart, verdict.relatedFingerprint)
             map, nextPhase = index.fingerprints, "title"
         elseif phase == "title" then
-            bucketKey = RelatedKey(state.author,
+            bucketKey = Candidate.RowRelatedKey(state.authorPart,
                 RelatedText(snapshot.title or snapshot.serverTitle))
             map, nextPhase = index.titles, "done"
         elseif phase == "saved" then
-            bucketKey = RelatedKey(state.author, "saved")
+            bucketKey = Candidate.RowRelatedKey(state.authorPart, "saved")
             map, nextPhase = index.saved, "done"
         else
             if not Candidate.IndexCharge(state, work, 0, 1, 0) then return false end
