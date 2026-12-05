@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("c47b8b48048ccd73d038695d8d03129ba5ecdea14910e08e8e88979fed422a26", 3469133),
-        "blob": "887adafb3ed77c1f551e2e7cf5856b285bbe06c3",
+        "canonical": ("1083c3adb2f64608b4f67a689ed06d446e94bce0328ab9d01aa6fdc9b8614b69", 3469707),
+        "blob": "6cd9d1196d9ff28c5575f86ad94268fc748715cb",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -336,8 +336,13 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "orb.status.mini_open_to_start and orb.status.run_idle; then (was canonical "
                        "d89ceb0b..., 3468271 bytes) all six packs say orb.tooltip.mini_usage and the "
                        "coach's Orbs topic (guide.body.reference_topics_orbs_paras_1/2) as "
-                       "Start/Stop works: no approved maximum, no Max, no Pause",
-        "physical": ("3f49bdd508f8dfe0b6f702c9c1e984b7ea7721236b439bd2f72f76a6b95f89f2", 3494876)},
+                       "Start/Stop works: no approved maximum, no Max, no Pause; then (2026-12-05, "
+                       "was canonical c47b8b48..., 3469133 bytes) all six packs end the two /nexus "
+                       "resume replies and panel.note.resume_orb_stays_paused with the clause their "
+                       "own help.body.faq_pause_hide_answer_2 already holds (an Orb run that is still "
+                       "ON continues, and Stop ends it) in place of \"Orb runs stay paused\", and drop "
+                       "the removed Pause from readout.status.help_orb and panel.tooltip.orb_line_open",
+        "physical": ("fa78f7489714aa6599ecf865b5ddf4a4fb2d6a8dbe24a78b9a83a893c9eaba68", 3495450)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -414,13 +419,19 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-02 (Orb usage hover and coach topic): all six maps changed again (were d35de88d,
 # d03fc6b5, e45aea2a, 5dbae38c, 77226775, 6f03a73c): orb.tooltip.mini_usage and
 # guide.body.reference_topics_orbs_paras_1/2 describe Start/Stop.
+# 2026-12-05 (Resume replies and the removed Pause): all six maps changed (were 6859bbfe,
+# da0be84c, 19774301, 65453e53, 6af864a5, 610618e5): command.chat.resume_done,
+# command.chat.resume_not_paused and panel.note.resume_orb_stays_paused say that an Orb run
+# that is still ON continues and Stop ends it (each pack's own clause of
+# help.body.faq_pause_hide_answer_2); readout.status.help_orb and panel.tooltip.orb_line_open
+# no longer name Pause.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "6859bbfea4f8001dfab5da1a1a05ed97d6aed1b73013ada5881116b0a3677832",
-    "deDE": "da0be84c13e5d9c94ae7dd244eb0ae3534b7231744e6f07d7e1f597534f6fd02",
-    "esES": "197743013b51b7d80999d08600e25653808107333df2b64fcfaefbf578c554a1",
-    "plPL": "65453e53b9494f05ae2cfbc95f8f3339df006a6520c7eb7b0538c2edb53b2a28",
-    "ptBR": "6af864a5ec721b58cce6e8de2add65c1ae0b65ae245cd7a3fbb060714ba94007",
-    "ruRU": "610618e58ae51a9f03be720b373db19bd33df9b76e89fef85f12027fd8df4e4f",
+    "frFR": "912f9a9bd3f415d88e20db155130d56150637908c2a26b4541a409957e87b383",
+    "deDE": "9234899469681f36e9ee5625364a9eb6c96dbb1f362f41f3533050925a7692a6",
+    "esES": "8859cde9150f43565f45034362b1d212e14aba335b501c54548016856b4e6ba2",
+    "plPL": "5db0ca89af55dcc582a97b9a800e269f210c46c5f34b03d1153999d75dbe4cb2",
+    "ptBR": "14a294154737bc385a72e1a670d863212b111be8bbbb26e9b49fecd1670bf201",
+    "ruRU": "dfa7adb8abba9baddbaba857b63cb94d72fda658808a1f456a04c23e1ebe0020",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

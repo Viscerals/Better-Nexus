@@ -1372,10 +1372,10 @@
     {
       "key": "command.chat.resume_done",
       "kind": "text",
-      "english": "Nexus resumed. Auto can continue if it was already on. Orb runs stay paused.",
+      "english": "Nexus resumed. Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Reply to /nexus resume after a pause. Orb runs are not resumed automatically.",
+      "meaning": "Reply to /nexus resume after a pause. A Start/Stop Orb run that is still ON continues after Resume; Stop ends it.",
       "consumer": "core/Main.lua sessionPause callback",
       "familySurface": "chat: /nexus pause, /nexus resume and /nexus paused reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
@@ -1383,7 +1383,7 @@
     {
       "key": "command.chat.resume_not_paused",
       "kind": "text",
-      "english": "Nexus was not paused. Auto can continue if it was already on. Orb runs stay paused.",
+      "english": "Nexus was not paused. Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "command",
       "meaning": "Reply to /nexus resume when there was no pause.",
@@ -12054,7 +12054,7 @@
     {
       "key": "readout.status.help_orb",
       "kind": "text",
-      "english": "What helps: finish, pause or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.",
+      "english": "What helps: finish or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.",
       "placeholders": [],
       "group": "readout",
       "meaning": "Hint for an Orb-related hold. \"Orbs\" is the Orb window entry in the panel's \"...\" menu; \"Orb run\" is one Orb refining session.",
@@ -28412,10 +28412,10 @@
     {
       "key": "panel.note.resume_orb_stays_paused",
       "kind": "text",
-      "english": "Orb runs stay paused.",
+      "english": "An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "panel",
-      "meaning": "After Resume, an Orb run is not resumed automatically.",
+      "meaning": "After Resume, a Start/Stop Orb run that is still ON continues; Stop ends it.",
       "consumer": "Session pause (Options > Session, the paused banner above the panel, Auto hover) note",
       "familySurface": "panel: Session pause (Options > Session, the paused banner above the panel, Auto hover) (note); family coverage PENDING review",
       "cohort": "fullui:panel"
@@ -30100,7 +30100,7 @@
     {
       "key": "panel.tooltip.orb_line_open",
       "kind": "text",
-      "english": "Open shows the Orb window, where the run is paused or stopped. Opening it starts or spends nothing.",
+      "english": "Open shows the Orb window, where the run is stopped. Opening it starts or spends nothing.",
       "placeholders": [],
       "group": "panel",
       "meaning": "\"Open\" is the button beside the Orb line (keep identical to panel.button.orb_open).",

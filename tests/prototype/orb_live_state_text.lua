@@ -382,4 +382,36 @@ C.scenario('E3 a run that ends with no safe surplus copy says so',function()
  C.expect(mini:find('No safe surplus copies remain',1,true)~=nil,'E3: the mini panel says no safe surplus copies remain',mini)
 end)
 
+-- The reply to /nexus resume says what a run that is still ON does: it
+-- continues. It said "Orb runs stay paused." while the held run acted again
+-- right after the reply.
+local function Resume(lang)
+ World({lang=lang});Nexus.Panel.Show();Render()
+ local f=Open()
+ f.start:Click();H.Advance(.5)
+ SlashCmdList.NEXUS('pause');H.Advance(.5)
+ O.charges=O.charges-1;Offer(HIT);H.Advance(1)
+ local held=Count('take')
+ local from=#H.chat
+ SlashCmdList.NEXUS('resume')
+ local reply={}
+ for i=from+1,#H.chat do reply[#reply+1]=clean(H.chat[i]) end
+ H.Advance(1)
+ return held,Count('take'),table.concat(reply,' / '),M.Active()
+end
+C.scenario('T1 Resume: the reply says a run that is still ON continues, and it does',function()
+ local held,after,reply=Resume(nil)
+ print('OBSERVED','T1 takes while paused='..held..' after resume='..after..' reply=['..reply..']')
+ C.guard(held==0 and after==1,'T1: the paused run held its pick and took it after Resume',held..'/'..after)
+ C.expect(reply:find('An Orb run that is still ON continues, and Stop ends it.',1,true)~=nil,'T1: the reply says the run continues and Stop ends it',reply)
+ C.expect(not reply:find('stay paused',1,true),'T1: the reply no longer says Orb runs stay paused',reply)
+ local _,afterFr,replyFr=Resume('frFR')
+ local L=Nexus.Localization
+ local want=clean(L.Text('command.chat.resume_done'))
+ print('OBSERVED','T1 frFR reply=['..replyFr..']')
+ C.guard(afterFr==1,'T1: the same in a French session',afterFr)
+ C.expect(replyFr:find(want,1,true)~=nil and want:find("continue, et Arr",1,true)~=nil and not want:find('restent en pause',1,true),
+  'T1: the French reply is its own sentence that the run continues',replyFr)
+end)
+
 C.finish('(Orb texts follow the Start/Stop runner; synthetic harness, native drawing not run)')

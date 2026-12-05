@@ -30,7 +30,7 @@ local H,M,A,O
 local PLAN={{spellId=410002,quality=2,stacks=14}}
 local CARDS={{spellId=410002,quality=2},{spellId=410003,quality=0},{spellId=410008,quality=1}}
 local EXPLAIN='Pauses Auto, Orb actions, sharing and DPS recording. An action already sent may still finish.'
-local RESUME_NOTE='Auto can continue if it was already on. Orb runs stay paused.'
+local RESUME_NOTE='Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.'
 
 -- Read-only native-menu observer: what the real Options opener passes.
 local menu={opens=0}

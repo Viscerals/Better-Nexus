@@ -117,7 +117,7 @@ check(#english.reference==5
  'reference lines exact')
 check(Joined(Run('reroll bogus'))==PREFIX..'Use /nexus reroll on|off, /nexus freeze on|off, or /nexus currentlocks on|off','usage line exact')
 check(Joined(Run('pause'))==PREFIX..'Nexus paused for this session. Auto, Orb actions, sharing and DPS recording are held. An action already sent may still finish. Type /nexus resume to continue.','pause line exact')
-check(Joined(Run('resume'))==PREFIX..'Nexus resumed. Auto can continue if it was already on. Orb runs stay paused.','resume line exact')
+check(Joined(Run('resume'))==PREFIX..'Nexus resumed. Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.','resume line exact')
 check(Joined(Run('reroll on'))==PREFIX..'reroll permission: on. The master Automation switch remains separate.','rolling permission exact')
 check(Joined(Run('anchor 123'))==PREFIX..'Adaptive Power preference set to 123','anchor exact')
 check(Joined(Run('legacy bogus'))==PREFIX..'Use /nexus legacy to review older saved data, then /nexus legacy keep <code>.','legacy usage exact')

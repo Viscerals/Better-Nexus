@@ -595,7 +595,7 @@ function M.AutoHelpHint(reason)
     if entry then return T(entry[1], entry[2]) end
     if s == "" or s == "manual mode" or s:find("no confirmed result for", 1, true) then return nil end
     if s:find("Orb", 1, true) or s:find("orb", 1, true) then
-        return T("readout.status.help_orb", "What helps: finish, pause or stop the Orb run in Orbs (... menu), "
+        return T("readout.status.help_orb", "What helps: finish or stop the Orb run in Orbs (... menu), "
             .. "or wait until Nexus can read the Orb state.")
     end
     return T("readout.status.help_point_auto", "What helps: point at the Auto button for details.")
