@@ -84,4 +84,46 @@ C.scenario('L3 past the bound the note still says where the rest are',function()
  end
 end)
 
+C.scenario('L4 on a bounded screen the list scrolls and the page button skips no row',function()
+ -- A row is drawn only when it is wholly inside the view, so a page step
+ -- must keep a whole row in common with the page before. Several screen
+ -- heights and list lengths, since which row meets a page edge depends on both.
+ local skipped,runs,scrolled={},0,0
+ for _,count in ipairs({12,20,33}) do
+  for height=600,760,20 do
+   C.setup(Boot(count),'L4: fixture: the coach shows the Wishlist step ('..count..' Wishlists)')
+   UIParent:SetSize(1000,height)
+   local ui=Nexus.GuidedSetupUI
+   ui.Show()
+   local g=_G.NexusGuidedSetup
+   local seen={}
+   local function Mark() for i=1,count do if Row(string.format('Plan %02d',i)) then seen[i]=true end end end
+   Mark()
+   if g.scrollDown and g.scrollDown:IsShown() then
+    scrolled=scrolled+1
+    for _=1,60 do
+     g.scrollDown:Click();Mark()
+     if not ui.ScrollBy(1) then break end
+     ui.ScrollBy(-1)
+    end
+    -- At the end of the list the rows below it are in view and usable.
+    if not Row('Start an empty Wishlist') then skipped[#skipped+1]=count..'@'..height..':create' end
+   end
+   runs=runs+1
+   for i=1,count do if not seen[i] then skipped[#skipped+1]=count..'@'..height..':'..i end end
+  end
+ end
+ print('OBSERVED','L4 runs='..runs..' scrolling='..scrolled..' rows never drawn='..table.concat(skipped,' '))
+ C.setup(scrolled>=20,'L4: fixture: the body scrolls in these sizes',scrolled)
+ C.expect(#skipped==0,'L4: paging down draws every row at some stop, at every size',table.concat(skipped,' '))
+ -- The last Wishlist can be chosen at the end of the list.
+ local row=Row(string.format('Plan %02d',33))
+ if C.guard(row~=nil,'L4: the last Wishlist is in view at the end') then
+  row:Click()
+  local w=Nexus.GuidedSetup.State().wishlist
+  C.guard(w~=nil and w.name=='Plan 33','L4: and can be chosen there',w and w.name)
+ end
+ UIParent:SetSize(1280,720)
+end)
+
 C.finish('(guided setup lists every Wishlist; native scrolling NOT RUN)')

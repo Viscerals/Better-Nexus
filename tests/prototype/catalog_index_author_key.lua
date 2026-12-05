@@ -57,7 +57,7 @@ local small=Cost(S.Record('small',{author=PROBE,echoes=Echoes(3)}))
 local large=Cost(S.Record('large',{author=PROBE,echoes=Echoes(30)}))
 print('OBSERVED','index author validations for one commit: 3 Echoes='..small..' 30 Echoes='..large)
 check(small>=1,'fixture: the index validated the author of the 3-Echo build ('..small..')')
-check(large==small and large<=2,'the index validates a row\'s author once, whatever its Echo count (3 Echoes: '..small..', 30 Echoes: '..large..')')
+check(large==1 and small==1,'the index validates a row\'s author once, whatever its Echo count (3 Echoes: '..small..', 30 Echoes: '..large..')')
 
 -- Index answers.
 local H,C=S.Boot(0)

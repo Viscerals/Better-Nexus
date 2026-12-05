@@ -30100,7 +30100,7 @@
     {
       "key": "panel.tooltip.orb_line_open",
       "kind": "text",
-      "english": "Open shows the Orb window, where the run is stopped. Opening it starts or spends nothing.",
+      "english": "Open shows the Orb window, where the run can be stopped. Opening it starts or spends nothing.",
       "placeholders": [],
       "group": "panel",
       "meaning": "\"Open\" is the button beside the Orb line (keep identical to panel.button.orb_open).",

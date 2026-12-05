@@ -3098,7 +3098,7 @@ end
 local function miniMissingLine(v)
     -- A Start/Stop run keeps no count of its own here: the line is left out
     -- rather than read "unavailable" through every run and after it.
-    if v.kind=="auto" or v.kind=="ended" then return "","" end
+    if v.kind=="auto" or v.kind=="ended" or (v.kind=="none" and Nexus.OrbAuto) then return "","" end
     local shown,full=miniText(miniMissing(v))
     local what=v.kind=="run" and v.state=="PAUSED" and compactTarget(v.target) or nil
     if not what then return shown,full end
@@ -3168,7 +3168,9 @@ function UI.PanelRunLine()
     return (shown:gsub("|","||")),(full:gsub("|","||")),(words:gsub("|","||"))
 end
 local function miniKey(v)
-    return table.concat({v.kind,tostring(v.state),tostring(v.running),tostring(v.pending),tostring(v.canResume),
+    -- (An ended Start/Stop run keeps one key while its carried request is
+    -- answered, so the "Stopped." outcome of the Stop click stays, as before.)
+    return table.concat({v.kind,tostring(v.state),tostring(v.running),tostring(v.kind~="ended" and v.pending),tostring(v.canResume),
         tostring(v.recoveryPhase),tostring(v.recoveryKind),tostring(v.target and v.target.kind)},"|")
 end
 -- A new UI size moves the panel back inside the UI. The panel is smaller
@@ -3510,9 +3512,16 @@ local function ensureMini()
         fit.dirty=nil
         local y=9+(fit.titleH or 18)+3
         for _,key in ipairs(LINES) do
-            y=y+GAPS[key]
-            Place(f[key],MINI_PAD,-y)
-            y=y+Fit(f[key])
+            -- A line that says nothing (a Start/Stop run has no usage or
+            -- missing count) takes no row and answers no hover.
+            if fit.text[key]=="" then
+                f[key]:Hide();if f[key.."Hit"] then f[key.."Hit"]:Hide() end
+            else
+                f[key]:Show();if f[key.."Hit"] then f[key.."Hit"]:Show() end
+                y=y+GAPS[key]
+                Place(f[key],MINI_PAD,-y)
+                y=y+Fit(f[key])
+            end
         end
         y=y+3
         -- The notice keeps its place under the status lines, and is shown

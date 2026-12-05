@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("1083c3adb2f64608b4f67a689ed06d446e94bce0328ab9d01aa6fdc9b8614b69", 3469707),
-        "blob": "6cd9d1196d9ff28c5575f86ad94268fc748715cb",
+        "canonical": ("8255d91530001800aa7d0b5b1eda0a9bde571a33d5d281be561abea93a9e9856", 3469714),
+        "blob": "693f5044a593caf255f6bfd8d9b4c7c985e616b2",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -341,8 +341,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "resume replies and panel.note.resume_orb_stays_paused with the clause their "
                        "own help.body.faq_pause_hide_answer_2 already holds (an Orb run that is still "
                        "ON continues, and Stop ends it) in place of \"Orb runs stay paused\", and drop "
-                       "the removed Pause from readout.status.help_orb and panel.tooltip.orb_line_open",
-        "physical": ("fa78f7489714aa6599ecf865b5ddf4a4fb2d6a8dbe24a78b9a83a893c9eaba68", 3495450)},
+                       "the removed Pause from readout.status.help_orb and panel.tooltip.orb_line_open; then "
+                       "(was canonical 1083c3ad..., 3469707 bytes) frFR alone says in "
+                       "panel.tooltip.orb_line_open that the run can be stopped there, as the English now does",
+        "physical": ("d80a992fbd4abd8855d00a9251e1783f51d45440c4ca0d10d9afad3bc3118f9a", 3495457)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -424,9 +426,10 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # command.chat.resume_not_paused and panel.note.resume_orb_stays_paused say that an Orb run
 # that is still ON continues and Stop ends it (each pack's own clause of
 # help.body.faq_pause_hide_answer_2); readout.status.help_orb and panel.tooltip.orb_line_open
-# no longer name Pause.
+# no longer name Pause. Then the frFR map (was 912f9a9b): panel.tooltip.orb_line_open says the
+# run can be stopped in the Orb window ("peut être arrêtée"), not that it is stopped there.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "912f9a9bd3f415d88e20db155130d56150637908c2a26b4541a409957e87b383",
+    "frFR": "a6d029b4ade7cee84916963bbaa1b2e390542e7cbd7f314f11aab007bac68ff9",
     "deDE": "9234899469681f36e9ee5625364a9eb6c96dbb1f362f41f3533050925a7692a6",
     "esES": "8859cde9150f43565f45034362b1d212e14aba335b501c54548016856b4e6ba2",
     "plPL": "5db0ca89af55dcc582a97b9a800e269f210c46c5f34b03d1153999d75dbe4cb2",

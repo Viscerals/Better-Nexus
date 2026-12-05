@@ -1809,8 +1809,20 @@ local function ScrollControl(label, tip, dir)
     local hover = b:CreateTexture(nil, 'HIGHLIGHT'); hover:SetTexture(WHITE); hover:SetAllPoints(b)
     hover:SetVertexColor(1, 1, 1, 0.15)
     b.full = tip
-    b:SetScript('OnClick', function() U.ScrollBy(dir * math.max(SCROLL.step, (view.body and
-        (view.body.bottom - view.body.head) or SCROLL.step) - SCROLL.step)) end)
+    -- One page, less what it keeps in common with the page before. A region
+    -- is drawn only when it is wholly inside the view (ApplyScroll), so the
+    -- common part is as tall as the tallest region of this body: a row cut by
+    -- the bottom of one page is then whole on the next, never skipped (a long
+    -- Wishlist list has several page stops).
+    b:SetScript('OnClick', function()
+        local body = view.body
+        local span = body and (body.bottom - body.head) or SCROLL.step
+        local keep = SCROLL.step
+        for _, rec in ipairs(body and body.records or {}) do
+            if not rec.box and not rec.fill and rec.h and rec.h > keep and rec.h < span then keep = rec.h end
+        end
+        U.ScrollBy(dir * math.max(SCROLL.step, span - keep))
+    end)
     b:SetScript('OnEnter', Tooltip)
     b:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
