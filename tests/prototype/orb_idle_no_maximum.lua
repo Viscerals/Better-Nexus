@@ -12,7 +12,9 @@
 -- window and the mini panel open and no run (idle), and again after Nexus is
 -- paused, no visible text of any Nexus frame names a maximum; the status box
 -- shows the session's run_idle text and the mini reason its
--- mini_open_to_start text.
+-- mini_open_to_start text. While Nexus is paused Start is refused, so the
+-- status box shows Start's own reason (the one on the "Start:" line) in place
+-- of run_idle, which says what a press of Start would do.
 -- GUARD: English shows the new English byte for byte (restated here); the
 -- earlier runtime's raw idle reason is that same English (the RUNTIME_TEXT
 -- book's lookup); each of the six languages shows its own pack entry, never
@@ -91,13 +93,20 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
    check(#found==0,tag..'no visible Orb text names a maximum',table.concat(found,' || '))
    -- EXPECT: the two idle texts are the session's own.
    local status=f.status and Visible(f.status) and f.status:GetText() or ''
-   check(status:find(idle,1,true)~=nil,tag..'the status box says run_idle',status)
+   if phase=='paused' then
+    local line=f.startWhy and Visible(f.startWhy) and f.startWhy:GetText() or ''
+    local reason=line:sub(#Loc.Text('orb.label.start_reason')+2)
+    check(reason~='' and status:find(reason,1,true)~=nil and not status:find(idle,1,true),
+     tag..'the status box gives the Start line\'s reason, not run_idle',status..' | '..line)
+   else
+    check(status:find(idle,1,true)~=nil,tag..'the status box says run_idle',status)
+   end
    local reason=NexusOrbMini and NexusOrbMini.reason
    local shown=reason and Visible(reason) and reason:GetText() or ''
    check(shown:find(open,1,true)~=nil,tag..'the mini reason says mini_open_to_start',shown)
    -- GUARD: English bytes; the runtime's raw reason is the book's lookup text.
    if not language then
-    check(status:find(NEW_IDLE,1,true)~=nil and shown==NEW_MINI,tag..'English shows the new English',status..' | '..shown)
+    check((phase=='paused' or status:find(NEW_IDLE,1,true)~=nil) and shown==NEW_MINI,tag..'English shows the new English',status..' | '..shown)
    else
     check(not status:find(NEW_IDLE,1,true) and shown~=NEW_MINI,tag..'never the English',status..' | '..shown)
    end

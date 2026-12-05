@@ -1835,6 +1835,18 @@ local function OrbFacts(runtime)
     if type(runtime.ReasonView) ~= "function" then return nil end
     local ok, view = pcall(runtime.ReasonView)
     if not ok or type(view) ~= "table" then return nil end
+    -- A Start/Stop run of this session (OrbAuto.SurfaceView: memory only, the
+    -- same shape) is the run to describe: always while it is ON, and after it
+    -- ended unless the earlier owner holds a record of its own, whose words
+    -- (an unresolved earlier action) are kept.
+    local auto = Nexus.OrbAuto
+    if type(auto) == "table" and type(auto.SurfaceView) == "function" then
+        local okLive, live = pcall(auto.SurfaceView)
+        if okLive and type(live) == "table"
+            and (live.running == true or (view.observed == true and view.run == false)) then
+            view = live
+        end
+    end
     if view.observed == false then return nil, false end
     if view.observed ~= true then return nil end
     if view.run == false then return false, true end
@@ -4459,7 +4471,11 @@ function M.OrbHubLine()
         return Say("unknown", LT(observed == false and "panel.status.orb_not_read_session"
             or "panel.status.orb_unreadable"))
     end
-    if orb == false then return LT("panel.status.orb_none_approved") end
+    if orb == false then
+        -- Start/Stop: nothing is approved before a run; it is not started.
+        if not Nexus.OrbAuto then return LT("panel.status.orb_none_approved") end
+        orb = {state = "IDLE"}
+    end
     local history = Nexus.OrbHistory
     local states = history and type(history.RUN_STATES) == "table" and history.RUN_STATES or {}
     -- The state's meaning through its key (OrbHistory.RUN_STATE_KEYS); the

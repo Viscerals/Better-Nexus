@@ -808,6 +808,16 @@ local function inspect(display)
     local sources=P.Sources(targets,s,config.excluded)
     return {targets=targets,s=s,progress=prog,sources=sources,assignment=assignment}
 end
+-- The first rolled target still missing that a read cannot offer (no live
+-- catalog row, one marked unavailable, or another quality), as its sentence;
+-- nil when every missing rolled target can be offered. Pure.
+function M._UnavailableTarget(items,catalog)
+    for _,t in ipairs(items) do
+        local r=catalog[t.spellId]
+        if t.role=="rolled" and t.missing>0 and (not r or not r.available or r.quality~=t.quality) then return "A missing target is currently unavailable: "..(r and r.name or t.spellId)..". "..(r and r.availabilityReason or "") end
+    end
+    return nil
+end
 -- `m` may be the read that the same display refresh already made. Actions
 -- (Prepare, Confirm) always pass nothing and read fresh.
 local function preflight(automatic,m,display)
@@ -827,10 +837,8 @@ local function preflight(automatic,m,display)
         return nil,m.progress.permanentMissing>0 and "Rolled targets are complete. Remaining locked Echo targets cannot be changed by Orbs; no spend will start."
             or "All rolled targets are already complete. No Orbs are needed."
     end
-    for _,t in ipairs(m.progress.items) do
-        local r=m.s.catalog[t.spellId]
-        if t.role=="rolled" and t.missing>0 and (not r or not r.available or r.quality~=t.quality) then return nil,"A missing target is currently unavailable: "..(r and r.name or t.spellId)..". "..(r and r.availabilityReason or "") end
-    end
+    local unavailable=M._UnavailableTarget(m.progress.items,m.s.catalog)
+    if unavailable then return nil,unavailable end
     if m.s.charges<1 then return nil,"No confirmed Orbs are available." end
     if m.s.autoAccept then return nil,"Turn off the game's automatic Echo acceptance first." end
     -- The same condition as before; the refusal names each cause that is
@@ -4032,6 +4040,9 @@ function M.Status(detail)
     else why=err end
     r.canStart=not run.running and not run.pending and run.state~="PAUSED" and run.state~="LIMIT" and can~=nil
     r.startReason=why
+    -- Display only, for the Start/Stop window: the same sentence from the same
+    -- read, whatever this check refused first.
+    if m and m.progress and m.s then r.targetWarning=M._UnavailableTarget(m.progress.items,m.s.catalog) end
     if can and #can.history>0 then
         r.historyCount=#can.history;r.historyRisk=RC.HISTORY_RISK;r.historyReview=RC.review(can)
     end
@@ -4158,12 +4169,15 @@ local function timingEnd(f,how)
 end
 -- f was answered (responded): by a new choice table, or by the choice being cleared.
 local function timingAnswered(f) timingEnd(f,choiceRef()~=nil and "seen" or "cleared") end
-local function finish(state,reason)
+-- `ended`: how the run ended, as a state code the passive surfaces already
+-- have words for (M.SurfaceView); a run that ended any other way is Stopped.
+local function finish(state,reason,ended)
     local b=B()
     if run.token and b then b.Release(run.token) end
     if run.inflight then carried=run.inflight end
     run.token=nil;run.on=false;run.inflight=nil
     setState(state,reason)
+    run.ended=ended or "STOPPED"
 end
 -- Read-only: whether the game answered request f, by the same signals as
 -- before: a pick's refused result (its flag cleared, the same choice kept), the
@@ -4188,6 +4202,23 @@ function M.OrdinaryOpen() return run.on==true and run.inflight==nil end
 function M.Status()
     return {on=run.on==true,state=run.state,reason=run.reason,
         inflight=run.inflight and run.inflight.kind or nil,actions=run.actions or 0}
+end
+-- Passive, memory only: this session's Start/Stop run for the surfaces that
+-- describe a run without operating it (the Orbs hub hover, the setup
+-- checklist, the mini panel), in the shape and state codes of
+-- OrbRuntime.ReasonView, whose translated words those surfaces already hold.
+-- While ON: what the run waits on (an Orb offer after a spend or a redraw,
+-- the result after a choice, otherwise its next step). After it: how it
+-- ended. nil when no run was started this session. Reads, pumps and sends
+-- nothing; no check or action of the run uses it.
+function M.SurfaceView()
+    if run.on then
+        local kind=run.inflight and run.inflight.kind or nil
+        return {observed=true,run=true,running=true,pending=kind~=nil,restored=false,
+            state=(kind=="spend" or kind=="redraw") and "WAIT_OFFER" or kind and "WAIT_RESULT" or "READY"}
+    end
+    if run.state=="OFF" then return nil end
+    return {observed=true,run=true,running=false,pending=false,restored=false,state=run.ended or "STOPPED"}
 end
 -- What the client showed for an Orb request of the run: at its send (sent)
 -- and at the run's last read (seen). Memory only; never saved or sent.
@@ -4319,6 +4350,9 @@ function M.CanStart()
     if b.IsOwned() then return false,"Orb mode already owns an operation." end
     if s.autoAccept then return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
     local done=nothingToDo(list,s);if done then return false,done end
+    -- Start's last refusal (the adapter's AcquireRun), said before the click.
+    local A=Nexus.GameAdapter
+    if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
     return true
 end
 function M.Start()
@@ -4503,7 +4537,7 @@ function M.Pump()
             if ok and run.inflight then run.inflight.boardKey=s.boardKey end
             return
         end
-        if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.") end
+        if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
         local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
         if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
             return finish("DONE",reason.." The Orb offer is left to you.")
@@ -4533,10 +4567,10 @@ function M.Pump()
         end
         return wait("An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.")
     end
-    if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.") end
-    if s.charges<1 then return finish("DONE","No Orbs remain. New resources will not restart this run automatically.") end
+    if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+    if s.charges<1 then return finish("DONE","No Orbs remain. New resources will not restart this run automatically.","OUT_OF_ORBS") end
     local sources=P.Sources(list,s,nil)
-    if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.") end
+    if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.","NO_SOURCES") end
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
     local ok,code,reason,fixed=b.Spend(run.token,sources[1].key,s,nil,function() return b.RunAdmission("spend") end)

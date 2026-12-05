@@ -1735,7 +1735,32 @@ function UI.ApplyAutoControls(can,why,partial)
     enable(frame.start,not st.on and can);enable(frame.stop,st.on or legacyRunning)
     -- The run's own reason is raw runtime English: shown through the same
     -- display boundary as the strip, the mini panel and the "Start:" line.
-    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,truthful(st.reason) or "") end
+    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,truthful(st.reason) or "")
+    elseif not partial and not (type(rv)=="table" and rv.run==true) then
+        -- No run this session and no earlier record. The box above was worded
+        -- by the earlier runtime's start check, which no control reaches any
+        -- more; it stays wherever that check and the Start button agree. Where
+        -- they disagree the box speaks for the button beside it:
+        --  * Start is offered but the earlier check refuses (its loading
+        --    wait, its client or open-offer refusal): "Not started" and what
+        --    Start does, then the one warning Start does not refuse on, a
+        --    missing target this read cannot offer;
+        --  * Start is refused but the earlier check would start (a session
+        --    pause): "Not started" and Start's own reason.
+        local snapshot=type(frame.snapshot)=="table" and frame.snapshot or {}
+        local lines
+        if can and snapshot.canStart==false then
+            lines={phaseLabel("IDLE"),T("orb.status.run_idle")}
+            local warning=snapshot.targetWarning
+            if warning then lines[#lines+1]=tostring(truthful(warning) or warning) end
+        elseif not can and why and snapshot.canStart==true then
+            lines={phaseLabel("IDLE"),tostring(truthful(why) or why)}
+        end
+        if lines then
+            local whole=table.concat(lines,"\n")
+            setFull(frame.status,whole,whole)
+        end
+    end
     if frame.startWhy and not partial then
         local line=(not st.on and not can and why) and tostring(truthful(why) or why) or ""
         setFull(frame.startWhy,line~="" and (T("orb.label.start_reason").." "..(line:match("^[^\n]*") or "")) or "",
@@ -2918,7 +2943,17 @@ local function miniView()
     if type(runtime)~="table" or type(runtime.CompactStatus)~="function" then return {kind="missing"} end
     local ok,s=pcall(runtime.CompactStatus)
     if not ok then return {kind="error",error=s} end
-    if s==nil then return {kind="none"} end
+    if s==nil then
+        -- No earlier record: a Start/Stop run that ended this session is
+        -- shown as ended (how, and its last reason), not as no run.
+        local okLive,live=false,nil
+        if type(auto)=="table" and type(auto.SurfaceView)=="function" then okLive,live=pcall(auto.SurfaceView) end
+        if okLive and type(live)=="table" and live.running~=true and type(live.state)=="string" then
+            local st=auto.Status()
+            return {kind="ended",state=live.state,reason=type(st.reason)=="string" and st.reason or nil}
+        end
+        return {kind="none"}
+    end
     if type(s)~="table" then return {kind="malformed"} end
     local v={kind="run",spent=miniCount(s.spent),limit=miniCount(s.limit),reserved=miniCount(s.reserved),
         uncertain=miniCount(s.uncertain),unconfirmedResults=miniCount(s.unconfirmedResults),
@@ -2956,13 +2991,16 @@ local function miniGates(v)
         v.running or v.pending or v.state=="PAUSED" or v.state=="LIMIT"
 end
 local function miniStateText(v)
-    if v.kind=="none" then return T("orb.status.mini_no_run") end
+    -- Start/Stop: no run is approved ahead of Start; none is "Not started".
+    if v.kind=="none" then return Nexus.OrbAuto and phaseLabel("IDLE") or T("orb.status.mini_no_run") end
     if v.kind=="loading" then return T("orb.status.mini_loading") end
+    if v.kind=="ended" then return phaseLabel(v.state) end
     if v.kind=="auto" then
         -- What the run waits on, in existing phase words: an Orb offer after a
-        -- spend or a redraw, the result after a choice, otherwise the next step.
+        -- spend or a redraw, the result after a choice (also an ordinary Take
+        -- on a free draw), otherwise the next step.
         local phase=(v.inflight=="spend" or v.inflight=="redraw") and phases.WAIT_OFFER
-            or v.inflight=="select" and phases.WAIT_RESULT or phases.READY
+            or v.inflight and phases.WAIT_RESULT or phases.READY
         return TF("orb.status.mini_running",{state=T(phase)})
     end
     if v.kind~="run" then return T("orb.status.mini_unavailable") end
@@ -2981,7 +3019,7 @@ end
 local function miniReason(v)
     if v.kind=="none" then return miniText(T("orb.status.mini_open_to_start")) end
     if v.kind=="loading" then return miniText(T("orb.status.mini_reading_saved")) end
-    if v.kind=="auto" then return miniText(truthful(v.reason)) end
+    if v.kind=="auto" or v.kind=="ended" then return miniText(truthful(v.reason)) end
     if v.kind~="run" then
         -- The read error itself is diagnostic text and stays as raised.
         local _,detail=miniText(T(MINI_UNREAD[v.kind])..(v.error~=nil and (" "..tostring(v.error)) or ""))
@@ -2995,8 +3033,9 @@ end
 -- compact: the Nexus panel's short form ("Used ..." instead of "Orbs used:
 -- ..."), its own whole label per case (no rewrite of a shown text).
 local function miniUsage(v,compact)
-    if v.kind=="none" then return T("orb.status.mini_usage_none") end
-    if v.kind=="auto" then return "" end -- no maximum to count against
+    -- Start/Stop: there is no approved maximum, so no usage line before a run.
+    if v.kind=="none" then return Nexus.OrbAuto and "" or T("orb.status.mini_usage_none") end
+    if v.kind=="auto" or v.kind=="ended" then return "" end -- no maximum to count against
     local spent,limit=v.spent and miniNumber(v.spent),v.limit and miniNumber(v.limit)
     -- A restored receipt without its approved maximum: the fallback gates the
     -- run but is not shown as approved.
@@ -3011,7 +3050,7 @@ local function miniPending(v)
         -- A request in flight is an outstanding result, never "none".
         return v.inflight and T("orb.status.mini_result_not_settled") or T("orb.status.mini_pending_none")
     end
-    if v.kind=="none" then return T("orb.status.mini_pending_none") end
+    if v.kind=="none" or v.kind=="ended" then return T("orb.status.mini_pending_none") end
     if v.reserved==nil or v.pending==nil then return T("orb.status.mini_pending_unavailable") end
     if v.uncertain==nil or v.unconfirmedResults==nil or v.historyKnown~=true
         or v.uncertain>0 or v.unconfirmedResults>0 then
@@ -3092,7 +3131,8 @@ end
 function UI.PanelRunLine()
     local okView,v=pcall(miniView)
     if not okView or type(v)~="table" then v={kind="error"} end
-    if v.kind=="none" or v.kind=="loading" or v.kind=="missing" then return nil end
+    -- An ended Start/Stop run leaves the panel's run line, as before.
+    if v.kind=="none" or v.kind=="loading" or v.kind=="missing" or v.kind=="ended" then return nil end
     if v.kind=="auto" then
         local line=TF("orb.status.line_run",{status=miniStateText(v)})
         return line,line,line

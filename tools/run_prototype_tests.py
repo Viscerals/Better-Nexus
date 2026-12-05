@@ -567,6 +567,9 @@ NAMES += ['hud_best_dps_rank_free']
 # Legacy qualification repair: a pair's two DPS rows are copied and resolved only when the pair goes on to the evidence checks
 # and recovery; an exact-current pair is decided on its stored rows. Results over login, reload and a new DPS record kept.
 NAMES += ['legacy_repair_deferred_copies']
+# The Orb texts a player reads follow the Start/Stop runner: the window's idle box (Start's own refusal, the unavailable-target
+# warning), a disabled Start beside a second automation addon, and the hub hover, setup checklist and mini panel during and after a run.
+NAMES += ['orb_live_state_text']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
