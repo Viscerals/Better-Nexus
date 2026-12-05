@@ -252,7 +252,13 @@ C.scenario('A01/A11/A12 Create for the captured Saved Build',function()
  -- Another Create of the same draft is refused without a new confirmation
  -- (create-once): nothing is uploaded, assigned or queued (A07).
  local mid=State()
- local refused=Heard(function() button('Create Wishlist'):Click() end)
+ -- The button now reads Saved and is disabled for this created draft; its
+ -- click handler is run directly so the controller's admission is still what
+ -- this step tests.
+ local saved=button('Saved')
+ local on=saved:IsEnabled()
+ C.guard(not (on==true or on==1),'A07: a created draft shows a Saved button that cannot be pressed')
+ local refused=Heard(function() saved:GetScript('OnClick')(saved,'LeftButton') end)
  C.setup(H.popup==nil and refused:find('already created',1,true)~=nil,
   'A07: fixture: create-once refuses a second Create without a new confirmation')
  C.guard(Uploads()==mid.uploads and Writes()==mid.writes and #H.sent==mid.sent and Facts()==mid.facts

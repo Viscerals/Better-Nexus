@@ -253,10 +253,15 @@ end
 -- `intent`: the control's save intent (Controller.INTENT); the apply button
 -- passes the draft's default (Save & assign when this new plan has a captured
 -- destination, else Save changes), "Create unassigned" passes Save changes.
-local function ApplyPending(intent)
-    local text = wishlistNameBox and wishlistNameBox._NexusRawText
+-- The Wishlist name as typed now (the raw text a save would be asked for).
+local function TypedName()
+    return wishlistNameBox and wishlistNameBox._NexusRawText
         and wishlistNameBox:_NexusRawText()
         or (wishlistNameBox and tostring(wishlistNameBox:GetText() or "") or "")
+end
+
+local function ApplyPending(intent)
+    local text = TypedName()
     if type(intent) ~= "string" then
         intent = Controller.DefaultIntent and Controller.DefaultIntent() or nil
     end
@@ -1630,6 +1635,9 @@ local function EnsureFrame()
                 and identity.DisplaySafeText(rawPrefix, 1024, true)
             self:SetCursorPosition(displayPrefix and #displayPrefix or cursor)
         end
+        -- The apply control follows the typed name at once (Saved, or Create
+        -- again under another name); it reads state only.
+        if M.RefreshApplyControl then M.RefreshApplyControl() end
     end)
     wishlistNameBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     wishlistNameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -3151,12 +3159,20 @@ end
         -- (M.ApplyAction), so the button never does other than it says.
         local label, intent = M.ApplyAction()
         if frame then frame._applyIntent = intent end
-        applyBtn:SetText(saving and T("editor.button.saving") or label)
-        if saving or blocked then applyBtn:Disable() else applyBtn:Enable() end
-        M.RenderIntentControls(applyBtn, saving, blocked)
+        -- A new draft the game accepted under the name typed now: the
+        -- controller's Create admission would refuse another press, so the
+        -- button says Saved and offers nothing until the plan or the name
+        -- changes. An upload an error left unknown is not shown as saved.
+        local sent, uncertain
+        if not saving and Controller.SentDraft then sent, uncertain = Controller.SentDraft(TypedName()) end
+        local saved = sent ~= nil and not uncertain
+        applyBtn:SetText(saving and T("editor.button.saving") or saved and T("editor.button.saved") or label)
+        if saving or blocked or saved then applyBtn:Disable() else applyBtn:Enable() end
+        M.RenderIntentControls(applyBtn, saving or saved, blocked)
         -- Every refresh, warm or not: the result row survives it unchanged.
         M.RenderSaveResult()
     end
+    M.RefreshApplyControl = RefreshTimerStatus
 
     local function RefreshTheme()
         local theme = Nexus and Nexus.Theme
@@ -3480,7 +3496,7 @@ end
     function M.ApplyIntentLines()
         local lines = {}
         local sent, uncertain
-        if Controller.SentDraft then sent, uncertain = Controller.SentDraft() end
+        if Controller.SentDraft then sent, uncertain = Controller.SentDraft(TypedName()) end
         if sent then
             lines[#lines + 1] = TF(uncertain and "editor.tooltip.intent_possibly_sent"
                 or "editor.tooltip.intent_sent", {name = DisplayUntrusted(sent, 1024, false) or "?"})

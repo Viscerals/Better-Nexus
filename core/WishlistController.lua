@@ -3626,7 +3626,16 @@ function Controller.New(options)
     -- Read-only: the name the shown new draft was already sent under (and
     -- whether an error left that send unconfirmed), or nil. The apply control
     -- says so; pressing it for this draft sends nothing (Create admission).
-    function M.SentDraft()
+    -- With `nameText` (the name typed now) the answer is the admission's own
+    -- (AlreadyCreated, as PrepareApply asks it): nil once the typed name is
+    -- one this draft was not sent under, since that press would create again.
+    function M.SentDraft(nameText)
+        if nameText ~= nil then
+            if state.editingContext then return nil end
+            local sent = AlreadyCreated(DraftModel.NameKey(nameText))
+            if not sent then return nil end
+            return sent.name, sent.uncertain == true
+        end
         local created = state.createdDraft
         if state.editingContext or not created
             or created.createTargetContext ~= state.createTargetContext
