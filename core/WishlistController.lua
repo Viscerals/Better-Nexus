@@ -1540,6 +1540,20 @@ function Controller.New(options)
         return true
     end
 
+    -- The editor is closing, or loading something else, while a save the
+    -- player already confirmed still waits for the server's spacing: that save
+    -- is cancelled, as before, and now says so (it vanished without a word,
+    -- and the Wishlist was simply not saved). A cancel with nothing waiting,
+    -- and the confirmation's own Cancel, stay silent.
+    function M.CancelWaitingApply()
+        local waiting = state.applyRetry ~= nil
+        M.CancelApply()
+        if waiting then
+            notify("|cffff6060Nexus:|r Save cancelled: the editor changed. Review and save again.")
+        end
+        return waiting
+    end
+
     function M.ResetNewWishlistDraft()
         M.CancelApply()
         -- A new draft or another context: no earlier save describes it, and

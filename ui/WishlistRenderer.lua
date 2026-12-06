@@ -243,7 +243,7 @@ function Renderer.New(options)
 
 
 local function DismissSaveConfirmation()
-    Controller.CancelApply()
+    if Controller.CancelWaitingApply then Controller.CancelWaitingApply() else Controller.CancelApply() end
     if type(StaticPopup_Hide) == "function" then
         StaticPopup_Hide("WISHLISTREALIZER_UPDATE_WISHLIST")
         StaticPopup_Hide("WISHLISTREALIZER_CREATE_WISHLIST")
