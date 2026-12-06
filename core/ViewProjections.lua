@@ -675,9 +675,12 @@ end
 -- Filter and search reuse (measured 2026-12-05 against the same job restarted
 -- from acquisition on every class pick and typed character: 811,252 calls and
 -- 22 frames against 21,167 and 8 at 100 records, offline). The ranked, unprepared source of the shown
--- category and the rows already prepared from it, kept only while the
+-- category, the rows of the last publication from it (the shown rows, which
+-- the window holds anyway) and, per source row, the few values the class
+-- filter and the search read, kept only while the
 -- Leaderboard window is open and the represented data and the viewer are
--- unchanged. A class or search change then ranks nothing again.
+-- unchanged. A class or search change then reads and orders nothing again
+-- and prepares only the rows it shows that are not already shown.
 local leaderboardSource = {}
 local function LeaderboardSourceKey(filters)
     local revisions = Nexus and Nexus.Revisions or {}
@@ -690,8 +693,9 @@ local function LeaderboardSourceKey(filters)
 end
 local function KeepLeaderboardSource(job)
     leaderboardSource = {key=LeaderboardSourceKey(job.filters),
-        source=job.source, prepared={}}
-    job.prepared = leaderboardSource.prepared
+        source=job.source, prepared={}, facts={}}
+    job.shown, job.prepared = leaderboardSource.prepared, {}
+    job.facts = leaderboardSource.facts
 end
 
 local function NewLeaderboardJob(filters, key)
@@ -699,7 +703,8 @@ local function NewLeaderboardJob(filters, key)
         return {
             key=key,filters=filters,state="rank",
             source=leaderboardSource.source,sourceIndex=1,
-            prepared=leaderboardSource.prepared,rows={},rowByKey={},
+            shown=leaderboardSource.prepared,prepared={},
+            facts=leaderboardSource.facts,rows={},rowByKey={},
         }
     end
     leaderboardSource = {}
@@ -1367,41 +1372,57 @@ local function PumpLeaderboardJob(job, unit)
         -- The source is in rank order: the first rows that pass the filters
         -- are the displayed ones, so preparation stops at the display limit.
         local combined = job.filters.category == "combined"
+        local function Prepared(raw)
+            local row = raw
+            if combined then
+                row = CombinedRow(raw.dummy, raw.lk)
+                workStats.joins = workStats.joins + 1
+                unit.joins = (unit.joins or 0) + 1
+            end
+            workStats.copies = workStats.copies + 1
+            unit.copies = (unit.copies or 0) + 1
+            return PrepareLeaderboardRow(row, job.filters)
+        end
         while sourceRows < MAX_SOURCE_PER_PUMP
             and job.sourceIndex <= #job.source
             and #job.rows < LEADERBOARD_DISPLAY_LIMIT do
             local raw = job.source[job.sourceIndex]
             job.sourceIndex = job.sourceIndex + 1
             sourceRows = sourceRows + 1
-            local row = raw
-            local kept = job.prepared and job.prepared[raw]
-            if kept == nil and combined then
-                row = CombinedRow(raw.dummy, raw.lk)
-                workStats.joins = workStats.joins + 1
-                unit.joins = (unit.joins or 0) + 1
+            local copied = job.shown and job.shown[raw]
+            -- What LeaderboardRowMatches reads of a prepared row: completeness,
+            -- class, player, and the build's title and author. Kept in step with
+            -- that function (leaderboard_filter_reuse R4 searches by each).
+            local fact = copied or job.facts and job.facts[raw]
+            if not fact then
+                copied = Prepared(raw)
+                fact = copied
+                if job.facts then
+                    local build = type(copied.build) == "table"
+                        and copied.build or {}
+                    job.facts[raw] = {
+                        ordinaryComplete=copied.ordinaryComplete,
+                        resolvedClass=copied.resolvedClass,
+                        player=copied.player,
+                        build={title=build.title,author=build.author},
+                    }
+                end
             end
-            if kept == false then row = nil end
-            if row then
-                local copied = kept
-                if not copied then
-                    copied = PrepareLeaderboardRow(row, job.filters)
-                    workStats.copies = workStats.copies + 1
-                    unit.copies = (unit.copies or 0) + 1
-                    if job.prepared then job.prepared[raw] = copied end
-                end
-                if copied.ordinaryComplete == true
-                    and LeaderboardRowMatches(copied, job.filters) then
-                    job.rows[#job.rows + 1] = copied
-                    job.rowByKey[RecordKey(copied)] = copied
-                end
-            elseif job.prepared and kept == nil then
-                job.prepared[raw] = false
+            if fact.ordinaryComplete == true
+                and LeaderboardRowMatches(fact, job.filters) then
+                copied = copied or Prepared(raw)
+                job.rows[#job.rows + 1] = copied
+                job.rowByKey[RecordKey(copied)] = copied
+                if job.prepared then job.prepared[raw] = copied end
             end
         end
         if job.sourceIndex > #job.source
             or #job.rows >= LEADERBOARD_DISPLAY_LIMIT then
             unit.sourceRows, unit.comparisons, unit.sortMoves =
                 sourceRows, comparisons, sortMoves
+            if job.prepared and leaderboardSource.source == job.source then
+                leaderboardSource.prepared = job.prepared
+            end
             return Publish("leaderboard", job,
                 {filtered=#job.rows,category=job.filters.category,
                     rowByKey=job.rowByKey})

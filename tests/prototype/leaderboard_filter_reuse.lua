@@ -67,6 +67,26 @@ C.scenario('R1 a class pick, a search and back to all read the board once',funct
  C.guard(Fresh(nil,'')==all,'R1: and so do the unfiltered rows')
 end)
 
+C.scenario('R4 every field the filter reads: class, player, build title and author',function()
+ -- The reuse keeps, for rows not on screen, only the values the class filter
+ -- and the search read. A search by each of them, after other filters have
+ -- run, must give exactly the rows of a fresh read.
+ local first=(L.RenderedRows(H))[1] or {}
+ local detail=first
+ local queries={'Player1','Player2','player07','zzz-no-such'}
+ local title=first.title or first.build or first.buildTitle
+ if type(title)=='string' and #V.Plain(title)>=4 then queries[#queries+1]=V.Plain(title):sub(1,6) end
+ for _,class in ipairs({false,'MAGE','ROGUE'}) do
+  for _,q in ipairs(queries) do
+   Filter(class or nil,'');Filter('PRIEST','Player')
+   local reused,readsNow=Filter(class or nil,q)
+   local fresh=Fresh(class or nil,q)
+   C.guard(reused==fresh,'R4: class '..tostring(class)..' search "'..q..'": the reused rows equal a fresh read',reused:sub(1,60)..' | '..fresh:sub(1,60))
+  end
+ end
+ Filter(nil,'')
+end)
+
 C.scenario('R2 a record that arrives while open is read and shown',function()
  Filter(nil,'');local before=reads
  -- The last player takes first place through the real inbound function.
