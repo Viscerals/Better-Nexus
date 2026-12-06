@@ -1784,6 +1784,15 @@ function M.DestinationFacts(model)
     local unavailableFirstRun = "First-run wishlist data is temporarily unavailable"
     local firstRun = note == "First-run wishlist target"
         or note:sub(1, #unavailableFirstRun) == unavailableFirstRun
+    -- An untouched install: the adapter says positively that no Saved Build
+    -- is in use and nothing is assigned yet (knownUnassigned with its
+    -- first-run prompt). That is the first-run target with no Wishlist, not
+    -- "no destination". The note is tested too, because knownUnassigned is
+    -- also set for a populated Saved Build with no Wishlist.
+    if state == "unassigned" and assignment.knownUnassigned == true
+        and note == "Choose or create a wishlist to begin your first run." then
+        firstRun = true
+    end
     if state == "loading" then
         d.kind = "unknown"
     elseif assignment.emptySlot == true then

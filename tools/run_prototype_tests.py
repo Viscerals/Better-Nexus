@@ -597,6 +597,8 @@ NAMES += ['library_click_during_listening']
 NAMES += ['library_mine_ignores_dps_requirement']
 # Older saved data that waits for the player's decision is said once at login, not only as the reply to a command.
 NAMES += ['legacy_login_notice']
+# An untouched install's destination is the first-run target (not "none"); a Saved Build with no Wishlist stays a Saved Build.
+NAMES += ['panel_first_run_destination']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
