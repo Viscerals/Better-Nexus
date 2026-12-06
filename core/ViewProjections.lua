@@ -672,7 +672,37 @@ local function NewBuildJob(filters, key)
     return job
 end
 
+-- Filter and search reuse (measured 2026-12-05 against the same job restarted
+-- from acquisition on every class pick and typed character: 811,252 calls and
+-- 22 frames against 21,167 and 8 at 100 records, offline). The ranked, unprepared source of the shown
+-- category and the rows already prepared from it, kept only while the
+-- Leaderboard window is open and the represented data and the viewer are
+-- unchanged. A class or search change then ranks nothing again.
+local leaderboardSource = {}
+local function LeaderboardSourceKey(filters)
+    local revisions = Nexus and Nexus.Revisions or {}
+    return CacheKey({
+        Revision(revisions.BUILD_LIBRARY_CHANGED),
+        Revision(revisions.DPS_CHANGED),
+        filters.category, filters.player, filters.ownerKey,
+        filters.currentClass,
+    })
+end
+local function KeepLeaderboardSource(job)
+    leaderboardSource = {key=LeaderboardSourceKey(job.filters),
+        source=job.source, prepared={}}
+    job.prepared = leaderboardSource.prepared
+end
+
 local function NewLeaderboardJob(filters, key)
+    if leaderboardSource.key == LeaderboardSourceKey(filters) then
+        return {
+            key=key,filters=filters,state="rank",
+            source=leaderboardSource.source,sourceIndex=1,
+            prepared=leaderboardSource.prepared,rows={},rowByKey={},
+        }
+    end
+    leaderboardSource = {}
     local dps = Nexus and Nexus.DpsCapture
     if not (dps and type(dps.BeginDpsBoardCursor) == "function"
         and type(dps.DpsBoardCursorNext) == "function"
@@ -1225,6 +1255,7 @@ end
 local function BeginLeaderboardOrder(job, source)
     if #source <= 1 then
         job.state, job.source, job.sourceIndex = "rank", source, 1
+        KeepLeaderboardSource(job)
         return
     end
     job.state, job.sortWidth, job.sortLeft = "order", 1, 1
@@ -1288,6 +1319,7 @@ local function PumpLeaderboardJob(job, unit)
                         job.state, job.source, job.sourceIndex =
                             "rank", job.sortSource, 1
                         job.sortSource, job.sortTarget = nil, nil
+                        KeepLeaderboardSource(job)
                         break
                     end
                 else
@@ -1338,20 +1370,28 @@ local function PumpLeaderboardJob(job, unit)
             job.sourceIndex = job.sourceIndex + 1
             sourceRows = sourceRows + 1
             local row = raw
-            if combined then
+            local kept = job.prepared and job.prepared[raw]
+            if kept == nil and combined then
                 row = CombinedRow(raw.dummy, raw.lk)
                 workStats.joins = workStats.joins + 1
                 unit.joins = (unit.joins or 0) + 1
             end
+            if kept == false then row = nil end
             if row then
-                local copied = PrepareLeaderboardRow(row, job.filters)
-                workStats.copies = workStats.copies + 1
-                unit.copies = (unit.copies or 0) + 1
+                local copied = kept
+                if not copied then
+                    copied = PrepareLeaderboardRow(row, job.filters)
+                    workStats.copies = workStats.copies + 1
+                    unit.copies = (unit.copies or 0) + 1
+                    if job.prepared then job.prepared[raw] = copied end
+                end
                 if copied.ordinaryComplete == true
                     and LeaderboardRowMatches(copied, job.filters) then
                     job.rows[#job.rows + 1] = copied
                     job.rowByKey[RecordKey(copied)] = copied
                 end
+            elseif job.prepared and kept == nil then
+                job.prepared[raw] = false
             end
         end
         if job.sourceIndex > #job.source
@@ -1628,7 +1668,19 @@ function Projections.LeaderboardCurrent(category, filters)
         and caches.leaderboard.key == LeaderboardKey(normalized)
 end
 
+-- The Leaderboard window calls this as it hides: nothing kept for filter and
+-- search changes outlives the open window. A job that was ranking from the
+-- kept source goes with it; the next request starts again from acquisition.
+function Projections.ReleaseLeaderboardSource()
+    local job = jobs.leaderboard
+    if job and job.source and job.source == leaderboardSource.source then
+        CancelJob("leaderboard")
+    end
+    leaderboardSource = {}
+end
+
 function Projections.Reset()
+    leaderboardSource = {}
     caches = {builds={}, leaderboard={}}
     jobs = {builds=nil,leaderboard=nil}
     workStats = {

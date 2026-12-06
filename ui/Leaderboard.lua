@@ -1564,6 +1564,10 @@ local function EnsureFrame()
         failBackoffUntil = 0
         if classMenu then classMenu:Hide() end
         if detail then detail:SetScript("OnUpdate", nil) end
+        local projections = Nexus and Nexus.ViewProjections
+        if projections and projections.ReleaseLeaderboardSource then
+            projections.ReleaseLeaderboardSource()
+        end
     end
     local function ResumeFrameUpdates()
         frame:SetScript("OnUpdate", OnFrameUpdate)

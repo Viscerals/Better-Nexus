@@ -587,6 +587,8 @@ NAMES += ['panel_auto_button_stays_on']
 NAMES += ['auto_hold_pick_wait_text']
 # /nexus status says when the saved profile is read-only and changes last for the session only.
 NAMES += ['readonly_status_notice']
+# The Leaderboard's class filter and search reuse the ranked board while the window is open; nothing is kept after it hides.
+NAMES += ['leaderboard_filter_reuse']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
