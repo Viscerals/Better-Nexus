@@ -536,6 +536,10 @@ NAMES += ['orb_reason_languages']
 # box, strip and mini panel (with consistent-host and missing-entry controls); the six without any
 # route are recorded, not counted. A driver of tools/l10n_consumer_witness.py. Tests only.
 NAMES += ['l10n_orb_fallback_reach']
+# Issue #147: the sentences of the Start/Stop Orb automation (23 keys of this release) reached by their real
+# triggers in a pseudo session and read from the visible status box, strip, mini reason, Start line and
+# notice, with a missing-entry control per case. Shares l10n_orb_pseudo_support.lua. Tests only.
+NAMES += ['l10n_orb_run_reasons']
 NAMES += ['auto_reason_languages']
 NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).

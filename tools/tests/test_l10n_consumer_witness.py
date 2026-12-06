@@ -431,10 +431,17 @@ class RecordAndReportTests(unittest.TestCase):
         listed = W.listed_fixtures(ROOT)
         marked = W.marked_drivers(ROOT)
         self.assertTrue(marked and set(marked) <= set(listed))
-        for name in marked:
-            self.assertIn(b'l10n_pseudo_support.lua', (ROOT / 'tests' / 'prototype' / (name + '.lua')).read_bytes())
-        self.assertIn('l10n_ui_panel', marked)
+        fixtures = ROOT / 'tests' / 'prototype'
+        direct = [name for name in listed if b'l10n_pseudo_support.lua' in (fixtures / (name + '.lua')).read_bytes()]
+        self.assertTrue(set(direct) <= set(marked))
+        self.assertIn('l10n_ui_panel', direct)
+        # A fixture that reaches the pseudo session through its own support file is followed.
+        through = sorted(set(marked) - set(direct))
+        self.assertIn('l10n_orb_run_reasons', through)
+        for name in through:
+            self.assertIn(b'_support.lua', (fixtures / (name + '.lua')).read_bytes())
         self.assertNotIn('boot', marked)
+        self.assertNotIn('orb_reason_languages', marked)
 
 
 class RuntimeControlTests(unittest.TestCase):

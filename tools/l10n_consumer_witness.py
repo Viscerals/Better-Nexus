@@ -35,7 +35,7 @@ written in the checkout. Synthetic offline evidence of the harness model only: n
 display, glyph, font, layout, translation quality or rights evidence.
 """
 from __future__ import annotations
-import argparse, concurrent.futures, importlib.util, json, os, pathlib, shutil, subprocess, sys, tempfile, time
+import argparse, concurrent.futures, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = 'nexus.l10n.consumer_witness'
@@ -114,12 +114,24 @@ def listed_fixtures(root=ROOT):
 
 
 def marked_drivers(root=ROOT):
-    """Every listed fixture that loads the pseudo-session support: the drivers that can give
-    RENDERED evidence. Derived from the bytes, so a new pseudo fixture is followed."""
+    """Every listed fixture that loads the pseudo-session support, itself or through a
+    tests/prototype/*_support.lua file it names: the drivers that can give RENDERED evidence.
+    Derived from the bytes, so a new pseudo fixture is followed."""
     root = pathlib.Path(root)
     needle = PSEUDO_SUPPORT.encode('ascii')
-    return [name for name in listed_fixtures(root)
-            if needle in (root / FIXTURES / (name + '.lua')).read_bytes()]
+    memo = {}
+
+    def loads(path, depth):
+        if path not in memo:
+            try:
+                data = (root / path).read_bytes()
+            except OSError:
+                data = b''
+            memo[path] = needle in data or (depth > 0 and any(
+                loads(match.decode('ascii'), depth - 1)
+                for match in re.findall(rb'tests/prototype/[A-Za-z0-9_]+_support\.lua', data)))
+        return memo[path]
+    return [name for name in listed_fixtures(root) if loads(FIXTURES + '/' + name + '.lua', 2)]
 
 
 def _number(value):

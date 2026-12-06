@@ -46,55 +46,21 @@
 --     engine's send(); every refusal of O.Spend, O.Select and O.Redraw carries
 --     its own sentence.
 -- Synthetic offline evidence only; native NOT_RUN.
-local S=dofile('tests/prototype/l10n_pseudo_support.lua')
+local P=dofile('tests/prototype/l10n_orb_pseudo_support.lua')
+local S=P.S
 local failures,checks={},0
 local function check(ok,what,detail)
  checks=checks+1
  if not ok then failures[#failures+1]=what..(detail~=nil and (' ['..tostring(detail)..']') or '') end
  return ok
 end
-
-local HIT={{spellId=410004,quality=3},{spellId=410002,quality=2},{spellId=410005,quality=0}}
-local MISS={{spellId=410004,quality=3},{spellId=410005,quality=0},{spellId=410006,quality=3}}
-
--- A fresh pseudo-session boot on the fake game, with the Orb window, the main
--- panel's Orb strip and the mini panel open (as orb_reason_languages does).
-local function World(entries)
- if NexusOrbRuntime then NexusOrbRuntime:SetScript('OnUpdate',nil);NexusOrbRuntime:SetScript('OnEvent',nil);NexusOrbRuntime:Hide() end
- if NexusOrbAuto then NexusOrbAuto:SetScript('OnUpdate',nil);NexusOrbAuto:SetScript('OnEvent',nil);NexusOrbAuto:Hide() end
- Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;ProjectEbonhold=nil;NexusPanel=nil;NexusOrbPanel=nil
- NexusOrbMini=nil;NexusOrbContinue=nil;NexusOrbRunLog=nil;NexusOrbHistoryCopy=nil
- S.InstallBootHook(nil,entries)
- local H=dofile('tests/prototype/orbs_support.lua')
- assert(Nexus.Localization.ActiveLanguage()=='frFR','pseudo session')
- local orb=ProjectEbonhold.OrbService
- orb.CanRerollOffer=function() return H.O.charges>0 end
- orb.RerollOffer=function() H.actions[#H.actions+1]={'orb-redraw'};return true end
- -- The updated provider, as the game marks it (its loadout reader).
- ProjectEbonhold.PerkService.WantsMoreOfEcho=function() return false end
- H.OrbPlan({{spellId=410002,quality=2,stacks=1}})
- local ui={}
- ui.f=Nexus.OrbPanel.Show();H.Advance(.3)
- Nexus.Panel.Show();H.Advance(.3)
- ui.strip=NexusPanel._orbControls
- ui.mini=Nexus.OrbPanel.ShowMini();H.Advance(.3)
- return H,ui
-end
--- Every surface redrawn without game time passing, so the sentence under test
--- is not replaced by the engine's next pass.
-local function Redraw(ui)
- Nexus.OrbPanel.Refresh()
- if ui.strip and ui.strip.refresh then ui.strip.refresh() end
- ui.mini=Nexus.OrbPanel.ShowMini()
-end
--- What a visible widget shows (its hover text when the box cut it), else nil.
-local function Seen(widget)
- if not widget or not widget:IsVisible() then return nil end
- return rawget(widget,'_nexusFullText') or widget:GetText()
-end
+local HIT,MISS=P.HIT,P.MISS
+-- The pseudo-session Orb surfaces on the updated provider (its loadout reader).
+local function World(entries) return P.World(entries,{updated=true}) end
+local Redraw=P.Redraw
 local function Surfaces(ui)
- return {['status box']=Seen(ui.f.status),['strip']=ui.strip and Seen(ui.strip.summary) or nil,
-  ['mini reason']=Seen(ui.mini and ui.mini.reason)}
+ local all=P.Surfaces(ui)
+ return {['status box']=all['status box'],['strip']=all['strip'],['mini reason']=all['mini reason']}
 end
 
 -- The four reached keys: the exact English the adapter writes (restated), the
