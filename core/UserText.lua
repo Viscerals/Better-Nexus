@@ -1375,7 +1375,7 @@ T.Guide = {
     -- A result the guide read or the player made is WHAT HAPPENED (plain
     -- words for the design's OBSERVED); before it, WHAT YOU WILL SEE.
     outcome = {expectLabel = 'WHAT YOU WILL SEE', observedLabel = 'WHAT HAPPENED', summaryLabel = 'SUMMARY',
-        expect = {welcome = 'Seven short steps. Moving between steps never assigns, spends Orbs, sends data, or changes Auto.',
+        expect = {welcome = 'Moving between steps never assigns, spends Orbs, sends data, or changes Auto.',
             wishlist = 'One Wishlist lights up and the footer shows the same name.',
             target = 'One Saved Build lights up. Nexus does not edit it.',
             assign = 'After you confirm, Nexus reads the result back. Only a confirmed result counts as done.',
@@ -1414,14 +1414,14 @@ T.Guide = {
                 'Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.',
                 'A prepared report file stays on this computer. Send it privately, never in public.'}}}},
     welcome = {title = 'Welcome to Nexus', titleReplay = 'Welcome back',
-        body = 'This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.',
+        body = 'A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.',
         bodyReplay = 'Running the guide again resets nothing. It checks again what is set now, and you can change anything.',
         paths = {
             -- One setup route (independent first-use review, rank 2): "New to
             -- Nexus" and "I already have a Saved Build" chose the same seven
             -- steps. A place kept as 'existing' resumes as this row.
-            {id = 'new', title = 'Set up Nexus', desc = 'Choose or make a Wishlist and where it applies. You will see what gets replaced first. About 3 minutes.'},
-            {id = 'explore', title = 'Just look around', desc = 'See how recommendations and Auto work. Nothing is set up or changed.'}}},
+            {id = 'new', title = 'Set up Nexus', desc = 'Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes.'},
+            {id = 'explore', title = 'Just look around', desc = '4 steps. Try recommendations and see how Auto works without changing anything.'}}},
     wishlist = {title = 'Choose a Wishlist',
         conceptWish = 'Wishlist - what you want', conceptWishBody = 'The Echoes you are aiming for.',
         conceptBuild = 'Saved Build - what you play', conceptBuildBody = 'A build slot the game loads. Each one follows one Wishlist.',
@@ -1567,7 +1567,7 @@ T.Guide = {
         lessons = {
             {id = 'orbs', title = 'Orbs & Lost Memories', open = 'Open Orbs / Lost Memories',
                 lines = {"Orb runs can refine a build after you've played it. They're optional and separate from setup.",
-                    'Reading this spends nothing. Every Orb run asks you first.'}},
+                    'Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.'}},
             {id = 'sharing', title = 'Sharing & Sync', open = 'Open Reference: Sharing',
                 lines = {'Sync can send shared builds and DPS records; Reference - Sharing lists exactly what goes out and when.',
                     'This guide never sends anything.'}}}},

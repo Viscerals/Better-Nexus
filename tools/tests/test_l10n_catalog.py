@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("1c69834c73b7eb2fd059eadf4a01b7c7f205ab0444ef1d4a70a76be76f0932bf", 3469037),
-        "blob": "bbd42d05554ac814ee33499cd8d11b981a23c778",
+        "canonical": ("708afa3e8a5e09c46d7d5d62da13484be95db8c2ac768eae656e9c7a2973e632", 3469345),
+        "blob": "05651629949d8389f7f8d8c9a3eb1e9443dd79dd",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -345,8 +345,12 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "(was canonical 1083c3ad..., 3469707 bytes) frFR alone says in "
                        "panel.tooltip.orb_line_open that the run can be stopped there, as the English now does; then "
                        "(was canonical 8255d915..., 3469714 bytes) every pack loses its entry of the retired "
-                       "guide.body.wishlist_more (the guided setup lists every Wishlist)",
-        "physical": ("3aa39fa2456a48eacf8cf5fcfb53dd7ba45a2978ba6e2c90feb6deb85448b77d", 3494774)},
+                       "guide.body.wishlist_more (the guided setup lists every Wishlist); then "
+                       "(was blob bbd42d05..., canonical 1c69834c..., 3469037 bytes) the five "
+                       "reviewed newcomer guide strings per pack explain the terms, tour length and "
+                       "Orb Stop (the exact pack lines of patch 0a8dc758, whose own pins 0e71c87 "
+                       "were taken on blob 887adafb and are rederived here on this successor)",
+        "physical": ("9a7a0d0e62cfdc23d2d0d76fc6314624ebee216983ed1ea448fb3cc317a32df9", 3495082)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -432,13 +436,20 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # run can be stopped in the Orb window ("peut être arrêtée"), not that it is stopped there.
 # 2026-12-05 (guided setup lists every Wishlist): all six maps changed (were a6d029b4, 92348994,
 # 8859cde9, 5db0ca89, 14a29415, dfa7adb8): the retired guide.body.wishlist_more entry leaves.
+# 2026-12-06 (reviewed newcomer strings, patch 0a8dc758): all six maps changed (were f2226590,
+# b384da24, 6d2a3551, a81868ae, 4e76e113, 8b7f08a7): guide.body.welcome_body,
+# guide.body.welcome_paths_new_desc, guide.body.welcome_paths_explore_desc,
+# guide.body.outcome_expect_welcome and guide.body.finish_lessons_orbs_lines_2 define Wishlist
+# and Saved Build, drop the seven-step count shown before a route is picked, and name Start and
+# Stop. The maps of 0e71c87 were taken on the pack file before the Resume and wishlist_more
+# changes above, so they are rederived here from this merged file, not copied.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "f222659004b0c5e63eeef93ce8b1a914202fbcb391e74cae7765135accf93522",
-    "deDE": "b384da2424681f1f417f17620999d6a8550881d485b754c2d3151117d797da03",
-    "esES": "6d2a355129b79fd5f82484e316f1373c603f90f7faaaeac2e2c6ccfe303dc235",
-    "plPL": "a81868ae88057a88876e9c018ee6080f89360ff61dfa767a2daa7fe309ecea52",
-    "ptBR": "4e76e11360837399c36c30c71bf197436dbb88fb673446fc052f0ebe4b45b162",
-    "ruRU": "8b7f08a7322522b998c825c4fb65a840d2724b92eb35521105c33a23396cd89f",
+    "frFR": "be13ead16b774941716a8eb2e20beae9f9ab42236fecbad4aba916a7c00db250",
+    "deDE": "69d2190c33b7d30047fcaaab1a3375bf1170a5651224d78a075b2cf0ce5d24f4",
+    "esES": "506d164aef7ba55c8c200401c8dd46bf4475e0153a5cc0cdb7df6671abb1a127",
+    "plPL": "5959c968ae5e078931344cd652718efad36a93edec8da553305d662d54e19219",
+    "ptBR": "46266db4404c39bea11cbce5b3f63f169cf982c20c2dbd76d786fc5d753cd163",
+    "ruRU": "8280ce57fbd24402ced16a9cefd0ca861badac3a9173513ec4630536eaadad31",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

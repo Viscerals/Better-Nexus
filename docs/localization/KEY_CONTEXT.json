@@ -3632,7 +3632,7 @@
     {
       "key": "guide.body.finish_lessons_orbs_lines_2",
       "kind": "text",
-      "english": "Reading this spends nothing. Every Orb run asks you first.",
+      "english": "Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Summary step: what this guide confirmed, skipped or left open. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -4160,7 +4160,7 @@
     {
       "key": "guide.body.outcome_expect_welcome",
       "kind": "text",
-      "english": "Seven short steps. Moving between steps never assigns, spends Orbs, sends data, or changes Auto.",
+      "english": "Moving between steps never assigns, spends Orbs, sends data, or changes Auto.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Outcome slot of a step: WHAT YOU WILL SEE (expectation, never a claim it happened) or WHAT HAPPENED (a result Nexus read back). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -5079,11 +5079,11 @@
     {
       "key": "guide.body.welcome_body",
       "kind": "text",
-      "english": "This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.",
+      "english": "A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body",
+      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body; ui/OverwriteWarning.lua OnboardingText() before the first-launch overwrite warning",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -5101,7 +5101,7 @@
     {
       "key": "guide.body.welcome_paths_explore_desc",
       "kind": "text",
-      "english": "See how recommendations and Auto work. Nothing is set up or changed.",
+      "english": "4 steps. Try recommendations and see how Auto works without changing anything.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -5112,7 +5112,7 @@
     {
       "key": "guide.body.welcome_paths_new_desc",
       "kind": "text",
-      "english": "Choose or make a Wishlist and where it applies. You will see what gets replaced first. About 3 minutes.",
+      "english": "Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",

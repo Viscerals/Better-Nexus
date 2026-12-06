@@ -299,13 +299,13 @@ C.scenario('F1 first use: every navigation control moves the guide only',functio
  C.setup(Nexus.QuickStart and Nexus.JournalTab and not Shown(),'F1: fixture: healthy boot, coach closed')
  local before=Effects()
  if not Open('F1') then return end
- C.expect(Step()=='welcome' and Text():find('Step 1 of 7',1,true)~=nil and Text():find('Welcome to Nexus',1,true)~=nil,
-  'F1: it starts at Welcome, step 1 of 7',Text())
+ C.expect(Step()=='welcome' and not Text():find('Step 1 of 7',1,true) and Text():find('Welcome to Nexus',1,true)~=nil,
+  'F1: it starts at Welcome without assuming a route',Text())
  C.expect(Btn('Continue')~=nil and not On(Btn('Continue')),'F1: Continue waits for a choice')
  C.expect(Btn('Skip for now')==nil,'F1: Welcome cannot be skipped')
  C.expect(Text():find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'F1: the navigation safety line is shown')
  Press(Opt('Set up Nexus'))
- C.expect(Step()=='welcome' and On(Btn('Continue')),'F1: a choice is recorded without moving on')
+ C.expect(Step()=='welcome' and On(Btn('Continue')) and Text():find('Step 1 of 7',1,true)~=nil,'F1: a choice is recorded without moving on')
  Press(Btn('Continue'));C.expect(Step()=='wishlist','F1: Continue opens the Wishlist step')
  Press(Btn('Skip for now'))
  C.expect(Step()=='target' and Nexus.GuidedSetup.State().skipped.wishlist==true,'F1: Skip for now moves on and records skipped')

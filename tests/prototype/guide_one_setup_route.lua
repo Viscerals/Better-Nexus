@@ -98,6 +98,24 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  check(G.SetPath('explore') and Same(G.Order(),G.EXPLORE) and #G.Order()==4,language..': Just look around is the four-step lesson')
  -- A place kept as 'existing' before the merge: still the setup route, not
  -- rewritten by showing the coach.
+ local tourWords=({enUS='4 steps',frFR='4 étapes',deDE='4 Schritte',esES='4 pasos',plPL='4 kroki',ptBR='4 passos',ruRU='4 шага'})[language]
+ check(shown:find(tourWords,1,true),language..': the four-step tour is labeled before choosing')
+ G.GoTo('summary'); U.Render()
+ local lessonTitle=Loc.Text('guide.title.finish_lessons_orbs_title')
+ local beforeActions,beforeSends=#H.actions,#H.sent
+ for _,c in ipairs(NexusGuidedSetup.children or {}) do
+  if c.kind=='Button' and c:IsShown() and (c:GetText() or ''):find(lessonTitle,1,true) then c:Click(); break end
+ end
+ local lesson=U.VisibleText() or ''
+ local copy=Loc.Text('guide.body.finish_lessons_orbs_lines_2')
+ local stop=Loc.Text('orb.button.stop')
+ check(lesson:find(copy,1,true) and copy:find(stop,1,true),language..': the inline Orb lesson names the localized Stop control')
+ if language=='enUS' then
+  check(not shown:find('Step 1 of 7',1,true) and not shown:find('Seven short steps',1,true),'enUS: no setup-only total before route selection')
+  check(lesson:find('Step 4 of 4',1,true),'enUS: the tour totals four steps after selection')
+  check(lesson:find('Closing the window does not stop the run.',1,true),'enUS: the inline lesson explains that closing does not stop it')
+ end
+ check(#H.actions==beforeActions and #H.sent==beforeSends and not Nexus.RecomputeStats().autoEnabled,language..': reading remains passive')
  check(G.SetPath('existing') and Same(G.Order(),G.STEPS),language..': a kept "existing" place is the setup route')
  U.Render()
  check(G.State().path=='existing',language..': showing the coach does not rewrite a kept "existing" place',G.State().path)

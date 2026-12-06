@@ -136,8 +136,8 @@ C.scenario('G5 Welcome says each thing once; the outcome slot uses plain words; 
  local lead=why:match('^(.-%.)') or why
  C.expect(lead~='' and Count(t,lead)==1 and Count(t,'Nexus recommends Echoes from a Wishlist you choose')==0,
   'G5: Welcome does not say what Nexus does twice',t)
- C.guard(t:find('Step 1 of 7',1,true)~=nil and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
-  'G5: Welcome is step 1 of 7 and Continue waits for a choice')
+ C.guard(not t:find('Step 1 of 7',1,true) and not t:find('Step 1 of 4',1,true) and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
+  'G5: Welcome shows no route total and Continue waits for a choice')
  Press(Opt('Set up Nexus'))
  t=Text()
  C.expect(not t:find('OBSERVED',1,true) and t:find((Copy().outcome or {}).observedLabel or '?',1,true)~=nil

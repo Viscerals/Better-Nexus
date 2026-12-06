@@ -38,7 +38,8 @@ local function FullText() return HeadText() .. TailText() end
 -- The first-launch warning's answers are Continue / Close (BindAnswers), so its
 -- closing choice names Close. The Auto warning and any other kind keep TailText.
 local function OnboardingText()
-    return HeadText() .. T("consent.body.onboarding_choices", "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.")
+    return T("guide.body.welcome_body", "A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.") .. "\n\n"
+        .. HeadText() .. T("consent.body.onboarding_choices", "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.")
 end
 
 -- The Auto warning (kind "auto") also lists what Auto may do, from the

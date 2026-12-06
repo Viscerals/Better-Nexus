@@ -2022,6 +2022,7 @@ local function RenderPass()
     local top = -(head + 8)
     local y = top
 
+    local pickedRoute = id ~= 'welcome' or s.path ~= nil
     local navBottom = top
     if not view.wide then
         -- Compact: step line, segmented rail and the collapsible checklist.
@@ -2029,7 +2030,8 @@ local function RenderPass()
             act = function() view.checklist = not view.checklist end}, nil, nil, 100)
         if metrics and metrics.FitButtonWidth then metrics.FitButtonWidth(f.checklist, 100, math.floor(CW / 2)) end
         f.checklist:SetPoint('TOPRIGHT', f, 'TOPLEFT', PAD + CW, y)
-        local stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. (labels[id] or id)
+        local stepLine = labels[id] or id
+        if pickedRoute then stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. stepLine end
         local sh = Text(stepLine, PAD, y - 3, CW - f.checklist:GetWidth() - 10, 'body', MUTED)
         y = y - math.max(28, sh + 8)
         local segW = math.floor((CW - 3 * (#path - 1)) / #path)
@@ -2074,7 +2076,7 @@ local function RenderPass()
     else
         -- The desktop window has no compact step line: its position heads
         -- the card. The step's status is the outcome slot below its action.
-        if view.wide then
+        if view.wide and pickedRoute then
             local kicker = Fmt(c.kicker, pos, total) .. (id == 'auto' and (c.kickerOptional or '') or '')
             y = y - Text(kicker, PAD, y - 3, CW, 'body', GOLD) - GAP
         end
