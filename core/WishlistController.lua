@@ -2329,9 +2329,24 @@ function Controller.New(options)
 
     M.INTENT = {SAVE_CHANGES = INTENT.SAVE_CHANGES, SAVE_AND_ASSIGN = INTENT.SAVE_AND_ASSIGN}
     function M.DefaultIntent() return AssignTarget() and INTENT.SAVE_AND_ASSIGN or INTENT.SAVE_CHANGES end
+    -- What the editor may offer to assign a new plan to. A captured Saved
+    -- Build that holds no Echoes now is not offered: a save assigned to it is
+    -- refused before anything is uploaded (EmptyDestination below), so the
+    -- editor shows "Create unassigned" alone instead of a primary action that
+    -- can only refuse. This is the offer only: DefaultIntent, the checks of
+    -- PrepareApply and TryApply and the writers still refuse a save that asks
+    -- to assign there, and nothing is ever redirected to the first-run plan.
+    -- An adapter that cannot tell is not treated as empty.
     function M.SaveAndAssignTarget()
         local target = AssignTarget()
-        return target and CopyRecord(target) or nil
+        if not target then return nil end
+        if not state.editingContext and target.kind == "savedBuild" then
+            local slot = tonumber(target.slot)
+            if slot and Adapter and Adapter.IsLoadoutPopulated and not Adapter.IsLoadoutPopulated(slot) then
+                return nil
+            end
+        end
+        return CopyRecord(target)
     end
 
     -- Whether a write the Store accepted was kept only for this session: the

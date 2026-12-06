@@ -412,13 +412,29 @@ C.scenario('A14 an empty captured Saved Build is refused, never first-run or slo
  local rows=H.Clone(H.perks.serverBuildSlots);rows[2]={name='Fire PvE',verified=true,echoes={}}
  H.perks.serverBuildSlots=rows;H.Notify();A.Poll();H.Advance(1)
  local facts,others,auto=Facts(),Others(),Auto()
- NewPlan('Empty',201175)
- C.guard(H.popup==nil and Uploads()==0 and Writes()==0 and Facts()==facts,
-  'A14: no confirmation, upload or assignment; no first-run or slot-1 fallback',Facts())
+ NexusWishlistNameInput:SetText('Empty');ClickCatalog(201175)
+ -- The editor offers no assignment to a Saved Build that holds no Echoes
+ -- (its one primary action could only refuse): Create unassigned alone.
+ C.guard(VisibleButton('Create & assign')==nil and VisibleButton('Create unassigned')~=nil,
+  'A14: only Create unassigned is offered for the emptied Saved Build')
+ -- A save that asks to assign there is refused as before: nothing is
+ -- confirmed, uploaded or assigned, and nothing falls back to first-run or slot 1.
+ H.popup=nil
+ local data,why=Ctrl().PrepareApply('Empty',Ctrl().INTENT.SAVE_AND_ASSIGN)
+ Nexus.WishlistEditor.Refresh()
+ C.guard(data==nil and why=='destination_empty' and H.popup==nil and Uploads()==0 and Writes()==0 and Facts()==facts,
+  'A14: no confirmation, upload or assignment; no first-run or slot-1 fallback',tostring(why)..' '..Facts())
  local row=ResultRow()
  print('OBSERVED','A14 empty row='..tostring(row))
  C.guard(row and row:find('^Not saved') and V.Names(row,'Fire PvE') and row:find('empty or not loaded',1,true)
   and not row:lower():find('first-run',1,true),'A14: a not-saved result names the empty captured Saved Build',row)
+ -- The offered action asks, uploads once and assigns nowhere.
+ H.popup=nil
+ VisibleButton('Create unassigned'):Click()
+ local p=H.popup
+ C.guard(p~=nil and p.data and p.data.intent=='saveChanges','A14: Create unassigned asks for confirmation',p and p.which)
+ if p then H.popup=nil;StaticPopupDialogs[p.which].OnAccept(p.frame,p.data) end
+ C.guard(Uploads()==1 and Writes()==0 and Facts()==facts,'A14: it uploads once and assigns nothing, to no Saved Build and not to first-run',Facts())
  Quiet('A14',others,auto)
  Close()
 end)
