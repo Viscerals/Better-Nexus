@@ -35,8 +35,8 @@ local function TailText()
     return T("consent.body.keep_auto_off", "Choose No to keep Auto OFF. Opening this warning does not enable Auto.")
 end
 local function FullText() return HeadText() .. TailText() end
--- The first-launch warning's answers are Continue / Close (BindAnswers), so its
--- closing choice names Close. The Auto warning and any other kind keep TailText.
+-- The first-launch warning's answers are Continue / Close (BindAnswers); it has
+-- no closing choice line. The Auto warning and any other kind keep TailText.
 -- It is short (owner decision after the first-player reading audit): Auto
 -- stays OFF, then the one irreversible risk in the Auto warning's own words.
 -- The level 80 paragraph (consent.body.replacement_without_run) concerns a
@@ -51,8 +51,9 @@ end
 -- The Auto warning (kind "auto") also lists what Auto may do, from the
 -- current permissions (Readout.AutomationScopeLines, read only), and what it
 -- does to tomes (Readout.TOME_PARAGRAPH), before the closing choice. The
--- first-launch warning keeps HeadText and ends with its own Close choice
--- (OnboardingText), with or without Readout. Reading changes nothing.
+-- first-launch warning shows only its own two paragraphs (OnboardingText:
+-- Auto stays OFF, then the overwrite risk), without HeadText or a closing
+-- choice line, with or without Readout. Reading changes nothing.
 local function BodyText(kind)
     if kind == "onboarding" then return OnboardingText() end
     local readout = Nexus.Readout

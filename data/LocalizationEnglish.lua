@@ -4162,7 +4162,7 @@ Nexus.LocalizationEnglish = {
     ["help.label.faq_random_roll_leveling_question"] = "Can Nexus pick Echoes while I level without a Wishlist?",
     ["help.body.faq_random_roll_leveling_answer"] = "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
     -- v47 (hand-reviewed, not generated): the Start/Stop Orb window balance line.
-    ["orb.status.run_until_goal"] = "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. One unanswered redraw may be sent once more, which can spend another Orb.",
+    ["orb.status.run_until_goal"] = "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered redraw may be sent once more, which can spend another Orb.",
     ["readout.menu.auto_manage_tomes"] = "Auto-manage Tome Echoes",
     -- The hover of Plan's Auto-pick by rarity button and chooser row (ui/Readout.lua RarityTip):
     -- the English it showed before it had keys, appended in this order.

@@ -111,7 +111,7 @@ NexusGuidedSetup:Hide()
 -- 5 Orb window.
 SlashCmdList.NEXUS('orbs');H.Advance(.5);Nexus.OrbPanel.Refresh()
 local line=plain(NexusOrbPanel.balance:GetText())
-check(line:find('Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. One unanswered redraw may be sent once more, which can spend another Orb.',1,true)
+check(line:find('Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered redraw may be sent once more, which can spend another Orb.',1,true)
  and not line:find('20',1,true),'5: the Orb window keeps Start, Stop and the one redraw that can spend another Orb, without the timing: '..line)
 check(Nexus.Localization.Text('help.body.orbs_run_steps_5'):find('20 seconds',1,true),'5: Help keeps the 20 seconds')
 check(NexusOrbPanel.start:IsShown() and NexusOrbPanel.stop:IsShown(),'5: Start and Stop are shown')

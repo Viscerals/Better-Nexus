@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("3fe30a2fa597f9c98620f2619f4387ff838be31c9d589360bc181423a107ecdd", 3467804),
-        "blob": "0225d6ae4950a5e4963f260dbbfdc77fa035810b",
+        "canonical": ("29eac81af3426ff744bd48f7508dd1f741b0d5ebf8376c07f63789c7ea0129ba", 3467783),
+        "blob": "d10c711e5c6e373fb12ed0688c6121a8ec341493",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -362,8 +362,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "is the one practice instruction, guide.body.why_manual says Nexus marks and the "
                        "player still chooses, guide.body.finish_sub_explore keeps its first sentence, and "
                        "orb.status.run_until_goal keeps that one unanswered redraw may be sent once more and "
-                       "can spend another Orb, without the 20 seconds (those stay in help.body.orbs_run_steps_5)",
-        "physical": ("2fa1a9c587cd06ab6ef343b5706fde3f3c12d7dc75c33c49e4b22f3bf3acac31", 3493541)},
+                       "can spend another Orb, without the 20 seconds (those stay in help.body.orbs_run_steps_5); then "
+                       "(was blob 0225d6ae..., canonical 3fe30a2f..., 3467804 bytes) orb.status.run_until_goal "
+                       "no longer says \"a single\" redraw in esES, plPL, ptBR and ruRU (each unanswered redraw "
+                       "may be sent once more, not one per run), and deDE writes its Orb as masculine there",
+        "physical": ("01c5c8c1b858c6efb2e7b75a0a9023f0e34906d8b17190fa6b3f826cf54af5e9", 3493520)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -464,14 +467,17 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-06 (first-player reading cuts, owner decision): all six maps changed (were cd48b88c,
 # 9f469a5b, 82b36b83, 0065df1c, 662b543a, ca7ddd62): consent.body.onboarding_choices,
 # guide.body.sim_body, guide.body.why_manual, guide.body.finish_sub_explore and
-# orb.status.run_until_goal are the shorter texts in every pack.
+# orb.status.run_until_goal are the shorter texts in every pack. Then five maps (were dcb65338,
+# b0502026, 54a9fecd, 7a63c807, 22081f5b; frFR unchanged): orb.status.run_until_goal says "an
+# unanswered redraw", not "a single" one, in esES, plPL, ptBR and ruRU, and "einen weiteren
+# Orb" in deDE.
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "d9b9422660aba2061793d641bceea7dab34ab306f93b450ed8278525e07517d1",
-    "deDE": "dcb653383ec63bfb84f3e42cc303dd2086c14e2c7f1f2e492df01c9ab57e0a0f",
-    "esES": "b050202699381f321766c02cb67458b5932446c66fd59dd74fc1c0d7a71613bb",
-    "plPL": "54a9fecd68dbb4d968da900754c05184e1aeff6dbf3d74f7b5fb3bbb66e11930",
-    "ptBR": "7a63c807c5e16c9a5755a9e4d5e63aa210ccb0367e7199114e462f8f6119cf11",
-    "ruRU": "22081f5b59e20490d7ef5ffa33ad8c9c7f8a8f2830c513c710c8da19297b6ac3",
+    "deDE": "8c4078fe2faa710f59ba6bf62500b963b37678d8fb5cd33a655977a6bc15597a",
+    "esES": "4ccf5c6357061027309cceeae50293731d76fe37c28d8ca3dc2736ca2e32ee4c",
+    "plPL": "9b20a385b68236a984fe07e1363f95fc64bdc38ddc96f1b5ee9a26eef9002777",
+    "ptBR": "d6553329e2e3563ac003e3cbfb39ff033d35c12920cb2625e38e5cb06d204b85",
+    "ruRU": "290757ae7c49c635ad8a96cfc890af3545272bf208d8d0e8481e281f551bbe08",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

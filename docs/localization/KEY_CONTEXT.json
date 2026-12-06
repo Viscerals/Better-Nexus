@@ -2808,7 +2808,7 @@
       "english": "Close",
       "placeholders": [],
       "group": "consent",
-      "meaning": "First-launch answer button \"Close\"; consent.body.onboarding_choices names it, use the same word.",
+      "meaning": "First-launch answer button \"Close\": it closes the warning and opens the information-only setup, and does not turn Auto on.",
       "consumer": "BindAnswers",
       "familySurface": "guide: Saved Build overwrite warning (first-launch and Auto warnings), first-launch kind (button); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -6831,7 +6831,7 @@
       "english": "Pick how you want to start.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Footer hint: why Continue waits and what the player can do. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: the one instruction shown above the two route choices (Continue waits until one is picked). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.gate.welcome",
       "familySurface": "guide: Guided setup coach (status); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -52778,10 +52778,10 @@
     {
       "key": "orb.status.run_until_goal",
       "kind": "text",
-      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. One unanswered redraw may be sent once more, which can spend another Orb.",
+      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered redraw may be sent once more, which can spend another Orb.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum), and that one unanswered redraw may be sent once more, which can spend another Orb (the 20 seconds are in Help, help.body.orbs_run_steps_5). Do not promise that a run continues past a request whose answer was not seen. At most 256 bytes.",
+      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum), and that an unanswered redraw may be sent once more, which can spend another Orb: each unanswered redraw at most once, not one per run, so do not write \"a single redraw\" (the 20 seconds are in Help, help.body.orbs_run_steps_5). Do not promise that a run continues past a request whose answer was not seen. At most 256 bytes.",
       "consumer": "ui/OrbPanel.lua UI.Refresh (Orb window, Run controls page, balance box)",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:v47_orb_startstop"
