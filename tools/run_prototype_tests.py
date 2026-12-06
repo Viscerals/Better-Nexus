@@ -595,6 +595,8 @@ NAMES += ['slash_bare_unknown']
 NAMES += ['library_click_during_listening']
 # Mine in the Build Library lists the player's own builds whatever "Require both DPS records" says; the box is not shown there.
 NAMES += ['library_mine_ignores_dps_requirement']
+# Older saved data that waits for the player's decision is said once at login, not only as the reply to a command.
+NAMES += ['legacy_login_notice']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

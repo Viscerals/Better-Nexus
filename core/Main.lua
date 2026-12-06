@@ -1382,9 +1382,39 @@ end)
 -- CHAT_MSG_WHISPER is not registered here: no handler reads it (the addon
 -- whisper handshake is CHAT_MSG_ADDON in SyncWire's own frame), and the
 -- registration made every incoming whisper run this dispatcher for nothing.
+-- Older saved data that waits for the player's decision stops start-up. The
+-- login was silent then, and the sentence that says what to type was printed
+-- only as the reply to a Nexus command the player had already typed. It is now
+-- said once per session when start-up has stopped for that reason. Reads the
+-- start-up and recovery status only; it writes and decides nothing.
+local legacyAnnounce = {pending = true, waited = 0}
+local function AnnounceLegacyDecision(lifecycle, elapsed)
+    local status = type(Nexus.StartupStatus) == "function" and Nexus.StartupStatus() or nil
+    if type(status) ~= "table" or (status.state ~= "ready" and status.state ~= "failed") then return end
+    if status.state == "ready" or status.reason ~= "LEGACY_DISPOSITION_REAUTH_REQUIRED" then
+        legacyAnnounce.pending = false
+        return
+    end
+    local recovery = lifecycle.LegacyRecoveryStatus and lifecycle.LegacyRecoveryStatus() or nil
+    local state = type(recovery) == "table" and recovery.state or nil
+    if state == "waiting" or state == "preserved" then
+        legacyAnnounce.pending = false
+        Say(state == "preserved" and "command.chat.legacy_preserved_reload" or "command.chat.legacy_waiting")
+        return
+    end
+    -- The recovery owner may settle a moment after start-up stops.
+    legacyAnnounce.waited = legacyAnnounce.waited + (tonumber(elapsed) or 0)
+    if legacyAnnounce.waited > 10 then legacyAnnounce.pending = false end
+end
 EH:SetScript("OnUpdate", function(_, elapsed)
     local lifecycle = Lifecycle()
-    if lifecycle then return lifecycle.OnUpdate(elapsed) end
+    if not lifecycle then return end
+    if legacyAnnounce.pending then
+        local result = lifecycle.OnUpdate(elapsed)
+        AnnounceLegacyDecision(lifecycle, elapsed)
+        return result
+    end
+    return lifecycle.OnUpdate(elapsed)
 end)
 
 -- `want`: "on" or "off" from /nexus auto on|off, nil for the bare toggle. A
