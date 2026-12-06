@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("cf7a0461d1b9bc5aeed170d92fd080e3cd0119cc3dad8c49bdea5b46b45ffdff", 3469343),
-        "blob": "b009735ef1279bad072e8e37f00623641e3920e3",
+        "canonical": ("3fe30a2fa597f9c98620f2619f4387ff838be31c9d589360bc181423a107ecdd", 3467804),
+        "blob": "0225d6ae4950a5e4963f260dbbfdc77fa035810b",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -355,8 +355,15 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "term for Echo (frFR Echos, esES and ptBR Echoes, plPL and ruRU Echo), ptBR "
                        "guide.body.welcome_paths_explore_desc says etapas as its step line does, and "
                        "deDE, esES and ptBR quote Start and Stop in "
-                       "guide.body.finish_lessons_orbs_lines_2 with the straight quotes they use elsewhere",
-        "physical": ("743e0fb39e05f9f956c3b5056e74b5339e4f34e150dc449c69e5cdabcda13159", 3495080)},
+                       "guide.body.finish_lessons_orbs_lines_2 with the straight quotes they use elsewhere; then "
+                       "(was blob b009735e..., canonical cf7a0461..., 3469343 bytes) five shortened "
+                       "first-player texts in every pack (owner decision after the reading audit): "
+                       "consent.body.onboarding_choices says Auto is OFF and stays OFF, guide.body.sim_body "
+                       "is the one practice instruction, guide.body.why_manual says Nexus marks and the "
+                       "player still chooses, guide.body.finish_sub_explore keeps its first sentence, and "
+                       "orb.status.run_until_goal keeps that one unanswered redraw may be sent once more and "
+                       "can spend another Orb, without the 20 seconds (those stay in help.body.orbs_run_steps_5)",
+        "physical": ("2fa1a9c587cd06ab6ef343b5706fde3f3c12d7dc75c33c49e4b22f3bf3acac31", 3493541)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -454,13 +461,17 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # established game term for Echo in frFR, esES, plPL, ptBR and ruRU; ptBR
 # guide.body.welcome_paths_explore_desc says "etapas"; deDE, esES and ptBR quote the Start and
 # Stop labels in guide.body.finish_lessons_orbs_lines_2 with straight quotes.
+# 2026-12-06 (first-player reading cuts, owner decision): all six maps changed (were cd48b88c,
+# 9f469a5b, 82b36b83, 0065df1c, 662b543a, ca7ddd62): consent.body.onboarding_choices,
+# guide.body.sim_body, guide.body.why_manual, guide.body.finish_sub_explore and
+# orb.status.run_until_goal are the shorter texts in every pack.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "cd48b88c6261e427d881eadbd7a701027fb14c80fcf4da436716ec4b1db36589",
-    "deDE": "9f469a5bb386553e3b4eb8023970321dcecc02844cf506243ad17c6b7040e034",
-    "esES": "82b36b838d57439d586093cf79985f65af9e9545a3cba5fb4c3effbd3c062835",
-    "plPL": "0065df1c2a5c5078c4f51151655560f1b0886786d2365cba30bde371cd5263af",
-    "ptBR": "662b543a15705d6557a42cd828fb357ec3acba4bbfa6046e47c8b2558af5a4af",
-    "ruRU": "ca7ddd625b892d8df9ebf5f1dedaead252ec079eb7d1791f8d669bb7fe337cbc",
+    "frFR": "d9b9422660aba2061793d641bceea7dab34ab306f93b450ed8278525e07517d1",
+    "deDE": "dcb653383ec63bfb84f3e42cc303dd2086c14e2c7f1f2e492df01c9ab57e0a0f",
+    "esES": "b050202699381f321766c02cb67458b5932446c66fd59dd74fc1c0d7a71613bb",
+    "plPL": "54a9fecd68dbb4d968da900754c05184e1aeff6dbf3d74f7b5fb3bbb66e11930",
+    "ptBR": "7a63c807c5e16c9a5755a9e4d5e63aa210ccb0367e7199114e462f8f6119cf11",
+    "ruRU": "22081f5b59e20490d7ef5ffa33ad8c9c7f8a8f2830c513c710c8da19297b6ac3",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

@@ -303,7 +303,12 @@ C.scenario('F1 first use: every navigation control moves the guide only',functio
   'F1: it starts at Welcome without assuming a route',Text())
  C.expect(Btn('Continue')~=nil and not On(Btn('Continue')),'F1: Continue waits for a choice')
  C.expect(Btn('Skip for now')==nil,'F1: Welcome cannot be skipped')
- C.expect(Text():find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'F1: the navigation safety line is shown')
+ -- One reassurance, not two: Welcome's WHY THIS MATTERS line says nothing
+ -- changes until a step is confirmed; the instruction stands above the choices.
+ C.expect(Text():find('Nothing changes in game until you confirm a step.',1,true)~=nil
+  and not Text():find('never assigns, spends Orbs, sends data, or changes Auto',1,true),'F1: the safety line is said once',Text())
+ C.expect(Text():find('Pick how you want to start.',1,true)~=nil and Text():find('WHAT YOU WILL SEE',1,true)==nil,
+  'F1: Welcome asks for the choice in the step, with no second instruction slot',Text())
  Press(Opt('Set up Nexus'))
  C.expect(Step()=='welcome' and On(Btn('Continue')) and Text():find('Step 1 of 7',1,true)~=nil,'F1: a choice is recorded without moving on')
  Press(Btn('Continue'));C.expect(Step()=='wishlist','F1: Continue opens the Wishlist step')
@@ -440,9 +445,15 @@ C.scenario('F4 SIMULATED preview and optional lessons: no live action; honest su
  C.expect(Step()=='auto' and Btn('Keep Auto OFF')~=nil,'F4: Auto is offered as optional')
  Press(Btn('Keep Auto OFF'))
  local t=Text()
+ -- A look-around lists its own two steps; the three setup steps it never
+ -- offered are not listed as open work.
  C.expect(Step()=='summary' and t:find("You've had a look around",1,true)~=nil
-  and t:find('Not part of a look-around',1,true)~=nil and t:find('sent nothing and used no Orbs',1,true)~=nil,
+  and t:find('Nothing was set up or changed.',1,true)~=nil and t:find('sent nothing and used no Orbs',1,true)~=nil
+  and not t:find('Not part of a look-around',1,true) and not t:find('Choose a Wishlist',1,true)
+  and not t:find('Pick the Saved Build',1,true) and not t:find('Assign & confirm',1,true)
+  and t:find('Read a recommendation',1,true)~=nil and t:find('Auto (optional)',1,true)~=nil,
   'F4: the summary is the look-around summary',t)
+ C.expect(Btn('Set up Nexus')~=nil and Btn('Run the guide again')==nil,'F4: the next thing offered is Set up Nexus')
  -- The summary may say how steps are counted ("Only steps Nexus confirmed
  -- are marked done"); it must never claim a completed setup or a confirmed
  -- assignment for a look-around. Each phrase is the copy of such a claim.
@@ -451,8 +462,8 @@ C.scenario('F4 SIMULATED preview and optional lessons: no live action; honest su
  local claimed={}
  for _,claim in ipairs(claims) do if t:find(V.Plain(claim),1,true) then claimed[#claimed+1]=claim end end
  C.expect(#claims==6 and #claimed==0,'F4: the summary makes no completed-setup or confirmed-assignment claim',table.concat(claimed,' | '))
- C.expect(t:find('Only steps Nexus confirmed are marked done',1,true)~=nil,
-  'F4: the summary keeps its truthful rule that only confirmed steps count',t)
+ C.expect(t:find('Only steps Nexus confirmed are marked done',1,true)==nil,
+  'F4: a look-around, which has no setup result, does not carry the setup summary rule',t)
  C.expect(Nexus.GuidedSetup.Summary().complete==false,'F4: core setup is not complete')
  Press(Opt('Orbs & Lost Memories'))
  C.expect(Text():find('spends nothing',1,true)~=nil,'F4: the Orb lesson reads without opening anything')
@@ -2201,9 +2212,11 @@ C.scenario('F20 a tall step in the 640 px window: pinned footer, scrolling body,
   UIParent:SetSize(1000,700)
   L.UseFont({name='125%',char=8.75,line=15,size=15})
   if not Open('F20') then return end
-  Start('Just look around')
-  Press(Btn('Skip for now'));Press(Btn('Skip for now'))
-  if not C.setup(Step()=='summary','F20: fixture: the look-around reaches the summary',Step()) then return end
+  -- The setup route's summary (five rows): a look-around's summary lists
+  -- only its own two steps and no longer outgrows this view.
+  Start('Set up Nexus')
+  for _=1,5 do Press(Btn('Skip for now')) end
+  if not C.setup(Step()=='summary','F20: fixture: the setup route reaches the summary',Step()) then return end
   local g,U=Guide(),Nexus.GuidedSetupUI
   local quiet=Quiet()
   local st=U.ScrollState()

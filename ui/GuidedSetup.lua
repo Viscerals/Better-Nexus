@@ -906,6 +906,10 @@ function VIEW.welcome(g, s, ctx, c, y)
     local t = c.welcome or {}
     y = Head(s.replay and t.titleReplay or t.title, y)
     y = y - Text(s.replay and t.bodyReplay or t.body, PAD, y, CW, 'body', TEXT) - GAP
+    -- The step's one instruction stands above the choices it asks for (it
+    -- was the footer's hint under them, read last).
+    local ask = (c.gate or {}).welcome
+    if ask and ask ~= '' and not s.path then y = y - Text(ask, PAD, y, CW, 'body', GOLD) - GAP end
     -- A place kept as 'existing' (before the two setup routes became one)
     -- is the setup route: its row shows chosen. The kept place is not
     -- rewritten until the player chooses again.
@@ -915,8 +919,8 @@ function VIEW.welcome(g, s, ctx, c, y)
         y = y - Row({label = p.title, desc = p.desc, radio = chosen == id,
             act = function() note = nil; g.SetPath(id) end}, PAD, y, CW) - 4
     end
-    -- The navigation safety words are the outcome slot's WHAT YOU WILL SEE
-    -- line below (expect.welcome), said once, not a second line here.
+    -- That nothing changes until a step is confirmed is this step's WHY
+    -- THIS MATTERS line; it is not said again under the choices.
     return y - 4
 end
 
@@ -1381,7 +1385,9 @@ function VIEW.summary(g, s, ctx, c, y)
     for _, id in ipairs({'wishlist', 'target', 'assign', 'manual', 'auto'}) do
         local inPath = not explore or id == 'manual' or id == 'auto'
         local kind, word = StepStatus(g, s, ctx, id)
-        if not inPath then kind, word = 'not', nil end
+        -- A look-around lists its own two steps only: the three setup steps
+        -- it never offered are not shown as open work.
+        if inPath then
         if kind == 'waiting' and g.StepId() ~= id and id ~= 'assign' then kind = 'not' end
         if id == 'auto' and not s.autoKept and kind ~= 'stale' and kind ~= 'skipped' then
             kind, word = 'not', Fmt(fin.autoNotReviewed, ctx.auto == 'on' and 'ON' or 'OFF')
@@ -1416,6 +1422,7 @@ function VIEW.summary(g, s, ctx, c, y)
         local rh = math.max(lh, wh + 2, ICON, gw > 0 and GO_H or 0) + 10
         Fill(PAD + 1, y - rh, CW - 2, 1, {0.3, 0.24, 0.18}, 1)
         y = rt - rh
+        end
     end
     local sh = Text(fin.sent, PAD + 8, y - 6, CW - 16, 'muted', MUTED) + 12
     Box(PAD, rowsTop, CW, rowsTop - y + sh, {0.4, 0.32, 0.22}, {0.1, 0.08, 0.06}, 0.5)
@@ -1445,7 +1452,14 @@ function VIEW.summary(g, s, ctx, c, y)
             y = y - 3 - Actions({{label = l.open, act = function() U.Lesson(id) end}}, PAD + 10, y - 3, CW - 10) - GAP
         end
     end
-    y = y - Actions({{label = b.replay, act = function() note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay() end}}, PAD, y - 2, CW) - GAP
+    -- After a look-around the next thing is the setup route, so the same
+    -- restart is named for it and opens Welcome with that route chosen
+    -- (what a click on its row does); Continue is still the player's.
+    local setup = explore and ((c.welcome or {}).paths or {})[1] or nil
+    y = y - Actions({{label = setup and setup.title or b.replay, act = function()
+        note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay()
+        if setup then g.SetPath(setup.id) end
+    end}}, PAD, y - 2, CW) - GAP
     return y
 end
 
@@ -2084,7 +2098,13 @@ local function RenderPass()
         y = VIEW[id](g, s, ctx, c, y)
         if note then y = y - Text(note, PAD, y, CW, 'body', GOLD) - GAP end
         local kind, word = StepStatus(g, s, ctx, id)
-        y = Outcome(c, id, kind, word, y)
+        -- Nothing has happened yet on Welcome or the practice pick, and each
+        -- already says its one instruction above its choices; a look-around's
+        -- finish has no setup result to qualify. Their slot appears with a
+        -- result (WHAT HAPPENED), not with a second instruction before it.
+        local quiet = ((id == 'welcome' or id == 'manual') and (kind == 'not' or (kind == 'waiting' and not word)))
+            or (id == 'summary' and s.path == 'explore')
+        if not quiet then y = Outcome(c, id, kind, word, y) end
     end
 
     -- Footer: Back, the gate hint, Skip for now and Continue. While the paste
@@ -2113,6 +2133,8 @@ local function RenderPass()
             or ((st == 'stale' or st == 'changed' or st == 'other' or st == 'mismatch' or st == 'outdated' or st == 'partial') and gt.assignStale)
             or gt.assign
         elseif id == 'auto' then hint = ctx.auto == 'unknown' and gt.autoUnknown or gt.auto
+        -- Welcome and the practice pick say their instruction in the step.
+        elseif id == 'welcome' or id == 'manual' then hint = ''
         else hint = gt[id] or '' end
     end
     -- Footer across the window (Setup Alternative): on the Wishlist step the

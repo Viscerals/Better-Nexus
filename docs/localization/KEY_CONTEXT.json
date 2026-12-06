@@ -2761,10 +2761,10 @@
     {
       "key": "consent.body.onboarding_choices",
       "kind": "block",
-      "english": "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.",
+      "english": "Auto is OFF and stays OFF until you turn it on.",
       "placeholders": [],
       "group": "consent",
-      "meaning": "Closing line of the first-launch warning. \"Continue\" and \"Close\" name its two buttons (consent.button.onboarding_continue, consent.button.onboarding_close): use the same words. \"guided setup\" is the step-by-step setup coach. Consent text: the consequence must stay complete and exact (Auto can overwrite the active game Saved Build; Nexus cannot undo it or recover spent Orbs). \"Auto ON\"/\"Auto OFF\" and \"Auto\" are the Auto button's own words. Do not soften or shorten. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "First line of the first-launch warning, above the overwrite risk (consent.body.overwrite_risk): Auto is OFF now and stays OFF until the player turns it on; neither button of this warning turns it on. Use the same words for Auto and OFF as consent.button.onboarding_continue. Consent text: the consequence must stay complete and exact (Auto can overwrite the active game Saved Build; Nexus cannot undo it or recover spent Orbs). \"Auto ON\"/\"Auto OFF\" and \"Auto\" are the Auto button's own words. Do not soften or shorten. Shown as one paragraph: do not add line breaks (block kind only for length room).",
       "consumer": "OnboardingText",
       "familySurface": "guide: Saved Build overwrite warning (first-launch and Auto warnings), first-launch kind (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -3819,7 +3819,7 @@
     {
       "key": "guide.body.finish_sub_explore",
       "kind": "text",
-      "english": "Nothing was set up or changed. Run the guide again to set up for real.",
+      "english": "Nothing was set up or changed.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Summary step: what this guide confirmed, skipped or left open. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -4486,7 +4486,7 @@
     {
       "key": "guide.body.sim_body",
       "kind": "text",
-      "english": "When the game offers Echoes, Nexus marks the one your Wishlist wants. You still choose. Try it below.",
+      "english": "Click an Echo to practice. Nothing is picked in game.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Simulated recommendation preview with made-up sample Echoes; nothing is chosen in game. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -5083,7 +5083,7 @@
       "placeholders": [],
       "group": "guide",
       "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body; ui/OverwriteWarning.lua OnboardingText() before the first-launch overwrite warning",
+      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -5145,7 +5145,7 @@
     {
       "key": "guide.body.why_manual",
       "kind": "text",
-      "english": "This is what Nexus points at while you roll.",
+      "english": "Nexus marks the Echo your Wishlist wants. You still choose.",
       "placeholders": [],
       "group": "guide",
       "meaning": "The step's one-line reason under WHY THIS MATTERS. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -52778,10 +52778,10 @@
     {
       "key": "orb.status.run_until_goal",
       "kind": "text",
-      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered request is not sent again; only a redraw unanswered after 20 seconds may be sent once more, which can spend another Orb.",
+      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. One unanswered redraw may be sent once more, which can spend another Orb.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum). Do not promise that a run continues past a request whose answer was not seen.",
+      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum), and that one unanswered redraw may be sent once more, which can spend another Orb (the 20 seconds are in Help, help.body.orbs_run_steps_5). Do not promise that a run continues past a request whose answer was not seen. At most 256 bytes.",
       "consumer": "ui/OrbPanel.lua UI.Refresh (Orb window, Run controls page, balance box)",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:v47_orb_startstop"

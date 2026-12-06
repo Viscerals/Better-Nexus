@@ -90,8 +90,12 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   else
    check(source=='base' and text==english[key],'enUS: '..key..' is the English base',source)
   end
-  check(type(text)=='string' and text:find(words.redraw,1,true)~=nil and text:find('20',1,true)~=nil,
-   language..': '..key..' names the one redraw sent again after 20 seconds',text)
+  -- The 20 seconds are Help's detail (owner decision after the first-player
+  -- reading audit): the Orb window's line keeps that one unanswered redraw
+  -- may be sent again and can spend another Orb, without the timing.
+  check(type(text)=='string' and text:find(words.redraw,1,true)~=nil
+   and (text:find('20',1,true)~=nil)==(key=='help.body.orbs_run_steps_5'),
+   language..': '..key..' names the one redraw sent again'..(key=='help.body.orbs_run_steps_5' and ' after 20 seconds' or ', the timing left to Help'),text)
   check(type(text)=='string' and Holds(text,words.once)~=nil and Holds(text,words.cost)~=nil,
    language..': '..key..' says the redraw is sent once more and can spend another Orb',text)
   check(type(text)=='string' and not Holds(text,words.old),language..': '..key..' no longer says a request is never repeated',

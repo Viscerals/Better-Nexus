@@ -219,7 +219,7 @@ Nexus.LocalizationEnglish = {
     -- guide (700)
     ["consent.body.current_values_route"] = "Current values: ... menu on the Nexus panel, Automation settings.",
     ["consent.body.keep_auto_off"] = "Choose No to keep Auto OFF. Opening this warning does not enable Auto.",
-    ["consent.body.onboarding_choices"] = "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.",
+    ["consent.body.onboarding_choices"] = "Auto is OFF and stays OFF until you turn it on.",
     ["consent.body.overwrite_risk"] = "Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.",
     ["consent.body.replacement_without_run"] = "After a finished run at level 80, changing the assignment or saving edits to its assigned Wishlist can cause replacement without a new run.",
     ["consent.button.no"] = "No",
@@ -304,7 +304,7 @@ Nexus.LocalizationEnglish = {
     ["guide.body.finish_rows_wishlist"] = "Choose a Wishlist",
     ["guide.body.finish_sent"] = "This guide sent nothing and used no Orbs.",
     ["guide.body.finish_sub_done"] = "Nexus confirmed the assignment. Nothing else was changed by this guide.",
-    ["guide.body.finish_sub_explore"] = "Nothing was set up or changed. Run the guide again to set up for real.",
+    ["guide.body.finish_sub_explore"] = "Nothing was set up or changed.",
     ["guide.body.finish_sub_open"] = "You can close now. Your place is kept, but setup won't be marked complete. Skipped steps stay skipped.",
     ["guide.body.finish_sub_open_session"] = "You can close now. Your place is kept until you reload or log out, but setup won't be marked complete. Skipped steps stay skipped.",
     ["guide.body.finish_sub_true"] = "Nexus read back that the assignment was already in place. This guide changed nothing.",
@@ -364,7 +364,7 @@ Nexus.LocalizationEnglish = {
     ["guide.body.safety"] = "Moving between steps never assigns, spends Orbs, sends data, or changes Auto.",
     ["guide.body.sim_auto_on"] = " Auto is ON for this character, so in game Nexus may act without asking. More on the next step.",
     ["guide.body.sim_banner"] = "SIMULATED PREVIEW - NOTHING IS CHOSEN IN GAME",
-    ["guide.body.sim_body"] = "When the game offers Echoes, Nexus marks the one your Wishlist wants. You still choose. Try it below.",
+    ["guide.body.sim_body"] = "Click an Echo to practice. Nothing is picked in game.",
     ["guide.body.sim_cards_1_desc"] = "Rare - on the sample Wishlist, 2 copies missing",
     ["guide.body.sim_cards_1_name"] = "Sample Ember",
     ["guide.body.sim_cards_2_desc"] = "Common - not on the sample Wishlist",
@@ -415,7 +415,7 @@ Nexus.LocalizationEnglish = {
     ["guide.body.welcome_paths_new_desc"] = "Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes.",
     ["guide.body.why_assign"] = "Once they are linked, recommendations follow your Wishlist for the build you play.",
     ["guide.body.why_auto"] = "Auto can act for you. It is optional.",
-    ["guide.body.why_manual"] = "This is what Nexus points at while you roll.",
+    ["guide.body.why_manual"] = "Nexus marks the Echo your Wishlist wants. You still choose.",
     ["guide.body.why_summary"] = "See what is done and what is still open.",
     ["guide.body.why_target"] = "A Saved Build is the build slot the game loads. Choose which Saved Build should use your Wishlist.",
     ["guide.body.why_welcome"] = "Nexus points at Echoes from a Wishlist you choose. Nothing changes in game until you confirm a step.",
@@ -4162,7 +4162,7 @@ Nexus.LocalizationEnglish = {
     ["help.label.faq_random_roll_leveling_question"] = "Can Nexus pick Echoes while I level without a Wishlist?",
     ["help.body.faq_random_roll_leveling_answer"] = "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
     -- v47 (hand-reviewed, not generated): the Start/Stop Orb window balance line.
-    ["orb.status.run_until_goal"] = "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered request is not sent again; only a redraw unanswered after 20 seconds may be sent once more, which can spend another Orb.",
+    ["orb.status.run_until_goal"] = "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. One unanswered redraw may be sent once more, which can spend another Orb.",
     ["readout.menu.auto_manage_tomes"] = "Auto-manage Tome Echoes",
     -- The hover of Plan's Auto-pick by rarity button and chooser row (ui/Readout.lua RarityTip):
     -- the English it showed before it had keys, appended in this order.

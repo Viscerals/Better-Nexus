@@ -37,9 +37,15 @@ end
 local function FullText() return HeadText() .. TailText() end
 -- The first-launch warning's answers are Continue / Close (BindAnswers), so its
 -- closing choice names Close. The Auto warning and any other kind keep TailText.
+-- It is short (owner decision after the first-player reading audit): Auto
+-- stays OFF, then the one irreversible risk in the Auto warning's own words.
+-- The level 80 paragraph (consent.body.replacement_without_run) concerns a
+-- finished run with Auto ON, so it is read where Auto is turned on (FullText
+-- and the "auto" kind below), not at login. Wishlist and Saved Build are
+-- explained once, on the guide's Welcome step.
 local function OnboardingText()
-    return T("guide.body.welcome_body", "A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.") .. "\n\n"
-        .. HeadText() .. T("consent.body.onboarding_choices", "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.")
+    return T("consent.body.onboarding_choices", "Auto is OFF and stays OFF until you turn it on.") .. "\n\n"
+        .. T("consent.body.overwrite_risk", "Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.")
 end
 
 -- The Auto warning (kind "auto") also lists what Auto may do, from the

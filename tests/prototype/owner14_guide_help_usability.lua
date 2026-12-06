@@ -129,9 +129,12 @@ C.scenario('G5 Welcome says each thing once; the outcome slot uses plain words; 
  Nexus.GuidedSetupUI.Show()
  if not C.setup(Guide() and Guide():IsShown() and Step()=='welcome','G5: fixture: the coach opens at Welcome',Step()) then return end
  local t=Text()
- C.guard(t:find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'G5: the navigation safety words are shown',t)
- C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==1
-  and Count(t:lower(),'never change anything')==0,'G5: the navigation safety words appear once on Welcome, not as two lines',t)
+ -- Owner decision after the first-player reading audit: one reassurance on
+ -- Welcome (the WHY THIS MATTERS line), not that line and the navigation
+ -- safety sentence under the choices.
+ C.guard(Count(t,'Nothing changes in game until you confirm a step.')==1,'G5: the safety reassurance is shown',t)
+ C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==0
+  and Count(t:lower(),'never change anything')==0,'G5: the reassurance appears once on Welcome, not as two lines',t)
  local why=(Copy().why or {}).welcome or ''
  local lead=why:match('^(.-%.)') or why
  C.expect(lead~='' and Count(t,lead)==1 and Count(t,'Nexus recommends Echoes from a Wishlist you choose')==0,
