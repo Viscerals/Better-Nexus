@@ -1249,7 +1249,7 @@
       "group": "command",
       "meaning": "Heading of the command summary. \"Nexus\" is the product name.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (its first line is also the reply to a bare /nexus) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1277,7 +1277,7 @@
       "group": "command",
       "meaning": "Command summary line for the optional Random Roll: the command that turns it on or off, that it is optional and off by default, then its rule and limits. Printing it reads and changes nothing. \"Random Roll\" is the feature's name.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1288,7 +1288,7 @@
       "group": "command",
       "meaning": "The limits part of the Random Roll command summary line ({limits} of command.chat.reference_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80. \"autoPick\" is the permission's setting name.",
       "consumer": "core/Main.lua CommandReference (limits slot of command.chat.reference_random_roll)",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1299,7 +1299,7 @@
       "group": "command",
       "meaning": "The rule part of the Random Roll command summary line ({rule} of command.chat.reference_random_roll): with no Wishlist, at levels 2 to 79, Auto takes the offer of the highest rarity, and on a tie the first current offer. It ends with a semicolon because the limits follow.",
       "consumer": "core/Main.lua CommandReference (rule slot of command.chat.reference_random_roll)",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1322,7 +1322,7 @@
       "group": "command",
       "meaning": "Summary of the two rolling permission commands; they are separate from the Automation master switch. Reroll and Freeze are game board actions.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1345,7 +1345,7 @@
       "group": "command",
       "meaning": "Summary of the strategy selector and the local roll record commands.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1356,7 +1356,7 @@
       "group": "command",
       "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Summary of the session pause commands. \"Resume\" here means the resume command/button; \"reload\" the UI reload.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1597,8 +1597,8 @@
       "english": "This session only: saved data is kept unchanged and read-only.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Separate sentence appended (with a space) after a setting change when the saved data is read-only: the change lasts until reload and is not saved.",
-      "consumer": "core/Main.lua SayWithSessionNote",
+      "meaning": "Sentence said when the saved data is read-only: appended (with a space) after a setting change (the change lasts until reload and is not saved), and printed as its own line in the /nexus status reply.",
+      "consumer": "core/Main.lua SayWithSessionNote; core/Main.lua CommandStatus",
       "familySurface": "chat: /nexus policy, /nexus trace, /nexus reroll|freeze|currentlocks reply (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },

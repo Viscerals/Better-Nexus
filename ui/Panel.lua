@@ -10151,11 +10151,21 @@ end
 local AUTO_NOW_STATES = {off = "panel.value.auto_now_off", paused = "panel.value.auto_now_paused",
     ready = "panel.value.auto_now_ready", waiting = "panel.value.auto_now_waiting",
     rechecking = "panel.value.auto_now_rechecking"}
-local function AutoNowLine(model, limit)
+-- `short`: the hover's line. Its reason is worded as the hold line above it
+-- is (Readout.AutoHoldText, which says a settleable pick wait in one short
+-- sentence), and it is left out when that line already says the same words.
+local function AutoNowLine(model, limit, short)
     local effective = type(model) == "table" and model.effective
     if not (type(effective) == "table" and type(effective.state) == "string") then return nil end
     local reason = type(effective.reason) == "string" and effective.reason or nil
-    if reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
+    local readout = Nexus.Readout
+    local words = reason and short and readout and readout.AutoHoldText and readout.AutoHoldText(reason) or nil
+    if words and words ~= readout.AutoHoldText(reason, true) then
+        -- The settleable pick wait, said short: once, on the hold line when
+        -- that line gives it, else here. Every other reason is worded as before.
+        local _, held = AutoFacts()
+        if held and readout.AutoHoldText(held) == words then reason = nil else reason = words end
+    elseif reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
     if reason then reason = Bounded(reason, limit) end
     -- The runtime's state code is said in words when it is a known one; any
     -- other code is shown as it is (as before).
@@ -10273,7 +10283,7 @@ function M.ShowAutoTooltip(owner)
     local pause = M.PauseStatus()
     local now = pause.paused and LT("panel.tooltip.auto_now_session_paused")
         or pause.unknown and LT("panel.tooltip.auto_now_pause_unknown")
-        or AutoNowLine(M._lastModel, 120)
+        or AutoNowLine(M._lastModel, 120, true)
     if now then GameTooltip:AddLine(now, 1, 0.82, 0, true) end
     GameTooltip:Show()
 end

@@ -107,6 +107,12 @@ function Commands.New(options)
             Invoke("auto", context, normalized, autoValue)
             return
         end
+        -- A rolling option typed without its value gets that option's own
+        -- usage line (the callback prints it for a missing value).
+        if normalized == "reroll" or normalized == "freeze" or normalized == "currentlocks" then
+            Invoke("rollingOption", context, normalized, {option=normalized})
+            return
+        end
         local option, value = normalized:match("^(reroll)%s+(%a+)$")
         if not option then option,value=normalized:match("^(freeze)%s+(%a+)$") end
         if not option then option,value=normalized:match("^(currentlocks)%s+(%a+)$") end

@@ -3443,6 +3443,9 @@ local function EnsureFrame()
     frame:SetScript("OnUpdate", OnFrameUpdate)
     frame:Hide()
     frame:HookScript("OnHide", PauseFrameUpdates)
+    -- A click whose result was not published before the window hid is not
+    -- carried into the next open (and a later receive window).
+    frame:HookScript("OnHide", function() M._interactiveRefresh = nil end)
     frame:HookScript("OnShow", ResumeFrameUpdates)
 
     pcall(function()
@@ -4287,6 +4290,8 @@ function M.DiagnosticSnapshot()
             and viewDiagnostic.availableCount or (base.availableCount or 0),
         filterMatchedCount=viewDiagnostic.filterMatchedCount,
         qualifyingCount=viewDiagnostic.qualifyingCount,
+        -- A player's own change waiting for its publication (read-only).
+        interactivePending=M._interactiveRefresh == true,
         resultCount=viewDiagnostic.resultCount,
         displayedCount=viewDiagnostic.displayedCount,
         searchActive=viewDiagnostic.publishedPage > 0

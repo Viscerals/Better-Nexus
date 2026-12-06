@@ -29,6 +29,13 @@ fx:Inbound(H)
 SlashCmdList.NEXUS('builds');H.Advance(5,.05)
 local frame=NexusCommunityBuildsFrame
 local S=Nexus.Sync
+-- The renderer's click mark, as the Library's diagnostic snapshot reports it.
+function H.LibraryMark()
+ local d=Nexus.CommunityBuilds.DiagnosticSnapshot()
+ if d.interactivePending==true then return true end
+ if d.interactivePending==false then return nil end
+ return 'not reported'
+end
 local function Result() return V.Plain(tostring(frame._resultText:GetText() or '')) end
 local function Idle()
  for _=1,4000 do
@@ -88,7 +95,21 @@ C.scenario('L1 while Sync is listening each change is answered',function()
    C.expect(took~=nil and took<=1.5,'L1: '..a[1]..' publishes within a second and a half',took)
    C.expect(S.IsReceiving(),'L1: and Sync is still listening then ('..a[1]..')')
    C.guard(#H.sent==sent,'L1: the change sends nothing ('..a[1]..')')
+   -- The mark is spent at publication, so the hold for data that arrives by
+   -- itself applies again for the rest of this window.
+   C.expect(H.LibraryMark()==nil,'L1: the click mark is cleared once its result is published ('..a[1]..')')
   end
+ end
+end)
+
+C.scenario('L2 a click not published before the window hides is not carried over',function()
+ if C.setup(Listening(),'L2: fixture: five seconds into a listening window') then
+  frame._qualifiedBtn:Click()
+  local marked=H.LibraryMark()
+  frame:Hide()
+  C.guard(marked==true,'L2: fixture: the click set its mark',tostring(marked))
+  C.expect(H.LibraryMark()==nil,'L2: hiding the window clears the mark',tostring(H.LibraryMark()))
+  SlashCmdList.NEXUS('builds');H.Advance(1,.05)
  end
 end)
 

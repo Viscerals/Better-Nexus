@@ -41,6 +41,13 @@ for word in LIST:gsub('^/nexus ',''):gmatch('[^| ]+') do
   if _G[name] and _G[name].Hide then _G[name]:Hide() end
  end
 end
+-- A rolling option typed without its value gets that option's own usage line.
+for _,word in ipairs({'reroll','freeze','currentlocks'}) do
+ lines,window=Said(word)
+ check(#lines==1 and lines[1]:find('/nexus reroll on|off',1,true)~=nil and lines[1]:find('/nexus currentlocks on|off',1,true)~=nil,
+  '/nexus '..word..' prints the rolling-option usage line: '..table.concat(lines,' / '))
+ check(not window,'/nexus '..word..' opens no window')
+end
 -- /nexus reference is unchanged.
 lines,window=Said('reference')
 check(#lines==5 and window,'/nexus reference still opens the Reference window and prints its five lines ('..#lines..')')

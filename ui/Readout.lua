@@ -576,7 +576,12 @@ function M.AutoHoldText(reason, whole)
     local s = tostring(reason or "")
     local entry = HOLD_TEXT[s]
     if entry then return T(entry[1], entry[2]) end
-    if not whole and s:find("waiting for the result of the Echo selection already sent", 1, true) == 1 then
+    -- Only the two waits the game can still settle (its pending flag, or a
+    -- grant not yet visible: the runtime then adds that it re-reads the
+    -- granted Echoes). The others last until a new run and keep their own
+    -- words, which say so.
+    if not whole and s:find("waiting for the result of the Echo selection already sent", 1, true) == 1
+        and s:find("; Nexus re-reads the granted Echoes", 1, true) then
         return T("orb.guidance.waiting_confirm", "Waiting for the game to confirm the last Echo action.")
     end
     local text = Nexus.UserText and Nexus.UserText.Message
