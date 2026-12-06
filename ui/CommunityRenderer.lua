@@ -1083,6 +1083,11 @@ function Renderer.New(options)
         -- failure evidence until that request successfully publishes.
         pump.failBackoffUntil = 0
         refreshDirty = true
+        -- The player's own filter, scope, class, search or sort change is
+        -- answered at the ordinary cadence also while Sync is listening
+        -- (the receive-window hold below is for data that arrives by itself);
+        -- cleared when its result is published. As ui/Leaderboard.lua does.
+        M._interactiveRefresh = true
         pump.failuresNoted = math.max(pump.failuresNoted or 0,
             tonumber(virtualStats.dataFailures) or 0)
         -- Status failure retains its own evidence without blocking the view.
@@ -3335,13 +3340,13 @@ local function EnsureFrame()
                 if ((not importPending and not viewDiagnostic.importRetryPending)
                     or FilterSettings().scope ~= "mine") and refreshDirty
                     and not viewDiagnostic.projectionPending
-                    and not receivingNow then
+                    and (not receivingNow or M._interactiveRefresh) then
                     -- MarkDataDirty invalidates stale pending; request a job
                     -- before PumpBuilds can advance one.
                     if pump.GuardedRefresh() then pump.Note() end
                 end
                 local projections = Nexus and Nexus.ViewProjections
-                if projections and (not receivingNow or coldStart)
+                if projections and (not receivingNow or coldStart or M._interactiveRefresh)
                     and type(projections.PumpBuilds) == "function" then
                     -- A receive window may already be active when the browser
                     -- first opens. Keep that cold persisted projection moving
@@ -4936,6 +4941,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
     viewDiagnostic.projectionCurrent = true
     virtualStats.lastDataError = nil
     refreshDirty = false
+    M._interactiveRefresh = nil
     -- v26: cards and headers this render made or reused on a lifted Library
     -- are recorded (from their parent's default) and laid out with it now,
     -- so a pooled frame never carries a lifted level as its default.

@@ -591,6 +591,8 @@ NAMES += ['readonly_status_notice']
 NAMES += ['leaderboard_filter_reuse']
 # A bare /nexus lists the everyday commands and an unknown word gets the usage line: one chat line, no Reference window.
 NAMES += ['slash_bare_unknown']
+# A filter, scope, class or search change in the Build Library is answered while Sync is listening (it waited for the window to end).
+NAMES += ['library_click_during_listening']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
