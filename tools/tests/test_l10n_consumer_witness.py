@@ -96,6 +96,14 @@ CONTROL = {
     'INJECTED': 'support.button.close',
     'LATE_SEAM': 'log.tab.performance',
     'FRENCH_QUOTED': 'journal.provider.design_hint',
+    'TAIL_HIDE': 'log.tab.slot_actions',
+    'TAIL_TOOLTIP_HIDE': 'log.title.data_log',
+    'COROUTINE_LOOK': 'log.tooltip.clear_history_title',
+    'SAME_TICK': 'log.error.export_builder_unavailable',
+    'TOOLTIP_MOVED': 'log.tooltip.prepare_report_pages',
+    'TOOLTIP_HOOKED': 'support.reason.report_not_completed',
+    'OTHER_SPELLING': 'log.tooltip.prepare_report_title',
+    'CALLBACK_TOOLTIP': 'support.reason.step_budget',
 }
 DISCARDED_ENGLISH = 'Inspect prepared report'
 UNKNOWN_KEY = 'witness.control.no_such_key'
@@ -131,6 +139,43 @@ do
  end
  function C.TipHide() GameTooltip:Hide() end
  function C.TipShow() GameTooltip:Show() end
+ -- The tooltip is placed again after Show, as product code does: its lines stay.
+ function C.TipMoved(owner, key)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT"); GameTooltip:AddLine(Ask(key)); GameTooltip:Show()
+  GameTooltip:ClearAllPoints(); GameTooltip:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, 0)
+ end
+ -- A product hook around a tooltip method calls that method again from inside.
+ function C.TipHooked(owner, key)
+  if not C.hooked then C.hooked = true; hooksecurefunc(GameTooltip, "SetText", function() end) end
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT"); GameTooltip:SetText(Ask(key)); GameTooltip:Show()
+ end
+ -- The last call of each of these is a tail call: no frame of this file is left on the stack
+ -- while the text is hidden again.
+ function C.TailHide(key)
+  local frame = CreateFrame("Frame", nil, UIParent)
+  frame:CreateFontString():SetText(Ask(key))
+  return frame:Hide()
+ end
+ function C.TailTipHide(owner, key)
+  GameTooltip:SetOwner(owner, "ANCHOR_RIGHT"); GameTooltip:AddLine(Ask(key)); GameTooltip:Show()
+  return GameTooltip:Hide()
+ end
+ -- A callback run between showing and hiding: in its own coroutine, or directly.
+ function C.WithCallback(key, callback, direct)
+  local frame = CreateFrame("Frame", nil, UIParent)
+  frame:CreateFontString():SetText(Ask(key))
+  if direct then callback() else coroutine.wrap(callback)() end
+  frame:Hide()
+ end
+ -- Two update handlers of one clock value: the first shows the text, the second hides it.
+ function C.SameTick(key)
+  local first = CreateFrame("Frame", nil, UIParent)
+  local label = first:CreateFontString()
+  local second = CreateFrame("Frame", nil, UIParent)
+  local text = Ask(key)
+  first:SetScript("OnUpdate", function(self) self:SetScript("OnUpdate", nil); label:SetText(text) end)
+  second:SetScript("OnUpdate", function(self) self:SetScript("OnUpdate", nil); first:Hide() end)
+ end
  function C.Run(K)
   local shown = CreateFrame("Frame", nil, UIParent)
   shown:CreateFontString():SetText(Ask(K.VISIBLE))
@@ -197,6 +242,13 @@ C.TipNotShown(shown, K.TOOLTIP_TEST_SHOWS); GameTooltip:Show(); look(); C.TipHid
 C.TipReplaced(shown, K.TOOLTIP_REPLACED); look(); C.TipHide()
 C.TipOtherSet(shown, K.TOOLTIP_OTHER_SET); look(); C.TipHide()
 C.TipHiddenAtOnce(shown, K.TOOLTIP_HIDDEN_AT_ONCE); look()
+C.TailTipHide(shown, K.TAIL_TOOLTIP_HIDE); look()
+C.TipMoved(shown, K.TOOLTIP_MOVED); look(); C.TipHide()
+C.TipHooked(shown, K.TOOLTIP_HOOKED); look(); C.TipHide()
+C.TailHide(K.TAIL_HIDE); look()
+C.WithCallback(K.COROUTINE_LOOK, function() return UIParent:IsShown() end); look()
+C.WithCallback(K.CALLBACK_TOOLTIP, function() GameTooltip:AddLine('plain') end, true); look()
+C.SameTick(K.SAME_TICK); H.Advance(.05, .05); look()
 local L = Nexus.Localization
 -- A test file asks and a test file shows.
 local mine = CreateFrame('Frame', nil, UIParent)
@@ -232,6 +284,9 @@ local late = assert(loadfile('core/Localization.lua'))
 assert(loadfile('data/Release.lua'))
 late('Nexus', {})
 C.Ask(K.LATE_SEAM)
+-- The same file under another spelling of its path is the seam too.
+assert(loadfile('./core/Localization.lua'))('Nexus', {})
+C.Ask(K.OTHER_SPELLING)
 -- A real French session on a fresh instance: its guillemets are quotation marks, not the marks
 -- of a pseudo entry, so the answer is not MARKED and nothing it shows counts.
 dofile('core/Localization.lua')
@@ -293,6 +348,7 @@ class RecordAndReportTests(unittest.TestCase):
                                                  ('S', 'a.one', 'chat'))
         cases['record-row/repeated-output'] = record(('R', 'a.one', '1', '1', '', 'x:1'), ('S', 'a.one', 'chat,chat'))
         cases['record-row/no-call'] = record(('R', 'a.one', '0', '1', '', 'x:1'))
+        cases['record-row/other-digit'] = record(('R', 'a.one', '\u00b2', '1', '', 'x:1'))
         cases['record-row/language'] = record(('R', 'a.one', '1', '1', 'ruRU', 'x:1'))
         cases['record-row/unknown'] = record(('Z', 'a.one'))
         cases['record-incomplete/after-end'] = good + 'S\ta.one\tchat\n'
@@ -462,7 +518,8 @@ class RuntimeControlTests(unittest.TestCase):
     def test_each_observed_output_counts_for_a_product_request(self):
         controls = self.run_record('controls')
         expected = {'VISIBLE': ['widget'], 'SHOWN_LATER': ['widget'], 'CHAT': ['chat'], 'PRINT': ['chat'],
-                    'TOOLTIP': ['tooltip'], 'TOOLTIP_AGAIN': ['tooltip'], 'SOLO': ['widget'], 'TEMPLATE': ['widget'], 'MENU_TEXT': ['menu'],
+                    'TOOLTIP': ['tooltip'], 'TOOLTIP_AGAIN': ['tooltip'], 'TOOLTIP_MOVED': ['tooltip'],
+                    'TOOLTIP_HOOKED': ['tooltip'], 'SOLO': ['widget'], 'TEMPLATE': ['widget'], 'MENU_TEXT': ['menu'],
                     'MENU_BUTTON': ['menu'], 'POPUP_TEXT': ['popup'], 'POPUP_BUTTON': ['popup'],
                     'NESTED_OUTER': ['widget'], 'NESTED_INNER': ['widget'], 'BLOCK_LINE': ['widget']}
         self.assertEqual({name: controls['rendered'].get(CONTROL[name]) for name in expected}, expected)
@@ -474,14 +531,18 @@ class RuntimeControlTests(unittest.TestCase):
 
     def test_what_is_asked_but_never_on_screen_is_not_rendered(self):
         self.asked_not_shown(('NEVER_VISIBLE', 'DISCARDED', 'OVERWRITTEN', 'CUT'))
-        # Shown and hidden again, or replaced, inside the one product call.
-        self.asked_not_shown(('HIDDEN_AGAIN', 'REPLACED_AT_ONCE'))
+        # Shown and hidden again, or replaced, inside the one product call: also when the hiding
+        # call is a tail call, when a callback looks from its own coroutine or touches the tooltip
+        # in between, and when two update handlers of one clock value show and hide it.
+        self.asked_not_shown(('HIDDEN_AGAIN', 'REPLACED_AT_ONCE', 'TAIL_HIDE', 'COROUTINE_LOOK', 'CALLBACK_TOOLTIP',
+                              'SAME_TICK'))
         # The stock dropdown's hover fields are not counted.
         self.asked_not_shown(('MENU_TITLE', 'MENU_HOVER'))
 
     def test_a_tooltip_line_counts_only_while_product_code_shows_it_on_a_visible_owner(self):
         self.asked_not_shown(('TOOLTIP_NOT_SHOWN', 'TOOLTIP_HIDDEN_OWNER', 'TOOLTIP_AFTER_HIDE', 'TOOLTIP_REPLACED',
-                              'TOOLTIP_OTHER_SET', 'TOOLTIP_HIDDEN_AT_ONCE', 'TOOLTIP_TEST_SHOWS'))
+                              'TOOLTIP_OTHER_SET', 'TOOLTIP_HIDDEN_AT_ONCE', 'TOOLTIP_TEST_SHOWS',
+                              'TAIL_TOOLTIP_HIDE'))
         self.assertGreaterEqual(self.run_record('controls')['tooltipsNotShown'], 7)
 
     def test_two_keys_with_the_same_text_are_never_told_apart(self):
@@ -508,7 +569,7 @@ class RuntimeControlTests(unittest.TestCase):
         self.assertIn('frFR', self.run_record('controls')['requests'][CONTROL['FRENCH_QUOTED']]['languages'])
 
     def test_a_seam_instance_run_after_a_later_load_is_still_instrumented(self):
-        self.asked_not_shown(('LATE_SEAM',), marked=False)
+        self.asked_not_shown(('LATE_SEAM', 'OTHER_SPELLING'), marked=False)
 
     def test_bytes_of_a_key_never_forge_a_row(self):
         controls = self.run_record('controls')

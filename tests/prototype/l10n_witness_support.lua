@@ -9,8 +9,9 @@
 --
 -- What one record proves, and only this:
 --  REQUEST  the real seam (Text, Format or Resolve of an instance of
---           core/Localization.lua loaded with loadfile or dofile; each is
---           instrumented the moment its chunk has run) answered a key to a
+--           core/Localization.lua loaded with loadfile or dofile under a path
+--           that ends in that name; each is instrumented the moment its chunk
+--           has run) answered a key to a
 --           caller whose nearest stack frame outside this file and outside the
 --           seam file is a file one of the two product TOCs loads. A call from
 --           a test file never counts.
@@ -35,19 +36,22 @@
 --            * the text product code gave a widget, once the widget is visible
 --              and still holds that text at a later checkpoint;
 --            * a GameTooltip line product code added since the last SetOwner,
---              ClearLines, Hide or other Set call, once product code has shown
---              the tooltip and, at a later checkpoint, it is still shown with
---              those lines on a visible owner.
+--              ClearLines, Hide or other Set call that is not a layout setter,
+--              once product code has shown the tooltip and, at a later
+--              checkpoint, it is still shown with those lines on a visible
+--              owner.
 --           A checkpoint is a moment at which control is back in test code or
---           the harness and no product file is on the calling stack: there a
---           widget is read or changed (GetText, IsShown, IsVisible, Show, Hide,
---           SetText, SetParent, Click), a tooltip method is called or replaced,
---           the seam is asked, or the clock is advanced or an event fired
---           (H.Advance, H.Fire); and the end of the driver.
---           A text that is shown and hidden or replaced again inside one
---           product call is therefore never counted. An output call from a
---           test file never counts. A text cut short (its closing mark lost)
---           never counts.
+--           the harness, on the main thread, with no product file on the
+--           calling stack, and nothing is being changed: there a widget is
+--           read (GetText, IsShown, IsVisible; by the harness itself at most
+--           once per clock value), a line is added to the tooltip or it is
+--           shown, a tooltip method is replaced, the seam is asked, or the
+--           clock is advanced or an event fired (H.Advance, H.Fire); and the
+--           end of the driver. A text that is shown and hidden or replaced
+--           again before the next checkpoint is therefore never counted, and
+--           neither is one a test hides before it reads anything. An output
+--           call from a test file never counts. A text cut short (its closing
+--           mark lost) never counts.
 --  LANGUAGES the first two product calls of a key in this run are repeated,
 --           with their arguments, on a private second instance of the real seam
 --           file loaded with the real packs: the languages in which both return
@@ -65,10 +69,13 @@
 -- returns the seam call directly is attributed to its own caller (not counted
 -- for a test caller), and a driver function that tail-calls the seam or an
 -- output while product code calls it is attributed to that product code (part
--- of the trusted-driver limit). Outputs a driver replaces wholesale (its own
--- frame or tooltip stub) are not observed. A seam instance a driver compiles
--- from a string is not instrumented: its answers are neither counted nor known
--- to the same-bytes rule. A real pack entry that is itself one whole marked
+-- of the trusted-driver limit); a product function that returns
+-- GameTooltip:Show() directly is not seen as showing it. Outputs a driver
+-- replaces wholesale (its own frame or tooltip stub) are not observed. A seam
+-- instance a driver compiles from a string is not instrumented: its answers
+-- are neither counted nor known to the same-bytes rule. The seam chunk a
+-- driver receives from loadfile is a function of this file around the real
+-- chunk (it follows setfenv); a driver that dumps or inspects it sees that. A real pack entry that is itself one whole marked
 -- line has the MARKED shape; tools/l10n_consumer_witness.py therefore takes
 -- RENDERED evidence only from drivers that load the pseudo-session support.
 local driver, recordPath, overlayPath = arg and arg[1], arg and arg[2], arg and arg[3]
@@ -85,10 +92,18 @@ local sort,concat=table.sort,table.concat
 local FORMAT_VERSION=2
 local SELF=getinfo(1,'S').source
 local SEAM_PATH='core/Localization.lua'
-local SEAM='@'..SEAM_PATH
 local HARNESS='tests/prototype/harness.lua'
 local MAX_SITES,MAX_LANGUAGE_SAMPLES,MAX_SPANS=4,2,400000
 local function norm(path) return type(path)=='string' and (gsub(path,'\\','/')) or path end
+-- Any spelling of the seam file's path: its name, or a path ending in it, in
+-- either case of letters.
+local function SeamPath(path)
+ if type(path)~='string' then return false end
+ local name=string.lower(norm(path))
+ return name=='core/localization.lua' or sub(name,-22)=='/core/localization.lua'
+end
+local function SeamSource(source) return type(source)=='string' and sub(source,1,1)=='@' and SeamPath(sub(source,2)) end
+local running=coroutine.running
 
 -- The chunk names of the files the two product TOCs load.
 local PRODUCT={}
@@ -108,7 +123,7 @@ local function origin()
   if not info then return nil end
   if info.what~='C' and info.source~=SELF then
    local source=norm(info.source)
-   if source~=SEAM then
+   if not SeamSource(source) then
     if PRODUCT[source] then return sub(source,2)..':'..tostring(info.currentline) end
     return nil
    end
@@ -121,6 +136,9 @@ end
 -- Only then is control back in test code or the harness (a checkpoint, below);
 -- a test or harness function that product code is calling is not.
 local function Idle()
+ -- Another thread's stack cannot be read from inside a coroutine.
+ local thread,main=running()
+ if thread and not main then return false end
  for level=2,250 do
   local info=getinfo(level,'S')
   if not info then return true end
@@ -270,7 +288,7 @@ local instrumented=setmetatable({},{__mode='k'})
 local function FromSeam(fn)
  if type(fn)~='function' then return false end
  local info=getinfo(fn,'S')
- return info~=nil and norm(info.source)==SEAM
+ return info~=nil and SeamSource(info.source)
 end
 local function Instrument(L)
  if type(L)~='table' or instrumented[L] then return end
@@ -351,9 +369,26 @@ Checkpoint=function(always)
   liveTips=0
  end
 end
--- A widget method called while no product file is running is a checkpoint.
+-- A widget read while no product file is running is a checkpoint. The
+-- harness reads visibility between the update handlers of one clock value; of
+-- its reads only the first at each clock value counts, so two handlers of the
+-- same tick are one moment.
+local harness,lastTick=nil,nil
 local function Observed()
- if dirty and Idle() then Checkpoint() end
+ local caller
+ for level=3,12 do
+  local info=getinfo(level,'S')
+  if not info then break end
+  if info.what~='C' and info.source~=SELF then caller=norm(info.source);break end
+ end
+ if caller=='@'..HARNESS and type(harness)=='table' then
+  -- The clock value is used up by the harness's first read on an idle stack,
+  -- whether or not anything was waiting then.
+  local now=realRawget(harness,'now')
+  if now==lastTick or not Idle() then return end
+  lastTick=now
+  Checkpoint()
+ elseif dirty and Idle() then Checkpoint() end
 end
 
 -- Functions a driver may replace (the chat frame's AddMessage, a stock
@@ -370,12 +405,17 @@ end
 -- GameTooltip. Lines product code adds are collected until SetOwner,
 -- ClearLines, Hide or any other Set call (the client's SetText and its item,
 -- spell and unit setters replace the lines; every other Set call is treated the
--- same way, which can only lose evidence). When product code shows the tooltip
--- the collected lines wait for the next checkpoint. Hide also ends the
--- ownership, as the client does.
+-- same way, which can only lose evidence), except the frame's layout setters
+-- below, which leave its lines alone. When product code shows the tooltip the
+-- collected lines wait for the next checkpoint. Hide also ends the ownership,
+-- as the client does.
+local TIP_LAYOUT={SetPoint=true,SetAllPoints=true,SetScale=true,SetAlpha=true,SetWidth=true,SetHeight=true,
+ SetSize=true,SetFrameStrata=true,SetFrameLevel=true,SetScript=true,SetParent=true,SetBackdrop=true,
+ SetBackdropColor=true,SetBackdropBorderColor=true,SetMinimumWidth=true,SetPadding=true,
+ SetClampedToScreen=true,SetToplevel=true,SetMovable=true,SetID=true}
 local function TipMethod(name)
  return type(name)=='string' and (name=='Show' or name=='Hide' or name=='ClearLines' or name=='AddLine'
-  or name=='AddDoubleLine' or find(name,'^Set')~=nil)
+  or name=='AddDoubleLine' or (find(name,'^Set')~=nil and not TIP_LAYOUT[name]))
 end
 local function TipDrop(state)
  if #state.keys>0 then counters.tooltipUnshown=counters.tooltipUnshown+1 end
@@ -390,8 +430,9 @@ end
 local function TipObserve(tip,name,first,second)
  local state=tips[tip]
  local product=origin()~=nil
- -- A tooltip call while no product file is running is a checkpoint, taken first.
- if not product and Idle() then Checkpoint() end
+ -- Showing the tooltip or adding a line while no product file is running is a
+ -- checkpoint, taken first. A call that drops lines never is one.
+ if not product and (name=='Show' or name=='AddLine' or name=='AddDoubleLine') and Idle() then Checkpoint() end
  if name=='Show' then
   if product and #state.keys>0 then
    if not state.live then liveTips=liveTips+1 end
@@ -418,7 +459,7 @@ local function TrapTooltip(tip)
  if type(tip)~='table' or tips[tip] then return end
  local meta=getmetatable(tip)
  if type(meta)~='table' or type(meta.__index)~='function' then return end
- local state={keys={},side={},cache={}}
+ local state={keys={},side={},cache={},depth=0}
  tips[tip]=state
  local index=meta.__index
  -- tests/prototype/layout_geometry_support.lua reads the harness method table
@@ -436,11 +477,19 @@ local function TrapTooltip(tip)
   local target=state.side[name]
   local cached=state.cache[name]
   if cached and cached.target==target then return cached.fn end
+  -- Only the outermost call of a tooltip method is observed: a hook the
+  -- product installs around a method calls the method again from inside.
   local fn=function(self,...)
-   TipObserve(tip,name,...)
+   local outer=state.depth==0
+   if outer then TipObserve(tip,name,...) end
    local call=target
    if call==nil then call=index(tip,name) end
-   if call~=nil then return call(self,...) end
+   if call==nil then return end
+   state.depth=state.depth+1
+   local results={pcall(call,self,...)}
+   state.depth=state.depth-1
+   if not results[1] then error(results[2],0) end
+   return unpack(results,2,table.maxn(results))
   end
   tipFunctions[fn]={tip=tip,target=target}
   state.cache[name]={target=target,fn=fn}
@@ -457,7 +506,10 @@ local function TrapTooltip(tip)
   return index(t,k)
  end
  meta.__newindex=function(t,k,v)
-  if t==tip and TipMethod(k) then state.assign(k,v) else realRawset(t,k,v) end
+  if t==tip and TipMethod(k) then
+   if Idle() then Checkpoint() end
+   state.assign(k,v)
+  else realRawset(t,k,v) end
  end
 end
 rawset=function(t,k,v)
@@ -518,20 +570,22 @@ local function InstrumentHarness(H)
   if name=='regionMethods' then methods=value end
  end
  assert(type(methods)=='table','harness region methods')
- -- Text setters: the text is held for the next checkpoint. A call from a test
- -- file or the harness is itself a checkpoint, taken before it acts.
+ -- Text setters: the text is held for the next checkpoint. A call that
+ -- changes what is shown is never a checkpoint itself (a product function may
+ -- end with it as a tail call, which leaves no product frame to see).
  for _,name in ipairs({'SetText','SetFormattedText','Insert'}) do
   local method=methods[name]
-  methods[name]=function(self,...) Observed();local r=method(self,...);WidgetText(self);return r end
+  methods[name]=function(self,...) local r=method(self,...);WidgetText(self);return r end
  end
- for _,name in ipairs({'GetText','IsShown','IsVisible','Click'}) do
+ for _,name in ipairs({'GetText','IsShown','IsVisible'}) do
   local method=methods[name]
   methods[name]=function(self,...) Observed();return method(self,...) end
  end
  for _,name in ipairs({'Show','Hide','SetParent'}) do
   local method=methods[name]
-  methods[name]=function(self,...) Observed();dirty=true;return method(self,...) end
+  methods[name]=function(self,...) dirty=true;return method(self,...) end
  end
+ harness,lastTick=H,nil
  if type(H)=='table' then
   for _,name in ipairs({'Advance','Fire'}) do
    local fn=realRawget(H,name)
@@ -567,13 +621,13 @@ local function SeamChunk(chunk)
 end
 loadfile=function(path,...)
  local chunk,err=load(path,...)
- if chunk and norm(path)==SEAM_PATH then return SeamChunk(chunk) end
+ if chunk and SeamPath(path) then return SeamChunk(chunk) end
  return chunk,err
 end
 dofile=function(path)
  local chunk=assert(load(path))
  local name=norm(path)
- if name==SEAM_PATH then return SeamChunk(chunk)() end
+ if SeamPath(path) then return SeamChunk(chunk)() end
  local results={chunk()}
  if name==HARNESS then InstrumentHarness(results[1]) end
  return unpack(results)

@@ -61,8 +61,8 @@ EVIDENCE_RULE = (
     'item text and a text or button of a dialog given to StaticPopup_Show, when product code makes the '
     'call; widget text that is visible and unchanged at a later checkpoint; tooltip lines product '
     'code showed that are still shown on a visible owner at a later checkpoint (a checkpoint is '
-    'control back in test code or the harness with no product file on the calling stack, or the end '
-    'of the driver). And each optional pack '
+    'control back in test code or the harness on the main thread with no product file on the '
+    'calling stack, at a read, not at a change; or the end of the driver). And each optional pack '
     'returns its own entry for the first two product calls of that key with their actual arguments. '
     'REQUESTED: only the first clause up to "asked the real seam for the key", in any driver.')
 LIMITS = (
@@ -81,7 +81,7 @@ LIMITS = (
     'outputs a driver replaces wholesale are not observed; a text cut short is never counted; the '
     'hover fields of a stock dropdown item are not counted',
     'a seam instance a driver compiles from a string (not loadfile or dofile of the seam file) is not '
-    'instrumented',
+    'instrumented; a text a test hides before it reads anything is not counted',
     'the language clause asks a private instance of the real seam with the real packs for the first '
     'two product calls of a key; the output is observed in the pseudo session only',
 )
@@ -122,6 +122,11 @@ def marked_drivers(root=ROOT):
             if needle in (root / FIXTURES / (name + '.lua')).read_bytes()]
 
 
+def _number(value):
+    """ASCII decimal digits only (str.isdigit also accepts other digit characters)."""
+    return bool(value) and value.isascii() and value.isdigit()
+
+
 def parse_record(text):
     """One probe record as a dict. Raises WitnessError for anything but a complete,
     well-formed record of the known version; a record is never partly accepted."""
@@ -138,7 +143,7 @@ def parse_record(text):
         raise WitnessError('record-structure', 'header rows')
     if len(head['DRIVER']) != 2 or len(head['STATUS']) != 3 or head['STATUS'][1] not in ('ok', 'error'):
         raise WitnessError('record-structure', 'DRIVER or STATUS')
-    if len(head['SESSION']) != 5 or not all(value.isdigit() for value in head['SESSION'][1:]):
+    if len(head['SESSION']) != 5 or not all(_number(value) for value in head['SESSION'][1:]):
         raise WitnessError('record-structure', 'SESSION')
     if len(head['PACKS']) != 2:
         raise WitnessError('record-structure', 'PACKS')
@@ -150,7 +155,7 @@ def parse_record(text):
     for row in rows[5:-1]:
         kind = row[0]
         if kind == 'R':
-            if len(row) != 6 or not row[1] or not row[2].isdigit() or int(row[2]) < 1 \
+            if len(row) != 6 or not row[1] or not _number(row[2]) or int(row[2]) < 1 \
                     or row[3] not in ('0', '1') or row[1] in record['requests']:
                 raise WitnessError('record-row', '\t'.join(row)[:120])
             languages = [value for value in row[4].split(',') if value]
