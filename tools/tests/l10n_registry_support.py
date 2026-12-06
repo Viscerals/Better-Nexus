@@ -112,7 +112,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # after those (4281 active); the bounded limit stays 5120.
 # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
 # a Saved Build" row are removed (4279 active).
-CURRENT_FULL_UI_KEYS = 4279
+# 2026-12-05 (the guided setup lists every Wishlist): the "More Wishlists are listed in the
+# Wishlist Editor." note is retired (4278 active).
+CURRENT_FULL_UI_KEYS = 4278
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).

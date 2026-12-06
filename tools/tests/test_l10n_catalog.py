@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("8255d91530001800aa7d0b5b1eda0a9bde571a33d5d281be561abea93a9e9856", 3469714),
-        "blob": "693f5044a593caf255f6bfd8d9b4c7c985e616b2",
+        "canonical": ("1c69834c73b7eb2fd059eadf4a01b7c7f205ab0444ef1d4a70a76be76f0932bf", 3469037),
+        "blob": "bbd42d05554ac814ee33499cd8d11b981a23c778",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -343,8 +343,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "ON continues, and Stop ends it) in place of \"Orb runs stay paused\", and drop "
                        "the removed Pause from readout.status.help_orb and panel.tooltip.orb_line_open; then "
                        "(was canonical 1083c3ad..., 3469707 bytes) frFR alone says in "
-                       "panel.tooltip.orb_line_open that the run can be stopped there, as the English now does",
-        "physical": ("d80a992fbd4abd8855d00a9251e1783f51d45440c4ca0d10d9afad3bc3118f9a", 3495457)},
+                       "panel.tooltip.orb_line_open that the run can be stopped there, as the English now does; then "
+                       "(was canonical 8255d915..., 3469714 bytes) every pack loses its entry of the retired "
+                       "guide.body.wishlist_more (the guided setup lists every Wishlist)",
+        "physical": ("3aa39fa2456a48eacf8cf5fcfb53dd7ba45a2978ba6e2c90feb6deb85448b77d", 3494774)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -428,13 +430,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # help.body.faq_pause_hide_answer_2); readout.status.help_orb and panel.tooltip.orb_line_open
 # no longer name Pause. Then the frFR map (was 912f9a9b): panel.tooltip.orb_line_open says the
 # run can be stopped in the Orb window ("peut être arrêtée"), not that it is stopped there.
+# 2026-12-05 (guided setup lists every Wishlist): all six maps changed (were a6d029b4, 92348994,
+# 8859cde9, 5db0ca89, 14a29415, dfa7adb8): the retired guide.body.wishlist_more entry leaves.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "a6d029b4ade7cee84916963bbaa1b2e390542e7cbd7f314f11aab007bac68ff9",
-    "deDE": "9234899469681f36e9ee5625364a9eb6c96dbb1f362f41f3533050925a7692a6",
-    "esES": "8859cde9150f43565f45034362b1d212e14aba335b501c54548016856b4e6ba2",
-    "plPL": "5db0ca89af55dcc582a97b9a800e269f210c46c5f34b03d1153999d75dbe4cb2",
-    "ptBR": "14a294154737bc385a72e1a670d863212b111be8bbbb26e9b49fecd1670bf201",
-    "ruRU": "dfa7adb8abba9baddbaba857b63cb94d72fda658808a1f456a04c23e1ebe0020",
+    "frFR": "f222659004b0c5e63eeef93ce8b1a914202fbcb391e74cae7765135accf93522",
+    "deDE": "b384da2424681f1f417f17620999d6a8550881d485b754c2d3151117d797da03",
+    "esES": "6d2a355129b79fd5f82484e316f1373c603f90f7faaaeac2e2c6ccfe303dc235",
+    "plPL": "a81868ae88057a88876e9c018ee6080f89360ff61dfa767a2daa7fe309ecea52",
+    "ptBR": "4e76e11360837399c36c30c71bf197436dbb88fb673446fc052f0ebe4b45b162",
+    "ruRU": "8b7f08a7322522b998c825c4fb65a840d2724b92eb35521105c33a23396cd89f",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -541,7 +545,8 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
 # a Saved Build" row (guide.body.welcome_paths_existing_desc, guide.title.welcome_paths_existing_title)
 # are removed (4279 active).
-CURRENT_FULL_UI_KEYS = 4279
+# 2026-12-05: guide.body.wishlist_more is retired with the guided setup's row bound (4278 active).
+CURRENT_FULL_UI_KEYS = 4278
 
 
 def current_english_oracle():
@@ -590,7 +595,8 @@ def full_english_oracle():
 # and exact value-map pins (CURRENT_PACK_VALUE_MAPS) differ only by the retired Tome info row.
 # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
 # a Saved Build" row leave the cohort with the English and every pack (4075).
-CURRENT_PACK_COHORT_KEYS = 4075
+# 2026-12-05: guide.body.wishlist_more leaves the cohort with the English and every pack (4074).
+CURRENT_PACK_COHORT_KEYS = 4074
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",

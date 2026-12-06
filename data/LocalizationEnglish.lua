@@ -447,7 +447,6 @@ Nexus.LocalizationEnglish = {
     ["guide.body.wishlist_import_title"] = "Paste a Wishlist code",
     ["guide.body.wishlist_import_unavailable"] = "! Not checked: the code reader is not available yet. Nothing was read or imported.",
     ["guide.body.wishlist_import_unnamed"] = "an unnamed code",
-    ["guide.body.wishlist_more"] = "More Wishlists are listed in the Wishlist Editor.",
     ["guide.body.wishlist_needs_roles"] = "Yours - needs locked targets; the chooser asks for them",
     ["guide.body.wishlist_none"] = "No Wishlist is listed yet. Paste a code or start an empty one.",
     ["guide.body.wishlist_not_loaded"] = "Your Wishlists could not be read yet. Try again in a moment.",

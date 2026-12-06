@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4279,
+    "declaredKeys": 4278,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -42,6 +42,7 @@
   "retiredKeys": {
     "keys": [
       "guide.body.welcome_paths_existing_desc",
+      "guide.body.wishlist_more",
       "guide.title.welcome_paths_existing_title",
       "readout.menu.tomes"
     ],
@@ -5559,17 +5560,6 @@
       "group": "guide",
       "meaning": "Inserted as the name when a checked code has no Wishlist name (\"an unnamed code\"). Wishlist step: choose a Wishlist, paste a code to check it, or start an empty one in the Wishlist Editor (Plan). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.wishlist.importUnnamed",
-      "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "guide.body.wishlist_more",
-      "kind": "text",
-      "english": "More Wishlists are listed in the Wishlist Editor.",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Wishlist step: choose a Wishlist, paste a code to check it, or start an empty one in the Wishlist Editor (Plan). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.wishlist.more",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -57102,7 +57092,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4279,
+    "totalKeys": 4278,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

@@ -15,7 +15,7 @@
 -- changed.
 --
 -- Each pack holds one entry for every key of data/LocalizationEnglish.lua
--- (4279 keys), in the same order, and nothing else. A missing or invalid
+-- (4278 keys), in the same order, and nothing else. A missing or invalid
 -- entry still shows the exact English of its key at runtime; it never
 -- falls back to an older translation.
 --
@@ -460,7 +460,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Coller un code de liste de souhaits",
             ["guide.body.wishlist_import_unavailable"] = "! Non vérifié : le lecteur de code n'est pas encore disponible. Rien n'a été lu ni importé.",
             ["guide.body.wishlist_import_unnamed"] = "un code sans nom",
-            ["guide.body.wishlist_more"] = "D'autres listes de souhaits sont affichées dans l'éditeur de liste de souhaits.",
             ["guide.body.wishlist_needs_roles"] = "À vous - nécessite des cibles verrouillées ; le sélecteur vous les demande",
             ["guide.body.wishlist_none"] = "Aucune liste de souhaits n'est encore affichée. Collez un code ou commencez-en une vide.",
             ["guide.body.wishlist_not_loaded"] = "Vos listes de souhaits n'ont pas encore pu être lues. Réessayez dans un instant.",
@@ -4744,7 +4743,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Wunschlisten-Code einfügen",
             ["guide.body.wishlist_import_unavailable"] = "! Nicht geprüft: Der Code-Leser ist noch nicht verfügbar. Nichts wurde gelesen oder importiert.",
             ["guide.body.wishlist_import_unnamed"] = "ein unbenannter Code",
-            ["guide.body.wishlist_more"] = "Weitere Wunschlisten sind im Wunschlisten-Editor aufgeführt.",
             ["guide.body.wishlist_needs_roles"] = "Deine - braucht gesperrte Ziele; die Auswahl fragt danach",
             ["guide.body.wishlist_none"] = "Noch keine Wunschliste aufgeführt. Füge einen Code ein oder lege eine leere an.",
             ["guide.body.wishlist_not_loaded"] = "Deine Wunschlisten konnten noch nicht gelesen werden. Versuche es gleich noch einmal.",
@@ -9028,7 +9026,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Pegar un código de lista de deseos",
             ["guide.body.wishlist_import_unavailable"] = "! Sin comprobar: el lector de códigos aún no está disponible. No se ha leído ni importado nada.",
             ["guide.body.wishlist_import_unnamed"] = "un código sin nombre",
-            ["guide.body.wishlist_more"] = "Hay más listas de deseos en el editor de listas de deseos.",
             ["guide.body.wishlist_needs_roles"] = "Tuya: necesita objetivos bloqueados; el selector te los pide",
             ["guide.body.wishlist_none"] = "Aún no hay ninguna lista de deseos. Pega un código o empieza una vacía.",
             ["guide.body.wishlist_not_loaded"] = "Aún no se han podido leer tus listas de deseos. Inténtalo de nuevo en un momento.",
@@ -13312,7 +13309,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Wklej kod listy życzeń",
             ["guide.body.wishlist_import_unavailable"] = "! Nie sprawdzono: czytnik kodów nie jest jeszcze dostępny. Nic nie zostało odczytane ani zaimportowane.",
             ["guide.body.wishlist_import_unnamed"] = "kod bez nazwy",
-            ["guide.body.wishlist_more"] = "Więcej list życzeń jest w edytorze listy życzeń.",
             ["guide.body.wishlist_needs_roles"] = "Twoja - wymaga zablokowanych celów; selektor o nie zapyta",
             ["guide.body.wishlist_none"] = "Nie ma jeszcze żadnej listy życzeń. Wklej kod lub załóż pustą.",
             ["guide.body.wishlist_not_loaded"] = "Nie udało się jeszcze odczytać twoich list życzeń. Spróbuj za chwilę.",
@@ -17596,7 +17592,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Colar um código de lista de desejos",
             ["guide.body.wishlist_import_unavailable"] = "! Não verificado: o leitor de códigos ainda não está disponível. Nada foi lido ou importado.",
             ["guide.body.wishlist_import_unnamed"] = "um código sem nome",
-            ["guide.body.wishlist_more"] = "Mais listas de desejos aparecem no editor de listas de desejos.",
             ["guide.body.wishlist_needs_roles"] = "Sua - precisa de alvos bloqueados; o seletor pede por eles",
             ["guide.body.wishlist_none"] = "Nenhuma lista de desejos listada ainda. Cole um código ou comece uma vazia.",
             ["guide.body.wishlist_not_loaded"] = "Ainda não foi possível ler suas listas de desejos. Tente de novo daqui a pouco.",
@@ -21880,7 +21875,6 @@ Nexus.LocalizationPacks = {
             ["guide.body.wishlist_import_title"] = "Вставить код вишлиста",
             ["guide.body.wishlist_import_unavailable"] = "! Не проверено: средство чтения кодов пока недоступно. Ничего не прочитано и не импортировано.",
             ["guide.body.wishlist_import_unnamed"] = "код без названия",
-            ["guide.body.wishlist_more"] = "Другие вишлисты есть в редакторе вишлиста.",
             ["guide.body.wishlist_needs_roles"] = "Ваш - нужны закреплённые цели; выбор их запросит",
             ["guide.body.wishlist_none"] = "Вишлистов пока нет. Вставьте код или начните пустой.",
             ["guide.body.wishlist_not_loaded"] = "Ваши вишлисты пока не удалось прочитать. Повторите через мгновение.",

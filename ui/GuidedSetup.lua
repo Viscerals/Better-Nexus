@@ -987,11 +987,11 @@ local function PlanDraftCard(c, y)
     return y - h - GAP
 end
 
--- How many listed Wishlists the Wishlist step shows as rows. It showed eight,
--- and a player with more could not choose the ninth in the guide at all; the
--- note then sent them to the Wishlist Editor, where the guide cannot adopt a
--- choice. Beyond this many the same note still says where the rest are.
-VIEW.WISHLIST_ROWS = 40
+-- The Wishlist step gives every listed Wishlist a row. It showed eight, and a
+-- player with more could not choose the ninth in the guide at all (a choice
+-- made in the Wishlist Editor is not the guide's). There is no bound: the
+-- game's own list is the only limit, the body scrolls, and a render costs
+-- about 150 calls a row (68,000 at 400 rows, measured offline).
 function VIEW.wishlist(g, s, ctx, c, y)
     local t, n = c.wishlist or {}, c.notes or {}
     local imp = view.import
@@ -1023,9 +1023,6 @@ function VIEW.wishlist(g, s, ctx, c, y)
     local where = cur and cur.destination and TargetLabel(cur.destination, cur.destName) or nil
     local more
     for i, cand in ipairs(list or {}) do
-        -- The step's body scrolls, so every listed Wishlist can be chosen
-        -- here; the count is only kept finite (WISHLIST_ROWS).
-        if i > VIEW.WISHLIST_ROWS then more = t.more; break end
         -- One choice at a time: while the paste field is the chosen way, a
         -- listed Wishlist shows unchosen (Continue waits on the code; Render).
         local mine = chosen == i and not imp.open
@@ -1054,8 +1051,7 @@ function VIEW.wishlist(g, s, ctx, c, y)
     -- the rows shown. Nothing assigned, or an empty active build, says nothing.
     if cur and cur.state == 'unknown' then
         y = y - Text(Words('wishlist', 'assignedNowUnknown'), PAD, y, CW, 'body', COLOR.unavailable) - GAP
-    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles')
-        and not (now and now <= VIEW.WISHLIST_ROWS) then
+    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles') and not now then
         local line = (matches or 0) > 1 and Words('wishlist', 'assignedNowAmbiguous') or Words('wishlist', 'assignedNowLine')
         y = y - Text(Fmt(line, where or '?', Name(cur.name)), PAD, y, CW, 'body', COLOR.observed) - GAP
     end

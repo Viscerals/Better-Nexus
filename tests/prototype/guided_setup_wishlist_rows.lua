@@ -2,8 +2,8 @@
 -- showed the first eight rows and the note "More Wishlists are listed in the
 -- Wishlist Editor."; a player with more could not choose the ninth in the
 -- guide, and a choice made in the editor is not the guide's. The step's body
--- scrolls, so it now lists them all (up to VIEW.WISHLIST_ROWS, a bound that
--- only keeps the list finite, with the same note beyond it).
+-- scrolls, so it now lists them all, with no bound and no note (the game's
+-- own list is the only limit; the note's key is retired).
 -- EXPECT fails on the parent; GUARD holds on both. Real TOC, real coach
 -- window and its own rows by click; synthetic harness. How the scrolling
 -- body draws twelve rows in the client is not run.
@@ -69,19 +69,77 @@ C.scenario('L2 five Wishlists: unchanged',function()
  C.guard(shown==5 and not Text():find(MORE,1,true),'L2: five rows and no note',shown)
 end)
 
-C.scenario('L3 past the bound the note still says where the rest are',function()
- C.setup(Boot(12),'L3: fixture: the coach shows the Wishlist step')
- local ui=Nexus.GuidedSetupUI
- local view=ui.VIEW
- if C.setup(type(view)=='table' and type(view.WISHLIST_ROWS)=='number','L3: fixture: the row bound is readable') then
-  local bound=view.WISHLIST_ROWS
-  view.WISHLIST_ROWS=10
-  ui.Show()
-  local shown=0
-  for i=1,12 do if Row(string.format('Plan %02d',i)) then shown=shown+1 end end
-  view.WISHLIST_ROWS=bound
-  C.guard(shown==10 and Text():find(MORE,1,true)~=nil,'L3: ten rows and the note',shown)
+C.scenario('L3 sixty Wishlists: every one has a row and no note is shown',function()
+ C.setup(Boot(60),'L3: fixture: the coach shows the Wishlist step')
+ local shown=0
+ for i=1,60 do if Row(string.format('Plan %02d',i)) then shown=shown+1 end end
+ C.expect(shown==60 and not Text():find(MORE,1,true),'L3: sixty rows, no note',shown)
+end)
+
+-- Acceptance: a ninth Wishlist that holds the same Echoes as an earlier row.
+-- Two such Wishlists share one content key, so the key alone cannot say which
+-- is chosen or which one the game follows: the markers must sit on the exact
+-- row (name and server slot), and choosing writes and sends nothing.
+C.scenario('L5 a ninth Wishlist with the same Echoes as the second row',function()
+ Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
+ for _,n in ipairs(NAMES) do _G[n]=nil end
+ H=dofile('tests/prototype/harness.lua');H.playerLevel=80;wipe(H.db)
+ H.AddEcho(201001,'Echo Base',0,5)
+ local slots={[1]={name='One',verified=true,echoes={{spellId=201001,quality=0,stacks=1}}}}
+ for i=1,9 do
+  H.AddEcho(202000+i,'Echo '..i,0,5)
+  -- The ninth holds the second's Echoes.
+  local id=(i==9) and 202002 or (202000+i)
+  slots[100+i]={name=string.format('Plan %02d',i),verified=false,echoes={{spellId=id,quality=0,stacks=1}}}
  end
+ H.service.GetServerMaxSlots=function() return 6 end
+ H.perks.serverBuildSlots=slots;H.perks.serverActiveSlot=1
+ H.Boot();A=Nexus.GameAdapter;H.Notify();A.Poll();H.Advance(1)
+ if NexusQuickStart and NexusQuickStart:IsShown() then NexusQuickStart:Hide() end
+ G=Nexus.GuidedSetup
+ local list=G.WishlistOptions() or {}
+ local second,ninth
+ for _,c in ipairs(list) do if tonumber(c.slot)==102 then second=c elseif tonumber(c.slot)==109 then ninth=c end end
+ C.setup(#list==9 and second and ninth and second.key==ninth.key,'L5: fixture: nine Wishlists, the ninth with the content key of the second',#list)
+ -- The game follows the ninth on the active Saved Build (one real assignment).
+ C.setup(A.SetLoadoutWishlistIdentity(1,ninth.name,H.Clone(ninth.echoes))==true,'L5: fixture: Saved Build 1 follows Plan 09')
+ H.Notify();A.Poll();H.Advance(1)
+ G.Replay();G.SetPath('new');G.Next()
+ C.setup(Nexus.GuidedSetupUI.Show()==true and G.StepId()=='wishlist','L5: fixture: the coach shows the Wishlist step')
+ local function Marks()
+  local chosen,assigned={},{}
+  for i=1,9 do
+   local row=Row(string.format('Plan %02d',i))
+   if row then
+    local on=row.radio~=nil and row.radio.dot~=nil and row.radio.dot:IsShown() or (row._nexusChosen==true)
+    if on then chosen[#chosen+1]=i end
+    local desc=V.Plain(tostring(row.desc and row.desc:GetText() or ''))
+    if desc:find('Assigned now',1,true) then assigned[#assigned+1]=i end
+   end
+  end
+  return table.concat(chosen,','),table.concat(assigned,',')
+ end
+ local _,assignedBefore=Marks()
+ C.expect(Row('Plan 09')~=nil,'L5: the ninth Wishlist has a row')
+ C.expect(assignedBefore=='9','L5: "Assigned now" is on the ninth row only, not on the second with the same Echoes',assignedBefore)
+ local stored=H.Clone(Nexus.Store.State().loadoutWishlists or {})
+ local actions,sent=#H.actions,#H.sent
+ local row=Row('Plan 09')
+ if row then row:Click() end
+ local w=G.State().wishlist
+ C.expect(w~=nil and w.name=='Plan 09' and w.slot==109,'L5: a click on the ninth row chooses the ninth, by name and server slot',w and (tostring(w.name)..'/'..tostring(w.slot)))
+ C.expect(G.ChosenOption(G.WishlistOptions())==9,'L5: the guide marks the ninth listed row as the choice, not the second',G.ChosenOption(G.WishlistOptions()))
+ local _,assignedAfter=Marks()
+ C.guard(assignedAfter=='9','L5: the assigned marker stays on the ninth row',assignedAfter)
+ local text=Text()
+ C.guard(text:find('Chosen: Plan 09',1,true)~=nil,'L5: the step says Plan 09 is chosen',text:sub(-200))
+ C.guard(#H.actions==actions and #H.sent==sent,'L5: choosing writes to the game and sends nothing')
+ local now=Nexus.Store.State().loadoutWishlists or {}
+ C.guard((now[1] and now[1].name)==(stored[1] and stored[1].name),'L5: the stored assignment is unchanged',now[1] and now[1].name)
+ -- The other of the pair can be chosen instead, exactly.
+ row=Row('Plan 02');if row then row:Click() end
+ w=G.State().wishlist
+ C.expect(w~=nil and w.name=='Plan 02' and w.slot==102 and G.ChosenOption(G.WishlistOptions())==2,'L5: the second row then chooses the second',w and w.slot)
 end)
 
 C.scenario('L4 on a bounded screen the list scrolls and the page button skips no row',function()

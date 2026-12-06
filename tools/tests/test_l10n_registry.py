@@ -1037,7 +1037,8 @@ class DiagnosticTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         # 2026-12-02: the two meanings of the retired "I already have a Saved
         # Build" Welcome row join the retired Tome info row.
-        retired = ["guide.body.welcome_paths_existing_desc",
+        # 2026-12-05: the guided setup's "More Wishlists" note joins them.
+        retired = ["guide.body.welcome_paths_existing_desc", "guide.body.wishlist_more",
                    "guide.title.welcome_paths_existing_title", "readout.menu.tomes"]
         self.assertEqual(context["retiredKeys"]["keys"], retired)
         receipt = self.diagnose(*self.inputs)

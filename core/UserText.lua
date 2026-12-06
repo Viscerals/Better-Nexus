@@ -1455,7 +1455,6 @@ T.Guide = {
         partial = 'The plan was uploaded, but the save did not finish. See the result in the Wishlist Editor.',
         uncertain = 'The game reported an error while sending it; it may or may not exist now. Check the Wishlist list before saving again.',
         notSaved = 'The Wishlist Editor did not save it. Your edits are kept there.',
-        more = 'More Wishlists are listed in the Wishlist Editor.',
         none = 'No Wishlist is listed yet. Paste a code or start an empty one.',
         notLoaded = 'Your Wishlists could not be read yet. Try again in a moment.'},
     target = {title = 'Which Saved Build should follow it?',

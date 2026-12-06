@@ -739,7 +739,6 @@ local DECLARATIONS = {
     ["guide.body.wishlist_import_title"] = {kind = "text"},
     ["guide.body.wishlist_import_unavailable"] = {kind = "text"},
     ["guide.body.wishlist_import_unnamed"] = {kind = "text"},
-    ["guide.body.wishlist_more"] = {kind = "text"},
     ["guide.body.wishlist_needs_roles"] = {kind = "text"},
     ["guide.body.wishlist_none"] = {kind = "text"},
     ["guide.body.wishlist_not_loaded"] = {kind = "text"},
