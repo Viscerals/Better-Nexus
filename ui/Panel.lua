@@ -1259,8 +1259,12 @@ function M.WrappedLabelHeight(owner, label, room, shown, ...)
     end
     local reader = label.GetFont
     local ok, path, size = pcall(reader, label)
+    -- As in M.PrimaryWidth: a reading taken before the first Show is taken
+    -- once more after it (a control held at its width cap keeps the same
+    -- room, so the key would not change by itself).
     local key = table.concat(words, "\031") .. "\031" .. room .. "\031"
         .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if owner._nexusWrapKey ~= key or not rawequal(owner._nexusWrapFace, reader) then
         local wraps, tallest = false, 0
         for _, text in ipairs(words) do

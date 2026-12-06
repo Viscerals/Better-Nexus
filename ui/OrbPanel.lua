@@ -2022,9 +2022,10 @@ local function ensure()
         place(frame.pause,334,y);place(frame.resume,398,y);place(frame.start,334,y);place(frame.stop,470,y)
         y=y+25
         place(frame.startWhy,20,y)
-        -- Up to two rows: this line alone carries Start's reason, so a longer
-        -- reason (another language, a larger font) is not cut at one row.
-        local why=measured(frame.startWhy,580,12,26)
+        -- This line alone carries Start's reason, so it may take the room
+        -- the reason had in the status box under its headline (62 units):
+        -- a longer reason (another language, a larger font) is not cut short.
+        local why=measured(frame.startWhy,580,12,62)
         if why>0 then y=y+why+2 end
         -- Start/Stop rework (OrbAuto): no approval or usage-against-maximum rows.
         if not Nexus.OrbAuto then

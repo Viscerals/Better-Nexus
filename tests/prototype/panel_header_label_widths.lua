@@ -14,6 +14,10 @@
 -- GUARD: a client whose readings never change lays out the same as before.
 -- Synthetic text widths (6 units a byte): the real faces are not measured
 -- here, and whether this is the whole native cause needs the client.
+-- In this byte model the Russian Options label is held at three tenths of
+-- the panel in both sessions, so its Options check cannot fail; the English
+-- and German Options checks and all three My Builds checks are the ones
+-- that fail on the parent.
 local checks=0
 local function check(v,m) checks=checks+1;assert(v,m) end
 local function Methods()

@@ -823,13 +823,18 @@ function T.DestinationFields(d)
     -- never unassigned); only a stated assigned Wishlist keeps its
     -- display-safe name, which is never cut or sanitized again here.
     local wishlist, wishlistCompact, wishlistMinimum
-    if noAssignment and not p.wishlist and not captured then
+    if noAssignment and not p.wishlist and not captured
+        and (d.wishlistState == nil or d.wishlistState == "unassigned") then
         -- The panel's own view of an empty Saved Build with nothing assigned:
         -- no assignment was asked for, so none was refused. It is said as
         -- what it is, none assigned; the line under it says the Saved Build
         -- is empty and when a Wishlist can be assigned. A named Wishlist
-        -- beside an empty Saved Build, and an editor's captured destination,
-        -- keep the refusal words below.
+        -- beside an empty Saved Build, a stated state other than unassigned
+        -- (unavailable, restoring: an unknown is never said as none) and an
+        -- editor's captured destination keep the refusal words below. The
+        -- main panel passes neither a name nor a state for an empty Saved
+        -- Build (Panel.DestinationFacts), so in the product the refusal
+        -- words are reached through the Wishlist Editor's captured destination.
         wishlist = WishlistWords(nil, "unassigned", true)
         wishlistCompact = WishlistCompact(nil, "unassigned")
         wishlistMinimum = WISHLIST_MINIMUM.unassigned

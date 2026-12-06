@@ -14,8 +14,13 @@
 -- GUARD (hold on the parent):
 --  P3 the panel still says the Saved Build is empty and when a Wishlist can
 --     be assigned, and still marks the header [Empty];
---  P4 a Wishlist named beside an empty Saved Build keeps its refusal, with
---     its reason on the long form, and so does an editor's captured one;
+--  P4 the wording function's contract (UserText.DestinationFields): a
+--     Wishlist named beside an empty Saved Build keeps its refusal, with
+--     its reason on the long form, and so does an editor's captured one.
+--     The main panel passes no name for an empty Saved Build, so in the
+--     product these words are reached through the Wishlist Editor;
+--  P5 a stated unavailable or restoring assignment beside an empty Saved
+--     Build is not said as "None assigned";
 --  O2 Start stays disabled and Stop, Help, Reference and Close stay;
 --  O3 a different reason is not dropped: with Nexus paused the Start line
 --     gives the pause and the line under the Wishlist row keeps the empty
@@ -91,6 +96,14 @@ check(named.wishlistCompact=='Refused: Plan A' and named.wishlistMinimum=='!'
 check(captured.wishlistCompact=='Refused' and captured.wishlistMinimum=='!'
  and captured.wishlist=='No valid assignment (the Saved Build holds no Echoes)',
  'P4: an editor\'s captured empty Saved Build keeps its refusal: '..tostring(captured.wishlist))
+
+for _,state in ipairs({'unavailable','restoring','assigned'}) do
+ local stated=F({kind='savedBuild',empty=true,slot=1,name='Loadout 1',wishlistState=state})
+ check(stated.wishlistCompact=='Refused' and stated.wishlistMinimum=='!',
+  'P5: a stated '..state..' beside an empty Saved Build is not said as none assigned: '..tostring(stated.wishlistCompact))
+end
+check(F({kind='savedBuild',empty=true,slot=1,name='Loadout 1',wishlistState='unassigned'}).wishlistCompact=='None',
+ 'P2: a stated unassigned beside an empty Saved Build is none assigned')
 
 -- The Orb window.
 SlashCmdList.NEXUS('orbs');H.Advance(.5);Nexus.OrbPanel.Refresh()
