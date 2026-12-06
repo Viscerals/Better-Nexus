@@ -141,9 +141,13 @@ function Commands.New(options)
             Invoke("anchor", context, normalized, argument)
             return
         end
-        -- An unknown command gets the command summary and the reference
-        -- pages, as it always has; it does not open the setup coach.
-        Invoke("reference", context, normalized)
+        -- No command matched. A bare /nexus lists the everyday commands (the
+        -- login line says "type /nexus for commands"); any other word gets the
+        -- usage line with the same list, so a mistyped command is answered as
+        -- one. Neither opens a window: both used to open the Reference window
+        -- and print its five lines, and nothing said the word was unknown.
+        -- /nexus reference itself is unchanged.
+        Invoke(normalized == "" and "commandList" or "unknownCommand", context, normalized)
     end
 
     return M

@@ -589,6 +589,8 @@ NAMES += ['auto_hold_pick_wait_text']
 NAMES += ['readonly_status_notice']
 # The Leaderboard's class filter and search reuse the ranked board while the window is open; nothing is kept after it hides.
 NAMES += ['leaderboard_filter_reuse']
+# A bare /nexus lists the everyday commands and an unknown word gets the usage line: one chat line, no Reference window.
+NAMES += ['slash_bare_unknown']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

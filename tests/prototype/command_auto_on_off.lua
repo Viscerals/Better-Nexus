@@ -83,10 +83,12 @@ check(not On() and f:IsShown(),'fixture: the panel button opens the warning')
 lines=Said(function() f.yes:Click() end)
 check(On() and Has(lines,'Automation ON')==1,'Yes after the panel button prints Automation ON once: '..table.concat(lines,' / '))
 
--- Other words after auto are still not commands (unchanged).
+-- Another word after auto is not a command: it changes nothing and gets the
+-- usage line (slash_bare_unknown covers that reply).
 SlashCmdList.NEXUS('auto off')
+if NexusHelpWindow then NexusHelpWindow:Hide() end
 lines=Said(function() SlashCmdList.NEXUS('auto maybe') end)
-check(not On() and Reference(),'an unknown word after auto still opens the Reference, as before')
+check(not On() and not Reference() and #lines==1 and Has(lines,'Use /nexus')==1,'an unknown word after auto changes nothing and gets the usage line: '..table.concat(lines,' / '))
 print('command_auto_on_off: '..checks..' checks OK')
 
 -- Chat lines that show a typed command write its pipe doubled where the next

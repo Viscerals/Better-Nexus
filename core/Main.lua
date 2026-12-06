@@ -2158,6 +2158,11 @@ EnsureMainCommands = function()
             end,
             help=function() CommandHelp() end,
             reference=function() CommandReference() end,
+            -- The everyday commands (README's list), a code-owned slot.
+            commandList=function() SayFormat("command.chat.reference_commands", {commands=
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
+            unknownCommand=function() SayFormat("command.chat.usage", {usage=
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
             -- /nexus guide: the guided setup coach through Help's own route
             -- (Help.OpenGuide), which refuses in chat while an Auto warning
             -- waits. /nexus help and /nexus tutorial open the same coach
