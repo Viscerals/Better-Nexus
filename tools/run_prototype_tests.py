@@ -586,6 +586,11 @@ PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
                  'tools/tests/test_l10n_registry_consumers.py',
                  'tools/tests/test_l10n_registry_consumer_flow.py',
                  'tools/tests/test_l10n_registry_consumer_cli.py']
+# Issue #147: controls of the runtime consumer witness (tools/l10n_consumer_witness.py and its probe
+# tests/prototype/l10n_witness_support.lua): what counts as a product request and a rendered answer
+# under LuaJIT, and each thing that must not. An evidence report, not a gate: it does not judge the
+# repository's coverage or the static consumer gate (offline; native NOT_RUN).
+PYTHON_TESTS += ['tools/tests/test_l10n_consumer_witness.py']
 # Full visible-UI (#143-#148, #147): the final six-pack composition gate over the actual bytes, its runtime seam/receiver cross-check under LuaJIT and its synthetic controls (offline; native NOT_RUN).
 PYTHON_TESTS += ['tools/tests/test_l10n_full_ui_gate.py']
 # Wall-clock limit for one Python test process, read by tools/ci_check.py.

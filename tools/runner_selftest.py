@@ -38,6 +38,7 @@ PYTHON_REGISTRY = [PY, CATALOG_PY, PARITY_PY, REGISTRY_PY,
                    'tools/tests/test_l10n_registry_consumers.py',
                    'tools/tests/test_l10n_registry_consumer_flow.py',
                    'tools/tests/test_l10n_registry_consumer_cli.py',
+                   'tools/tests/test_l10n_consumer_witness.py',
                    GATE_PY]
 REGISTERED = len(PYTHON_REGISTRY)
 # The one Python file with its own limit (PYTHON_TEST_TIMEOUT_OVERRIDES); every other one gets 45 s.
