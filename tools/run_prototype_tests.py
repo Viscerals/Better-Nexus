@@ -541,6 +541,10 @@ NAMES += ['l10n_orb_fallback_reach']
 # notice, with a missing-entry control per case. Shares l10n_orb_pseudo_support.lua. Tests only.
 NAMES += ['l10n_orb_run_reasons']
 NAMES += ['auto_reason_languages']
+# Issue #147: the scenarios of auto_reason_languages (handed over by its AUTO_REASON_SCENARIOS_ONLY switch) once more in
+# a pseudo session, read only from what the Options hover, recommendation line, Auto hover, Reference Auto page, panel
+# and chat received, with a missing-entry control per scenario. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_auto_reasons']
 NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
