@@ -24,10 +24,18 @@
 --   same surface, never the pack's words.
 -- The action and state words (automation.value.action_* and intent_*) are
 -- never shown alone: they stand inside a sentence, as its slot. REACHED_WORDS
--- lists the ones a scenario shows that way; action_banish and action_reroll are
--- shown by no scenario and stay without display evidence, as do the sentences
--- no scenario reaches (auto_reason_languages checks those at the display
--- function only).
+-- lists them. Two scenarios are added here for the words no scenario of
+-- auto_reason_languages shows: an automatic Banish (a Wishlist, an offer with
+-- no wanted Echo) and an automatic Reroll (the same with no Banish left).
+-- Three sentences stay without a trigger, recorded and not counted:
+--   automation.reason.random_roll_rarity_unknown   a card whose rarity is not
+--     a valid number makes the adapter call the offer "not a clean three-card
+--     board" first, so the policy's own sentence is never the one shown;
+--   automation.reason.wait_action_confirmation and
+--   automation.reason.random_roll_wait_action_confirmation   while an action
+--     is unconfirmed the status says the action ("submitted take") and the
+--     recommendation keeps the decision; the policy's own wait was not shown
+--     in any state tried.
 -- Synthetic offline evidence only: no fit, wrapping, glyph or native claim.
 local S=dofile('tests/prototype/l10n_pseudo_support.lua')
 AUTO_REASON_SCENARIOS_ONLY=true
@@ -89,6 +97,26 @@ local SHOWN={
 local function Data(word) return word=='Nexus' end
 
 local PSEUDO=S.PseudoEntries()
+-- The scenarios handed over, then the two added here.
+local SCENARIOS={}
+for index,scenario in ipairs(A.SCENARIOS) do SCENARIOS[index]=scenario end
+do
+ local JUNK={{spellId=200020,quality=0},{spellId=200021,quality=1},{spellId=200022,quality=2}}
+ local function Action(action,before)
+  local word='automation.value.action_'..action
+  SCENARIOS[#SCENARIOS+1]={name='Wishlist: an automatic '..action..' sent',run=function(language)
+    local H=A.FirstRun(language,{before=before})
+    H.Board(JUNK);H.Notify();H.Advance(.5);SlashCmdList.NEXUS('auto');H.Advance(1.2)
+    local sent=H.actions[#H.actions]
+    assert(sent and sent[1]==action,'fixture: Auto sent the '..action..' ('..tostring(sent and sent[1])..')')
+    return H
+   end,rows={
+    {'status',A.FRAME.plain,{'automation.status.action_wait',state='automation.value.intent_submitted',action=word}},
+    {'now',A.NOW.waiting,{'automation.reason.action_result_wait',action=word,state='automation.value.intent_submitted'}}}}
+ end
+ Action('banish')
+ Action('reroll',function(h) h.run.remainingBanishes=0 end)
+end
 local function Run(scenario,entries)
  S.InstallBootHook(nil,entries)
  local H=scenario.run('frFR')
@@ -97,7 +125,7 @@ local function Run(scenario,entries)
 end
 
 local reached,words={},{}
-for _,scenario in ipairs(A.SCENARIOS) do
+for _,scenario in ipairs(SCENARIOS) do
  local where=scenario.name..': '
  local scenarioKeys={}
  -- EXPECT: the pack's words on each row's surface.
@@ -147,12 +175,10 @@ for _,scenario in ipairs(A.SCENARIOS) do
 end
 
 -- The words shown only inside a sentence, and the ones no scenario shows.
-local REACHED_WORDS={'automation.value.action_take','automation.value.action_freeze','automation.value.action_reveal',
- 'automation.value.intent_submitted','automation.value.intent_uncertain','automation.value.intent_expired',
- 'automation.value.intent_rejected'}
-local NOT_SHOWN_WORDS={'automation.value.action_banish','automation.value.action_reroll'}
+local REACHED_WORDS={'automation.value.action_take','automation.value.action_banish','automation.value.action_freeze',
+ 'automation.value.action_reroll','automation.value.action_reveal','automation.value.intent_submitted',
+ 'automation.value.intent_uncertain','automation.value.intent_expired','automation.value.intent_rejected'}
 for _,key in ipairs(REACHED_WORDS) do check(words[key]==true,'a scenario shows the word inside a sentence: '..key) end
-for _,key in ipairs(NOT_SHOWN_WORDS) do check(words[key]==nil and A.NEW[key]~=nil,'no scenario shows the word (recorded, not counted): '..key) end
 local sentences,unreached=0,{}
 for key in pairs(A.NEW) do
  if not key:find('^automation%.value%.action_') and not key:find('^automation%.value%.intent_') then
@@ -167,4 +193,4 @@ if #failures>0 then
  os.exit(1)
 end
 print(('PASS l10n_auto_reasons scenarios=%d sentences=%d words_in_sentences=%d checks=%d; no scenario: %s (synthetic offline; native NOT_RUN)')
- :format(#A.SCENARIOS,sentences,#REACHED_WORDS,checks,table.concat(unreached,', ')))
+ :format(#SCENARIOS,sentences,#REACHED_WORDS,checks,table.concat(unreached,', ')))

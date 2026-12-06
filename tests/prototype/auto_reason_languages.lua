@@ -541,7 +541,8 @@ local REPEATED={['Wishlist: the automatic Freeze not answered']=true,['Random Ro
 -- tests/prototype/l10n_auto_reasons.lua drives the scenarios above once more in a
 -- pseudo session. With this global set it receives them and nothing below runs.
 if AUTO_REASON_SCENARIOS_ONLY then
- return {SCENARIOS=SCENARIOS,NEW=NEW,ENGLISH=ENGLISH,Meaning=Meaning,MeaningKeys=MeaningKeys,Done=Done}
+ return {SCENARIOS=SCENARIOS,NEW=NEW,ENGLISH=ENGLISH,Meaning=Meaning,MeaningKeys=MeaningKeys,Done=Done,
+  RandomRoll=RandomRoll,FirstRun=FirstRun,StatusAndRec=StatusAndRec,FRAME=FRAME,NOW=NOW}
 end
 
 for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do

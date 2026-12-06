@@ -27,6 +27,11 @@ local function check(ok,what,detail)
  return ok
 end
 
+-- tests/prototype/l10n_editor_refusal_reach.lua runs this file once more in one
+-- pseudo session: with L10N_PSEUDO_SESSION set ({language, entries, install}) every
+-- boot below takes that session, the seven languages are not run, and the failures
+-- are returned instead of ending the process.
+local PSEUDO=L10N_PSEUDO_SESSION
 local realPrint=print
 local said={}
 local function Capture()
@@ -134,6 +139,7 @@ local function BootJournal(language)
  H.perks.serverActiveSlot=1
  ProjectEbonhold.OrbService=OrbService()
  if language then NexusDB={settings={uiLanguage=language}} end
+ if PSEUDO then PSEUDO.install() end
  H.Boot()
  H.Notify();Nexus.GameAdapter.Poll();H.Advance(1)
  if NexusQuickStart and NexusQuickStart:IsShown() then NexusQuickStart:Hide() end
@@ -188,6 +194,7 @@ local function BootController(language)
   [102]={name='Mixed Plan',verified=false,echoes={{spellId=201172,quality=0,stacks=1,locked=false},
    {spellId=200768,quality=0,stacks=1,locked=false,avoid=true}}}}
  if language then NexusDB={settings={uiLanguage=language}} end
+ if PSEUDO then PSEUDO.install() end
  H.Boot()
  H.Advance(5)
  return H
@@ -199,6 +206,7 @@ local function BootReadOnly(language,version,mutate,host)
  Reset()
  local db=F.Database({version=version,mutate=mutate})
  if language then db.settings.uiLanguage=language end
+ if PSEUDO then PSEUDO.install() end
  local H=F.Boot(db,function(h)
   F.OrbService(h)
   h.playerLevel=1
@@ -225,7 +233,7 @@ local function TickAutoLock(H,tag)
  return true
 end
 
-for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  language=language or nil
  local tag=(language or 'English')..': '
  local pack
@@ -234,7 +242,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  ChooserClick(language,tag,function(H) H.perks.serverBuildSlots[1].echoes={{spellId=200088,quality=0,stacks=1}} end)
  local Loc=Nexus.Localization
  check(Loc.ActiveLanguage()==(language or 'enUS'),tag..'fixture: the session language',tostring(Loc.ActiveLanguage()))
- pack=language and Nexus.LocalizationPacks[language].entries or nil
+ pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
  -- What a key is expected to show: the pack's own entry (nil while it has
  -- none), or the old English.
  local function Shown(key,english) if pack then return pack[key] end return english end
@@ -300,7 +308,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  do
   local H=BootController(language)
   Loc=Nexus.Localization;text,format=Loc.Text,Loc.Format
-  pack=language and Nexus.LocalizationPacks[language].entries or nil
+  pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
   local A=Nexus.GameAdapter
   local mirror=A.Slots().bySlot[102]
   check(type(mirror)=='table' and type(mirror.refused)=='table' and #mirror.refused==1,
@@ -350,7 +358,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   local englishApply=RED..Fill(EN.apply_failed,{reason=EN.apply_refused})
   check(shown==RED..tostring(Fill(Shown(K.apply_failed,EN.apply_failed),{reason=Shown(K.apply_refused,EN.apply_refused)})),
    tag..'could not apply, the Wishlist refuses Echoes: the notice',shown)
-  check(pack==nil or (type(shown)=='string' and not shown:find(EN.apply_refused,1,true)),
+  check(pack==nil or PSEUDO or (type(shown)=='string' and not shown:find(EN.apply_refused,1,true)),
    tag..'could not apply: the reason is not the English',shown)
   -- The reason alone answering its English base: what this session showed before.
   Without({[K.apply_refused]=true})
@@ -370,7 +378,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  do
   local H=BootReadOnly(language,6)
   Loc=Nexus.Localization;text,format=Loc.Text,Loc.Format
-  pack=language and Nexus.LocalizationPacks[language].entries or nil
+  pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
   check(Nexus.MainInternals.SavedRootReadOnlyV1()~=nil,tag..'fixture: the saved profile is read-only')
   local status=Nexus.Store.StateWriteStatus()
   check(status.mode=='unavailable' and status.reason=='saved-format',tag..'the Store\'s reason code is the code it was',tostring(status.reason))
@@ -383,7 +391,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   local englishNote=ORANGE..Fill(EN.session_only,{state=EN.on,note=Fill(EN.note_format,{number='6'})})
   if TickAutoLock(H,tag) then
    check(Said(Note('6')),tag..'automation for this session only: the line with its note',All())
-   check(pack==nil or not All():find('saved data format 6 is kept unchanged',1,true),tag..'automation for this session only: the note is not the English',All())
+   check(pack==nil or PSEUDO or not All():find('saved data format 6 is kept unchanged',1,true),tag..'automation for this session only: the note is not the English',All())
    local owner=Nexus.MainInternals.StoreAuthorityOwner
    local result=owner.UpdateSettingsV1('autoLockEchoes',true)
    check(type(result)=='table' and result.mode=='session' and result.note==Fill(EN.note_format,{number='6'}),
@@ -563,7 +571,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  do
   local H=BootReadOnly(language,nil,function(db) db.settingsVersion='six' end)
   Loc=Nexus.Localization;text,format=Loc.Text,Loc.Format
-  pack=language and Nexus.LocalizationPacks[language].entries or nil
+  pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
   local owner=Nexus.MainInternals.StoreAuthorityOwner
   local readOnly=Nexus.MainInternals.SavedRootReadOnlyV1()~=nil
   if check(readOnly,tag..'fixture: a profile with an invalid format marker is read-only') and TickAutoLock(H,tag) then
@@ -572,13 +580,14 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
     type(result)=='table' and result.note)
    check(Said(ORANGE..tostring(Fill(Shown(K.session_only,EN.session_only),{state=Shown(K.on,EN.on),note=Shown(K.note_invalid,EN.note_invalid)}))),
     tag..'automation for this session only, marker not valid: the line with its note',All())
-   check(pack==nil or not All():find(EN.note_invalid,1,true),tag..'automation, marker not valid: the note is not the English',All())
+   check(pack==nil or PSEUDO or not All():find(EN.note_invalid,1,true),tag..'automation, marker not valid: the note is not the English',All())
   end
  end
  Done()
 end
 
 print=realPrint
+if PSEUDO then return failures end
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end
  print('journal_editor_refusal_languages: '..#failures..' failure(s)')
