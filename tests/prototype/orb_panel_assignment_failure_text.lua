@@ -82,7 +82,9 @@ local function refused(tag,name,setup,reason)
   tag..': the targets line does not ask to assign the Wishlist the plan line names',targets)
  expect(conveysUnavailable(targets),tag..': the targets line says that target progress is unavailable',targets)
  expect(plan=='Assigned Wishlist: '..name,tag..': the plan line is unchanged',plan)
- expect(type(s.error)=='string' and status:find(s.error,1,true)~=nil,tag..': the status line still gives the read reason',status)
+ -- The read reason is Start's reason: said once, on the Start line.
+ expect(type(s.error)=='string' and shown(f.startWhy)=='Start: '..s.error and status:find(s.error,1,true)==nil,
+  tag..': the Start line gives the read reason, once',shown(f.startWhy)..' | '..status)
  expect(s.canStart==false and not f.start:IsEnabled() and s.startReason==s.error,
   tag..': Start stays refused for the same reason',s.startReason)
  trusted()
@@ -94,7 +96,8 @@ scenario('A nothing assigned',function()
  local targets=shown(f.targets)
  expect(s.assignment.state=='unassigned' and type(s.assignment.note)=='string',
   'A: fixture: no Wishlist is assigned on a first run',s.assignment.state)
- expect(targets==tostring(s.assignment.note),'A: the first-run prompt note is shown unchanged',targets)
+ expect(shown(f.startWhy)=='Start: '..tostring(s.assignment.note) and targets=='',
+  'A: the first-run prompt note is shown unchanged, once, on the Start line',shown(f.startWhy)..' | '..targets)
  expect(s.canStart==false and not f.start:IsEnabled(),'A: Start stays disabled')
 end)
 
@@ -137,13 +140,15 @@ scenario('B other assignment states',function()
  local s=refresh()
  expect(s.assignment.state=='unassigned' and type(s.assignment.note)=='string',
   'B unassigned: fixture: the active loadout has no association',s.assignment.state)
- expect(shown(f.targets)==tostring(s.assignment.note),'B unassigned: its note is shown unchanged',shown(f.targets))
+ expect(shown(f.startWhy)=='Start: '..tostring(s.assignment.note) and shown(f.targets)=='',
+  'B unassigned: its note is shown unchanged, once, on the Start line',shown(f.startWhy)..' | '..shown(f.targets))
  expect(s.canStart==false and not f.start:IsEnabled(),'B unassigned: Start stays disabled')
  H.perks.serverActiveSlot=nil;H.Notify();A.Poll()
  s=refresh()
  expect(s.assignment.state=='restoring','B restoring: fixture: the active loadout is not known yet',s.assignment.state)
  expect(shown(f.plan)=='Restoring assigned Wishlist...','B restoring: the plan line is unchanged',shown(f.plan))
- expect(shown(f.targets)==tostring(s.assignment.note),'B restoring: its note is shown unchanged',shown(f.targets))
+ expect(shown(f.startWhy)=='Start: '..tostring(s.assignment.note) and shown(f.targets)=='',
+  'B restoring: its note is shown unchanged, once, on the Start line',shown(f.startWhy)..' | '..shown(f.targets))
  expect(s.canStart==false and not f.start:IsEnabled(),'B restoring: Start stays disabled')
  H.perks.serverActiveSlot=1;H.Notify();A.Poll()
  s=refresh()

@@ -3998,7 +3998,13 @@ local function ReadAssignedWishlist()
     if not w then
         if result.note=="Restoring assigned Wishlist..." then result.state="restoring"
         elseif saved then result.state="unavailable"
-        elseif emptySlot then result.emptySlot=true end
+        elseif emptySlot then
+            -- Which Saved Build is empty, for display (the panel names it).
+            result.emptySlot=true
+            result.emptySlotNumber=target
+            result.emptySlotName=type(slots.bySlot)=="table" and type(slots.bySlot[target])=="table"
+                and slots.bySlot[target].name or nil
+        end
         -- Positively known: nothing is assigned (the optional leveling pick
         -- needs this, never "unassigned" alone). Only the two A.Wishlist
         -- routes that mean "no assignment exists" qualify: no Saved Build in

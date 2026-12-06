@@ -192,7 +192,9 @@ do
  local f=UI.Show();UI.Refresh()
  local note=Nexus.GameAdapter.WishlistNote()
  check(note=='Choose or create a wishlist to begin your first run.','English: the adapter note is raw English: '..tostring(note))
- check(f.targets:GetText()==note,'English: the targets line shows its exact bytes: '..tostring(f.targets:GetText()))
+ -- Said once, on the Start line (the line under the Wishlist row no longer repeats it).
+ check(f.startWhy:GetText()=='Start: '..note and f.targets:GetText()=='',
+  'English: the Start line shows its exact bytes, once: '..tostring(f.startWhy:GetText())..' | '..tostring(f.targets:GetText()))
  f:Hide()
 end
 Plan(3)
@@ -347,8 +349,10 @@ end
 -- Idle without an assigned Wishlist: the adapter's note through the book.
 local f=UI.Show()
 Passive('idle render and hovers',function() UI.Refresh();Scan('idle unassigned',Collect(f)) end)
-check(f.targets:GetText()==S.OPEN..'Choose or create a wishlist to begin your first run.'..S.CLOSE,
- 'the assignment note is said through the seam: '..tostring(f.targets:GetText()))
+-- Said once, on the Start line (the line under the Wishlist row no longer repeats it).
+check(f.startWhy:GetText():find(S.OPEN..'Choose or create a wishlist to begin your first run.'..S.CLOSE,1,true)~=nil
+ and (f.targets:GetText() or '')=='',
+ 'the assignment note is said through the seam, once, on the Start line: '..tostring(f.startWhy:GetText())..' | '..tostring(f.targets:GetText()))
 -- Idle with a plan; Max hover; Advanced; refusals.
 Plan(3)
 UI.Refresh()
@@ -745,7 +749,16 @@ local function IdRead(h,A)
  local wish=A.Wishlist()
  local note=A.WishlistNote()
  local f=Nexus.OrbPanel.Show();Nexus.OrbPanel.Refresh()
- local orb=f.targets:GetText();f:Hide()
+ -- The note is said once in the window: on the Start line where it is also
+ -- Start's reason (the line under the Wishlist row then stays empty),
+ -- otherwise under the Wishlist row.
+ local orb=f.targets:GetText() or ''
+ if orb=='' then
+  local label=Nexus.Localization.Text('orb.label.start_reason')..' '
+  local line=f.startWhy._nexusFullText or f.startWhy:GetText() or ''
+  orb=line:sub(1,#label)==label and line:sub(#label+1) or line
+ end
+ f:Hide()
  h.chat={};SlashCmdList.NEXUS('wishlist')
  local chat=h.chat[#h.chat]
  local after={F=Serialize(NexusDB),L=Serialize(WishlistRealizerDB),sent=#h.sent,actions=#h.actions}

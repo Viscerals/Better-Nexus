@@ -192,6 +192,7 @@ local function surfaces()
  s.hud=texts(NexusPanel)
  Nexus.OrbPanel.Show();Nexus.OrbPanel.Refresh()
  s.orbPlan=NexusOrbPanel.plan:GetText();s.orbTargets=NexusOrbPanel.targets:GetText()
+ s.orbWhy=NexusOrbPanel.startWhy:GetText();s.orbStatus=NexusOrbPanel.status:GetText()
  return s
 end
 
@@ -237,8 +238,12 @@ do
  check(not has(s.hud,'Assign an existing wishlist to this loadout') and not has(s.hud,'Assigned Wishlist is unavailable'),
   'HUD no longer invites an assignment it would refuse')
  check(not has(s.hud,NAME),'HUD does not show the first-run plan')
- check(s.orbPlan=='Assigned Wishlist: none' and s.orbTargets==EMPTY_NOTE,'Orb panel: no target, and the same hint: '..tostring(s.orbTargets))
- check(not has(s.hud..s.orbTargets..s.rowTip..s.selectorTip..s.gearTip,'Set it in the Echo Journal'),'no surface sends the player to the Journal to assign')
+ -- The hint is said once, beside Start (native walkthrough of test.9901:
+ -- it stood under the Wishlist row, on the Start line and in the status box).
+ check(s.orbPlan=='Assigned Wishlist: none' and s.orbWhy=='Start: '..EMPTY_NOTE and s.orbTargets==''
+  and not has(s.orbStatus,EMPTY_NOTE),
+  'Orb panel: no target, and the same hint once, beside Start: '..tostring(s.orbWhy)..' | '..tostring(s.orbTargets)..' | '..tostring(s.orbStatus))
+ check(not has(s.hud..s.orbWhy..s.rowTip..s.selectorTip..s.gearTip,'Set it in the Echo Journal'),'no surface sends the player to the Journal to assign')
  -- tooltips and refreshes make no host read of their own
  c.slotReads=0
  Hover(NexusAssociatedWishlistDesignButton);Hover(NexusActiveWishlistSelector)

@@ -425,7 +425,10 @@ C.scenario('A18 a named Wishlist, a named Wishlist with no target and an empty S
   {'a named Wishlist',{noWishlist=ABSENT,assignment=named},'Wishlist: Auto plan','Wishlist: Auto plan (assigned)'},
   {'a named Wishlist with no target',{noWishlist=ABSENT,emptyWishlist=true,assignment=named},'Wishlist: Auto plan','Wishlist: Auto plan (assigned)'},
   {'a Wishlist name beside an unassigned destination',{noWishlist=ABSENT},NONE},
-  {'an empty Saved Build',{assignment={state='unassigned',emptySlot=true}},'Wishlist: Refused'},
+  -- Nothing was asked for, so nothing was refused: none assigned (native
+  -- walkthrough of test.9901). A named Wishlist beside an empty Saved Build
+  -- keeps "Refused" (ux_captured_destination_labels, panel_empty_build_cells).
+  {'an empty Saved Build',{assignment={state='unassigned',emptySlot=true}},'Wishlist: None'},
  }) do
   for _,level in ipairs({40,80}) do
    local o={level=level}

@@ -1766,6 +1766,32 @@ function UI.ApplyAutoControls(can,why,partial)
         setFull(frame.startWhy,line~="" and (T("orb.label.start_reason").." "..(line:match("^[^\n]*") or "")) or "",
             line~="" and (T("orb.label.start_reason").." "..line) or nil)
     end
+    -- One reason, said once: on the "Start:" line, beside the button it
+    -- explains. Where the line under the Wishlist row or a line of the status
+    -- box says the same words, that copy is dropped (the box keeps its
+    -- headline, such as "Not started"). A different reason stays where it is.
+    if not partial and frame.startWhy then
+        local why=frame.startWhy._nexusFullText or frame.startWhy:GetText() or ""
+        local label=T("orb.label.start_reason").." "
+        local reason=why:sub(1,#label)==label and why:sub(#label+1) or ""
+        if reason~="" and not reason:find("\n",1,true) then
+            local changed=false
+            if frame.targets:GetText()==reason then frame.targets:SetText("");changed=true end
+            local function without(value)
+                local kept={}
+                for part in tostring(value or ""):gmatch("[^\n]+") do if part~=reason then kept[#kept+1]=part end end
+                return table.concat(kept,"\n")
+            end
+            local shown=frame.status:GetText() or ""
+            local short=without(shown)
+            if short~="" and short~=shown then
+                setFull(frame.status,short,frame.status._nexusFullText and without(frame.status._nexusFullText) or nil)
+                changed=true
+            end
+            -- The rows were measured before this; close the gap a dropped copy left.
+            if changed and frame.flowBands then frame.flowBands(advanced) end
+        end
+    end
 end
 local function ensure()
     if frame then return end
@@ -1996,8 +2022,10 @@ local function ensure()
         place(frame.pause,334,y);place(frame.resume,398,y);place(frame.start,334,y);place(frame.stop,470,y)
         y=y+25
         place(frame.startWhy,20,y)
-        local why=measured(frame.startWhy,580,12,12)
-        if why>0 then y=y+12+2 end
+        -- Up to two rows: this line alone carries Start's reason, so a longer
+        -- reason (another language, a larger font) is not cut at one row.
+        local why=measured(frame.startWhy,580,12,26)
+        if why>0 then y=y+why+2 end
         -- Start/Stop rework (OrbAuto): no approval or usage-against-maximum rows.
         if not Nexus.OrbAuto then
             place(frame.approval,20,y);frame.approval:SetHeight(34);y=y+34+2

@@ -602,7 +602,7 @@ NAMES += ['panel_first_run_destination']
 # The setup guide opened before the saved language is ready (during start-up) shows that language once it is, also when reopened.
 NAMES += ['guide_early_open_language']
 # Native first-player walkthrough of test.9901-7f69f943.
-NAMES += ['panel_header_label_widths']
+NAMES += ['panel_header_label_widths', 'panel_empty_build_cells']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

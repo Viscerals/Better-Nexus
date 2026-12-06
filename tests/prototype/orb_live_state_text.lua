@@ -121,9 +121,11 @@ C.scenario('W2 /nexus pause: the box and the Start line give the same reason',fu
  local f=Open()
  local box,why=Box(f)
  print('OBSERVED','W2 box=['..box..'] start=['..why..']')
- C.expect(box=='Not started / Nexus is paused for this session. Resume Nexus first.',
-  'W2: the box says why Start is refused, not what Start would do',box)
- C.guard(why:find('Nexus is paused for this session',1,true)~=nil and not on(f.start),'W2: Start is disabled with that reason',why)
+ -- One reason, said once, beside Start; the box keeps "Not started" and does
+ -- not say what Start would do.
+ C.expect(box=='Not started',
+  'W2: the box does not say what Start would do, nor repeat the Start line',box)
+ C.guard(why=='Start: Nexus is paused for this session. Resume Nexus first.' and not on(f.start),'W2: Start is disabled with that reason',why)
  SlashCmdList.NEXUS('resume')
 end)
 
@@ -184,12 +186,12 @@ C.scenario('W7 no Orbs, and no Wishlist: Not started with Start\'s refusal',func
  World();O.charges=0
  local f=Open()
  local box,why=Box(f)
- C.guard(box=='Not started / No confirmed Orbs are available.' and why:find('No confirmed Orbs',1,true)~=nil and not on(f.start),
-  'W7: zero Orbs is said in the box and on the Start line',box..' | '..why)
+ C.guard(box=='Not started' and why=='Start: No confirmed Orbs are available.' and not on(f.start),
+  'W7: zero Orbs is said once, on the Start line',box..' | '..why)
  World({noPlan=true});f=Open();box,why=Box(f)
  print('OBSERVED','W7 no plan box=['..box..'] start=['..why..']')
- C.guard(box:find('^Not started / ')~=nil and why~='' and not on(f.start),'W7: no Wishlist refuses Start with a reason in both places',box)
- C.expect(box:sub(#'Not started / '+1)==why:gsub('^Start: ',''),'W7: and both places give the same reason',box..' | '..why)
+ C.guard(box=='Not started' and why:find('^Start: .')~=nil and not on(f.start),'W7: no Wishlist refuses Start with its reason beside it',box..' | '..why)
+ C.expect((f.targets:GetText() or '')=='','W7: and the line under the Wishlist row does not repeat it',f.targets:GetText())
 end)
 
 C.scenario('W8 the world just loaded: the box does not announce a wait Start does not make',function()

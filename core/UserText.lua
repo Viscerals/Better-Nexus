@@ -823,7 +823,17 @@ function T.DestinationFields(d)
     -- never unassigned); only a stated assigned Wishlist keeps its
     -- display-safe name, which is never cut or sanitized again here.
     local wishlist, wishlistCompact, wishlistMinimum
-    if noAssignment then
+    if noAssignment and not p.wishlist and not captured then
+        -- The panel's own view of an empty Saved Build with nothing assigned:
+        -- no assignment was asked for, so none was refused. It is said as
+        -- what it is, none assigned; the line under it says the Saved Build
+        -- is empty and when a Wishlist can be assigned. A named Wishlist
+        -- beside an empty Saved Build, and an editor's captured destination,
+        -- keep the refusal words below.
+        wishlist = WishlistWords(nil, "unassigned", true)
+        wishlistCompact = WishlistCompact(nil, "unassigned")
+        wishlistMinimum = WISHLIST_MINIMUM.unassigned
+    elseif noAssignment then
         wishlist = p.wishlist and SayF("usertext.value.wishlist_refused_named", {name = p.wishlist},
                 p.wishlist .. " - no valid assignment (the Saved Build holds no Echoes)")
             or Say("usertext.value.wishlist_refused", "No valid assignment (the Saved Build holds no Echoes)")

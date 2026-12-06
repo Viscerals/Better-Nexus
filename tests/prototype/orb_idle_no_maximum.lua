@@ -96,8 +96,9 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
    if phase=='paused' then
     local line=f.startWhy and Visible(f.startWhy) and f.startWhy:GetText() or ''
     local reason=line:sub(#Loc.Text('orb.label.start_reason')+2)
-    check(reason~='' and status:find(reason,1,true)~=nil and not status:find(idle,1,true),
-     tag..'the status box gives the Start line\'s reason, not run_idle',status..' | '..line)
+    -- The reason is said once, on the Start line; the box keeps its headline.
+    check(reason~='' and status~='' and not status:find(reason,1,true) and not status:find(idle,1,true),
+     tag..'the Start line gives the reason once; the status box says neither it nor run_idle',status..' | '..line)
    else
     check(status:find(idle,1,true)~=nil,tag..'the status box says run_idle',status)
    end

@@ -1806,7 +1806,14 @@ function M.DestinationFacts(model)
         -- The selected numbered Saved Build holds no Echoes (named when the
         -- verified active row is known).
         d.kind, d.empty = "savedBuild", true
-        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName end
+        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName
+        elseif tonumber(assignment.emptySlotNumber) then
+            -- The adapter's own statement of which Saved Build is empty: an
+            -- empty one is no verified active row, so the progress has none.
+            d.slot = tonumber(assignment.emptySlotNumber)
+            d.name = type(assignment.emptySlotName) == "string" and assignment.emptySlotName ~= ""
+                and assignment.emptySlotName or nil
+        end
     elseif slot > 0 then
         d.kind, d.slot, d.name, d.active = "savedBuild", slot, pr.activeSlotName, true
     elseif firstRun then

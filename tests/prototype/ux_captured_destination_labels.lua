@@ -848,11 +848,13 @@ C.scenario('the Play header keeps an empty long-named Saved Build 123 readable a
   C.expect(panel:GetWidth()==wantWidth and shown[1]:find('Nexus [Empty]',1,true)
    and captioned
    and shown[2]:find('#123',1,true)==1
-   and shown[3]=='Refused'
+   and shown[3]=='None'
    and G.Length('Nexus [Empty]')*G.MODELS.double.char<=labels[1]:GetWidth()
    and G.Length('#123')*G.MODELS.double.char<=labels[2]:GetWidth()
-   and G.Length('Refused')*G.MODELS.double.char<=labels[3]:GetWidth(),
-   'R-HUD: at 2x text the Empty, slot and refusal cues fit before long names, the Build and Wishlist labels each in a caption of its own',
+   and G.Length('None')*G.MODELS.double.char<=labels[3]:GetWidth(),
+   -- No Wishlist was asked for here, so the cell says none is assigned; the
+   -- refusal cue beside a named Wishlist is held by panel_empty_build_cells.
+   'R-HUD: at 2x text the Empty, slot and none-assigned cues fit before long names, the Build and Wishlist labels each in a caption of its own',
    all..' / captions '..table.concat(captions,' | ')..' / panel '..tostring(panel:GetWidth())..' of '..wantWidth)
   local disclosure=table.concat(tip,'\n')
   C.expect(disclosure:find('Character: '..CHARACTER,1,true)
