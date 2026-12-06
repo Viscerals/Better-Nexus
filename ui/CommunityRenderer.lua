@@ -4366,6 +4366,10 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
     end
     if qualifiedBtn then
         qualifiedBtn:SetChecked(fs.qualifiedOnly ~= false)
+        -- Mine does not apply the requirement, so its control is not shown
+        -- there; the saved choice is kept for All Shared.
+        local box = frame and frame._qualifiedBox
+        if box then if fs.scope == "mine" then box:Hide() else box:Show() end end
     end
     if scopeBtn and myBuildsBtn then
         if fs.scope == "mine" then

@@ -232,19 +232,18 @@ C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Sav
  C.setup(Diag().filterScope=='mine' and not Diag().filterSearchActive,'Q5: fixture: the window lists the Mine scope with no search',tostring(Diag().filterScope))
  local why=Explain(mirror.id)
  print('OBSERVED','Q5 default filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
- C.setup(Diag().filterQualifiedOnly==true and PAST_SCOPE_AND_CLASS[why]==true,
-  'Q5: fixture: under the default filters the mirror passes the Mine scope and class rules and stops at the DPS-record stage',why)
- local box=frame and frame._qualifiedBtn
- if box and box:IsVisible() and box:IsEnabled() then
-  -- The client flips a check box's own check before its OnClick runs.
-  box:SetChecked(not box:GetChecked());box:Click()
- end
- C.setup(Diag().filterQualifiedOnly==false,'Q5: fixture: the real check box turned "Require both DPS records" off')
+ -- Mine does not apply the DPS-records requirement (it left Mine empty until
+ -- both records existed) and shows no box for it, so the mirror is listed
+ -- with the requirement still ticked.
+ C.setup(Diag().filterQualifiedOnly==true and not PAST_SCOPE_AND_CLASS[why],
+  'Q5: fixture: with "Require both DPS records" still ticked the mirror is not stopped at the DPS-record stage in Mine',why)
+ local box=frame and frame._qualifiedBox
+ C.guard(box~=nil and not box:IsVisible(),'Q5: the DPS-records box is not shown under Mine')
  -- The original card wait and budget, after the last real control.
  Until(2000,function() return LibraryLine('Assigned Wishlist:')~=nil end)
  local line=LibraryLine('Assigned Wishlist:') or ''
  local d=Diag()
- print('OBSERVED','Q5 after the check box: explanation='..Explain(mirror.id)..' current='..tostring(d.projectionCurrent)
+ print('OBSERVED','Q5 in Mine: explanation='..Explain(mirror.id)..' current='..tostring(d.projectionCurrent)
   ..' pending='..tostring(d.projectionPending)..' blocked='..tostring(d.blockedReason)..' results='..tostring(d.resultCount))
  print('OBSERVED','Q5 card='..line)
  C.setup(line:find('Gen plan',1,true)~=nil,'Q5: fixture: the Mine scope shows the mirror card for Gen plan',line)

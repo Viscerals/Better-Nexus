@@ -856,7 +856,11 @@ local function PumpBuildJob(job, unit)
                     summary.filterMatchedCount = summary.filterMatchedCount + 1
                     if eligible then summary.qualifying = summary.qualifying + 1 end
                 end
-                if matched and (eligible or not filters.qualifiedOnly) then
+                -- Mine lists the player's own Saved Builds and listings whatever
+                -- the DPS-records requirement says: that requirement narrows
+                -- other players' builds, and with it Mine was empty until both
+                -- records existed (the box is not shown under Mine).
+                if matched and (eligible or not filters.qualifiedOnly or filters.scope == "mine") then
                     build._nexusDps = {
                         dummy=dummy,lk=lk,best=math.max(dummy,lk),
                         average=dpsCount > 0 and (dummy+lk)/dpsCount or 0,
@@ -1568,7 +1572,7 @@ function Projections.ExplainBuild(id, filters)
             return "current class filter"
         end
     end
-    if normalized.qualifiedOnly then
+    if normalized.qualifiedOnly and normalized.scope ~= "mine" then
         local dpsOwner = Nexus and Nexus.DpsCapture
         local ok, dps = false, nil
         local lookupId = relation and relation.buildId or build.id
