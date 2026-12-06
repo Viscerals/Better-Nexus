@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("708afa3e8a5e09c46d7d5d62da13484be95db8c2ac768eae656e9c7a2973e632", 3469345),
-        "blob": "05651629949d8389f7f8d8c9a3eb1e9443dd79dd",
+        "canonical": ("cf7a0461d1b9bc5aeed170d92fd080e3cd0119cc3dad8c49bdea5b46b45ffdff", 3469343),
+        "blob": "b009735ef1279bad072e8e37f00623641e3920e3",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -349,8 +349,14 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "(was blob bbd42d05..., canonical 1c69834c..., 3469037 bytes) the five "
                        "reviewed newcomer guide strings per pack explain the terms, tour length and "
                        "Orb Stop (the exact pack lines of patch 0a8dc758, whose own pins 0e71c87 "
-                       "were taken on blob 887adafb and are rederived here on this successor)",
-        "physical": ("9a7a0d0e62cfdc23d2d0d76fc6314624ebee216983ed1ea448fb3cc317a32df9", 3495082)},
+                       "were taken on blob 887adafb and are rederived here on this successor); then "
+                       "(was blob 05651629..., canonical 708afa3e..., 3469345 bytes) those strings "
+                       "follow each pack's own usage: guide.body.welcome_body keeps the pack's game "
+                       "term for Echo (frFR Echos, esES and ptBR Echoes, plPL and ruRU Echo), ptBR "
+                       "guide.body.welcome_paths_explore_desc says etapas as its step line does, and "
+                       "deDE, esES and ptBR quote Start and Stop in "
+                       "guide.body.finish_lessons_orbs_lines_2 with the straight quotes they use elsewhere",
+        "physical": ("743e0fb39e05f9f956c3b5056e74b5339e4f34e150dc449c69e5cdabcda13159", 3495080)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -443,13 +449,18 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # and Saved Build, drop the seven-step count shown before a route is picked, and name Start and
 # Stop. The maps of 0e71c87 were taken on the pack file before the Resume and wishlist_more
 # changes above, so they are rederived here from this merged file, not copied.
+# 2026-12-06 (independent review of those strings): all six maps changed (were be13ead1,
+# 69d2190c, 506d164a, 5959c968, 46266db4, 8280ce57): guide.body.welcome_body uses each pack's
+# established game term for Echo in frFR, esES, plPL, ptBR and ruRU; ptBR
+# guide.body.welcome_paths_explore_desc says "etapas"; deDE, esES and ptBR quote the Start and
+# Stop labels in guide.body.finish_lessons_orbs_lines_2 with straight quotes.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "be13ead16b774941716a8eb2e20beae9f9ab42236fecbad4aba916a7c00db250",
-    "deDE": "69d2190c33b7d30047fcaaab1a3375bf1170a5651224d78a075b2cf0ce5d24f4",
-    "esES": "506d164aef7ba55c8c200401c8dd46bf4475e0153a5cc0cdb7df6671abb1a127",
-    "plPL": "5959c968ae5e078931344cd652718efad36a93edec8da553305d662d54e19219",
-    "ptBR": "46266db4404c39bea11cbce5b3f63f169cf982c20c2dbd76d786fc5d753cd163",
-    "ruRU": "8280ce57fbd24402ced16a9cefd0ca861badac3a9173513ec4630536eaadad31",
+    "frFR": "cd48b88c6261e427d881eadbd7a701027fb14c80fcf4da436716ec4b1db36589",
+    "deDE": "9f469a5bb386553e3b4eb8023970321dcecc02844cf506243ad17c6b7040e034",
+    "esES": "82b36b838d57439d586093cf79985f65af9e9545a3cba5fb4c3effbd3c062835",
+    "plPL": "0065df1c2a5c5078c4f51151655560f1b0886786d2365cba30bde371cd5263af",
+    "ptBR": "662b543a15705d6557a42cd828fb357ec3acba4bbfa6046e47c8b2558af5a4af",
+    "ruRU": "ca7ddd625b892d8df9ebf5f1dedaead252ec079eb7d1791f8d669bb7fe337cbc",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

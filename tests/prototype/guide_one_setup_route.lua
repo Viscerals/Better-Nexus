@@ -98,7 +98,7 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  check(G.SetPath('explore') and Same(G.Order(),G.EXPLORE) and #G.Order()==4,language..': Just look around is the four-step lesson')
  -- A place kept as 'existing' before the merge: still the setup route, not
  -- rewritten by showing the coach.
- local tourWords=({enUS='4 steps',frFR='4 étapes',deDE='4 Schritte',esES='4 pasos',plPL='4 kroki',ptBR='4 passos',ruRU='4 шага'})[language]
+ local tourWords=({enUS='4 steps',frFR='4 étapes',deDE='4 Schritte',esES='4 pasos',plPL='4 kroki',ptBR='4 etapas',ruRU='4 шага'})[language]
  check(shown:find(tourWords,1,true),language..': the four-step tour is labeled before choosing')
  G.GoTo('summary'); U.Render()
  local lessonTitle=Loc.Text('guide.title.finish_lessons_orbs_title')
