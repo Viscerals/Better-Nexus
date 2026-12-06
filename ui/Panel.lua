@@ -1124,7 +1124,14 @@ function M.PrimaryWidth(owner, ...)
     end
     local reader = probe.text.GetFont
     local ok, path, size = pcall(reader, probe.text)
+    -- A width read before the panel was first shown is not kept past that
+    -- Show: some clients report a text narrower until it has been drawn
+    -- (the reason for M.AfterFirstShow), and a kept early width left Options
+    -- and My Builds a little too narrow for their own labels, which the
+    -- client then cut ("Optio...", "My Buil..."). The key holds the state, so
+    -- the words are read once more after the first Show and then kept.
     local key = table.concat(words, "\031") .. "\031" .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if probe.key ~= key or not rawequal(probe.reader, reader) then
         local widest = 0
         for _, text in ipairs(words) do widest = math.max(widest, M.LineWidth(probe.text, text)) end
