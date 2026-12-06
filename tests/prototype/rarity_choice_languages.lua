@@ -28,6 +28,11 @@ local function check(ok,what,detail)
  return ok
 end
 
+-- tests/prototype/l10n_rarity_tome_reach.lua runs this file once more in one pseudo
+-- session: with L10N_PSEUDO_SESSION set ({language, entries, install}) every boot
+-- below takes that session, the seven languages are not run, and the failures
+-- are returned instead of ending the process.
+local PSEUDO=L10N_PSEUDO_SESSION
 local said={}
 local realPrint=print
 local function Boot(language,o)
@@ -40,6 +45,7 @@ local function Boot(language,o)
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
  if language and not o.keepSaved then NexusDB={settings={uiLanguage=language}} end
  if o.before then o.before(L) end
+ if PSEUDO then PSEUDO.install() end
  L.Boot()
  said={}
  print=function(...) said[#said+1]=tostring((...)) end
@@ -193,13 +199,13 @@ local function Accept(L)
  if check(p~=nil and p.which==POPUP,'fixture: the confirmation is open') then StaticPopupDialogs[POPUP].OnAccept(p.frame,p.data) end
 end
 
-for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  language=language or nil
  local tag=(language or 'English')..': '
  local L=Boot(language)
  local Loc,R=Nexus.Localization,Nexus.Readout
  check(Loc.ActiveLanguage()==(language or 'enUS'),tag..'fixture: the session language',tostring(Loc.ActiveLanguage()))
- local pack=language and Nexus.LocalizationPacks[language].entries or nil
+ local pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
  -- What a key is expected to show: the pack's entry, or the old English.
  local function Shown(key,english) return pack and pack[key] or english end
  local have=type(R.RarityChat)=='function' and type(R.RarityConfirmation)=='function'
@@ -359,7 +365,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  local hover=NexusPanel._contextWishlistHit and NexusPanel._contextWishlistHit._nexusFull
  check(type(hover)=='string' and hover:find(Shown(StateKey('auto_off'),EN.state.auto_off),1,true)
   and hover:find(Shown(K.rule,EN.rule),1,true),tag..'the header\'s hover gives the reason and the rule',tostring(hover))
- if pack and type(hover)=='string' then
+ if pack and not PSEUDO and type(hover)=='string' then
   check(not hover:find(EN.state.auto_off,1,true) and not hover:find(EN.rule,1,true),tag..'and holds neither in English',hover)
  end
  -- Plan, with the mode still selected: its destination row and the chooser's
@@ -374,7 +380,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   type(heldMode)=='table' and heldMode.text)
  local destinationRow=NexusEditorFrame and NexusEditorFrame._destinationRow
  local cell=destinationRow and destinationRow.cells and destinationRow.cells[3] and tostring(destinationRow.cells[3]:GetText()) or ''
- check(cell:find(modeLine,1,true)~=nil and (not pack or cell:find('Auto OFF',1,true)==nil),
+ check(cell:find(modeLine,1,true)~=nil and (not pack or PSEUDO or cell:find('Auto OFF',1,true)==nil),
   tag..'Plan\'s destination row says the mode and Auto OFF',cell)
  local switch=NexusWishlistEditorSwitchButton
  if check(switch~=nil,tag..'fixture: Plan has the chooser button') then switch:GetScript('OnClick')(switch) end
@@ -461,6 +467,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
 end
 
 print=realPrint
+if PSEUDO then return failures end
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end
  print('rarity_choice_languages: '..#failures..' failure(s)')

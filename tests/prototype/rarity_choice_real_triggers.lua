@@ -34,6 +34,11 @@ local function check(ok,what,detail)
  return ok
 end
 
+-- tests/prototype/l10n_rarity_tome_reach.lua runs this file once more in one pseudo
+-- session: with L10N_PSEUDO_SESSION set ({language, entries, install}) every boot
+-- below takes that session, the seven languages are not run, and the failures
+-- are returned instead of ending the process.
+local PSEUDO=L10N_PSEUDO_SESSION
 local said={}
 local realPrint=print
 local function Boot(language,o)
@@ -46,6 +51,7 @@ local function Boot(language,o)
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
  if language then NexusDB={settings={uiLanguage=language}} end
  if o.before then o.before(L) end
+ if PSEUDO then PSEUDO.install() end
  L.Boot()
  said={}
  print=function(...) said[#said+1]=tostring((...)) end
@@ -104,7 +110,7 @@ local function Line()
 end
 local cut={}
 
-for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  language=language or nil
  local tag=(language or 'English')..': '
  local pack -- the session pack's entries, read after the first boot
@@ -171,7 +177,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   -- One session, as a player's: chosen at level 1, then level 10, a pause
   -- and its end, Auto ON on an offer whose rarity is not known, a clean offer.
   local B=Boot(language,{level=1})
-  pack=language and Nexus.LocalizationPacks[language].entries or nil
+  pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
   check(Nexus.Localization.ActiveLanguage()==(language or 'enUS'),tag..'fixture: the session language')
   OpenPlan(B)
   local button=NexusWishlistEditorRarityButton
@@ -268,6 +274,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
 end
 
 print=realPrint
+if PSEUDO then return failures,cut end
 for _,c in ipairs(cut) do print('NOTE cut by width (whole in its hover): '..c) end
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end

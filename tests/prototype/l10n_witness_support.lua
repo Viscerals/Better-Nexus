@@ -32,7 +32,8 @@
 --            * a chat line (DEFAULT_CHAT_FRAME:AddMessage or print), the text
 --              of a stock dropdown item (EasyMenu, UIDropDownMenu_AddButton)
 --              and a text or button of the dialog StaticPopup_Show is called
---              for, each when product code makes the call;
+--              for, each when product code makes the call (the dialog's text
+--              as the client formats it: a doubled percent sign is one);
 --            * the text product code gave a widget, once the widget is visible
 --              and still holds that text at a later checkpoint;
 --            * a GameTooltip line product code added since the last SetOwner,
@@ -547,7 +548,11 @@ local OBSERVED={
  StaticPopup_Show=function(which)
   local dialog=type(StaticPopupDialogs)=='table' and StaticPopupDialogs[which]
   if type(dialog)=='table' and origin() then
-   for _,field in ipairs({'text','button1','button2','button3'}) do Hit(Marked(realRawget(dialog,field)),'popup') end
+   -- The client formats the dialog's text (a doubled percent sign is one
+   -- sign on screen); its buttons are shown as they are.
+   local text=realRawget(dialog,'text')
+   if type(text)=='string' then Hit(Marked((gsub(text,'%%%%','%%'))),'popup') end
+   for _,field in ipairs({'button1','button2','button3'}) do Hit(Marked(realRawget(dialog,field)),'popup') end
   end
  end,
 }

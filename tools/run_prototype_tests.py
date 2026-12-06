@@ -545,6 +545,10 @@ NAMES += ['auto_reason_languages']
 # a pseudo session, read only from what the Options hover, recommendation line, Auto hover, Reference Auto page, panel
 # and chat received, with a missing-entry control per scenario. A driver of tools/l10n_consumer_witness.py. Tests only.
 NAMES += ['l10n_auto_reasons']
+# Issue #147: rarity_choice_real_triggers, rarity_choice_languages and tome_popup_languages once more in one pseudo session
+# (their L10N_PSEUDO_SESSION switch), each without a failure, and with a state word, a reason, a confirmation line and the
+# dialog's finished line missing in turn, which each must report. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_rarity_tome_reach']
 NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']

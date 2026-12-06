@@ -104,6 +104,7 @@ CONTROL = {
     'TOOLTIP_HOOKED': 'support.reason.report_not_completed',
     'OTHER_SPELLING': 'log.tooltip.prepare_report_title',
     'CALLBACK_TOOLTIP': 'support.reason.step_budget',
+    'POPUP_PERCENT': 'automation.popup.tome_progress',
 }
 DISCARDED_ENGLISH = 'Inspect prepared report'
 UNKNOWN_KEY = 'witness.control.no_such_key'
@@ -205,6 +206,11 @@ do
   UIDropDownMenu_AddButton({text = Ask(K.MENU_BUTTON)}, 1)
   StaticPopupDialogs.NEXUS_WITNESS_CONTROL = {text = Ask(K.POPUP_TEXT), button1 = Ask(K.POPUP_BUTTON)}
   StaticPopup_Show("NEXUS_WITNESS_CONTROL")
+  -- A dialog text holding a percent sign is written doubled for the client's format call.
+  local count = function(n) return Nexus.Localization.Count(n) end
+  local percent = Nexus.Localization.Format(K.POPUP_PERCENT, {done = count(1), total = count(4), percent = count(25)})
+  StaticPopupDialogs.NEXUS_WITNESS_PERCENT = {text = (percent:gsub("%%", "%%%%"))}
+  StaticPopup_Show("NEXUS_WITNESS_PERCENT")
   -- A formatted answer holding another key's answer, and one line of a block shown alone.
   shown:CreateFontString():SetText((Nexus.Localization.Format(K.NESTED_OUTER, {key = Ask(K.NESTED_INNER)})))
   local block = Ask(K.BLOCK_LINE)
@@ -528,6 +534,7 @@ class RuntimeControlTests(unittest.TestCase):
                     'TOOLTIP': ['tooltip'], 'TOOLTIP_AGAIN': ['tooltip'], 'TOOLTIP_MOVED': ['tooltip'],
                     'TOOLTIP_HOOKED': ['tooltip'], 'SOLO': ['widget'], 'TEMPLATE': ['widget'], 'MENU_TEXT': ['menu'],
                     'MENU_BUTTON': ['menu'], 'POPUP_TEXT': ['popup'], 'POPUP_BUTTON': ['popup'],
+                    'POPUP_PERCENT': ['popup'],
                     'NESTED_OUTER': ['widget'], 'NESTED_INNER': ['widget'], 'BLOCK_LINE': ['widget']}
         self.assertEqual({name: controls['rendered'].get(CONTROL[name]) for name in expected}, expected)
         for name in expected:
