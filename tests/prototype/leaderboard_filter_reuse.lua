@@ -115,5 +115,26 @@ C.scenario('R3 nothing is kept after the window hides',function()
  C.expect(again==0,'R3: and the next one reuses it',again)
 end)
 
+C.scenario('R5 a window hidden while its job is still reading leaves no job behind',function()
+ -- A tab change starts a new job from acquisition; hide two frames into it.
+ Filter(nil,'')
+ LB.SetCategory('lk');H.Advance(.05,.05);H.Advance(.05,.05)
+ local before=P.WorkStats().cancellations or 0
+ frame:Hide()
+ local cancelled=(P.WorkStats().cancellations or 0)-before
+ for _=1,40 do H.Advance(.05,.05) end
+ print('OBSERVED','R5 jobs cancelled by the hide='..cancelled)
+ C.expect(cancelled==1,'R5: hiding cancels the job that was still reading',cancelled)
+ -- Reopening publishes the same rows as a fresh read.
+ L.Open(H,'dummy');Settle()
+ local reopened=Rows()
+ C.guard(reopened~='' and Fresh(nil,'')==reopened,'R5: reopening shows the rows of a fresh read',reopened:sub(1,60))
+ -- A hide with nothing pending cancels nothing.
+ before=P.WorkStats().cancellations or 0
+ frame:Hide()
+ C.guard((P.WorkStats().cancellations or 0)==before,'R5: a hide of a settled window cancels nothing')
+ L.Open(H,'dummy');Settle()
+end)
+
 D.BeginDpsBoardCursor=begin
 C.finish('(Leaderboard filter reuse while open; offline call counts, native NOT RUN)')

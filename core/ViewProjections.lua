@@ -1694,13 +1694,13 @@ function Projections.LeaderboardCurrent(category, filters)
 end
 
 -- The Leaderboard window calls this as it hides: nothing kept for filter and
--- search changes outlives the open window. A job that was ranking from the
--- kept source goes with it; the next request starts again from acquisition.
+-- search changes outlives the open window. A pending job goes with it, in
+-- whatever stage: only the open window pumps it, so a job left reading,
+-- pairing or ordering would hold the rows it had read (up to 11.5 MB at 400
+-- worst-case records, measured) until the next open. The next request starts
+-- again from acquisition and publishes the same rows.
 function Projections.ReleaseLeaderboardSource()
-    local job = jobs.leaderboard
-    if job and job.source and job.source == leaderboardSource.source then
-        CancelJob("leaderboard")
-    end
+    CancelJob("leaderboard")
     leaderboardSource = {}
 end
 
