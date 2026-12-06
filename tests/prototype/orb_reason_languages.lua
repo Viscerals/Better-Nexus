@@ -48,7 +48,7 @@ local function World(language,opts)
   return true
  end
  if opts.updated then ProjectEbonhold.PerkService.WantsMoreOfEcho=function() return false end end
- H.OrbPlan(opts.plan or {{spellId=410002,quality=2,stacks=1}})
+ if not opts.noPlan then H.OrbPlan(opts.plan or {{spellId=410002,quality=2,stacks=1}}) end
  local ui={}
  ui.f=Nexus.OrbPanel.Show();H.Advance(.3)
  Nexus.Panel.Show();H.Advance(.3)
@@ -320,6 +320,29 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  end)
  check(ok,name..' display function section runs',err)
 end
+
+
+-- Saved Build without a Wishlist (reproduced in live test.9904).
+do
+ local key='automation.status.loadout_unassigned'
+ local raw='Loadout 2 has no wishlist association. Set it in the Echo Journal.'
+ for _,lang in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+  local H,M,A,O,ui=World(lang,{noPlan=true})
+  H.perks.serverBuildSlots={[2]={name='QA saved build',verified=true,echoes={{spellId=410001,quality=1,stacks=1}}}}
+  H.perks.serverActiveSlot=2;H.Notify();A.Poll()
+  local L=Nexus.Localization
+  local can,why=M.CanStart()
+  check(can==false and why==raw,lang..': exact adapter reason still refuses Start',why)
+  Nexus.OrbPanel.Refresh();H.Advance(.3)
+  local translated,source=L.Format(key,{slot=L.Count(2)})
+  local label=L.Text('orb.label.start_reason')
+  check(source==(lang=='enUS' and 'base' or 'candidate'),lang..': real catalogue entry exists',source)
+  check(Whole(ui.f.startWhy)==label..' '..translated,lang..': the visible Start reason is translated',Whole(ui.f.startWhy))
+  check(not ui.f.start:IsEnabled() and H.Count('orb-spend')==0 and H.Count('orb-redraw')==0
+   and H.Count('take')==0,lang..': disabled Start, no Orb or Echo action')
+ end
+end
+
 
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end

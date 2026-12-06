@@ -1025,6 +1025,8 @@ local ORB_REMAINDER={exact={
     ["The game's Echo choice state cannot be read. No Orb or choice was sent."]="orb.adapter.client_unreadable",
     ["The Orb state check failed. No redraw was sent."]="orb.adapter.redraw_state_check_failed",
 },formats={
+    {format="Loadout %d has no wishlist association. Set it in the Echo Journal.",
+        key="automation.status.loadout_unassigned", fields={"slot"}},
     {format="The saved data format marker is not a valid format number (%s%s). This build writes format %s. The data is kept unchanged and read-only.",
         key="orb.runtime.format_marker_invalid", fields={"marker_type", "marker_text", "supported"}, nested={marker_type={["unknown type"]="orb.runtime.marker_type_unknown"}}},
     {format="Saved data format %d did not pass this build's check for format %d data (field: %s). This build writes format %d. The data is kept unchanged and read-only.",
