@@ -215,8 +215,19 @@ local function LocalCopy(source)
     local seam = Nexus.Localization
     if type(source) ~= 'table' or type(seam) ~= 'table' or type(seam.Resolve) ~= 'function'
         or type(seam.Text) ~= 'function' then return source end
-    if memo.seam ~= seam then
-        memo.seam, memo.keys, memo.shown = seam, setmetatable({}, {__mode = 'k'}), {}
+    -- The shown texts belong to the language they were resolved in. The
+    -- session's language is set once, after saved data is read; a guide
+    -- opened before that (during start-up) resolved its words in English,
+    -- and those words were then kept beside later ones in the saved language.
+    local language = nil
+    if type(seam.ActiveLanguage) == 'function' then
+        local id, initialized = seam.ActiveLanguage()
+        language = tostring(id) .. (initialized and ':set' or ':unset')
+    end
+    if memo.seam ~= seam or memo.language ~= language then
+        memo.seam, memo.language = seam, language
+        memo.keys, memo.shown = setmetatable({}, {__mode = 'k'}), {}
+        for text in pairs(LOCALIZED) do LOCALIZED[text] = nil end
     end
     return LocalizeCopy(source, {}, seam)
 end

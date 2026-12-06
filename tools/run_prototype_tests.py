@@ -599,6 +599,8 @@ NAMES += ['library_mine_ignores_dps_requirement']
 NAMES += ['legacy_login_notice']
 # An untouched install's destination is the first-run target (not "none"); a Saved Build with no Wishlist stays a Saved Build.
 NAMES += ['panel_first_run_destination']
+# The setup guide opened before the saved language is ready (during start-up) shows that language once it is, also when reopened.
+NAMES += ['guide_early_open_language']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
