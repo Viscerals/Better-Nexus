@@ -1,5 +1,5 @@
 """Registry-bound localization catalog, S8 part 2: the value-flow, receiver,
-environment, wrapper and dispatch rule controls C20-C38 of consumer_binding_report (Refs #147).
+environment, wrapper and dispatch rule controls C20-C39 of consumer_binding_report (Refs #147).
 
 Split from the single registry test file (SPLIT-PLAN.md): its classes are copied
 verbatim; shared names come from tools/tests/l10n_registry_support.py. Synthetic offline
@@ -44,7 +44,8 @@ globals().update({name: value for name, value in vars(_registry_support()).items
                   if not name.startswith("__")})
 
 
-# Part 2 of 2 of the original ConsumerBindingTests (C20-C38, 20 tests). The other part is
+# Part 2 of 2 of the original ConsumerBindingTests (C20-C38, 20 tests; C39 was added here
+# later). The other part is
 # in test_l10n_registry_consumers.py (C0-C19). Its setUpClass and helper
 # methods are _ConsumerBindingMixin of l10n_registry_support.py, verbatim.
 class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
@@ -2082,6 +2083,176 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
                                     self.dispatch_line(b"SeamReason(reasonKeys[s],reasons[s])"),
                                     self.dispatch_line(
                                         b"LocalizedReason(localizedReasons[s],s)"))]))
+
+    def test_c39_a_frame_local_declared_with_nil_and_created_once_is_one_tracked_object(self):
+        # 'local F' with one store 'F = CreateFrame(...)' has that store as
+        # its single definition, so the object model tracks F and a widget
+        # set on a field of F is a receiver. 'local F = nil' is the same
+        # statement in Lua 5.1 (manual 2.4.7), and is how the Orb window, the
+        # support report and the Reference window declare their frame. Only
+        # that form is added: the literal nil of the local's own declaration
+        # beside ONE store that is a direct call of a creator global. Each
+        # case is one line in its own do block (per_site), with its own field
+        # name, so no case can lend a widget to another.
+        text = b'Nexus.Localization.Text("panel.heading.progress")'
+        widget = b' = %s:CreateFontString(nil, "OVERLAY") '
+
+        def lazy(field, head=b"local f = nil ", store=b'f = CreateFrame("Frame") ', fill=None,
+                 extra=b"", shown=None, parent=b"f"):
+            filled = b"f." + field + widget % parent if fill is None else fill
+            shown = b"f." + field + b":SetText(" + text + b")" if shown is None else shown
+            return (head + b"local function Ensure() if f then return end " + store + filled
+                    + b"end " + extra + b"local function Show() Ensure() " + shown + b" end")
+
+        label = (b"local f = nil local function Label(parent) "
+                 b'local w = parent:CreateFontString(nil, "OVERLAY") return w end ')
+        factory = b'local f = nil local function Make() return CreateFrame("Frame") end '
+        cases = (
+            ("declared with nil and created once: the widget set on it is its receiver",
+             lazy(b"specNilA"), True),
+            ("declared without a value: the form tracked before",
+             lazy(b"specNilB", head=b"local f "), True),
+            ("declared with nil beside another name, as the Orb window declares its frame",
+             lazy(b"specNilC", head=b"local f, open = nil, false "), True),
+            ("a widget a local helper makes with it as the parent",
+             lazy(b"specNilD", head=label, fill=b"f.specNilD = Label(f) "), True),
+            ("a text kept in a field of it and shown from that field",
+             lazy(b"specNilE", fill=b"f.specNilE" + widget % b"f" + b"f.specNilEText = " + text + b" ",
+                  shown=b"f.specNilE:SetText(f.specNilEText)"), True),
+            ("its own output method, not replaced",
+             lazy(b"specNilF", fill=b"", shown=b"f:AddMessage(" + text + b")"), True),
+            # Every other second definition leaves the local untracked. The
+            # widget of these cases has another parent, a client object
+            # whatever f holds, so only the tracking of f decides them.
+            ("a widget of another parent set on it",
+             lazy(b"specNilW", parent=b"UIParent"), True),
+            ("unset again elsewhere",
+             lazy(b"specNilG", parent=b"UIParent", extra=b"local function Reset() f = nil end "),
+             False),
+            ("created at two places",
+             lazy(b"specNilH", extra=b'local function Again() f = CreateFrame("Frame") end '), False),
+            ("declared with false",
+             lazy(b"specNilI", parent=b"UIParent", head=b"local f = false "), False),
+            ("declared with a table",
+             lazy(b"specNilJ", parent=b"UIParent", head=b"local f = {} "), False),
+            ("a nil assigned after the declaration, not the declaration's own",
+             lazy(b"specNilK", parent=b"UIParent", head=b"local f f = nil "), False),
+            ("declared with nil and stored from a global function that is no creator",
+             lazy(b"specNilX", parent=b"UIParent", store=b"f = SpecFrameFromElsewhere() "), False),
+            ("declared with nil and stored from a local factory, not the creator itself",
+             lazy(b"specNilL", head=factory, store=b"f = Make() "), False),
+            ("declared with nil and stored from another name",
+             lazy(b"specNilM", head=b'local f = nil local made = CreateFrame("Frame") ',
+                  store=b"f = made "), False),
+            # A tracked object is judged by every write on it, as before.
+            ("a conflicting value set on the same field",
+             lazy(b"specNilN", extra=b'local function Break() f.specNilN = "plain" end '), False),
+            ("a conflicting value set through an alias of it (review S4's case)",
+             lazy(b"specNilO", extra=b'local function Break() local g = f g.specNilO = "plain" end '),
+             False),
+            ("a write with a computed key through it",
+             lazy(b"specNilP", extra=b"local function Any(k) f[k] = 1 end "), False),
+            ("the widget set on another frame only",
+             lazy(b"specNilQ", fill=b'local other = CreateFrame("Frame") other.specNilQ'
+                  + widget % b"other"), False),
+            ("another field of it", lazy(b"specNilR", shown=b"f.specNilRother:SetText(" + text + b")"),
+             False),
+            ("its output method replaced through it",
+             lazy(b"specNilS", fill=b"", extra=b"local function Swap() f.AddMessage = function() end end ",
+                  shown=b"f:AddMessage(" + text + b")"), False),
+            # The text itself must still reach the widget.
+            ("the text made and never handed to the widget",
+             lazy(b"specNilT", shown=b'f.specNilT:SetText("") local unused = ' + text), False),
+            ("the text overwritten before the widget takes it",
+             lazy(b"specNilU", shown=b"local t = " + text + b' t = "plain" f.specNilU:SetText(t)'),
+             False),
+            ("the text kept in a field of another table",
+             lazy(b"specNilV", fill=b"f.specNilV" + widget % b"f" + b"local box = {} box.specNilVText = "
+                  + text + b" ", shown=b"f.specNilV:SetText(f.specNilVText)"), False),
+        )
+        self.per_site(cases)
+        # The creator must stay the client's own: with the global assigned
+        # by the loaded source the first case proves nothing.
+        host = "core/SessionPause.lua"
+        first = (self.files[host] + V15_LABEL).count(b"\n") + 1
+        for name, tail, binds in (("the creator global left alone", b"", True),
+                                  ("the creator global assigned", b"\nCreateFrame = CreateFrame", False)):
+            with self.subTest(case=name):
+                row = self.binding(self.receipt(self.hosted(b"do " + cases[0][1] + b" end" + tail)),
+                                   "panel.heading.progress")
+                self.assertEqual((first in {site["line"] for site in row["sites"] if site["outputs"]},
+                                  first in {site["line"] for site in row["unprovenSites"]}),
+                                 (binds, not binds))
+
+        # The real ui/OrbPanel.lua, unedited, on the C33 substrate (the
+        # registry inputs and that file alone; it says nothing about the full
+        # repository, where a write of the same field name in another file can
+        # still refuse a receiver). Its two frames are declared with nil and
+        # created once, each behind its own guard.
+        orb = "ui/OrbPanel.lua"
+        full = self.full_files
+        wanted = set(INPUTS) | {orb}
+        toc = b"".join(line for line in full["Nexus.toc"].splitlines(True)
+                       if not line.strip() or line.strip().startswith(b"#")
+                       or line.strip().replace(b"\\", b"/").decode("utf-8") in wanted)
+        companion = set(toc_listing(CONSUMER_TOCS[1], full[CONSUMER_TOCS[1]]))
+        base = {path: data for path, data in full.items()
+                if path in wanted or path in CONSUMER_TOCS or path in companion}
+        base["Nexus.toc"] = toc
+        real = full[orb]
+        lf = real.replace(b"\r\n", b"\n")
+        newline = b"\r\n" if b"\r\n" in real else b"\n"
+        declared = (b"local frame,advanced=nil,false", b'local logFrame,logView,logPage=nil,"current",1')
+        for lines in (b"\n" + declared[0] + b"\n", b"\n" + declared[1] + b"\n",
+                      b"\nlocal function ensure()\n    if frame then return end\n"
+                      b'    frame=CreateFrame("Frame","NexusOrbPanel",UIParent);',
+                      b"\n    if logFrame then return end\n"
+                      b'    logFrame=CreateFrame("Frame","NexusOrbRunLog",frame);logFrame:Hide()\n',
+                      b'\n        frame.balance:SetText(T("orb.status.balance_loading"))\n',
+                      b'\n    frame.limitLabel=text(frame,20,-190,170,24,T("orb.label.maximum_this_run"))\n'):
+            self.assertEqual(lf.count(lines), 1, lines)     # SETUP: the current shape
+        self.assertEqual((lf.count(b"frame="), lf.count(b"logFrame=")), (1, 1))  # SETUP: one store each
+        balance, usage, plan, limit, details = (
+            "orb.status.balance_loading", "orb.status.usage_head", "orb.status.assigned_none",
+            "orb.label.maximum_this_run", "orb.body.history_select_operation")
+        keys = (balance, usage, plan, limit, details)
+
+        def measured(data):
+            receipt = self.catalog.consumer_binding_report(*binding_args(with_file(base, orb, data)))
+            rows = {row["key"]: row for row in receipt["keys"]}
+            return ({key: (rows[key]["binding"],
+                           sorted({(site["path"], output["output"])
+                                   for site in rows[key]["sites"] for output in site["outputs"]}))
+                     for key in keys},
+                    {key: row["binding"] for key, row in rows.items()})
+
+        shown = ("DIRECT_LITERAL_CONSUMER", [(orb, "SetText")])
+        unshown = ("UNBOUND", [])
+        own, every = measured(real)
+        with self.subTest(case="the unedited file"):
+            # On frame.balance and frame.usage directly, on frame.plan through
+            # setFull, in the text helper whose parents are these frames and
+            # their fields, and on logFrame.details.
+            self.assertEqual(own, {key: shown for key in keys})
+        with self.subTest(case="the same file with both frames declared without a value"):
+            # The spelling the receipt tracked before gives the same binding
+            # for every declared key: nothing binds through the nil form that
+            # does not bind through this one.
+            plain = edit(edit(real, declared[0], b"local frame local advanced=false"),
+                         declared[1], b'local logFrame local logView,logPage="current",1')
+            self.assertEqual(measured(plain), (own, every))
+        with self.subTest(case="the run frame unset again elsewhere"):
+            # frame has a third definition: it is not tracked, and as a parent
+            # it is no longer only a client object, so the text helper and
+            # every widget made through it prove nothing.
+            reset = measured(real + newline + b"do local function SpecReset() frame=nil end end"
+                             + newline)[0]
+            self.assertEqual(reset, {key: unshown for key in keys})
+        with self.subTest(case="a conflicting value set on one receiver field"):
+            broken = measured(real + newline
+                              + b'do local function SpecBreak() frame.balance="plain" end end'
+                              + newline)[0]
+            self.assertEqual(broken, dict({key: shown for key in keys}, **{balance: unshown}))
 
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ globals().update({name: value for name, value in vars(_registry_support()).items
 
 
 # Part 1 of 2 of the original ConsumerBindingTests (C0-C19, 23 tests). The other part is
-# in test_l10n_registry_consumer_flow.py (C20-C38). Its setUpClass and helper
+# in test_l10n_registry_consumer_flow.py (C20-C39). Its setUpClass and helper
 # methods are _ConsumerBindingMixin of l10n_registry_support.py, verbatim.
 class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
     """S8: the registered current-repository static consumer binding gate

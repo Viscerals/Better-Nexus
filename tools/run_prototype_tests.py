@@ -601,7 +601,7 @@ PYTHON_TESTS += ['tools/tests/test_l10n_parity.py']
 PYTHON_TESTS += ['tools/tests/test_l10n_registry.py']
 # Issue #147 R union, split from tools/tests/test_l10n_registry.py so that each file runs within
 # PYTHON_TEST_TIMEOUT_SECONDS (every class and test kept, each once): S7 provenance; S8 consumer
-# binding gate and controls C0-C19, C20-C38, and --consumers with _children and the state bounds.
+# binding gate and controls C0-C19, C20-C39, and --consumers with _children and the state bounds.
 # Their shared non-test code is tools/tests/l10n_registry_support.py (not a test_*.py file).
 PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
                  'tools/tests/test_l10n_registry_consumers.py',
