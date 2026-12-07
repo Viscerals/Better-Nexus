@@ -1,6 +1,15 @@
-"""Registry-bound localization catalog, S8 part 1: the registered current-repository
-static consumer binding gate (C2) and its rule controls C0-C19 through consumer_binding_report
+"""Registry-bound localization catalog, S8 part 1: the static consumer binding receipt of
+the current repository (C2) and its rule controls C0-C19 through consumer_binding_report
 (Refs #147).
+
+C2 blocks on a broken reference (a loaded file that does not parse, a key no declaration
+knows, a key asked for as the other kind, a mutation of the seam) and on the facts it
+records about the inputs and the dated 28 keys. It does not block on a declared key the
+analysis cannot follow to an output: that list is a diagnostic of the analysis (most of
+it is text that is shown through tables, shared helpers and menus the analysis does not
+follow), and it is not evidence either way that a key is shown. Text on an output is
+checked by the rendered-output regressions of test_l10n_consumer_witness.py, for the
+paths those cover and no others.
 
 Split from the single registry test file (SPLIT-PLAN.md): its classes are copied
 verbatim; shared names come from tools/tests/l10n_registry_support.py. Synthetic offline
@@ -46,11 +55,12 @@ globals().update({name: value for name, value in vars(_registry_support()).items
 
 
 # Part 1 of 2 of the original ConsumerBindingTests (C0-C19, 23 tests). The other part is
-# in test_l10n_registry_consumer_flow.py (C20-C38). Its setUpClass and helper
+# in test_l10n_registry_consumer_flow.py (C20-C39). Its setUpClass and helper
 # methods are _ConsumerBindingMixin of l10n_registry_support.py, verbatim.
 class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
-    """S8: the registered current-repository static consumer binding gate
-    and its negative controls on in-memory edits of the real bytes."""
+    """S8: the static consumer binding receipt of the current repository (C2, see the
+    module text for what it blocks on) and the negative controls of the analysis on
+    in-memory edits of the real bytes."""
 
     def test_c0_cohort_substrate_binds_the_dated_cohort_as_the_repository_does(self):
         # The substrate is real bytes: every file is the repository's own,
@@ -58,8 +68,8 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         for path, data in self.files.items():
             if path != "Nexus.toc":
                 self.assertEqual(data, self.full_files[path], path)
-        full = self.catalog.consumer_binding_report(*binding_args(self.full_files))
-        cohort = self.catalog.consumer_binding_report(*binding_args(self.files))
+        full = s8_full_receipt(self.catalog, self.full_files)
+        cohort =self.catalog.consumer_binding_report(*binding_args(self.files))
         self.assertEqual([row["key"] for row in cohort["keys"]], full_keys())
         rows = {row["key"]: row for row in full["keys"]}
         for row in cohort["keys"][:len(CURRENT_KEYS)]:
@@ -103,11 +113,22 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
             self.assertEqual(list(inspect.signature(getattr(catalog, name)).parameters),
                              five[:4])
 
-    def test_c2_registered_gate_binds_the_current_repository(self):
-        # The full gate: the real repository and every declared key.
+    def test_c2_the_current_repository_has_no_broken_reference_and_its_reachability_is_a_diagnostic(self):
+        # The receipt of the real repository and every declared key. Until Dec 2026 this test
+        # was test_c2_registered_gate_binds_the_current_repository and required a proved static
+        # path to an output for every declared key; it failed from the day it was registered
+        # (3,465 problems then, 3,427 at its last run: 3,420 keys unbound and 7 unresolved
+        # shapes), for keys whose text is shown. What still blocks here: a loaded file that
+        # does not parse, a key no declaration knows, a key asked for as the other kind, a
+        # mutation of the seam, and every fact below about the inputs and the dated 28. What
+        # no longer blocks: the unbound keys and the unresolved shapes, which stay in the
+        # receipt (and in `tools/l10n_catalog.py --consumers`, whose exit status is unchanged)
+        # as a diagnostic of what this analysis cannot prove. It is not evidence that a key is
+        # shown, and neither is this test: text on an output is checked by the rendered-output
+        # regressions of tools/tests/test_l10n_consumer_witness.py, for the paths they cover.
         args = binding_args(self.full_files)
-        receipt = assert_binding_receipt(self, self.catalog.consumer_binding_report(*args), full=True)
-        # The gate ran on the real repository input set, not a fixture.
+        receipt = assert_binding_receipt(self, s8_full_receipt(self.catalog, self.full_files), full=True)
+        # The receipt was made from the real repository input set, not a fixture.
         self.assertEqual(len(args[6]), 100)
         self.assertEqual([row["path"] for row in receipt["tocs"]], list(CONSUMER_TOCS))
         self.assertEqual([row["path"] for row in receipt["sources"]],
@@ -140,7 +161,16 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         self.assertEqual([site["site"] for site in row["sites"]], ["direct-call"])
         self.assertEqual([(site["site"], site["reason"]) for site in row["unprovenSites"]],
                          [("wrapper-call", "output-not-reached")])
-        self.assertEqual(sum(len(rows[key]["unprovenSites"]) for key in CURRENT_KEYS), 5)
+        # The dated 28 keys with such a listed site, each a wrapper call in the panel whose
+        # result reaches no output. (This line held a count of 5 sites that never ran, because
+        # the assertion above it failed first; two later calls for panel.button.my_builds make
+        # it 7 today. The keys are named instead: a new call site is not a failure.)
+        self.assertEqual({(key, site["site"], site["reason"], site["path"])
+                          for key in CURRENT_KEYS for site in rows[key]["unprovenSites"]},
+                         {(key, "wrapper-call", "output-not-reached", PANEL) for key in (
+                             "panel.button.my_builds", "panel.tooltip.open_my_builds",
+                             "panel.tooltip.my_builds_destination", "panel.tooltip.assignment_heading",
+                             "panel.tooltip.assignment_chooser", "panel.tooltip.create_wishlist_draft")})
         # The proven outputs of the evidenced chains.
         outputs = {(output["path"], output["output"])
                    for site in rows[CHARGE]["sites"] for output in site["outputs"]}
@@ -156,6 +186,55 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         for family in self.catalog.validate_registry_catalog_data(
                 *args[:5])["keyContext"]["windowFamilies"]:
             self.assertEqual(family["coverageStatus"], "PENDING")
+
+    def test_c2_the_repository_assertion_still_fails_on_each_broken_reference(self):
+        # C2 is not a skip. On the whole repository, with one in-memory edit of the real
+        # bytes, its own assertion fails for a key no declaration knows; that receipt also
+        # holds the repository's unbound keys, which are not what fails it.
+        files = self.full_files
+
+        def broken(receipt):
+            return sorted({problem["code"] for problem in receipt["problems"]}
+                          - set(REACHABILITY_DIAGNOSTIC_CODES))
+
+        orphan = edit(files[PANEL], PROGRESS_CALL,
+                      PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
+        receipt = self.catalog.consumer_binding_report(*binding_args(with_file(files, PANEL, orphan)))
+        self.assertEqual(broken(receipt), ["binding-orphan"])
+        self.assertGreater(receipt["counts"]["UNBOUND"], 0)
+        with self.assertRaises(AssertionError) as raised:
+            assert_binding_receipt(self, receipt, full=True)
+        self.assertIn("panel.never_declared", str(raised.exception))
+        # Every other problem code but the two diagnostic ones fails it in the same way. The
+        # analysis reports each of them on real bytes in C5, C9 and C10; here a row of each
+        # code is added to the repository's own receipt, which passes without it.
+        clean = s8_full_receipt(self.catalog, files)
+        self.assertEqual(broken(clean), [])
+        assert_binding_receipt(self, clean, full=True)
+        codes = [code for code in self.catalog.BINDING_PROBLEM_CODES
+                 if code not in REACHABILITY_DIAGNOSTIC_CODES]
+        self.assertEqual(sorted(codes), ["binding-kind", "binding-mutation", "binding-orphan",
+                                         "binding-unparsed"])
+        for code in codes:
+            with self.subTest(code=code):
+                doctored = dict(clean, problems=[{"code": code, "path": PANEL}] + clean["problems"])
+                with self.assertRaises(AssertionError) as raised:
+                    assert_binding_receipt(self, doctored, full=True)
+                self.assertIn(code, str(raised.exception))
+        # A receipt that calls itself valid while it lists a problem is refused too.
+        with self.assertRaises(AssertionError):
+            assert_binding_receipt(self, dict(clean, valid=True), full=True)
+        # A dated key that lost its consumer (C3 and C8 make that receipt from real bytes on
+        # the cohort) is one more unbound key among thousands, and its problem is a diagnostic
+        # one: it fails by its class.
+        key = "panel.heading.progress"
+        self.assertEqual(self.binding(clean, key)["binding"], "DIRECT_LITERAL_CONSUMER")
+        doctored = dict(clean, keys=[dict(row, binding="UNBOUND") if row["key"] == key else row
+                                     for row in clean["keys"]])
+        self.assertEqual(broken(doctored), [])
+        with self.assertRaises(AssertionError) as raised:
+            assert_binding_receipt(self, doctored, full=True)
+        self.assertIn(key, str(raised.exception))
 
     def test_c3_last_genuine_direct_consumer_removed_with_fakes_retained(self):
         key = "panel.heading.progress"

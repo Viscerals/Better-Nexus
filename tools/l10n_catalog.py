@@ -5287,7 +5287,21 @@ class _UnitFlow:
         local declared once (never assigned again) holds itself plus the
         origins of a local alias or constructor it is declared with; a
         parameter never assigned holds itself plus the origins of every
-        local alias or constructor a resolved call passes to it."""
+        local alias or constructor a resolved call passes to it.
+
+        A local declared without a value and assigned once ('local F' ...
+        'F = CreateFrame(...)') has that store as its single definition and
+        is tracked by the rule above. The same local written 'local F = nil'
+        is the same statement in Lua 5.1 (manual 2.4.7: a local declared
+        without a value is initialized with nil), so the literal nil that
+        its own declaration gives it is no definition here in the one form
+        the loaded windows use: its only other definition is a direct call
+        of a _WIDGET_FUNCTIONS global by its plain name, a fresh object that
+        no other name holds at the store. Every other second definition
+        (another nil, a later 'F = nil', a second store, a table, a name,
+        any other call) leaves the local untracked as before, and the
+        singleton cache shape still refuses a cache declared with nil
+        (cached_singleton, review S4)."""
         if base is None or depth > 16:
             return None
         if type(base) is not _Binding:
@@ -5296,6 +5310,15 @@ class _UnitFlow:
             return self.object_memo[base]
         self.object_memo[base] = frozenset((base,))
         defs = self.defs.get(base, ())
+        if base.kind == 'local' and len(defs) == 2:
+            created = [value for value in defs
+                       if not (value is not _OPAQUE and value.kind == 'constant'
+                               and value.value == 'nil' and value in self.declared)]
+            if len(created) == 1 and created[0] is not _OPAQUE \
+                    and created[0].kind == 'call' and created[0].func.kind == 'name' \
+                    and created[0].func.binding is None \
+                    and created[0].func.value in _WIDGET_FUNCTIONS:
+                defs = created
         if base.kind == 'local' and len(defs) == 1 and defs[0] is not _OPAQUE:
             sources = [defs[0]]
         elif base.kind == 'param' and not defs:

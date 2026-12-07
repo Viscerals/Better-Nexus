@@ -531,7 +531,33 @@ NAMES += ['rarity_choice_real_triggers']
 # through its real trigger, English byte for byte as before, raw engine strings unchanged. Synthetic; no native fit or fluency.
 NAMES += ['tome_popup_languages']
 NAMES += ['orb_reason_languages']
+# Issue #147: the ten Orb fallback sentences this release added to the Orb phrase book, in a pseudo
+# session: the four the unchanged adapter says under an injected host fault are shown on the status
+# box, strip and mini panel (with consistent-host and missing-entry controls); the six without any
+# route are recorded, not counted. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_orb_fallback_reach']
+# Issue #147: the sentences of the Start/Stop Orb automation (23 keys of this release) reached by their real
+# triggers in a pseudo session and read from the visible status box, strip, mini reason, Start line and
+# notice, with a missing-entry control per case. Shares l10n_orb_pseudo_support.lua. Tests only.
+NAMES += ['l10n_orb_run_reasons']
 NAMES += ['auto_reason_languages']
+# Issue #147: the scenarios of auto_reason_languages (handed over by its AUTO_REASON_SCENARIOS_ONLY switch) once more in
+# a pseudo session, read only from what the Options hover, recommendation line, Auto hover, Reference Auto page, panel
+# and chat received, with a missing-entry control per scenario. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_auto_reasons']
+# Issue #147: rarity_choice_real_triggers, rarity_choice_languages and tome_popup_languages once more in one pseudo session
+# (their L10N_PSEUDO_SESSION switch), each without a failure, and with a state word, a reason, a confirmation line and the
+# dialog's finished line missing in turn, which each must report. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_rarity_tome_reach']
+# Issue #147: journal_editor_refusal_languages once more in one pseudo session (its L10N_PSEUDO_SESSION switch), without a
+# failure and with a reason, a refusal and a note missing in turn; and the real editor's Save of a server Wishlist that
+# refuses some Echoes, read from chat. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_editor_refusal_reach']
+# Issue #147: one flow that crosses files, at its output. A real click on the visible Options button in a pseudo session;
+# the only source is what the client's EasyMenu received from ui/Panel.lua through ui/Theme.lua (rows of five panel
+# builders, Readout's words and Theme's own). Controls: a missing entry arrives as plain English and is reported, the
+# click is passive, and without EasyMenu nothing is handed on. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_menu_reach']
 NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
@@ -618,12 +644,22 @@ PYTHON_TESTS += ['tools/tests/test_l10n_parity.py']
 PYTHON_TESTS += ['tools/tests/test_l10n_registry.py']
 # Issue #147 R union, split from tools/tests/test_l10n_registry.py so that each file runs within
 # PYTHON_TEST_TIMEOUT_SECONDS (every class and test kept, each once): S7 provenance; S8 consumer
-# binding gate and controls C0-C19, C20-C38, and --consumers with _children and the state bounds.
+# binding receipt and controls C0-C19, C20-C39, and --consumers with _children and the state bounds.
 # Their shared non-test code is tools/tests/l10n_registry_support.py (not a test_*.py file).
+# Since Dec 2026 C2 blocks on a broken reference in the repository's receipt (unparsed file,
+# undeclared key, wrong kind, seam mutation) and no longer on a declared key the analysis cannot
+# follow to an output: that list never was empty and stays in the receipt as a diagnostic.
 PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
                  'tools/tests/test_l10n_registry_consumers.py',
                  'tools/tests/test_l10n_registry_consumer_flow.py',
                  'tools/tests/test_l10n_registry_consumer_cli.py']
+# Issue #147: controls of the runtime consumer witness (tools/l10n_consumer_witness.py and its probe
+# tests/prototype/l10n_witness_support.lua): what counts as a product request and a rendered answer
+# under LuaJIT, and each thing that must not. The tool's report is not a gate. The test file is:
+# its RenderedOutputRegressionTests require that the keys it lists for three real paths (boot
+# widgets, chat, the Options menu) are still shown, and fail on a text that is read and discarded
+# or never handed to the client. They cover those keys only, not the catalog (offline; native NOT_RUN).
+PYTHON_TESTS += ['tools/tests/test_l10n_consumer_witness.py']
 # Full visible-UI (#143-#148, #147): the final six-pack composition gate over the actual bytes, its runtime seam/receiver cross-check under LuaJIT and its synthetic controls (offline; native NOT_RUN).
 PYTHON_TESTS += ['tools/tests/test_l10n_full_ui_gate.py']
 # Wall-clock limit for one Python test process, read by tools/ci_check.py.

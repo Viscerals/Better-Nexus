@@ -25,6 +25,11 @@
 -- human evidence this does not give. The harness popup has no text or button
 -- widgets, so what is read is the dialog table the client renders from.
 local S=dofile('tests/prototype/approved_tome_coverage_support.lua')
+-- tests/prototype/l10n_rarity_tome_reach.lua runs this file once more in one pseudo
+-- session: with L10N_PSEUDO_SESSION set ({language, entries, install}) every boot
+-- below takes that session, the seven languages are not run, and the failures
+-- are returned instead of ending the process.
+local PSEUDO=L10N_PSEUDO_SESSION
 local failures={}
 local function check(ok,what,detail)
  if not ok then failures[#failures+1]=what..(detail~=nil and (' ['..tostring(detail)..']') or '') end
@@ -88,6 +93,7 @@ S.Prepare=function(H,o)
 end
 local function Fixture(language,o)
  bootLanguage=language
+ if PSEUDO then PSEUDO.install() end
  local H,A=S.Fixture(o)
  bootLanguage=nil
  return H,A
@@ -220,13 +226,13 @@ local function RunStages(tag,what,result,progress,hide,done,ok)
  Dialog(tag,what..', finished',result.stages[5],Fill(done,{done=4,total=4}),ok,nil)
 end
 
-for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  language=language or nil
  local tag=(language or 'English')..': '
  local prompt=DrivePrompt(language)
  local Loc=Nexus.Localization
  check(Loc.ActiveLanguage()==(language or 'enUS'),tag..'fixture: the session language',tostring(Loc.ActiveLanguage()))
- local pack=language and Nexus.LocalizationPacks[language].entries or nil
+ local pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
 
  -- 1. The catalog: every meaning is a key of its kind, English as before,
  -- and in a language the pack's own valid entry.
@@ -349,6 +355,7 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
 end
 
 S.Prepare=prepare
+if PSEUDO then return failures end
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end
  print('tome_popup_languages: '..#failures..' failure(s)')

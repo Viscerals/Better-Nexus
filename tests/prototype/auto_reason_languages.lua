@@ -538,6 +538,13 @@ for key in pairs(NEW) do ALL_NEW[key]=true end
 local REPEATED={['Wishlist: the automatic Freeze not answered']=true,['Random Roll: the active Saved Build is empty']=true,
  ['Wishlist: a Freeze unanswered across a loading screen']=true}
 
+-- tests/prototype/l10n_auto_reasons.lua drives the scenarios above once more in a
+-- pseudo session. With this global set it receives them and nothing below runs.
+if AUTO_REASON_SCENARIOS_ONLY then
+ return {SCENARIOS=SCENARIOS,NEW=NEW,ENGLISH=ENGLISH,Meaning=Meaning,MeaningKeys=MeaningKeys,Done=Done,
+  RandomRoll=RandomRoll,FirstRun=FirstRun,StatusAndRec=StatusAndRec,FRAME=FRAME,NOW=NOW}
+end
+
 for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  language=language or nil
  local tag=(language or 'English')..': '
