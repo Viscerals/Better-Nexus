@@ -4,50 +4,18 @@
 
 Changes after the published test.9116. None of these are in test.9116.
 
-### Echoes and Orb rolling
-
-- The setup guide's first step offers one **Set up Nexus** choice instead of **New to Nexus** and **I already have a Saved Build**, which led through the same steps. **Just look around** is unchanged, and a guide you left part-way resumes where it was. In all seven languages.
-- Fixed: Help > Orbs and the Orb window said an unanswered Orb request is never repeated. Nexus may send one more redraw when the same offer, cards and Orb count are still unanswered after 20 seconds and nothing else is waiting, and that can spend another Orb; spends and picks are not sent again. All seven languages now say so. Orb behaviour is unchanged.
-- Fixed: four Orb texts that still described the earlier maximum now match **Start** and **Stop**, in all seven languages. The mini panel's no-run line and the Orb window's status before Start no longer ask you to choose or review a maximum. The mini panel's usage hover says a Start/Stop run has no maximum. The setup guide's Orbs topic says that Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely, and that closing the window does not stop a run. Orb behaviour is unchanged.
-
-### DPS, leaderboard, and startup
-
-- Fixed: the Build Library's **Sync Now** button no longer keeps saying **Listening...** after a Sync that got no answer has ended.
-- Scrolling the Leaderboard repeats less work per mouse-wheel step: each listed record's identity is checked once while the list stands, not twice for every visible row on every step. What is shown and how far a step scrolls are unchanged; the in-game effect has not been measured yet.
-- Scrolling the Build Library copies less data: a shared build's card reads its record once while the list stands, instead of copying the whole record, with all its Echoes, on every scroll step. Saved Build cards still read their live destination on every step. What is shown is unchanged; the in-game effect has not been measured yet.
-- The Wishlist editor no longer redraws its catalog or **Selected Echoes** list when the mouse wheel is turned past the bottom of the list, where the list does not move. Scrolling that moves the list is unchanged; the in-game effect has not been measured yet.
-- The HUD no longer reads a leaderboard rank for its best-DPS summary, which shows no rank. What the HUD and its hover show is unchanged, and the unit tooltip still shows a rank; the in-game effect has not been measured yet.
-- The repair of older saved DPS records copies a pair of records only when it reads their Echo evidence, instead of copying every pair before checking it. What the repair decides and saves is unchanged; the in-game effect has not been measured yet.
-
-### Reference window
-
-- The **Reference** window repeats less work when it opens. Each page's text is prepared once per session instead of on every open, and a page opened again unchanged keeps its text and layout instead of being rebuilt. The Auto page's **Auto right now** lines are still read on every open. This addresses a reported brief stutter when opening **Reference → Auto**; the in-game effect has not been measured yet.
-
-### Languages
-
-- Russian: the HUD's **Options** button and the Wishlist editor's labels and buttons are drawn in a bundled Cyrillic-capable font (PT Sans, SIL Open Font License), so they no longer depend on the client's own interface font for Cyrillic letters. Other languages and the client's own fonts are unchanged.
-- Russian: the 40 texts that still showed English now have draft Russian wording: Random Roll, the compact **Builds** and **Wishlist** buttons, the offers heading, auto-pick by rarity, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox. Other languages are unchanged.
-- Russian: the Wishlist editor's instruction line is shorter, so it no longer runs into the **Selected Echoes** heading.
-- Russian: the first-launch Saved Build warning, the Welcome and setup windows, the Options window and Nexus hover texts (including the minimap button's) also use the bundled font, so they no longer depend on the client's own interface font for Cyrillic letters. Hover texts of the game and of other addons keep their own font.
-- The **Русский** row of the Language settings is drawn in the bundled font in every language.
-- Russian: the Wishlist editor's **+ New Wishlist** button has a shorter label that fits it.
-- Russian: the **Options** menu and its submenus, the loading window, the release note and the shared-data loading window use the bundled font too. The **Русский** row of the Language submenu uses it in every language. Menus of the game and of other addons keep their own font.
-- Russian: the main panel's drag grip now says to hold Shift and drag with the left mouse button, as the English text does.
-- Russian: **Assign Wishlist** and **Change Wishlist** have shorter names («Назначить вишлист», «Сменить вишлист»).
-- Fixed: a Language settings row keeps its colour and alignment after it has shown the **Русский** row.
-- Russian: the **Explore** (Build Library), **Records** and **Help** windows, including their tabs in every state, use the bundled font.
-- Fixed: the Orb window's sentence under the Orb balance (what **Start** does, and the one redraw that may be sent again) was cut off with a larger interface font such as ElvUI's. The line now takes the room it needs before a run; the text is unchanged. Checked in game in Russian, with and without ElvUI; other languages were checked only in an offline layout model, not in game.
-- Fixed: in Russian, **Reference** opened during start-up, before the saved language took effect, kept the game's own font on every later open and page change, so its text showed question marks without another interface addon. It now takes the bundled font when it next shows a page. An **Orb** window left open during start-up does the same on its next refresh.
-- Russian: the interface now says «вишлист» everywhere it said «список желаний».
-- Russian: the hover of Plan's **Auto-pick by rarity** button and chooser row is now in Russian (it was in English).
-- French, German, Spanish, Polish and Portuguese: the 55 texts that still showed English (Random Roll, the compact footer names, auto-pick by rarity and its hover, background opacity, the newer FAQ answers, the Orb Start line and the Tome checkbox) are now translated.
-- Polish: Nexus uses the bundled font, so that Polish letters such as ą, ę and ł are drawn on clients whose own font lacks them.
-- Russian and Polish: the Orb window (run controls, history and the copy view) and the Journal's Wishlist strip and Wishlist picker use the bundled font too. On a client without another interface addon they showed question marks or wrong Polish letters.
-- Polish: after **Create unassigned** or **Save changes** without an assignment, the Wishlist editor's result line beside **Assign now** is shorter ("'Plan' (twój wybór)" after its heading). A plan name can still be cut there, with the whole line on hover.
-- Polish: the Wishlist editor's top line for an empty Saved Build with a remembered, refused assignment has shorter state words.
-- All six translations: the Orb Help pages, the Orb hovers and the panel-drag hint now match the current rules (no Orb maximum, no Pause or Resume, hold Shift to drag). They still described the earlier ones.
-- All six translations: choosing **Auto-pick by rarity** now speaks the session's language. Its chat lines, its confirmation question and buttons, the short state after the mode's name (for example Auto OFF, paused, waiting) and the `/nexus leveling` lines were in English in every language. The main panel's hover of that line now gives the reason and the rule in the session's language too. English is unchanged.
-- All six translations: more texts that were still in English now follow the session's language: the level-1 Echo Tome dialog (question, progress and buttons), the Orb window's run status and the reasons Start gives, Random Roll and Auto status and wait reasons on the main panel and in `/nexus status`, and several Echo Journal and Wishlist editor refusals. English is unchanged.
+- **Simpler first setup.** The first-launch warning is shorter and says plainly that Auto stays OFF until you turn it on. The setup guide starts with one **Set up Nexus** choice (or **Just look around**), explains Wishlists and Saved Builds once, lists all your Wishlists, and no longer asks you to pick the same Saved Build twice. A guide you left part-way still resumes where it was.
+- **Auto is easy to turn off.** The **Auto** button stays on the main panel whenever Auto is ON. `/nexus auto on` and `/nexus auto off` now work too; turning Auto on still shows the Saved Build warning first.
+- **Clearer main panel.** Fixed: the **Options** and **My Builds** buttons could be cut off when the panel first appeared. With an empty Saved Build, the panel now shows "Build: #1 Loadout 1" and "Wishlist: None" instead of confusing text.
+- **Orb texts match Start and Stop.** The Orb window, mini panel, hovers, setup guide and Help now describe the Start/Stop run actually in progress. Nothing mentions a maximum or an approval any more. A stopped run says it was stopped, the reason Start is unavailable is shown once, and after `/nexus resume` chat says a running Orb run continues until you press Stop.
+- **One possible extra redraw.** If a redraw gets no answer, Nexus may send it once more, and that can spend another Orb. Spends and picks are never sent again. The Orb window now says this, and Help > Orbs gives the exact details. Older text said nothing is ever sent again; how Orbs behave has not changed.
+- **Orb line fits larger fonts.** The line under the Orb balance is shorter and is no longer cut off with a larger interface font such as ElvUI's.
+- **Wishlist editor.** It shows **Saved** once the game accepts a new Wishlist, offers only **Create unassigned** for an empty Saved Build, and tells you in chat if closing it cancels a save that was still waiting. Fixed: **Suggest matching locked targets** cleared your picks when nothing matched.
+- **Build Library.** Fixed: **Sync Now** could stay stuck on **Listening...**. Filters respond while Sync is listening, and **Mine** always lists your own builds.
+- **Smoother windows.** Scrolling the Leaderboard, Build Library and Wishlist editor, searching the Leaderboard, opening **Reference**, and receiving shared builds repeat less work, to reduce brief stutters. What they show is unchanged.
+- **Russian and Polish letters.** Nexus's own windows, menus and hovers use a bundled font (PT Sans), so Cyrillic and Polish letters such as ą, ę and ł show correctly instead of question marks, even without another interface addon. The game and other addons keep their own fonts.
+- **More text translated.** Text that was still in English now follows your language in all six translations, including Random Roll, auto-pick by rarity, the Echo Tome dialog, Orb run status and the reasons Start gives, Auto status, and the newer FAQ answers. Russian now says «вишлист» throughout, and several Russian and Polish labels are shorter so they fit.
+- **Chat commands.** `/nexus` on its own, or a mistyped command, answers in one chat line. `/nexus err` opens the error log, and `/nexus status` says when saved data is read-only. At login, one chat line points to `/nexus legacy` when older saved data is waiting for your decision; nothing changes unless you confirm. Fixed: three chat lines lost characters around a "|".
 
 ## Published in test.9116
 
