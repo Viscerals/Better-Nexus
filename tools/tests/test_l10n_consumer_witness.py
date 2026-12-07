@@ -15,7 +15,11 @@ RuntimeControlTests boot the real TOC in the pseudo session of
 tests/prototype/l10n_pseudo_support.lua under the probe, four times: unchanged; with a control
 module appended in memory to the real bytes of ui/LoadingStatus.lua (so its calls are product
 calls); and with the real consumer of one booted key replaced by its English literal, then by a
-discarded call. No file of the checkout is written. Synthetic offline evidence only.
+discarded call. CrossFileMenuFlowTests do the same for one real flow that crosses files, the
+Options menu (ui/Panel.lua builds the rows, ui/Theme.lua gives them to the client's EasyMenu):
+the listed fixture l10n_menu_reach unchanged, its click without expectations, no click, the
+row's text read and discarded in ui/Panel.lua, and the list never handed on in ui/Theme.lua.
+No file of the checkout is written. Synthetic offline evidence only.
 """
 import importlib.util, pathlib, sys, tempfile, unittest
 
@@ -301,6 +305,32 @@ local french = C.Ask(K.FRENCH_QUOTED)
 assert(french:find('\194\171', 1, true) and french:sub(1, 2) ~= '\194\171', 'SETUP a quotation inside the French entry')
 C.Show(french)
 C.Show(french:match('\194\171.-\194\187'))
+'''
+
+
+# The cross-file menu flow (CrossFileMenuFlowTests): the listed fixture, the files of the flow, one
+# real row of ui/Panel.lua with its exact English and its hover title, and the one line of
+# ui/Theme.lua that gives the list to the client.
+MENU_FIXTURE = 'l10n_menu_reach'
+MENU_PANEL, MENU_THEME = 'ui/Panel.lua', 'ui/Theme.lua'
+MENU_KEY, MENU_ENGLISH = 'panel.menu.auto_explained', 'Auto explained (full details)'
+MENU_HOVER_KEY = 'panel.tooltip.auto_explained_title'
+MENU_ITEM = b'Add({ text = LT("panel.menu.auto_explained"), notCheckable = true,'
+MENU_ITEM_DISCARDED = (b'local unused = LT("panel.menu.auto_explained"); Add({ text = "%s", notCheckable = true,'
+                       % MENU_ENGLISH.encode('ascii'))
+MENU_HANDOVER = b'EasyMenu(items, frame, anchor, x or 0, y or 0, "MENU")'
+# The fixture's trigger without its expectations: boot, show the panel, click Options (or not).
+MENU_DRIVER = r'''
+local S = dofile('tests/prototype/l10n_pseudo_support.lua')
+local F = dofile('tests/prototype/format5_support.lua')
+EasyMenu = function() end
+S.InstallBootHook()
+local H = F.Boot(F.Database(), function(h) F.OrbService(h) end)
+assert(Nexus.Localization.ActiveLanguage() == 'frFR', 'pseudo session')
+Nexus.Panel.Show(); H.Advance(1, .1)
+local button = assert(NexusPanel and NexusPanel._menuBtn, 'the Options button')
+assert(button:IsVisible(), 'the Options button is visible')
+if %s then button:GetScript('OnClick')(button) end
 '''
 
 
@@ -623,6 +653,135 @@ class RuntimeControlTests(unittest.TestCase):
         self.assertEqual([problem['code'] for problem in report['problems']], ['witness-driver-failed'])
         missing = W.run_driver(ROOT, 'missing', self.luajit, driver_path=scratch / 'no-such-driver.lua')
         self.assertEqual((missing['status'], missing['record']), ('FAIL', None))
+
+
+class CrossFileMenuFlowTests(unittest.TestCase):
+    """One real flow that crosses files, at its output: the Options menu. The item tables are built
+    in ui/Panel.lua (and worded by ui/Readout.lua and ui/Theme.lua), handed to Theme.OpenMenu in
+    ui/Theme.lua and given by it to the client's EasyMenu. The listed fixture l10n_menu_reach is
+    run unchanged; the mutants use MENU_DRIVER, the same click without expectations, because the
+    fixture's own checks fail on them (also shown)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.luajit = W.find_luajit()
+        if not cls.luajit:
+            raise AssertionError('no luajit on PATH: the menu flow controls are NOT_RUN and fail')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='nexus-l10n-witness-menu-')
+        scratch = pathlib.Path(cls.scratch.name)
+        panel, theme = (ROOT / MENU_PANEL).read_bytes(), (ROOT / MENU_THEME).read_bytes()
+        assert panel.count(MENU_ITEM) == 1, 'the real item line of ' + MENU_KEY
+        assert theme.count(MENU_HANDOVER) == 1, 'the one EasyMenu call of Theme.OpenMenu'
+
+        def write(name, data):
+            path = scratch / name
+            path.write_bytes(data if isinstance(data, bytes) else data.encode('utf-8'))
+            return path
+
+        def overlay(name, host, data):
+            replacement = write(name + '.host.lua', data)
+            return write(name + '.overlay.lua', 'return {["%s"] = "%s"}\n' % (host, replacement.as_posix()))
+
+        click = write('click.lua', MENU_DRIVER % 'true')
+        idle = write('idle.lua', MENU_DRIVER % 'false')
+        # The panel asks the seam for the row's text, discards it and gives the row its English.
+        discarded = overlay('discarded', MENU_PANEL, panel.replace(MENU_ITEM, MENU_ITEM_DISCARDED))
+        # Theme takes the list from the panel and never gives it to the client.
+        dropped = overlay('dropped', MENU_THEME, theme.replace(MENU_HANDOVER, b'local kept = items'))
+        cls.runs = {
+            'fixture': W.run_driver(ROOT, MENU_FIXTURE, cls.luajit),
+            'click': W.run_driver(ROOT, 'click', cls.luajit, driver_path=click),
+            'idle': W.run_driver(ROOT, 'idle', cls.luajit, driver_path=idle),
+            'discarded': W.run_driver(ROOT, 'discarded', cls.luajit, driver_path=click, overlay=discarded),
+            'dropped': W.run_driver(ROOT, 'dropped', cls.luajit, driver_path=click, overlay=dropped),
+            'fixture-discarded': W.run_driver(ROOT, MENU_FIXTURE, cls.luajit, overlay=discarded),
+            'fixture-dropped': W.run_driver(ROOT, MENU_FIXTURE, cls.luajit, overlay=dropped),
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.scratch.cleanup()
+
+    def run_record(self, name):
+        result = self.runs[name]
+        self.assertEqual((result['status'], result['detail']), ('PASS', ''), name)
+        return result['record']
+
+    @staticmethod
+    def on_menu(record):
+        return sorted(key for key, outputs in record['rendered'].items() if 'menu' in outputs)
+
+    def test_the_real_click_puts_the_rows_of_three_files_on_the_menu_output(self):
+        for name in ('fixture', 'click'):
+            with self.subTest(driver=name):
+                record = self.run_record(name)
+                shown = self.on_menu(record)
+                # The row asked for in ui/Panel.lua is on the dropdown, and only there.
+                self.assertEqual(record['rendered'].get(MENU_KEY), ['menu'])
+                self.assertTrue(record['requests'][MENU_KEY]['marked'])
+                self.assertEqual({site.rpartition(':')[0] for site in record['requests'][MENU_KEY]['sites']},
+                                 {MENU_PANEL})
+                # Rows worded in each of the three files arrive through the one hand-over.
+                files = {site.rpartition(':')[0] for key in shown for site in record['requests'][key]['sites']}
+                self.assertLessEqual({MENU_PANEL, MENU_THEME, 'ui/Readout.lua'}, files)
+                self.assertGreaterEqual(len(shown), 60)
+                # Every optional pack returns its own entry for the row.
+                self.assertEqual(record['requests'][MENU_KEY]['languages'], record['packs'])
+                self.assertGreater(len(record['packs']), 1)
+        # The fixture's later sessions add no key: the click alone is the cause.
+        self.assertEqual(self.on_menu(self.run_record('fixture')), self.on_menu(self.run_record('click')))
+
+    def test_without_the_click_nothing_is_on_the_menu_output(self):
+        idle = self.run_record('idle')
+        self.assertEqual(self.on_menu(idle), [])
+        self.assertNotIn(MENU_KEY, idle['requests'])
+
+    def test_a_row_text_that_is_read_and_discarded_is_requested_but_not_rendered(self):
+        discarded, click = self.run_record('discarded'), self.run_record('click')
+        self.assertTrue(discarded['requests'][MENU_KEY]['marked'])
+        self.assertNotIn(MENU_KEY, discarded['rendered'])
+        # Every other row is counted as before: only the discarded answer is lost.
+        self.assertEqual(self.on_menu(discarded), [key for key in self.on_menu(click) if key != MENU_KEY])
+
+    def test_a_list_that_never_reaches_the_client_puts_no_key_on_the_menu_output(self):
+        dropped, click = self.run_record('dropped'), self.run_record('click')
+        self.assertEqual(self.on_menu(dropped), [])
+        # The panel still asked for every row: all of them are requested, none is rendered there.
+        for key in self.on_menu(click):
+            with self.subTest(key=key):
+                self.assertTrue(dropped['requests'][key]['marked'])
+        self.assertNotIn(MENU_KEY, dropped['rendered'])
+
+    def test_a_hover_field_of_a_row_is_requested_but_not_counted(self):
+        # Stated limit, on the real row: its tooltipTitle is asked for and handed to the client in
+        # the same item table, and the client shows it only for a hovered row.
+        click = self.run_record('click')
+        self.assertTrue(click['requests'][MENU_HOVER_KEY]['marked'])
+        self.assertNotIn(MENU_HOVER_KEY, click['rendered'])
+
+    def test_the_fixture_itself_fails_on_both_mutants_and_then_gives_no_evidence(self):
+        for name in ('fixture-discarded', 'fixture-dropped'):
+            with self.subTest(mutant=name):
+                result = self.runs[name]
+                self.assertEqual((result['status'], result['record']), ('FAIL', None))
+                # Its own verdict (it exits 1 after reporting its failed checks: the plain row for
+                # the first mutant, no list at the client for the second), not an error raised.
+                self.assertEqual(result['detail'], 'exit 1; driver exit 1')
+        report = W.evidence_report([MENU_KEY], None, W.merge([self.runs['fixture-discarded']]),
+                                   [self.runs['fixture-discarded']])
+        self.assertEqual(report['keys'], [{'key': MENU_KEY, 'class': 'NONE', 'staticBinding': None}])
+
+    def test_the_report_classes_of_the_flow_follow_the_rule(self):
+        declared = [MENU_KEY, MENU_HOVER_KEY]
+        for name, expected in (('click', 'RENDERED'), ('discarded', 'REQUESTED'), ('dropped', 'REQUESTED')):
+            with self.subTest(run=name):
+                result = self.runs[name]
+                report = W.evidence_report(declared, None, W.merge([result]), [result])
+                classes = {row['key']: row['class'] for row in report['keys']}
+                self.assertEqual((classes[MENU_KEY], classes[MENU_HOVER_KEY]), (expected, 'REQUESTED'))
+                # The static receipt is neither read nor changed by any of this.
+                self.assertEqual((report['staticReceipt'], report['status']),
+                                 ('not_read', 'EVIDENCE_REPORT_NOT_A_GATE'))
 
 
 if __name__ == '__main__':

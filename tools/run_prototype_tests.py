@@ -553,6 +553,11 @@ NAMES += ['l10n_rarity_tome_reach']
 # failure and with a reason, a refusal and a note missing in turn; and the real editor's Save of a server Wishlist that
 # refuses some Echoes, read from chat. A driver of tools/l10n_consumer_witness.py. Tests only.
 NAMES += ['l10n_editor_refusal_reach']
+# Issue #147: one flow that crosses files, at its output. A real click on the visible Options button in a pseudo session;
+# the only source is what the client's EasyMenu received from ui/Panel.lua through ui/Theme.lua (rows of five panel
+# builders, Readout's words and Theme's own). Controls: a missing entry arrives as plain English and is reported, the
+# click is passive, and without EasyMenu nothing is handed on. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_menu_reach']
 NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
