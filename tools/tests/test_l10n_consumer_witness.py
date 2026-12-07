@@ -347,7 +347,11 @@ if %s then button:GetScript('OnClick')(button) end
 # and a key that is not in it is not checked here.
 #   widget  labels of the first boot (loading window, consent, welcome, main panel), each set on
 #           a widget by its own consumer. The loading window's status and title lines, which
-#           follow the progress of the load, are left out.
+#           follow the progress of the load, are left out. Four labels the first boot showed
+#           until the first-player reading cuts are not listed: the login warning's level 80
+#           paragraph (read where Auto is turned on), Welcome's step position (shown once a
+#           route is picked) and its WHAT YOU WILL SEE label and line. The guide's own
+#           fixtures check that these are not shown there.
 #   chat    the boot's loaded line (core/MainLifecycle.lua) and the two answers of the Auto
 #           command, which core/Main.lua prints through its shared Say helper.
 #   menu    the rows of the Options menu after a real click: built in ui/Panel.lua, worded there
@@ -357,14 +361,14 @@ if %s then button:GetScript('OnClick')(button) end
 COVERED = {
     'widget': (
         'consent.body.onboarding_choices', 'consent.body.overwrite_risk',
-        'consent.body.replacement_without_run', 'consent.button.onboarding_close',
+        'consent.button.onboarding_close',
         'consent.button.onboarding_continue', 'consent.label.dont_warn_again',
         'consent.status.read_countdown', 'consent.status.understand', 'consent.title.overwrite_warning',
-        'guide.body.outcome_expect_label', 'guide.body.outcome_expect_welcome', 'guide.body.welcome_body',
+        'guide.body.welcome_body',
         'guide.body.welcome_paths_explore_desc', 'guide.body.welcome_paths_new_desc',
         'guide.body.why_welcome', 'guide.button.checklist_show', 'guide.button.later', 'guide.button.next',
         'guide.heading.do_label', 'guide.heading.why_label', 'guide.label.char_line',
-        'guide.label.character_level', 'guide.label.kicker', 'guide.label.step_welcome',
+        'guide.label.character_level', 'guide.label.step_welcome',
         'guide.status.gate_welcome', 'guide.title.welcome_paths_explore_title',
         'guide.title.welcome_paths_new_title', 'guide.title.welcome_title', 'guide.title.window',
         'loading.button.wishlists', 'panel.body.setup_assign_or_create', 'panel.button.assign_wishlist',
@@ -938,9 +942,9 @@ class RenderedOutputRegressionTests(unittest.TestCase):
                 self.assertEqual(list(keys), sorted(set(keys)))
                 self.assertLessEqual(set(keys), set(declared))
         self.assertEqual({output: len(keys) for output, keys in COVERED.items()},
-                         {'widget': 41, 'chat': 3, 'menu': 76})
-        self.assertEqual(len(set().union(*COVERED.values())), 120)
-        # Stated limit: these are 120 of the declared keys, not all of them.
+                         {'widget': 37, 'chat': 3, 'menu': 76})
+        self.assertEqual(len(set().union(*COVERED.values())), 116)
+        # Stated limit: these are 116 of the declared keys, not all of them.
         self.assertGreater(len(declared), 4000)
 
     def test_a_text_read_and_discarded_or_never_handed_on_fails_the_same_check(self):
