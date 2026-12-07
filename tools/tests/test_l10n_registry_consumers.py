@@ -71,15 +71,29 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         # parsed source bytes; the mutants of the tests that run before C2 (C10 to C19 come
         # first by name) push 88 of those files out, and a receipt made inside the test parsed
         # them a second time (2.4 s of this file's 24 s, measured Dec 2026). The receipt is
-        # the same either way: the report is a pure function of its inputs (C12).
-        orphan = edit(cls.full_files[PANEL], PROGRESS_CALL,
-                      PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
-        cls.orphan_receipt = cls.catalog.consumer_binding_report(
-            *binding_args(with_file(cls.full_files, PANEL, orphan)))
+        # the same either way: the report depends on its inputs only (C12 shows that on the
+        # cohort; every call of this file gave the same result for the same inputs before and
+        # after the move).
+        cls.orphan_receipt = cls.made_early(
+            PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
         # And the whole repository with the last consumer of one dated key replaced by fakes.
-        fakes = edit(cls.full_files[PANEL], PROGRESS_CALL, PROGRESS_FAKES)
-        cls.fakes_receipt = cls.catalog.consumer_binding_report(
-            *binding_args(with_file(cls.full_files, PANEL, fakes)))
+        cls.fakes_receipt = cls.made_early(PROGRESS_FAKES)
+
+    @classmethod
+    def made_early(cls, replacement):
+        """The receipt of the whole repository with the progress heading's call in the real
+        Panel replaced, or the error of making it: early() raises it in the one test that
+        reads the receipt, so a setUpClass error never takes the other tests of the class."""
+        try:
+            panel = edit(cls.full_files[PANEL], PROGRESS_CALL, replacement)
+            return cls.catalog.consumer_binding_report(*binding_args(with_file(cls.full_files, PANEL, panel)))
+        except Exception as error:
+            return error
+
+    def early(self, made):
+        if isinstance(made, Exception):
+            raise made
+        return made
 
     def test_c0_cohort_substrate_binds_the_dated_cohort_as_the_repository_does(self):
         # The substrate is real bytes: every file is the repository's own,
@@ -217,7 +231,7 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
             return sorted({problem["code"] for problem in receipt["problems"]}
                           - set(REACHABILITY_DIAGNOSTIC_CODES))
 
-        receipt = self.orphan_receipt
+        receipt = self.early(self.orphan_receipt)
         self.assertEqual(broken(receipt), ["binding-orphan"])
         self.assertEqual([(problem["key"], problem["path"]) for problem in receipt["problems"]
                           if problem["code"] == "binding-orphan"], [("panel.never_declared", PANEL)])
@@ -250,7 +264,7 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         # one. The receipt is consistent in itself, so what fails it is the class of the dated
         # key and nothing else: one more unbound key and one more problem than the repository.
         key = "panel.heading.progress"
-        receipt = self.fakes_receipt
+        receipt = self.early(self.fakes_receipt)
         self.assertEqual((self.binding(clean, key)["binding"], self.binding(receipt, key)["binding"]),
                          ("DIRECT_LITERAL_CONSUMER", "UNBOUND"))
         self.assertEqual(broken(receipt), [])
@@ -262,6 +276,23 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
             assert_binding_receipt(self, receipt, full=True)
         self.assertIn("'UNBOUND'", str(raised.exception))
         self.assertIn("'DIRECT_LITERAL_CONSUMER'", str(raised.exception))
+        # The receipt must agree with itself, whatever its keys are. A copy of the
+        # repository's receipt in which a row outside the dated 28 is unbound without its
+        # problem is refused, and so is one whose count is not that of its list.
+        other = next(row["key"] for row in clean["keys"]
+                     if row["key"] not in CURRENT_KEYS and row["binding"] != "UNBOUND")
+        doctored = dict(clean, keys=[dict(row, binding="UNBOUND") if row["key"] == other else row
+                                     for row in clean["keys"]])
+        self.assertEqual(broken(doctored), [])
+        with self.assertRaises(AssertionError) as raised:
+            assert_binding_receipt(self, doctored, full=True)
+        self.assertIn(other, str(raised.exception))
+        for name in ("UNBOUND", "problems"):
+            with self.subTest(count=name):
+                doctored = dict(clean, counts=dict(clean["counts"], **{name: clean["counts"][name] + 1}))
+                with self.assertRaises(AssertionError) as raised:
+                    assert_binding_receipt(self, doctored, full=True)
+                self.assertIn(str(clean["counts"][name] + 1), str(raised.exception))
 
     def test_c3_last_genuine_direct_consumer_removed_with_fakes_retained(self):
         key = "panel.heading.progress"
