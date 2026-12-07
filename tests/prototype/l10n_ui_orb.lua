@@ -159,8 +159,9 @@ do
  local exactN=0
  for _ in pairs(BOOK.exact) do exactN=exactN+1 end
  -- Source16: the offer-open paragraph left the book; the window says it as
- -- three keyed paragraphs (section 7b). The unassigned-loadout format adds one.
- check(exactN>340 and #BOOK.formats==26,'Orb book admitted whole: '..exactN..' exact, '..#BOOK.formats..' formats')
+ -- three keyed paragraphs (section 7b). The unassigned-loadout and
+ -- empty-loadout formats add one each.
+ check(exactN>340 and #BOOK.formats==27,'Orb book admitted whole: '..exactN..' exact, '..#BOOK.formats..' formats')
 end
 -- Raw text of a key in the book (the producer's bytes).
 local function RawOf(key)

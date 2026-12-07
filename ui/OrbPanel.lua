@@ -1027,6 +1027,8 @@ local ORB_REMAINDER={exact={
 },formats={
     {format="Loadout %d has no wishlist association. Set it in the Echo Journal.",
         key="automation.status.loadout_unassigned", fields={"slot"}},
+    {format="Loadout %d is empty. A Wishlist can be assigned once it holds Echoes.",
+        key="automation.status.loadout_empty", fields={"slot"}},
     {format="The saved data format marker is not a valid format number (%s%s). This build writes format %s. The data is kept unchanged and read-only.",
         key="orb.runtime.format_marker_invalid", fields={"marker_type", "marker_text", "supported"}, nested={marker_type={["unknown type"]="orb.runtime.marker_type_unknown"}}},
     {format="Saved data format %d did not pass this build's check for format %d data (field: %s). This build writes format %d. The data is kept unchanged and read-only.",

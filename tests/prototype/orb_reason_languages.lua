@@ -344,6 +344,36 @@ do
 end
 
 
+-- Empty Saved Build #1 (live test.9905 with ElvUI, Russian and Polish): the
+-- adapter's empty-build reason under a disabled Start is shown in the
+-- session's language; the populated case above is unchanged.
+do
+ local key='automation.status.loadout_empty'
+ local raw='Loadout 1 is empty. A Wishlist can be assigned once it holds Echoes.'
+ for _,lang in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+  local H,M,A,O,ui=World(lang,{noPlan=true})
+  H.perks.serverBuildSlots={[1]={name='Loadout 1',verified=true,echoes={}}}
+  H.perks.serverActiveSlot=1;H.Notify();A.Poll()
+  local L=Nexus.Localization
+  local can,why=M.CanStart()
+  check(can==false and why==raw,lang..': empty build: exact adapter reason still refuses Start',why)
+  check(A.WishlistNote()==raw,lang..': empty build: the adapter note is the English source',A.WishlistNote())
+  Nexus.OrbPanel.Refresh();H.Advance(.3)
+  local translated,source=L.Format(key,{slot=L.Count(1)})
+  local label=L.Text('orb.label.start_reason')
+  check(source==(lang=='enUS' and 'base' or 'candidate'),lang..': empty build: real catalogue entry exists',source)
+  check(Whole(ui.f.startWhy)==label..' '..translated,lang..': empty build: the visible Start reason is translated',Whole(ui.f.startWhy))
+  check(lang=='enUS' or not Whole(ui.f.startWhy):find(raw,1,true),lang..': empty build: no English sentence left',Whole(ui.f.startWhy))
+  check(not ui.f.start:IsEnabled() and H.Count('orb-spend')==0 and H.Count('orb-redraw')==0
+   and H.Count('take')==0,lang..': empty build: disabled Start, no Orb or Echo action')
+ end
+ -- Absent seam: the raw English, as before.
+ local seam=Nexus.Localization
+ Nexus.Localization=nil
+ check(Nexus.OrbPanel.Phrase(raw)==raw,'empty build: absent seam shows the English')
+ Nexus.Localization=seam
+end
+
 if #failures>0 then
  for _,f in ipairs(failures) do print('FAIL '..f) end
  print('orb_reason_languages: '..#failures..' failure(s) of '..checks..' checks')
