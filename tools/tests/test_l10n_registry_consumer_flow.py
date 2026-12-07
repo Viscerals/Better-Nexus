@@ -49,8 +49,9 @@ globals().update({name: value for name, value in vars(_registry_support()).items
 # in test_l10n_registry_consumers.py (C0-C19). Its setUpClass and helper
 # methods are _ConsumerBindingMixin of l10n_registry_support.py, verbatim.
 class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
-    """S8: the registered current-repository static consumer binding gate
-    and its negative controls on in-memory edits of the real bytes."""
+    """S8: the negative controls of the static consumer binding analysis on in-memory
+    edits of the real bytes (C20-C39). The repository's own receipt is C2, in
+    test_l10n_registry_consumers.py."""
 
     def test_c20_table_write_and_receiver_origins_follow_the_actual_object(self):
         # Review fix 3 (SPEC-147-S8-RF2-1..3): a table written through a

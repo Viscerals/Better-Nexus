@@ -5,9 +5,13 @@ Registered in PYTHON_TESTS of tools/run_prototype_tests.py; tools/ci_check.py ru
 process within PYTHON_TEST_TIMEOUT_SECONDS. The runtime controls need `luajit` on PATH, as the CI
 suite does: a missing runtime fails them, it is never skipped.
 
-What is tested is the evidence rule itself, not the repository's coverage: this file never
+Two things are tested. The evidence rule itself (every class but the last). And, in
+RenderedOutputRegressionTests, that the keys listed in COVERED are still shown on their output:
+since Dec 2026 this is the blocking check of what the product shows, in place of the assertion of
+C2 (test_l10n_registry_consumers.py) that every declared key has a statically proved path to an
+output, which never held. It covers three real paths and the listed keys only. This file never
 asserts that every declared key is witnessed (it is not: see the tool's report), and it neither
-reads nor judges the registered static gate (C2 of test_l10n_registry_consumers.py).
+reads nor judges the static receipt, which C2 still checks for broken references.
 
 RecordAndReportTests need no runtime: the record parser accepts only a complete well-formed
 record, a failed driver contributes nothing, and the classes follow the stated rule.
@@ -19,6 +23,9 @@ discarded call. CrossFileMenuFlowTests do the same for one real flow that crosse
 Options menu (ui/Panel.lua builds the rows, ui/Theme.lua gives them to the client's EasyMenu):
 the listed fixture l10n_menu_reach unchanged, its click without expectations, no click, the
 row's text read and discarded in ui/Panel.lua, and the list never handed on in ui/Theme.lua.
+RenderedOutputRegressionTests run the unchanged checkout twice (the boot with the Auto command
+given twice, and l10n_menu_reach) and four in-memory mutants of the same paths, on which the same
+check fails.
 No file of the checkout is written. Synthetic offline evidence only.
 """
 import importlib.util, pathlib, sys, tempfile, unittest
@@ -332,6 +339,93 @@ local button = assert(NexusPanel and NexusPanel._menuBtn, 'the Options button')
 assert(button:IsVisible(), 'the Options button is visible')
 if %s then button:GetScript('OnClick')(button) end
 '''
+
+
+# The rendered-output regressions (RenderedOutputRegressionTests). Three real paths, each with the
+# keys a run of the unchanged checkout shows on it (the same set in every one of six runs in a
+# row when this list was made, Dec 2026). The list says what is covered; it is not the catalog,
+# and a key that is not in it is not checked here.
+#   widget  labels of the first boot (loading window, consent, welcome, main panel), each set on
+#           a widget by its own consumer. The loading window's status and title lines, which
+#           follow the progress of the load, are left out.
+#   chat    the boot's loaded line (core/MainLifecycle.lua) and the two answers of the Auto
+#           command, which core/Main.lua prints through its shared Say helper.
+#   menu    the rows of the Options menu after a real click: built in ui/Panel.lua, worded there
+#           and in ui/Readout.lua, ui/Theme.lua and core/Updates.lua, handed to the client's
+#           EasyMenu in ui/Theme.lua. Rows whose English another key also has are left out (the
+#           witness never tells twins apart), and so are the hover fields of a row.
+COVERED = {
+    'widget': (
+        'consent.body.onboarding_choices', 'consent.body.overwrite_risk',
+        'consent.body.replacement_without_run', 'consent.button.onboarding_close',
+        'consent.button.onboarding_continue', 'consent.label.dont_warn_again',
+        'consent.status.read_countdown', 'consent.status.understand', 'consent.title.overwrite_warning',
+        'guide.body.outcome_expect_label', 'guide.body.outcome_expect_welcome', 'guide.body.welcome_body',
+        'guide.body.welcome_paths_explore_desc', 'guide.body.welcome_paths_new_desc',
+        'guide.body.why_welcome', 'guide.button.checklist_show', 'guide.button.later', 'guide.button.next',
+        'guide.heading.do_label', 'guide.heading.why_label', 'guide.label.char_line',
+        'guide.label.character_level', 'guide.label.kicker', 'guide.label.step_welcome',
+        'guide.status.gate_welcome', 'guide.title.welcome_paths_explore_title',
+        'guide.title.welcome_paths_new_title', 'guide.title.welcome_title', 'guide.title.window',
+        'loading.button.wishlists', 'panel.body.setup_assign_or_create', 'panel.button.assign_wishlist',
+        'panel.button.change_wishlist', 'panel.button.create_wishlist', 'panel.button.hub_builds',
+        'panel.button.hub_wishlist', 'panel.button.my_builds', 'panel.button.options', 'panel.button.orbs',
+        'panel.status.setup_assign', 'usertext.value.wishlist_none_assigned_cell',
+    ),
+    'chat': ('command.chat.automation_off', 'command.chat.automation_on', 'main.chat.loaded'),
+    'menu': (
+        'panel.menu.appearance', 'panel.menu.auto_explained', 'panel.menu.dps_records_show',
+        'panel.menu.hud_use_server_undetected', 'panel.menu.language_active',
+        'panel.menu.language_automatic', 'panel.menu.language_in_use', 'panel.menu.language_row_pending',
+        'panel.menu.language_saved_after_reload', 'panel.menu.language_title', 'panel.menu.log_viewer',
+        'panel.menu.notices_announce', 'panel.menu.notices_off', 'panel.menu.notices_on',
+        'panel.menu.notices_row_on_test', 'panel.menu.notices_stable_and_test',
+        'panel.menu.notices_stable_only', 'panel.menu.open_settings', 'panel.menu.reference',
+        'panel.menu.reset_position', 'panel.menu.section_help', 'panel.menu.section_notices',
+        'panel.menu.section_panel', 'panel.menu.section_session', 'panel.menu.setup_checklist',
+        'panel.menu.setup_information', 'panel.menu.size_larger', 'panel.menu.size_reset',
+        'panel.menu.size_row', 'panel.menu.size_smaller', 'panel.menu.support_report',
+        'panel.note.language_automatic', 'panel.note.language_reload', 'panel.note.language_scope',
+        'panel.note.pause_scope', 'panel.note.pause_sent_may_finish', 'readout.menu.activate_never',
+        'readout.menu.allow_freeze', 'readout.menu.allow_reroll', 'readout.menu.auto_manage_tomes',
+        'readout.menu.auto_reference', 'readout.menu.auto_selected_off', 'readout.menu.banish',
+        'readout.menu.lock_echoes', 'readout.menu.orb_never', 'readout.menu.random_roll',
+        'readout.menu.random_roll_limits', 'readout.menu.random_roll_rule', 'readout.menu.save_run',
+        'readout.menu.take_needed', 'readout.value.setting_off', 'readout.value.setting_on',
+        'readout.value.setting_unset_acts_off', 'theme.label.palette_amethyst', 'theme.label.palette_auric',
+        'theme.label.palette_ember', 'theme.label.palette_emerald', 'theme.label.palette_graphite',
+        'theme.label.palette_sapphire', 'theme.label.style_slate', 'theme.label.style_vista',
+        'theme.menu.colour_choice', 'theme.menu.colour_default', 'theme.menu.colour_title',
+        'theme.menu.opacity_choice', 'theme.menu.opacity_default', 'theme.menu.style_default',
+        'theme.menu.style_title', 'theme.value.hue_blue', 'theme.value.hue_gold', 'theme.value.hue_gray',
+        'theme.value.hue_green', 'theme.value.hue_orange', 'theme.value.hue_purple', 'theme.value.summary',
+        'update.menu.no_verified_info',
+    ),
+}
+# The driver of the widget and chat paths: the boot, then the Auto command twice (on, then off).
+BOOT_DRIVER = DRIVER_HEAD + r'''
+SlashCmdList.NEXUS('auto'); H.Advance(.2, .1)
+SlashCmdList.NEXUS('auto'); H.Advance(.2, .1)
+'''
+# The shared chat helper of core/Main.lua, and the same helper reading the text and printing the
+# key's name instead.
+CHAT_HOST = 'core/Main.lua'
+CHAT_SAY = b'local function Say(key) PrintText(UiText(key)) end'
+CHAT_SAY_DISCARDED = b'local function Say(key) local unused = UiText(key); Print(key) end'
+
+
+def not_shown(record, output, keys):
+    """The keys among `keys` that a driver's record does not show on `output`. A key is shown
+    there when product code asked the seam for it in the pseudo session, the answer's own marked
+    bytes then stood on that output (the probe's rule), and for the sampled calls every optional
+    pack returned its own entry."""
+    missing = []
+    for key in keys:
+        request = record['requests'].get(key)
+        if not (request and request['marked'] and request['languages'] == record['packs']
+                and len(record['packs']) > 1 and output in record['rendered'].get(key, ())):
+            missing.append(key)
+    return missing
 
 
 def lua_table(mapping):
@@ -782,6 +876,113 @@ class CrossFileMenuFlowTests(unittest.TestCase):
                 # The static receipt is neither read nor changed by any of this.
                 self.assertEqual((report['staticReceipt'], report['status']),
                                  ('not_read', 'EVIDENCE_REPORT_NOT_A_GATE'))
+
+
+class RenderedOutputRegressionTests(unittest.TestCase):
+    """The blocking check of what the product shows, for the three paths of COVERED: on the
+    unchanged checkout every listed key is on its output, with every optional pack's own entry.
+    It fails when the text of a listed key is read and discarded, replaced, or never handed to
+    the client, which the mutants show with the same check. A key outside COVERED is not checked."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.luajit = W.find_luajit()
+        if not cls.luajit:
+            raise AssertionError('no luajit on PATH: the rendered-output regressions are NOT_RUN and fail')
+        cls.scratch = tempfile.TemporaryDirectory(prefix='nexus-l10n-witness-covered-')
+        cls.boot = cls.write('boot.lua', BOOT_DRIVER)
+        # The unchanged checkout: nothing here depends on the text of a product line.
+        cls.runs = {
+            'boot': W.run_driver(ROOT, 'boot', cls.luajit, driver_path=cls.boot),
+            'menu': W.run_driver(ROOT, MENU_FIXTURE, cls.luajit),
+        }
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.scratch.cleanup()
+
+    @classmethod
+    def write(cls, name, data):
+        path = pathlib.Path(cls.scratch.name) / name
+        path.write_bytes(data if isinstance(data, bytes) else data.encode('utf-8'))
+        return path
+
+    def mutant(self, name, driver, host, old, new):
+        """The run of `driver` with the one occurrence of `old` in the real bytes of `host`
+        replaced by `new`, in memory."""
+        data = (ROOT / host).read_bytes()
+        self.assertEqual(data.count(old), 1, host)
+        replacement = self.write(name + '.host.lua', data.replace(old, new))
+        overlay = self.write(name + '.overlay.lua', 'return {["%s"] = "%s"}\n' % (host, replacement.as_posix()))
+        return W.run_driver(ROOT, name, self.luajit, driver_path=driver, overlay=overlay)
+
+    def assert_shown(self, result, output):
+        """The check: the driver passed and every key of COVERED[output] is on that output."""
+        self.assertEqual((result['status'], result['detail']), ('PASS', ''), result['name'])
+        self.assertEqual(not_shown(result['record'], output, COVERED[output]), [],
+                         'covered keys no longer shown on the %s output' % output)
+
+    def test_every_covered_key_is_shown_on_its_output_in_every_pack(self):
+        for output, run in (('widget', 'boot'), ('chat', 'boot'), ('menu', 'menu')):
+            with self.subTest(output=output):
+                self.assert_shown(self.runs[run], output)
+
+    def test_the_covered_keys_are_declared_keys_and_not_the_catalog(self):
+        declared = W.declared_keys(ROOT)
+        for output, keys in COVERED.items():
+            with self.subTest(output=output):
+                self.assertEqual(list(keys), sorted(set(keys)))
+                self.assertLessEqual(set(keys), set(declared))
+        self.assertEqual({output: len(keys) for output, keys in COVERED.items()},
+                         {'widget': 41, 'chat': 3, 'menu': 76})
+        self.assertEqual(len(set().union(*COVERED.values())), 120)
+        # Stated limit: these are 120 of the declared keys, not all of them.
+        self.assertGreater(len(declared), 4000)
+
+    def test_a_text_read_and_discarded_or_never_handed_on_fails_the_same_check(self):
+        click = self.write('click.lua', MENU_DRIVER % 'true')
+        chat = [key for key in COVERED['chat'] if key.startswith('command.')]
+        cases = (
+            # The loading window asks for its button's text, discards it and sets the English.
+            ('widget-discarded', self.boot, 'widget', HOST, REAL_CALL,
+             b'local unused=T("%s");f.localButton:SetText("%s")' % (REAL_KEY.encode('ascii'),
+                                                                   REAL_ENGLISH.encode('ascii')),
+             [REAL_KEY]),
+            # The shared chat helper asks for the text and prints the key's name.
+            ('chat-discarded', self.boot, 'chat', CHAT_HOST, CHAT_SAY, CHAT_SAY_DISCARDED, chat),
+            # The panel asks for one row's text, discards it and gives the row its English.
+            ('menu-discarded', click, 'menu', MENU_PANEL, MENU_ITEM, MENU_ITEM_DISCARDED, [MENU_KEY]),
+            # Theme takes the whole list from the panel and never gives it to the client.
+            ('menu-dropped', click, 'menu', MENU_THEME, MENU_HANDOVER, b'local kept = items',
+             list(COVERED['menu'])),
+        )
+        for name, driver, output, host, old, new, lost in cases:
+            with self.subTest(mutant=name):
+                result = self.mutant(name, driver, host, old, new)
+                self.assertEqual((result['status'], result['detail']), ('PASS', ''))
+                record = result['record']
+                self.assertEqual(not_shown(record, output, COVERED[output]), lost)
+                with self.assertRaises(AssertionError) as raised:
+                    self.assert_shown(result, output)
+                self.assertIn(lost[0], str(raised.exception))
+                # Each lost text was still asked for: a request alone never passes the check.
+                for key in lost:
+                    self.assertTrue(record['requests'][key]['marked'], key)
+                # The other path of the same run is as before.
+                if driver == self.boot:
+                    self.assert_shown(result, 'chat' if output == 'widget' else 'widget')
+        # The click driver without a mutant passes the check, so each menu failure is the mutant's.
+        self.assert_shown(W.run_driver(ROOT, 'click', self.luajit, driver_path=click), 'menu')
+
+    def test_a_driver_that_does_not_pass_fails_the_check(self):
+        # A failed or missing run is never read as nothing to report.
+        boot = self.runs['boot']
+        for status, detail in (('FAIL', 'exit 1; driver exit 1'), ('PASS', 'a detail')):
+            with self.subTest(status=status, detail=detail):
+                with self.assertRaises(AssertionError):
+                    self.assert_shown(dict(boot, status=status, detail=detail), 'chat')
+        with self.assertRaises(AssertionError):
+            self.assert_shown(dict(boot, record=dict(boot['record'], packs=['frFR'])), 'chat')
 
 
 if __name__ == '__main__':

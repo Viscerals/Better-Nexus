@@ -8,10 +8,13 @@ Python 3.9+, standard library only. A `luajit` executable is needed; no network 
     python tools/l10n_consumer_witness.py --drivers all      # every listed fixture as a driver
     python tools/l10n_consumer_witness.py --drivers l10n_ui_panel,l10n_ui_orb --no-static
 
-Why it exists. The registered static gate (tools/l10n_catalog.py --consumers, test C2 of
-tools/tests/test_l10n_registry_consumers.py) asks for a syntactic proof that every declared key's
-localization result may flow into a client output. This tool does not change, replace or relax
-that gate. It adds an independent observation: existing fixtures (the drivers) are run unchanged
+Why it exists. The static consumer receipt (tools/l10n_catalog.py --consumers) looks for a
+syntactic proof that every declared key's localization result may flow into a client output. It
+finds none for most keys, including keys whose text is shown, so since Dec 2026 test C2 of
+tools/tests/test_l10n_registry_consumers.py blocks only on a broken reference in that receipt and
+keeps its unbound keys as a diagnostic; the receipt and the exit status of --consumers are
+unchanged. This tool neither reads that verdict nor changes the receipt. It adds an independent
+observation: existing fixtures (the drivers) are run unchanged
 under tests/prototype/l10n_witness_support.lua, which records what the real TOC-loaded product
 code asks the real seam for and what it then shows. The exact evidence rule and its limits are
 stated at the top of that file and repeated in the report (EVIDENCE_RULE, LIMITS).
@@ -33,6 +36,10 @@ optional pack that fell back to English for a sampled call, a key no declaration
 status is 0 then, 1 otherwise, 2 when the runtime or an input is unavailable. Nothing is
 written in the checkout. Synthetic offline evidence of the harness model only: never native
 display, glyph, font, layout, translation quality or rights evidence.
+
+This report is not a gate and CI does not run it. What CI does run is
+tools/tests/test_l10n_consumer_witness.py, whose RenderedOutputRegressionTests use run_driver and
+the probe to require that a listed set of keys on three real paths is still shown.
 """
 from __future__ import annotations
 import argparse, concurrent.futures, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
@@ -418,7 +425,7 @@ def main(argv=None):
     if options.output:
         options.output.write_text(json.dumps(report, indent=1, sort_keys=True) + '\n', encoding='utf-8')
         print('REPORT', options.output.resolve())
-    print('RESULT: %s (evidence report; the static gate is unchanged and is not judged here)'
+    print('RESULT: %s (evidence report; the static receipt is unchanged and is not judged here)'
           % ('COMPLETE' if report['complete'] else 'INCOMPLETE'))
     return 0 if report['complete'] else 1
 
