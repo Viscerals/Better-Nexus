@@ -24,8 +24,8 @@ Options menu (ui/Panel.lua builds the rows, ui/Theme.lua gives them to the clien
 the listed fixture l10n_menu_reach unchanged, its click without expectations, no click, the
 row's text read and discarded in ui/Panel.lua, and the list never handed on in ui/Theme.lua.
 RenderedOutputRegressionTests run the unchanged checkout twice (the boot with the Auto command
-given twice, and l10n_menu_reach) and four in-memory mutants of the same paths, on which the same
-check fails.
+given twice, and the Options click) and four in-memory mutants of the same paths, on which the
+same check fails.
 No file of the checkout is written. Synthetic offline evidence only.
 """
 import importlib.util, pathlib, sys, tempfile, unittest
@@ -891,10 +891,14 @@ class RenderedOutputRegressionTests(unittest.TestCase):
             raise AssertionError('no luajit on PATH: the rendered-output regressions are NOT_RUN and fail')
         cls.scratch = tempfile.TemporaryDirectory(prefix='nexus-l10n-witness-covered-')
         cls.boot = cls.write('boot.lua', BOOT_DRIVER)
-        # The unchanged checkout: nothing here depends on the text of a product line.
+        cls.click = cls.write('click.lua', MENU_DRIVER % 'true')
+        # The unchanged checkout. Nothing here depends on the text of a product line, and neither
+        # driver has expectations of its own (l10n_menu_reach, the same click with its own
+        # checks, is a listed fixture and is run by CrossFileMenuFlowTests), so a key that is no
+        # longer shown is named by the check below.
         cls.runs = {
             'boot': W.run_driver(ROOT, 'boot', cls.luajit, driver_path=cls.boot),
-            'menu': W.run_driver(ROOT, MENU_FIXTURE, cls.luajit),
+            'menu': W.run_driver(ROOT, 'click', cls.luajit, driver_path=cls.click),
         }
 
     @classmethod
@@ -940,7 +944,7 @@ class RenderedOutputRegressionTests(unittest.TestCase):
         self.assertGreater(len(declared), 4000)
 
     def test_a_text_read_and_discarded_or_never_handed_on_fails_the_same_check(self):
-        click = self.write('click.lua', MENU_DRIVER % 'true')
+        click = self.click
         chat = [key for key in COVERED['chat'] if key.startswith('command.')]
         cases = (
             # The loading window asks for its button's text, discards it and sets the English.
@@ -971,8 +975,6 @@ class RenderedOutputRegressionTests(unittest.TestCase):
                 # The other path of the same run is as before.
                 if driver == self.boot:
                     self.assert_shown(result, 'chat' if output == 'widget' else 'widget')
-        # The click driver without a mutant passes the check, so each menu failure is the mutant's.
-        self.assert_shown(W.run_driver(ROOT, 'click', self.luajit, driver_path=click), 'menu')
 
     def test_a_driver_that_does_not_pass_fails_the_check(self):
         # A failed or missing run is never read as nothing to report.
