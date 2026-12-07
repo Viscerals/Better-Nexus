@@ -62,6 +62,21 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
     module text for what it blocks on) and the negative controls of the analysis on
     in-memory edits of the real bytes."""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # The receipt the second C2 test judges (the whole repository with one reference to a
+        # key no declaration knows) is made here, while the tool still holds the parse of the
+        # repository's 100 files that the mixin just made. The tool keeps a bounded number of
+        # parsed source bytes; the mutants of the tests that run before C2 (C10 to C19 come
+        # first by name) push 88 of those files out, and a receipt made inside the test parsed
+        # them a second time (2.4 s of this file's 24 s, measured Dec 2026). The receipt is
+        # the same either way: the report is a pure function of its inputs (C12).
+        orphan = edit(cls.full_files[PANEL], PROGRESS_CALL,
+                      PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
+        cls.orphan_receipt = cls.catalog.consumer_binding_report(
+            *binding_args(with_file(cls.full_files, PANEL, orphan)))
+
     def test_c0_cohort_substrate_binds_the_dated_cohort_as_the_repository_does(self):
         # The substrate is real bytes: every file is the repository's own,
         # only Nexus.toc drops the lines of files outside it.
@@ -189,18 +204,19 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
 
     def test_c2_the_repository_assertion_still_fails_on_each_broken_reference(self):
         # C2 is not a skip. On the whole repository, with one in-memory edit of the real
-        # bytes, its own assertion fails for a key no declaration knows; that receipt also
-        # holds the repository's unbound keys, which are not what fails it.
+        # bytes (the receipt of setUpClass), its own assertion fails for a key no declaration
+        # knows; that receipt also holds the repository's unbound keys, which are not what
+        # fails it.
         files = self.full_files
 
         def broken(receipt):
             return sorted({problem["code"] for problem in receipt["problems"]}
                           - set(REACHABILITY_DIAGNOSTIC_CODES))
 
-        orphan = edit(files[PANEL], PROGRESS_CALL,
-                      PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
-        receipt = self.catalog.consumer_binding_report(*binding_args(with_file(files, PANEL, orphan)))
+        receipt = self.orphan_receipt
         self.assertEqual(broken(receipt), ["binding-orphan"])
+        self.assertEqual([(problem["key"], problem["path"]) for problem in receipt["problems"]
+                          if problem["code"] == "binding-orphan"], [("panel.never_declared", PANEL)])
         self.assertGreater(receipt["counts"]["UNBOUND"], 0)
         with self.assertRaises(AssertionError) as raised:
             assert_binding_receipt(self, receipt, full=True)
