@@ -76,6 +76,10 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
                       PROGRESS_CALL + b' local o = Nexus.Localization.Text("panel.never_declared")')
         cls.orphan_receipt = cls.catalog.consumer_binding_report(
             *binding_args(with_file(cls.full_files, PANEL, orphan)))
+        # And the whole repository with the last consumer of one dated key replaced by fakes.
+        fakes = edit(cls.full_files[PANEL], PROGRESS_CALL, PROGRESS_FAKES)
+        cls.fakes_receipt = cls.catalog.consumer_binding_report(
+            *binding_args(with_file(cls.full_files, PANEL, fakes)))
 
     def test_c0_cohort_substrate_binds_the_dated_cohort_as_the_repository_does(self):
         # The substrate is real bytes: every file is the repository's own,
@@ -227,6 +231,7 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         clean = s8_full_receipt(self.catalog, files)
         self.assertEqual(broken(clean), [])
         assert_binding_receipt(self, clean, full=True)
+        clean_rows = {row["key"]: row["binding"] for row in clean["keys"]}
         codes = [code for code in self.catalog.BINDING_PROBLEM_CODES
                  if code not in REACHABILITY_DIAGNOSTIC_CODES]
         self.assertEqual(sorted(codes), ["binding-kind", "binding-mutation", "binding-orphan",
@@ -240,17 +245,23 @@ class ConsumerBindingTests(_ConsumerBindingMixin, unittest.TestCase):
         # A receipt that calls itself valid while it lists a problem is refused too.
         with self.assertRaises(AssertionError):
             assert_binding_receipt(self, dict(clean, valid=True), full=True)
-        # A dated key that lost its consumer (C3 and C8 make that receipt from real bytes on
-        # the cohort) is one more unbound key among thousands, and its problem is a diagnostic
-        # one: it fails by its class.
+        # A dated key whose last consumer is replaced by fakes (the receipt of setUpClass, from
+        # real bytes) is one more unbound key among thousands, and its problem is a diagnostic
+        # one. The receipt is consistent in itself, so what fails it is the class of the dated
+        # key and nothing else: one more unbound key and one more problem than the repository.
         key = "panel.heading.progress"
-        self.assertEqual(self.binding(clean, key)["binding"], "DIRECT_LITERAL_CONSUMER")
-        doctored = dict(clean, keys=[dict(row, binding="UNBOUND") if row["key"] == key else row
-                                     for row in clean["keys"]])
-        self.assertEqual(broken(doctored), [])
+        receipt = self.fakes_receipt
+        self.assertEqual((self.binding(clean, key)["binding"], self.binding(receipt, key)["binding"]),
+                         ("DIRECT_LITERAL_CONSUMER", "UNBOUND"))
+        self.assertEqual(broken(receipt), [])
+        self.assertEqual((receipt["counts"]["UNBOUND"], receipt["counts"]["problems"]),
+                         (clean["counts"]["UNBOUND"] + 1, clean["counts"]["problems"] + 1))
+        self.assertEqual([row["key"] for row in receipt["keys"] if row["binding"] != clean_rows[row["key"]]],
+                         [key])
         with self.assertRaises(AssertionError) as raised:
-            assert_binding_receipt(self, doctored, full=True)
-        self.assertIn(key, str(raised.exception))
+            assert_binding_receipt(self, receipt, full=True)
+        self.assertIn("'UNBOUND'", str(raised.exception))
+        self.assertIn("'DIRECT_LITERAL_CONSUMER'", str(raised.exception))
 
     def test_c3_last_genuine_direct_consumer_removed_with_fakes_retained(self):
         key = "panel.heading.progress"
