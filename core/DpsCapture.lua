@@ -3695,15 +3695,22 @@ function DPS.GetEchoKey(echoes)
     return EchoKey(NormalizeEchoes(echoes))
 end
 
+local function PersonalRecordForEchoKey(key, category)
+    return DPS.MaterializeRecord(PersonalForKey(key, category))
+end
+
+local function LeaderboardForEchoKey(key, category)
+    return SortedEntries(GlobalForKey(key, category))
+end
+
 function DPS.GetPersonalBestForEchoes(echoes, category)
     MigrateLocalLockedBaseline()
-    return DPS.MaterializeRecord(
-        PersonalForKey(DPS.GetEchoKey(echoes), category))
+    return PersonalRecordForEchoKey(DPS.GetEchoKey(echoes), category)
 end
 
 function DPS.GetLeaderboardForEchoes(echoes, category)
     MigrateLocalLockedBaseline()
-    return SortedEntries(GlobalForKey(DPS.GetEchoKey(echoes), category))
+    return LeaderboardForEchoKey(DPS.GetEchoKey(echoes), category)
 end
 
 -- The main HUD shows this character's best Dummy and Lich King rows, its
@@ -3780,10 +3787,16 @@ function DPS.GetSharedHudProjection(playerName, echoes)
         info=Read(DPS.GetPlayerInfo, playerName, true),
     }}
     if type(echoes) == "table" then
-        local dummyPersonal = Read(DPS.GetPersonalBestForEchoes, echoes, "dummy")
-        local lkPersonal = Read(DPS.GetPersonalBestForEchoes, echoes, "lk")
-        local dummyRows = Read(DPS.GetLeaderboardForEchoes, echoes, "dummy")
-        local lkRows = Read(DPS.GetLeaderboardForEchoes, echoes, "lk")
+        local haveEchoKey, echoKey = pcall(DPS.GetEchoKey, echoes)
+        local dummyPersonal, lkPersonal, dummyRows, lkRows
+        if haveEchoKey then
+            dummyPersonal = Read(PersonalRecordForEchoKey, echoKey, "dummy")
+            lkPersonal = Read(PersonalRecordForEchoKey, echoKey, "lk")
+            dummyRows = Read(LeaderboardForEchoKey, echoKey, "dummy")
+            lkRows = Read(LeaderboardForEchoKey, echoKey, "lk")
+        else
+            failed = true
+        end
         value.performance = {
             dummy={personal=dummyPersonal,
                 global=type(dummyRows) == "table" and dummyRows[1] or nil},

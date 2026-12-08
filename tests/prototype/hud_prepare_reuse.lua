@@ -178,6 +178,43 @@ do
   'the global exact-set rows are shown')
 end
 
+-- Exact-set rows share one fingerprint on rebuild and none on a cache hit.
+do
+ local D=Nexus.DpsCapture
+ local model=assert(Nexus.Panel._lastModel)
+ local echoes=model.progress.dpsEchoes
+ local expected=Oracle(model)
+ local getKey=D.GetEchoKey
+ local calls=0
+ D.GetEchoKey=function(...)
+  calls=calls+1
+  return getKey(...)
+ end
+ Nexus.Revisions.Advance(Nexus.Revisions.DPS_CHANGED,{source='exact-set fingerprint fixture'})
+ local ok,cold,warm=pcall(function()
+  local c=D.GetSharedHudProjection(UnitName('player'),echoes)
+  local n=calls
+  local w=D.GetSharedHudProjection(UnitName('player'),echoes)
+  check(Same(c,expected) and Same(w,expected),'exact-set rows retain all public-read values')
+  return n,calls-n
+ end)
+ D.GetEchoKey=getKey
+ assert(ok,cold)
+ print('HUD_REUSE exact-set fingerprints cold/warm',cold,warm)
+ check(cold==1 and warm==0,'the cold HUD fingerprints once, the warm HUD not at all: '..cold..'/'..warm)
+ -- A failed normalization leaves the character summary available and must
+ -- not cache partial exact-set rows or affect the next successful read.
+ Nexus.Revisions.Advance(Nexus.Revisions.DPS_CHANGED,{source='fingerprint failure fixture'})
+ D.GetEchoKey=function() error('injected fingerprint failure') end
+ local failureOK,unavailable=pcall(D.GetSharedHudProjection,UnitName('player'),echoes)
+ D.GetEchoKey=getKey
+ assert(failureOK,unavailable)
+ check(Same(unavailable.bestDps,expected.bestDps) and next(unavailable.performance.dummy)==nil
+  and next(unavailable.performance.lk)==nil,'a failed fingerprint leaves only the character summary')
+ check(Same(D.GetSharedHudProjection(UnitName('player'),echoes),expected),
+  'a failed fingerprint does not cache a partial projection')
+end
+
 -- 1. Repeated identical preparations walk no stored row, build no projection
 -- and copy the model once each (the view model's defensive result copy).
 do
