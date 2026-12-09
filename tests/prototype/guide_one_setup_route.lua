@@ -115,6 +115,10 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   check(lesson:find('Step 4 of 4',1,true),'enUS: the tour totals four steps after selection')
   check(lesson:find('Closing the window does not stop the run.',1,true),'enUS: the inline lesson explains that closing does not stop it')
  end
+ for _,c in ipairs(NexusGuidedSetup.children or {}) do
+  if c.kind=='Button' and c:IsShown() and (c:GetText() or ''):find(lessonTitle,1,true) then c:Click(); break end
+ end
+ check(not (U.VisibleText() or ''):find(copy,1,true),language..': Hide collapses the inline lesson')
  check(#H.actions==beforeActions and #H.sent==beforeSends and not Nexus.RecomputeStats().autoEnabled,language..': reading remains passive')
  check(G.SetPath('existing') and Same(G.Order(),G.STEPS),language..': a kept "existing" place is the setup route')
  U.Render()

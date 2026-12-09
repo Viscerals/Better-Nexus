@@ -1446,7 +1446,13 @@ function VIEW.summary(g, s, ctx, c, y)
     for _, l in ipairs(fin.lessons or {}) do
         local id, open = l.id, view.lesson == l.id
         y = y - Row({label = l.title .. '  -  ' .. (open and b.hide or b.read),
-            act = function() view.lesson = (view.lesson == id) and nil or id end}, PAD, y, CW) - 4
+            act = function()
+                if view.lesson == id then
+                    view.lesson = nil
+                else
+                    view.lesson = id
+                end
+            end}, PAD, y, CW) - 4
         if open then
             for _, line in ipairs(l.lines or {}) do y = y - Text(line, PAD + 10, y, CW - 10, 'body', TEXT) - 3 end
             y = y - 3 - Actions({{label = l.open, act = function() U.Lesson(id) end}}, PAD + 10, y - 3, CW - 10) - GAP

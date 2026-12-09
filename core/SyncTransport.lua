@@ -161,8 +161,10 @@ function Transport.New(options)
 
     local function NewPacket(payload, metadata, queueClass, ordinal, total,
         identityKey)
+        local pause = Nexus and Nexus.SessionPause
         return {
             payload=payload,
+            pauseEpoch=pause and pause.Status().epoch or 0,
             metadata=CopyMetadata(metadata, queueClass, ordinal, total),
             identityKey=identityKey,
             -- Only admitted Share/delete operations retain an opaque owner
@@ -457,10 +459,6 @@ function Transport.New(options)
     end
 
     local function Admit(packet, isControl)
-        -- The session pause transitions so far (issue #171): a packet admitted
-        -- before a Pause is never sent after it, even after a quick Resume.
-        local pause = Nexus and Nexus.SessionPause
-        packet.pauseEpoch = pause and pause.Status().epoch or 0
         if isControl then
             controlTail = controlTail + 1
             control[controlTail] = packet
