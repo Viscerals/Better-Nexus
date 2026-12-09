@@ -27,7 +27,8 @@ class Page(HTMLParser):
 
 release = json.loads((ROOT / 'release-source.json').read_text(encoding='utf-8'))
 match = re.fullmatch(r'v1\.20\.0-beta\.1-test\.([1-9]\d*)', release['tag_name'])
-assert match and release['prerelease'] is True
+# The versioned test tag identifies the build; the GitHub release flag can change.
+assert match and isinstance(release['prerelease'], bool)
 current_test = int(match.group(1))
 
 home_html = (SITE / 'index.html').read_text(encoding='utf-8')

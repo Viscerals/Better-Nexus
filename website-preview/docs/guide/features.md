@@ -26,9 +26,9 @@ The beta checks owner identity and handles compatible shared records. Older clie
 
 ## Orbs / Lost Memories
 
-Refinement works toward an assigned Wishlist with an explicit maximum budget and Pause, Resume, and Stop controls. Opening the window does not itself spend an Orb. A deliberate Start authorizes the run’s budget and eligible surplus use.
+Refinement works toward an assigned Wishlist. Opening the window does not spend an Orb. Use **Start** to run and **Stop** to end it. There is no roll limit to enter.
 
-**Manual Continue** is a recovery path for eligible interrupted sessions. It is not automatic recovery, does not refund spent Orbs, and does not repeat uncertain actions. Closing the window does not stop an approved run; use the controls.
+An unanswered redraw can be retried once and may spend another Orb. Closing the window does not stop a run; use **Stop**.
 
 !!! warning "Experimental limits"
     The published player guide records unresolved native capability and real-resource verification limits. Do not treat an offline test pass as permission or proof that Orb spending is safe in your client. Read the exact build’s in-game guidance before using resource-changing actions.
@@ -59,4 +59,6 @@ The read-only Help guide can be reopened. Diagnostic reports include rolling his
 
 ---
 
-Sources: [public test.9092 release](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092), [tagged player guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README-PROTOTYPE.md), and [tagged README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README.md).
+For current Orb controls, see the [test.9906 README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9906/README.md) and [release notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9906).
+
+Earlier references: [public test.9092 release](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092), [tagged player guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README-PROTOTYPE.md), and [tagged README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README.md).

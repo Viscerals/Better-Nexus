@@ -1,19 +1,19 @@
 {
-  "tag_name": "v1.20.0-beta.1-test.9101",
-  "name": "Better Nexus 1.20 \u2014 Experimental public test.9101",
-  "html_url": "https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9101",
-  "published_at": "2026-11-18T06:10:47Z",
-  "prerelease": true,
+  "tag_name": "v1.20.0-beta.1-test.9906",
+  "name": "Better Nexus 1.20 | Experimental test.9906",
+  "html_url": "https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9906",
+  "published_at": "2026-12-09T15:50:54Z",
+  "prerelease": false,
   "assets": [
     {
-      "name": "Better-Nexus-test.9101-91aaafe5.zip",
-      "browser_download_url": "https://github.com/Viscerals/Better-Nexus/releases/download/v1.20.0-beta.1-test.9101/Better-Nexus-test.9101-91aaafe5.zip",
-      "digest": "sha256:ec9a1bdc4ccb755b8d15b5144228d4bacf043c93ddb8c5964aeae91293ee9aac"
+      "name": "Better-Nexus-test.9906-a0cb9c8f.zip",
+      "browser_download_url": "https://github.com/Viscerals/Better-Nexus/releases/download/v1.20.0-beta.1-test.9906/Better-Nexus-test.9906-a0cb9c8f.zip",
+      "digest": "sha256:6e6c06d5e2e56454ce7c1399e6310b9735b1b318bda256956b8ba91354664a49"
     },
     {
-      "name": "SHA256SUMS-public9101.txt",
-      "browser_download_url": "https://github.com/Viscerals/Better-Nexus/releases/download/v1.20.0-beta.1-test.9101/SHA256SUMS-public9101.txt",
-      "digest": "sha256:fdb100c596d31c93753b3b0ac499ff28f151766cb69272c40cea3930b9bf60d4"
+      "name": "SHA256SUMS.txt",
+      "browser_download_url": "https://github.com/Viscerals/Better-Nexus/releases/download/v1.20.0-beta.1-test.9906/SHA256SUMS.txt",
+      "digest": "sha256:06e6b52328bc70a3041f42a639c4d8f367453c60f6cfe3bc463a93de31448443"
     }
   ]
 }

@@ -2,6 +2,21 @@
 
 This page summarizes published changes in original wording. The versioned GitHub release is the full record.
 
+## Public test.9906
+
+**1.20.0-beta.1 - 9 December 2026 - EXPERIMENTAL TEST BUILD**
+
+- Guided Setup no longer asks you to choose the same Saved Build twice. Auto stays off until you turn it on.
+- Orb controls, Wishlist messages, and Build Library search and sync are clearer.
+- Fixed the French Wishlist overlap and clarified German Journal estimates. Russian and Polish Orb messages were checked with ElvUI on and off.
+- Large lists do less repeated work while scrolling. No in-game FPS gain was measured.
+
+The live checks did not spend Orbs. An unanswered redraw can be retried once and may use another Orb.
+
+Thanks to [NginxL](https://github.com/NginxL) for the [Wishlist scrolling tests](https://github.com/Viscerals/Better-Nexus/pull/185).
+
+[Full test.9906 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9906)
+
 ## Public test.9101
 
 **1.20.0-beta.1 - 18 November 2026 - EXPERIMENTAL PRERELEASE**
@@ -90,6 +105,6 @@ These are cumulative published highlights, not a promise that every native edge 
 
 - [All published releases](https://github.com/Viscerals/Better-Nexus/releases)
 - [Inherited changelog in the source repository](https://github.com/Viscerals/Better-Nexus/blob/main/CHANGELOG.md)
-- [Download test.9101](index.md)
+- [Download test.9906](index.md)
 
 The historical changelog and development source can differ from the current package. Use the release tag and package identity for a precise report.
