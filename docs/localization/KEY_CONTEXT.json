@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4278,
+    "declaredKeys": 4272,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -44,7 +44,13 @@
       "guide.body.welcome_paths_existing_desc",
       "guide.body.wishlist_more",
       "guide.title.welcome_paths_existing_title",
-      "readout.menu.tomes"
+      "readout.menu.tomes",
+      "release_note.body.close_keeps_run",
+      "release_note.body.start_once_approves",
+      "release_note.body.target_change_pauses",
+      "release_note.body.targets_protected",
+      "release_note.body.unproven_completion_paused",
+      "release_note.heading.optional_orb_refinement"
     ],
     "rule": "semantic keys deliberately removed from the declarations: each a valid key, listed once in ascending order, never an active declaration. The opt-in diagnostics report a pack entry for a listed key as obsolete and any other unknown pack key as an orphan; the strict gate still refuses both as orphan-entry, and neither counts toward the active keys",
     "checkedBy": "tools/l10n_catalog.py registry_catalog_diagnostics",
@@ -1255,7 +1261,7 @@
     {
       "key": "command.chat.reference_random_roll",
       "kind": "template",
-      "english": "{command} -- Random Roll: optional, off by default. {rule} {limits}",
+      "english": "{command} -- Auto-pick by rarity: optional, off by default. {rule} {limits}",
       "placeholders": [
         {
           "name": "command",
@@ -1275,7 +1281,7 @@
       ],
       "resultLimitBytes": 720,
       "group": "command",
-      "meaning": "Command summary line for the optional Random Roll: the command that turns it on or off, that it is optional and off by default, then its rule and limits. Printing it reads and changes nothing. \"Random Roll\" is the feature's name.",
+      "meaning": "Command summary line for the optional Auto-pick by rarity: the command that turns it on or off, that it is optional and off by default, then its rule and limits. Printing it reads and changes nothing. \"Auto-pick by rarity\" is the feature's name.",
       "consumer": "core/Main.lua CommandReference",
       "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -1286,7 +1292,7 @@
       "english": "needs Auto ON and autoPick; no reroll or spending; no new pick at level 80.",
       "placeholders": [],
       "group": "command",
-      "meaning": "The limits part of the Random Roll command summary line ({limits} of command.chat.reference_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80. \"autoPick\" is the permission's setting name.",
+      "meaning": "The limits part of the Auto-pick by rarity command summary line ({limits} of command.chat.reference_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80. \"autoPick\" is the permission's setting name.",
       "consumer": "core/Main.lua CommandReference (limits slot of command.chat.reference_random_roll)",
       "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -1297,7 +1303,7 @@
       "english": "With no Wishlist at levels 2-79 Auto takes the highest-rarity offer (first current offer on a tie);",
       "placeholders": [],
       "group": "command",
-      "meaning": "The rule part of the Random Roll command summary line ({rule} of command.chat.reference_random_roll): with no Wishlist, at levels 2 to 79, Auto takes the offer of the highest rarity, and on a tie the first current offer. It ends with a semicolon because the limits follow.",
+      "meaning": "The rule part of the Auto-pick by rarity command summary line ({rule} of command.chat.reference_random_roll): with no Wishlist, at levels 2 to 79, Auto takes the offer of the highest rarity, and on a tie the first current offer. It ends with a semicolon because the limits follow.",
       "consumer": "core/Main.lua CommandReference (rule slot of command.chat.reference_random_roll)",
       "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11278,7 +11284,7 @@
     {
       "key": "readout.body.scope_random_roll",
       "kind": "template",
-      "english": "Random Roll: {value}; optional; {rule}; {limits}; change with {command}",
+      "english": "Auto-pick by rarity: {value}; optional; {rule}; {limits}; change with {command}",
       "placeholders": [
         {
           "name": "value",
@@ -11303,7 +11309,7 @@
       ],
       "resultLimitBytes": 816,
       "group": "readout",
-      "meaning": "One permission line of the Auto scope list (the code adds \"- \" before it): the optional Random Roll setting with its current value, its rule and limits, and the command that changes it.",
+      "meaning": "One permission line of the Auto scope list (the code adds \"- \" before it): the optional Auto-pick by rarity setting with its current value, its rule and limits, and the command that changes it.",
       "consumer": "Readout.AutomationScopeLines",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11314,7 +11320,7 @@
       "english": "needs Auto ON and autoPick; no reroll or spending; no new pick at level 80",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The limits part of the Random Roll scope line ({limits} of readout.body.scope_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80.",
+      "meaning": "The limits part of the Auto-pick by rarity scope line ({limits} of readout.body.scope_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80.",
       "consumer": "Readout.AutomationScopeLines (limits slot of readout.body.scope_random_roll)",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11325,7 +11331,7 @@
       "english": "with no Wishlist at levels 2-79 it takes the highest-rarity offer (first current offer on a tie), not a random one",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The rule part of the Random Roll scope line ({rule} of readout.body.scope_random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie); despite the feature's name it does not choose at random.",
+      "meaning": "The rule part of the Auto-pick by rarity scope line ({rule} of readout.body.scope_random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie); it does not choose at random.",
       "consumer": "Readout.AutomationScopeLines (rule slot of readout.body.scope_random_roll)",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11778,7 +11784,7 @@
     {
       "key": "readout.menu.random_roll",
       "kind": "template",
-      "english": "Random Roll: {value}; {rule}; {limits}",
+      "english": "Auto-pick by rarity: {value}; {rule}; {limits}",
       "placeholders": [
         {
           "name": "value",
@@ -11798,7 +11804,7 @@
       ],
       "resultLimitBytes": 657,
       "group": "readout",
-      "meaning": "Toggle row of the Automation settings menu for the optional Random Roll (autoPickLeveling): its value, rule and limits. Choosing the row runs /nexus leveling on or off; it is checked only when the setting is saved as on.",
+      "meaning": "Toggle row of the Automation settings menu for the optional Auto-pick by rarity (autoPickLeveling): its value, rule and limits. Choosing the row runs /nexus leveling on or off; it is checked only when the setting is saved as on.",
       "consumer": "Readout.AutomationSettingsRows",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11809,7 +11815,7 @@
       "english": "needs Auto ON and autoPick; optional, off by default; no new pick at 80; no reroll or spending",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The limits part of the Random Roll menu row ({limits} of readout.menu.random_roll): it needs Auto ON and the autoPick permission, is optional and off by default, makes no new pick at level 80, and never rerolls or spends.",
+      "meaning": "The limits part of the Auto-pick by rarity menu row ({limits} of readout.menu.random_roll): it needs Auto ON and the autoPick permission, is optional and off by default, makes no new pick at level 80, and never rerolls or spends.",
       "consumer": "Readout.AutomationSettingsRows (limits slot of readout.menu.random_roll)",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11820,7 +11826,7 @@
       "english": "no Wishlist, levels 2-79: takes the highest-rarity offer (first current offer on a tie)",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The rule part of the Random Roll menu row ({rule} of readout.menu.random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie).",
+      "meaning": "The rule part of the Auto-pick by rarity menu row ({rule} of readout.menu.random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie).",
       "consumer": "Readout.AutomationSettingsRows (rule slot of readout.menu.random_roll)",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -30959,7 +30965,7 @@
       ],
       "resultLimitBytes": 256,
       "group": "panel",
-      "meaning": "Says that Auto-pick by rarity (Random Roll's option, used instead of a Wishlist) is what this destination uses, with its short state. Shown in place of the Wishlist line, without a \"Wishlist:\" caption.",
+      "meaning": "Says that Auto-pick by rarity (Auto-pick by rarity's option, used instead of a Wishlist) is what this destination uses, with its short state. Shown in place of the Wishlist line, without a \"Wishlist:\" caption.",
       "consumer": "ui/Panel.lua header context line (M.RarityModeFacts); ui/WishlistRenderer.lua M.RarityButtonState (Wishlist editor destination row)",
       "familySurface": "panel: Nexus main panel (HUD), header Wishlist line, and the Wishlist editor destination row (value); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -33851,17 +33857,6 @@
       "cohort": "fullui:records"
     },
     {
-      "key": "release_note.body.close_keeps_run",
-      "kind": "text",
-      "english": "Close keeps an approved run active; main-panel Pause/Stop remain available.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Closing the Orb window does not stop an approved run; the main panel's Pause and Stop buttons still work. Keep 'Pause/Stop' recognisable as the button names.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
       "key": "release_note.body.experimental_offline",
       "kind": "text",
       "english": "Experimental: native gameplay is not verified by offline tests.",
@@ -33906,50 +33901,6 @@
       "cohort": "fullui:records"
     },
     {
-      "key": "release_note.body.start_once_approves",
-      "kind": "text",
-      "english": "Enter a maximum and Start once to approve safe surplus copies and recycling.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Describes the Orb flow: the player enters a maximum Orb spend and presses Start once; that one approval covers surplus copies and recycling that are safe. 'Start' is the button name.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.target_change_pauses",
-      "kind": "text",
-      "english": "Target changes pause the run. Resume retains its used and pending budget.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. A change of Wishlist targets pauses an Orb run; 'Resume' (button name) continues it and keeps what was already spent and still pending of the approved budget.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.targets_protected",
-      "kind": "text",
-      "english": "Required rolled copies and future permanent targets remain protected.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Rolled copies the Wishlist still needs and planned locked (permanent) targets are never spent or recycled.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.unproven_completion_paused",
-      "kind": "text",
-      "english": "Same-ID, same-quality results remain paused when completion cannot be proved.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. When an Orb result has the same Echo ID and quality as before, Nexus cannot prove the step finished, so the run stays paused.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
       "key": "release_note.button.acknowledge",
       "kind": "text",
       "english": "Got it",
@@ -33967,17 +33918,6 @@
       "placeholders": [],
       "group": "release_note",
       "meaning": "Heading of the first group of changes in the release note (shown in gold). Names two features: the Wishlist that is assigned to a Saved Build or first run, and the Help pages that are now visible.",
-      "consumer": "NoteText, coloured by code",
-      "familySurface": "records: Release note window (one-time note after an update) (heading); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.heading.optional_orb_refinement",
-      "kind": "text",
-      "english": "Optional Orb refinement",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Heading of the second group of changes (shown in gold). Orb refinement = optional spending of Orbs to refine rolled Echoes.",
       "consumer": "NoteText, coloured by code",
       "familySurface": "records: Release note window (one-time note after an update) (heading); family coverage PENDING review",
       "cohort": "fullui:records"
@@ -47673,7 +47613,7 @@
       "english": "Auto-pick by rarity",
       "placeholders": [],
       "group": "editor",
-      "meaning": "Wishlist editor button: asks the Echo Journal to use Auto-pick by rarity (Random Roll's option, the alternative to a Wishlist) for this destination. It is lit while that is what the destination uses; showing or hovering it chooses nothing. 150px button.",
+      "meaning": "Wishlist editor button: asks the Echo Journal to use Auto-pick by rarity as the alternative to a Wishlist for this destination. It is lit while that is what the destination uses; showing or hovering it chooses nothing. 150px button.",
       "consumer": "ui/WishlistRenderer.lua frame._rarityBtn (M.ChooseRarityMode)",
       "familySurface": "wishlist: Wishlist editor, bottom button row (button); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -52759,7 +52699,7 @@
       "english": "Can Nexus pick Echoes while I level without a Wishlist?",
       "placeholders": [],
       "group": "help",
-      "meaning": "FAQ question (heading gold): whether Nexus picks Echoes while levelling with no Wishlist (Random Roll).",
+      "meaning": "FAQ question (heading gold): whether Nexus picks Echoes while levelling with no Wishlist (Auto-pick by rarity).",
       "consumer": "ui/Help.lua PAGE_BLOCKS.faq (H.FormatQuestions)",
       "familySurface": "help: Reference > Questions (FAQ) page (question); family coverage PENDING review",
       "cohort": "fullui:v33_faq"
@@ -52767,10 +52707,10 @@
     {
       "key": "help.body.faq_random_roll_leveling_answer",
       "kind": "block",
-      "english": "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
+      "english": "Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
       "placeholders": [],
       "group": "help",
-      "meaning": "FAQ answer: Random Roll's command, its conditions (no Wishlist, levels 2-79, Auto ON and Take allowed), its highest-rarity rule, what it never does, and that an assigned Wishlist wins. 'Random Roll' is the feature name; the commands are never translated. Accepted FAQ r3 group 8; the last text of the page.",
+      "meaning": "FAQ answer: Auto-pick by rarity's command, its conditions (no Wishlist, levels 2-79, Auto ON and Take allowed), its highest-rarity rule, what it never does, and that an assigned Wishlist wins. 'Auto-pick by rarity' is the feature name; the commands are never translated. Accepted FAQ r3 group 8; the last text of the page.",
       "consumer": "ui/Help.lua PAGE_BLOCKS.faq (H.FormatQuestions)",
       "familySurface": "help: Reference > Questions (FAQ) page (answer); family coverage PENDING review",
       "cohort": "fullui:v33_faq"
@@ -52811,10 +52751,10 @@
     {
       "key": "editor.tooltip.rarity_rule",
       "kind": "block",
-      "english": "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
+      "english": "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary level-up offer, the first current offer on a tie. It is not random. It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
       "placeholders": [],
       "group": "editor",
-      "meaning": "The mode's rule. Keep every limit: levels 2 to 79 only, an ordinary level-up offer, the highest rarity, the first current offer on a tie, not random, and the complete list of what it never does. Random Roll is the option's name in Options: use the pack's own name for it. One paragraph: no line break (block kind only for length room). Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "meaning": "The mode's rule. Keep every limit: levels 2 to 79 only, an ordinary level-up offer, the highest rarity, the first current offer on a tie, not random, and the complete list of what it never does. Auto-pick by rarity is the option's name in Options: use the pack's own name for it. One paragraph: no line break (block kind only for length room). Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
       "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
       "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
       "cohort": "fullui:rarity_tooltip"
@@ -53083,10 +53023,10 @@
     {
       "key": "journal.chat.rarity_option_failed",
       "kind": "block",
-      "english": "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+      "english": "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
       "placeholders": [],
       "group": "journal",
-      "meaning": "Chat failure: the option could not be turned on. 'Random Roll' is the option's name in Options; use this pack's name for it (readout.menu.random_roll) and for Options.",
+      "meaning": "Chat failure: the option could not be turned on. 'Auto-pick by rarity' is the option's name in Options; use this pack's name for it (readout.menu.random_roll) and for Options.",
       "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
       "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53094,10 +53034,10 @@
     {
       "key": "journal.chat.rarity_option_failed_removed",
       "kind": "block",
-      "english": "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+      "english": "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
       "placeholders": [],
       "group": "journal",
-      "meaning": "Chat failure: the Wishlist assignment was removed, but the option could not be turned on. 'Random Roll' and 'Options' as this pack names them.",
+      "meaning": "Chat failure: the Wishlist assignment was removed, but the option could not be turned on. 'Auto-pick by rarity' and 'Options' as this pack names them.",
       "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
       "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53453,10 +53393,10 @@
     {
       "key": "command.chat.leveling_state_on",
       "kind": "text",
-      "english": "Random Roll: ON",
+      "english": "Auto-pick by rarity: ON",
       "placeholders": [],
       "group": "command",
-      "meaning": "Chat line: the Random Roll option (auto-pick by rarity while leveling) is ON. Random Roll as this pack names it (readout.menu.random_roll).",
+      "meaning": "Chat line: the Auto-pick by rarity option (auto-pick by rarity while leveling) is ON. Auto-pick by rarity as this pack names it (readout.menu.random_roll).",
       "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
       "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53464,10 +53404,10 @@
     {
       "key": "command.chat.leveling_state_off",
       "kind": "text",
-      "english": "Random Roll: OFF",
+      "english": "Auto-pick by rarity: OFF",
       "placeholders": [],
       "group": "command",
-      "meaning": "Chat line: the Random Roll option is OFF.",
+      "meaning": "Chat line: the Auto-pick by rarity option is OFF.",
       "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
       "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53475,10 +53415,10 @@
     {
       "key": "command.chat.leveling_state_on_session",
       "kind": "text",
-      "english": "Random Roll: ON (this session only: saved data is read-only)",
+      "english": "Auto-pick by rarity: ON (this session only: saved data is read-only)",
       "placeholders": [],
       "group": "command",
-      "meaning": "Chat line: Random Roll was turned ON for this session only, because the saved data is read-only and is not changed.",
+      "meaning": "Chat line: Auto-pick by rarity was turned ON for this session only, because the saved data is read-only and is not changed.",
       "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
       "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53486,10 +53426,10 @@
     {
       "key": "command.chat.leveling_state_off_session",
       "kind": "text",
-      "english": "Random Roll: OFF (this session only: saved data is read-only)",
+      "english": "Auto-pick by rarity: OFF (this session only: saved data is read-only)",
       "placeholders": [],
       "group": "command",
-      "meaning": "Chat line: Random Roll was turned OFF for this session only, because the saved data is read-only and is not changed.",
+      "meaning": "Chat line: Auto-pick by rarity was turned OFF for this session only, because the saved data is read-only and is not changed.",
       "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
       "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53497,7 +53437,7 @@
     {
       "key": "command.chat.leveling_explanation",
       "kind": "template",
-      "english": "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. {command}",
+      "english": "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. {command}",
       "placeholders": [
         {
           "name": "command",
@@ -53508,7 +53448,7 @@
       "resultLimitBytes": 2048,
       "lines": true,
       "group": "command",
-      "meaning": "Chat explanation printed after the Random Roll state line; it ends with the command. Keep the permission name autoPick exactly as written. It is not random: it takes the highest-rarity offer.",
+      "meaning": "Chat explanation printed after the Auto-pick by rarity state line; it ends with the command. Keep the permission name autoPick exactly as written. It is not random: it takes the highest-rarity offer.",
       "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
       "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
       "cohort": "fullui:rarity_choice"
@@ -53989,10 +53929,10 @@
     {
       "key": "automation.status.random_roll_idle_level1",
       "kind": "text",
-      "english": "Random Roll: idle at level 1 (no level-up offer yet; no tome setup)",
+      "english": "Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Status line: Random Roll is selected, the character is level 1, so nothing is offered yet and Nexus does no Echo Tome setup. Keep the feature name as the pack already says Random Roll, and keep both facts in the parentheses.",
+      "meaning": "Status line: Auto-pick by rarity is selected, the character is level 1, so nothing is offered yet and Nexus does no Echo Tome setup. Keep the feature name as used elsewhere in the pack, and keep both facts in the parentheses.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status, Options-button hover)",
       "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54000,10 +53940,10 @@
     {
       "key": "automation.status.random_roll_stopped_level80",
       "kind": "text",
-      "english": "Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)",
+      "english": "Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Status line at level 80: Random Roll makes no new pick; it only picks at levels 2-79 and never saves or searches. Keep the level numbers.",
+      "meaning": "Status line at level 80: Auto-pick by rarity makes no new pick; it only picks at levels 2-79 and never saves or searches. Keep the level numbers.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status, Options-button hover)",
       "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54011,7 +53951,7 @@
     {
       "key": "automation.status.random_roll_stopped_level80_sent",
       "kind": "block",
-      "english": "Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)",
+      "english": "Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)",
       "placeholders": [],
       "group": "automation",
       "meaning": "Status line at level 80 while a selection sent at 79 has no result yet. Keep: stopped, the sent selection still waits, nothing is sent again.",
@@ -54055,10 +53995,10 @@
     {
       "key": "automation.reason.random_roll_highest_rarity",
       "kind": "text",
-      "english": "Random Roll: highest-rarity offer (first current offer on a tie)",
+      "english": "Auto-pick by rarity: highest-rarity offer (first current offer on a tie)",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Recommendation: Random Roll takes the offer of the highest rarity; on a tie the first of the current offers. Not random. May follow 'L<level> -- ' and be followed by ': <Echo name> (<rarity>)' in the hover.",
+      "meaning": "Recommendation: Auto-pick by rarity takes the offer of the highest rarity; on a tie the first of the current offers. Not random. May follow 'L<level> -- ' and be followed by ': <Echo name> (<rarity>)' in the hover.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, its hover, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54066,10 +54006,10 @@
     {
       "key": "automation.reason.random_roll_not_clean_board",
       "kind": "text",
-      "english": "Random Roll: the offer is not a clean three-card board; pick manually",
+      "english": "Auto-pick by rarity: the offer is not a clean three-card board; pick manually",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wait reason: the offer was not read as exactly three valid cards, so Random Roll does not pick; the player picks.",
+      "meaning": "Wait reason: the offer was not read as exactly three valid cards, so Auto-pick by rarity does not pick; the player picks.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54077,10 +54017,10 @@
     {
       "key": "automation.reason.random_roll_two_rarities",
       "kind": "text",
-      "english": "Random Roll: one Echo is offered at two rarities",
+      "english": "Auto-pick by rarity: one Echo is offered at two rarities",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wait reason: the same Echo appears twice in the offer with different rarities, so Random Roll does not pick.",
+      "meaning": "Wait reason: the same Echo appears twice in the offer with different rarities, so Auto-pick by rarity does not pick.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54088,7 +54028,7 @@
     {
       "key": "automation.reason.random_roll_rarity_unknown",
       "kind": "text",
-      "english": "Random Roll: the rarity of an offer is unknown; pick manually",
+      "english": "Auto-pick by rarity: the rarity of an offer is unknown; pick manually",
       "placeholders": [],
       "group": "automation",
       "meaning": "Wait reason: one offered Echo has no readable rarity; the player picks.",
@@ -54099,10 +54039,10 @@
     {
       "key": "automation.reason.random_roll_wait_pending_pick_count",
       "kind": "text",
-      "english": "Random Roll: waiting for pending-pick count",
+      "english": "Auto-pick by rarity: waiting for pending-pick count",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wait reason: the number of remaining picks is not known yet. Same wait as reason.wait_pending_pick_count, with the Random Roll lead.",
+      "meaning": "Wait reason: the number of remaining picks is not known yet. Same wait as reason.wait_pending_pick_count, with the Auto-pick by rarity lead.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54110,7 +54050,7 @@
     {
       "key": "automation.reason.random_roll_wait_three_card_board",
       "kind": "text",
-      "english": "Random Roll: waiting for three-card board",
+      "english": "Auto-pick by rarity: waiting for three-card board",
       "placeholders": [],
       "group": "automation",
       "meaning": "Wait reason: no three-card offer is shown yet.",
@@ -54121,10 +54061,10 @@
     {
       "key": "automation.reason.random_roll_wait_action_confirmation",
       "kind": "text",
-      "english": "Random Roll: waiting for action confirmation",
+      "english": "Auto-pick by rarity: waiting for action confirmation",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wait reason: an Echo action is still pending in the game; Random Roll waits for it to be confirmed.",
+      "meaning": "Wait reason: an Echo action is still pending in the game; Auto-pick by rarity waits for it to be confirmed.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54132,7 +54072,7 @@
     {
       "key": "automation.reason.random_roll_wait_pick_window",
       "kind": "text",
-      "english": "Random Roll: waiting for the game's own pick window to pass",
+      "english": "Auto-pick by rarity: waiting for the game's own pick window to pass",
       "placeholders": [],
       "group": "automation",
       "meaning": "Wait reason: right after an offer appears the game has a short window of its own; Nexus waits until it has passed.",
@@ -54143,7 +54083,7 @@
     {
       "key": "automation.reason.random_roll_orb_active_or_unknown",
       "kind": "text",
-      "english": "Random Roll: Orb state active or unknown",
+      "english": "Auto-pick by rarity: Orb state active or unknown",
       "placeholders": [],
       "group": "automation",
       "meaning": "Wait reason: an Orb choice is active or the Orb state cannot be confirmed, so ordinary picks wait. 'Orb' stays as the pack says it.",
@@ -54154,7 +54094,7 @@
     {
       "key": "automation.reason.random_roll_wait_owned_sync",
       "kind": "text",
-      "english": "Random Roll waits: owned Echoes not synchronized",
+      "english": "Auto-pick by rarity waits: owned Echoes not synchronized",
       "placeholders": [],
       "group": "automation",
       "meaning": "Wait reason: the list of Echoes owned this run has not arrived from the server; unknown is not 'owns nothing'.",
@@ -54165,10 +54105,10 @@
     {
       "key": "automation.reason.random_roll_wait_unassigned",
       "kind": "text",
-      "english": "Random Roll waits: no Wishlist is not positively known (unassigned)",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wait reason: Random Roll runs only when Nexus positively knows that NO Wishlist is assigned; here that is not confirmed although the state reads 'unassigned' (for example the active Saved Build is empty). Keep the double condition; the word in parentheses is the assignment state.",
+      "meaning": "Wait reason: Auto-pick by rarity runs only when Nexus positively knows that NO Wishlist is assigned; here that is not confirmed although the state reads 'unassigned' (for example the active Saved Build is empty). Keep the double condition; the word in parentheses is the assignment state.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -54176,7 +54116,7 @@
     {
       "key": "automation.reason.random_roll_wait_loading",
       "kind": "text",
-      "english": "Random Roll waits: no Wishlist is not positively known (loading)",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (loading)",
       "placeholders": [],
       "group": "automation",
       "meaning": "As reason.random_roll_wait_unassigned; assignment state: still loading.",
@@ -54187,7 +54127,7 @@
     {
       "key": "automation.reason.random_roll_wait_restoring",
       "kind": "text",
-      "english": "Random Roll waits: no Wishlist is not positively known (restoring)",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (restoring)",
       "placeholders": [],
       "group": "automation",
       "meaning": "As reason.random_roll_wait_unassigned; assignment state: the saved assignment is being restored.",
@@ -54198,7 +54138,7 @@
     {
       "key": "automation.reason.random_roll_wait_unavailable",
       "kind": "text",
-      "english": "Random Roll waits: no Wishlist is not positively known (unavailable)",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)",
       "placeholders": [],
       "group": "automation",
       "meaning": "As reason.random_roll_wait_unassigned; assignment state: temporarily unavailable.",
@@ -54245,7 +54185,7 @@
       "english": "waiting for the game's own pick window to pass",
       "placeholders": [],
       "group": "automation",
-      "meaning": "Wishlist planner / adapter form of reason.random_roll_wait_pick_window, without the Random Roll lead.",
+      "meaning": "Wishlist planner / adapter form of reason.random_roll_wait_pick_window, without the Auto-pick by rarity lead.",
       "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
       "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
@@ -57092,12 +57032,12 @@
       "format",
       "template"
     ],
-    "totalKeys": 4278,
+    "totalKeys": 4272,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,
       "chat": 160,
-      "records": 276,
+      "records": 270,
       "hud": 165,
       "usertext": 261,
       "journal": 202,

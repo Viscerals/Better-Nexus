@@ -1039,7 +1039,11 @@ class DiagnosticTests(unittest.TestCase):
         # Build" Welcome row join the retired Tome info row.
         # 2026-12-05: the guided setup's "More Wishlists" note joins them.
         retired = ["guide.body.welcome_paths_existing_desc", "guide.body.wishlist_more",
-                   "guide.title.welcome_paths_existing_title", "readout.menu.tomes"]
+                   "guide.title.welcome_paths_existing_title", "readout.menu.tomes",
+                   "release_note.body.close_keeps_run", "release_note.body.start_once_approves",
+                   "release_note.body.target_change_pauses", "release_note.body.targets_protected",
+                   "release_note.body.unproven_completion_paused",
+                   "release_note.heading.optional_orb_refinement"]
         self.assertEqual(context["retiredKeys"]["keys"], retired)
         receipt = self.diagnose(*self.inputs)
         self.assertEqual(receipt["retiredKeys"], retired)

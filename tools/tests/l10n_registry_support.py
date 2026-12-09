@@ -117,7 +117,8 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # a Saved Build" row are removed (4279 active).
 # 2026-12-05 (the guided setup lists every Wishlist): the "More Wishlists are listed in the
 # Wishlist Editor." note is retired (4278 active).
-CURRENT_FULL_UI_KEYS = 4278
+# Six unused Changelog meanings were retired (4272 active).
+CURRENT_FULL_UI_KEYS = 4272
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -192,7 +193,7 @@ SLICE_BC_NEW_ROWS = (
     ("help.label.faq_random_roll_leveling_question", "text",
      "Can Nexus pick Echoes while I level without a Wishlist?", (), None),
     ("help.body.faq_random_roll_leveling_answer", "block",
-     "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; "
+     "Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; "
      "/nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is "
      "assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does "
      "not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a "
@@ -211,8 +212,8 @@ RARITY_TOOLTIP_NEW_ROWS = (
     ("editor.tooltip.rarity_heading", "text", "Use auto-pick instead of a Wishlist", (), None),
     ("editor.tooltip.rarity_rule", "block",
      "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an "
-     "ordinary level-up offer, the first current offer on a tie. It is not random (Options calls "
-     "it Random Roll). It never rerolls, banishes, freezes, spends, saves or uses Orbs.", (), None),
+     "ordinary level-up offer, the first current offer on a tie. It is not random. It never rerolls, "
+     "banishes, freezes, spends, saves or uses Orbs.", (), None),
     ("editor.tooltip.rarity_state_off", "text", "Not selected.", (), None),
     ("editor.tooltip.rarity_state_running", "text",
      "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.", (), None),
@@ -272,10 +273,10 @@ RARITY_CHOICE_NEW_ROWS = (
     ("journal.chat.rarity_write_failed", "block",
      "Nothing was changed: the assignment could not be removed.", (), None),
     ("journal.chat.rarity_option_failed", "block",
-     "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.", (), None),
+     "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.", (), None),
     ("journal.chat.rarity_option_failed_removed", "block",
-     "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random "
-     "Roll on in Options.", (), None),
+     "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Auto-pick by rarity "
+     "on in Options.", (), None),
     ("journal.chat.rarity_auto_stopped", "block",
      "Auto was turned OFF. Press Auto when you want it to pick.", (), None),
     ("journal.chat.rarity_auto_not_stopped", "block",
@@ -337,15 +338,15 @@ RARITY_CHOICE_NEW_ROWS = (
     ("command.chat.leveling_usage", "template",
      "usage: {command}", (("command", "text"),), 2048),
     ("command.chat.leveling_state_on", "text",
-     "Random Roll: ON", (), None),
+     "Auto-pick by rarity: ON", (), None),
     ("command.chat.leveling_state_off", "text",
-     "Random Roll: OFF", (), None),
+     "Auto-pick by rarity: OFF", (), None),
     ("command.chat.leveling_state_on_session", "text",
-     "Random Roll: ON (this session only: saved data is read-only)", (), None),
+     "Auto-pick by rarity: ON (this session only: saved data is read-only)", (), None),
     ("command.chat.leveling_state_off_session", "text",
-     "Random Roll: OFF (this session only: saved data is read-only)", (), None),
+     "Auto-pick by rarity: OFF (this session only: saved data is read-only)", (), None),
     ("command.chat.leveling_explanation", "template",
-     "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+     "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist "
      "assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first "
      "current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto "
      "ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new "
@@ -353,7 +354,7 @@ RARITY_CHOICE_NEW_ROWS = (
 )
 # 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven
 # through real triggers; 11 Orb fallback siblings of the same book that no harness route reaches): the level-1 Echo Tome dialog (core/AutomationRuntime.lua), Orb run reasons
-# (core/OrbRuntime.lua, core/OrbAdapter.lua), Random Roll and Auto reasons (core/AutomationRuntime.lua,
+# (core/OrbRuntime.lua, core/OrbAdapter.lua), Auto-pick by rarity and Auto reasons (core/AutomationRuntime.lua,
 # logic/Policy.lua, logic/EchoWeaver.lua, core/GameAdapter.lua) and Echo Journal and Wishlist editor
 # refusals (ui/JournalTab.lua, core/GameAdapter.lua, core/WishlistController.lua, core/Store.lua): an
 # independent oracle restated from the English those producers hold at dc9f972e, with each variable
@@ -445,11 +446,11 @@ REACHABLE_ENGLISH_NEW_ROWS = (
     ("orb.adapter.redraw_state_check_failed", "text",
      "The Orb state check failed. No redraw was sent.", (), None),
     ("automation.status.random_roll_idle_level1", "text",
-     "Random Roll: idle at level 1 (no level-up offer yet; no tome setup)", (), None),
+     "Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)", (), None),
     ("automation.status.random_roll_stopped_level80", "text",
-     "Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)", (), None),
+     "Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)", (), None),
     ("automation.status.random_roll_stopped_level80_sent", "block",
-     "Random Roll: stopped at level 80; the Echo selection already sent still waits for its "
+     "Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its "
      "result (nothing is resent)", (), None),
     ("automation.status.level_unknown", "text",
      "the character level is unknown", (), None),
@@ -459,33 +460,33 @@ REACHABLE_ENGLISH_NEW_ROWS = (
      "Automatic saving is not available with this game client. This finished run was not saved"
      " and Nexus will not keep retrying; your Saved Builds are unchanged.", (), None),
     ("automation.reason.random_roll_highest_rarity", "text",
-     "Random Roll: highest-rarity offer (first current offer on a tie)", (), None),
+     "Auto-pick by rarity: highest-rarity offer (first current offer on a tie)", (), None),
     ("automation.reason.random_roll_not_clean_board", "text",
-     "Random Roll: the offer is not a clean three-card board; pick manually", (), None),
+     "Auto-pick by rarity: the offer is not a clean three-card board; pick manually", (), None),
     ("automation.reason.random_roll_two_rarities", "text",
-     "Random Roll: one Echo is offered at two rarities", (), None),
+     "Auto-pick by rarity: one Echo is offered at two rarities", (), None),
     ("automation.reason.random_roll_rarity_unknown", "text",
-     "Random Roll: the rarity of an offer is unknown; pick manually", (), None),
+     "Auto-pick by rarity: the rarity of an offer is unknown; pick manually", (), None),
     ("automation.reason.random_roll_wait_pending_pick_count", "text",
-     "Random Roll: waiting for pending-pick count", (), None),
+     "Auto-pick by rarity: waiting for pending-pick count", (), None),
     ("automation.reason.random_roll_wait_three_card_board", "text",
-     "Random Roll: waiting for three-card board", (), None),
+     "Auto-pick by rarity: waiting for three-card board", (), None),
     ("automation.reason.random_roll_wait_action_confirmation", "text",
-     "Random Roll: waiting for action confirmation", (), None),
+     "Auto-pick by rarity: waiting for action confirmation", (), None),
     ("automation.reason.random_roll_wait_pick_window", "text",
-     "Random Roll: waiting for the game's own pick window to pass", (), None),
+     "Auto-pick by rarity: waiting for the game's own pick window to pass", (), None),
     ("automation.reason.random_roll_orb_active_or_unknown", "text",
-     "Random Roll: Orb state active or unknown", (), None),
+     "Auto-pick by rarity: Orb state active or unknown", (), None),
     ("automation.reason.random_roll_wait_owned_sync", "text",
-     "Random Roll waits: owned Echoes not synchronized", (), None),
+     "Auto-pick by rarity waits: owned Echoes not synchronized", (), None),
     ("automation.reason.random_roll_wait_unassigned", "text",
-     "Random Roll waits: no Wishlist is not positively known (unassigned)", (), None),
+     "Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)", (), None),
     ("automation.reason.random_roll_wait_loading", "text",
-     "Random Roll waits: no Wishlist is not positively known (loading)", (), None),
+     "Auto-pick by rarity waits: no Wishlist is not positively known (loading)", (), None),
     ("automation.reason.random_roll_wait_restoring", "text",
-     "Random Roll waits: no Wishlist is not positively known (restoring)", (), None),
+     "Auto-pick by rarity waits: no Wishlist is not positively known (restoring)", (), None),
     ("automation.reason.random_roll_wait_unavailable", "text",
-     "Random Roll waits: no Wishlist is not positively known (unavailable)", (), None),
+     "Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)", (), None),
     ("automation.reason.assign_wishlist", "text",
      "assign a Wishlist", (), None),
     ("automation.reason.wait_locked_echo_state", "text",

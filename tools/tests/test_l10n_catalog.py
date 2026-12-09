@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("29eac81af3426ff744bd48f7508dd1f741b0d5ebf8376c07f63789c7ea0129ba", 3467783),
-        "blob": "d10c711e5c6e373fb12ed0688c6121a8ec341493",
+        "canonical": ("9d5d5be61c8ce36b60ce92abcf59332ae0e22d26bbfce0280c859d0aa659e044", 3463309),
+        "blob": "97199214da2e8db7ed59fc2e941733971b3b3e8d",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -365,8 +365,9 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "can spend another Orb, without the 20 seconds (those stay in help.body.orbs_run_steps_5); then "
                        "(was blob 0225d6ae..., canonical 3fe30a2f..., 3467804 bytes) orb.status.run_until_goal "
                        "no longer says \"a single\" redraw in esES, plPL, ptBR and ruRU (each unanswered redraw "
-                       "may be sent once more, not one per run), and deDE writes its Orb as masculine there",
-        "physical": ("01c5c8c1b858c6efb2e7b75a0a9023f0e34906d8b17190fa6b3f826cf54af5e9", 3493520)},
+                       "may be sent once more, not one per run), and deDE writes its Orb as masculine there; then 2d4634e5 renames Random Roll in six packs, "
+                       "and its successor removes six unused Changelog keys",
+        "physical": ("5f2fe318db679d8a8381f28a28d7e5dff919f8c6d0021c8cc710f85cad1057d1", 3489010)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -472,12 +473,12 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # unanswered redraw", not "a single" one, in esES, plPL, ptBR and ruRU, and "einen weiteren
 # Orb" in deDE.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "d9b9422660aba2061793d641bceea7dab34ab306f93b450ed8278525e07517d1",
-    "deDE": "8c4078fe2faa710f59ba6bf62500b963b37678d8fb5cd33a655977a6bc15597a",
-    "esES": "4ccf5c6357061027309cceeae50293731d76fe37c28d8ca3dc2736ca2e32ee4c",
-    "plPL": "9b20a385b68236a984fe07e1363f95fc64bdc38ddc96f1b5ee9a26eef9002777",
-    "ptBR": "d6553329e2e3563ac003e3cbfb39ff033d35c12920cb2625e38e5cb06d204b85",
-    "ruRU": "290757ae7c49c635ad8a96cfc890af3545272bf208d8d0e8481e281f551bbe08",
+    "frFR": "3643a27e9a5531342c254146988f7af3c91f94c746958b315628c9efa06e312c",
+    "deDE": "806d3a72ca0367cad262d3f05e65bfd469629c3b6c57e0b31267dbc63b88e921",
+    "esES": "b1e1c9979d3966842626f03e00b79c6f6d680b354702b64a81732182b584b817",
+    "plPL": "8b6fc5d51ffdc2780571623f01af2473573e6e7b6b5d8dd769c4bc30f7c9c53f",
+    "ptBR": "8a40885baa2a108f35f4555a33d8ec3f8808f62326c0afca4333e1c4545d7a4a",
+    "ruRU": "c817226c484ac457efd7e8cf5777a6f16498d102b4b3ecf51817c232c52883e3",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -585,7 +586,7 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # a Saved Build" row (guide.body.welcome_paths_existing_desc, guide.title.welcome_paths_existing_title)
 # are removed (4279 active).
 # 2026-12-05: guide.body.wishlist_more is retired with the guided setup's row bound (4278 active).
-CURRENT_FULL_UI_KEYS = 4278
+CURRENT_FULL_UI_KEYS = 4272
 
 
 def current_english_oracle():
@@ -635,7 +636,7 @@ def full_english_oracle():
 # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
 # a Saved Build" row leave the cohort with the English and every pack (4075).
 # 2026-12-05: guide.body.wishlist_more leaves the cohort with the English and every pack (4074).
-CURRENT_PACK_COHORT_KEYS = 4074
+CURRENT_PACK_COHORT_KEYS = 4068
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",
