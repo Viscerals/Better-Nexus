@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("81501db6bf1b5c237d8cf40a18fb88130af58d29a2af5bcc7c5c4c38124d8d85", 3463281),
-        "blob": "ed55fba50c669b9b4dc0f55c856c9d6ce897183a",
+        "canonical": ("ef54bf5c6b17b6e2df577f94dbe5b8348db154890e3f468c3f84e5647353e06a", 3463235),
+        "blob": "178f0a94d8da3fc79864a487a8f9a550f331e842",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -367,8 +367,8 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "no longer says \"a single\" redraw in esES, plPL, ptBR and ruRU (each unanswered redraw "
                        "may be sent once more, not one per run), and deDE writes its Orb as masculine there; then 2d4634e5 renames Random Roll in six packs, "
                        "and its successor removes six unused Changelog keys; then e698f790 restores "
-                       "the two German Journal estimate variants without changing the rarity setting",
-        "physical": ("9bd7a271bb54b9dd2b6c4d5d4dc7d4a7f7b638fe9af80fb35f84e5f540ddb84f", 3488982)},
+                       "the two German Journal estimate variants; the French Wishlist header is then shortened to fit",
+        "physical": ("57f1c2cefc5ddd81ac6c5aae4590e5e33415075e78813dd1e444c2e4a4707023", 3488936)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -474,7 +474,7 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # unanswered redraw", not "a single" one, in esES, plPL, ptBR and ruRU, and "einen weiteren
 # Orb" in deDE.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "3643a27e9a5531342c254146988f7af3c91f94c746958b315628c9efa06e312c",
+    "frFR": "8f6456fdd9fb61afd67950b993139437f7ac83e0721d57381debadd096c1a521",
     "deDE": "ddc65a7921a2fd0516b3b08cd54497c94c3ae80e392566e3a5c46f4d574db420",
     "esES": "b1e1c9979d3966842626f03e00b79c6f6d680b354702b64a81732182b584b817",
     "plPL": "8b6fc5d51ffdc2780571623f01af2473573e6e7b6b5d8dd769c4bc30f7c9c53f",
