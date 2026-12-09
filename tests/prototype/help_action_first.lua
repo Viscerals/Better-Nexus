@@ -205,6 +205,11 @@ for _,value in ipairs({'abc','1.5','-1','0','1e309','-1e309','nan','inf'}) do
  check(settings.anchorSpellId==200001,'anchor '..value..' keeps the previous anchor: '..tostring(settings.anchorSpellId))
  check(has(said,ANCHOR_USAGE) and not has(said,'preference set to'),'anchor '..value..' says the usage, not a new value: '..said)
 end
+for _,line in ipairs({'anchorr','anchor off now','anchor 200002 extra'}) do
+ settings.anchorSpellId=200001
+ SlashCmdList.NEXUS(line)
+ check(settings.anchorSpellId==200001,line..' preserves the previous anchor')
+end
 settings.anchorSpellId=200001
 local anchorMark=#H.chat+1
 SlashCmdList.NEXUS('anchor 200002')

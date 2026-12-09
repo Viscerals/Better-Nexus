@@ -268,10 +268,11 @@ class ConsumerCommandLineTests(unittest.TestCase):
         # --require-complete (completeness is never established). The
         # receipt's validity is taken from the independent API call on the
         # same bytes, never from the command line. This checks the command
-        # line's status and serialization only. Whether the repository's
-        # receipt is valid at all is the registered gate (C2), which stays
-        # strict: the current receipt is invalid, so exit 2 is expected here
-        # while C2 fails.
+        # line's status and serialization only. The current receipt is not
+        # valid (it lists the keys the analysis cannot follow to an output),
+        # so exit 2 is expected here. C2 judges that receipt: it blocks on a
+        # broken reference and keeps those keys as a diagnostic; the command
+        # line's status does not follow C2 and is unchanged.
         expected = s8_catalog().consumer_binding_report(*binding_args(s8_files()))
         valid = expected["valid"]
         self.assertIs(type(valid), bool)

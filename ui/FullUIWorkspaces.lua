@@ -139,6 +139,17 @@ function M.ApplyHeader(frame, root, parts)
             pcall(title.SetWordWrap, title, false)
         end
     end
+    -- The header's tabs, Help, Reference and title were just given the
+    -- client's template fonts again. A Russian session draws them, in every
+    -- state of a tab (the open one, a disabled one, hover), in the bundled
+    -- face (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    if type(LM.ApplySessionFace) == "function" then
+        for _, key in ipairs(header.order) do LM.ApplySessionFace(tabs[key]) end
+        LM.ApplySessionFace(parts.help)
+        LM.ApplySessionFace(parts.reference)
+        LM.ApplySessionFace(title)
+    end
     frame._workspaceHeader = header
     return header
 end

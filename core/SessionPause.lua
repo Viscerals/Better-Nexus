@@ -41,7 +41,10 @@ function M.Pause()
     epoch = epoch + 1
     -- Bounded hold of an Orb run that is actually running, through its own
     -- existing Pause. It creates no Orb owner and keeps the run's receipt,
-    -- token, maximum and accounting. Global Resume never resumes it.
+    -- token, maximum and accounting. Global Resume never resumes it. (That is
+    -- the earlier runtime's run. A Start/Stop run, Nexus.OrbAuto, only waits
+    -- while Nexus is paused and continues after Resume, as the Resume texts
+    -- say; Stop ends it.)
     local orb = Nexus.OrbRuntime
     if type(orb) == "table" and type(orb.HoldForSessionPause) == "function" then
         local ok, err = pcall(orb.HoldForSessionPause)

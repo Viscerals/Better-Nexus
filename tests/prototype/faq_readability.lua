@@ -84,7 +84,7 @@ local NEW8={
  {q='Does a hidden panel stay hidden after a reload?',a="Yes. Hide Nexus Panel is saved as your choice, so the panel stays hidden after a reload or login. Type /nexus panel to show it again. If Nexus's saved data is read-only, the choice lasts this session only. Hiding changes no Auto setting."},
  {q='Why is the Build Library empty?',a='Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The class button can limit the list to your current class; click it to switch between your class and all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; uncheck it to drop that requirement. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing tab above.'},
  {q='Something went wrong. What do I do before a reload?',a='Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems tab above.'},
- {q='Can Nexus pick Echoes while I level without a Wishlist?',a="Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead."},
+ {q='Can Nexus pick Echoes while I level without a Wishlist?',a="Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead."},
 }
 local oldKept=#groups>=7
 for i,g in ipairs(OLD7) do
@@ -200,7 +200,7 @@ C.scenario('Q5 v39 (C): the eight accepted groups follow the original seven, gol
  end
  C.expect(gold==15 and coloured==0,'Q5: fifteen gold question lines and no coloured answer line ('..gold..' gold, '..coloured..' coloured)')
  local last=NEW8[#NEW8].a
- C.expect(doc:sub(-#last)==last,'Q5: the Random Roll answer is the last text of the page')
+ C.expect(doc:sub(-#last)==last,'Q5: the Auto-pick by rarity answer is the last text of the page')
  Help.Hide()
 end)
 

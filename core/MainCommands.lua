@@ -15,7 +15,9 @@ local EXACT = {
     builds="builds", leaderboard="leaderboard", ranks="leaderboard",
     ["log errors"]="errors", errors="errors",
     perf="performance", performance="performance",
-    log="log", logs="log", err="err", undemote="undemote",
+    -- err opens the Errors tab, as errors does: its own reply printed the one
+    -- latest message, or "nil" when there was none.
+    log="log", logs="log", err="errors", undemote="undemote",
     overlay="overlay", logclear="logclear",
 }
 
@@ -99,6 +101,18 @@ function Commands.New(options)
             Invoke(exact, context, normalized)
             return
         end
+        -- /nexus auto on|off: the toggle's own path, asked for by state.
+        local autoValue = normalized:match("^auto%s+(%a+)$")
+        if autoValue == "on" or autoValue == "off" then
+            Invoke("auto", context, normalized, autoValue)
+            return
+        end
+        -- A rolling option typed without its value gets that option's own
+        -- usage line (the callback prints it for a missing value).
+        if normalized == "reroll" or normalized == "freeze" or normalized == "currentlocks" then
+            Invoke("rollingOption", context, normalized, {option=normalized})
+            return
+        end
         local option, value = normalized:match("^(reroll)%s+(%a+)$")
         if not option then option,value=normalized:match("^(freeze)%s+(%a+)$") end
         if not option then option,value=normalized:match("^(currentlocks)%s+(%a+)$") end
@@ -128,14 +142,22 @@ function Commands.New(options)
             Invoke("probe", context, normalized, target)
             return
         end
-        if normalized:match("^anchor") then
-            local argument = normalized:match("^anchor%s+(%S+)")
+        if normalized == "anchor" then
+            Invoke("anchor", context, normalized)
+            return
+        end
+        if normalized:match("^anchor%s") then
+            local argument = normalized:match("^anchor%s+(%S+)$") or ""
             Invoke("anchor", context, normalized, argument)
             return
         end
-        -- An unknown command gets the command summary and the reference
-        -- pages, as it always has; it does not open the setup coach.
-        Invoke("reference", context, normalized)
+        -- No command matched. A bare /nexus lists the everyday commands (the
+        -- login line says "type /nexus for commands"); any other word gets the
+        -- usage line with the same list, so a mistyped command is answered as
+        -- one. Neither opens a window: both used to open the Reference window
+        -- and print its five lines, and nothing said the word was unknown.
+        -- /nexus reference itself is unchanged.
+        Invoke(normalized == "" and "commandList" or "unknownCommand", context, normalized)
     end
 
     return M

@@ -261,6 +261,105 @@ def source_texture_checks() -> list:
     return problems
 
 
+FONT = 'third_party/PTSans/PT_Sans-Web-Regular.ttf'
+FONT_MEMBER = 'Nexus/' + FONT
+FONT_LICENSE = 'third_party/PTSans/OFL.md'
+
+
+def source_font_checks() -> list:
+    """The packager admits exactly one font, at its exact path and as its exact
+    pinned bytes, with its licence text. It requires both, and refuses a
+    changed copy, a case or path variant, any other font, a copy in the
+    support component and a Nexus.toc that would load it as code. Each
+    refusal must name the offending file."""
+    bp = load_build_package()
+    files = bp.committed_files()
+    ttf = files.get(FONT)
+    if ttf is None or bp.font_problems(ttf, FONT, FONT):
+        return [f'the committed tree has no valid {FONT}: ' + '; '.join(bp.font_problems(ttf, FONT, FONT))]
+    print(f'ok    the committed {FONT} has the exact admitted bytes')
+    without = {n: d for n, d in files.items() if n != FONT}
+    cases = [('no bundled font', without, FONT),
+             ('a bundled font with one changed byte', dict(files, **{FONT: ttf[:-1] + bytes([ttf[-1] ^ 1])}), FONT),
+             ('a truncated bundled font', dict(files, **{FONT: ttf[:-1]}), FONT),
+             ('no font licence text', {n: d for n, d in files.items() if n != FONT_LICENSE}, FONT_LICENSE)]
+    for what, name, keep in (
+            ('the font in a lower-case folder only', 'third_party/ptsans/PT_Sans-Web-Regular.ttf', False),
+            ('an upper-case suffix copy of the font', 'third_party/PTSans/PT_Sans-Web-Regular.TTF', True),
+            ('another font beside the font', 'third_party/PTSans/Other.ttf', True),
+            ('the font under another runtime root', 'ui/PT_Sans-Web-Regular.ttf', True),
+            ('a copy of the font in the support component', 'companion/NexusSupport/PT_Sans-Web-Regular.ttf', True)):
+        cases.append((what, dict(files if keep else without, **{name: ttf}), name))
+    cases.append(('a Nexus.toc that loads the font as code',
+                  dict(files, **{'Nexus.toc': files['Nexus.toc'] + b'\nthird_party\\PTSans\\PT_Sans-Web-Regular.ttf\n'}),
+                  'Nexus.toc must not load a font as code: ' + FONT))
+    problems = []
+    for what, changed, needle in cases:
+        found = bp.check(changed)
+        if not any(needle in p for p in found):
+            problems.append(f'the package check does not refuse {what} (problems: {found})')
+        else:
+            print(f'ok    the package check refuses {what}')
+    return problems
+
+
+def font_artifact_checks(public: pathlib.Path, label: str, expect) -> list:
+    """tools/release_check.py inspects packages it did not build, so it applies
+    the same font rule to the artefact: the intended member passes; a missing,
+    duplicated or changed font, another font, and a missing licence text are
+    each refused for that reason."""
+    problems = []
+    with zipfile.ZipFile(public) as z:
+        names = z.namelist()
+        ttf = z.read(FONT_MEMBER) if names.count(FONT_MEMBER) == 1 else None
+    if ttf is None:
+        return [f'the public package does not hold {FONT_MEMBER} exactly once']
+    if load_build_package().committed_files().get(FONT) != ttf:
+        problems.append(f'the packaged {FONT_MEMBER} differs from HEAD')
+    dist = public.parent
+
+    def crafted(dirname, change=None, drop=(), extras=()):
+        target = dist / dirname / public.name
+        target.parent.mkdir()
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')   # a deliberate duplicate member warns
+            with zipfile.ZipFile(public) as z, zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
+                for item in z.infolist():
+                    if item.filename in drop:
+                        continue
+                    data = z.read(item.filename)
+                    if change and item.filename == FONT_MEMBER:
+                        data = change(data)
+                    out.writestr(item, data)
+                for name, data in extras:
+                    out.writestr(name, data)
+        return target
+
+    for dirname, what, options, needle in (
+            ('font-same', 'a rewritten package with the intended font', {}, None),
+            ('font-missing', 'a package without the bundled font', {'drop': (FONT_MEMBER,)}, FONT_MEMBER),
+            ('font-duplicate', 'a package with the bundled font twice', {'extras': ((FONT_MEMBER, ttf),)}, 'exactly once'),
+            ('font-changed', 'a package with a changed font of the same size',
+             {'change': lambda d: d[:-1] + bytes([d[-1] ^ 1])}, 'is not the admitted font file'),
+            ('font-truncated', 'a package with a truncated font', {'change': lambda d: d[:-1]}, FONT_MEMBER + ' must be exactly'),
+            ('font-other', 'a package with another font', {'extras': (('Nexus/third_party/PTSans/Other.ttf', ttf),)},
+             'Nexus/third_party/PTSans/Other.ttf'),
+            ('font-support', 'a package with a copy of the font in the support component',
+             {'extras': (('NexusSupport/PT_Sans-Web-Regular.ttf', ttf),)}, 'NexusSupport/PT_Sans-Web-Regular.ttf'),
+            ('font-licence', 'a package without the font licence text', {'drop': ('Nexus/' + FONT_LICENSE,)},
+             'Nexus/' + FONT_LICENSE)):
+        done = subprocess.run([PY, 'tools/release_check.py', '--label', label, '--zip', str(crafted(dirname, **options))],
+                              cwd=ROOT, capture_output=True, text=True)
+        report = done.stdout + done.stderr
+        expect(what, done.returncode, needle is None)
+        if needle is None:
+            if done.returncode != 0:
+                problems.append('the intended font is refused: ' + report.strip().replace('\n', ' | '))
+        elif needle not in report:
+            problems.append(f'{what}: refused, but not for the font ({report.strip()[:200]})')
+    return problems
+
+
 def texture_artifact_checks(public: pathlib.Path, label: str, expect) -> list:
     """The release check inspects archives it did not build, so it applies the
     same texture rule to the artefact: the intended member passes; a missing,
@@ -459,6 +558,8 @@ def main() -> int:
         failures.extend(source_toc_checks())
         failures.extend(source_texture_checks())
         failures.extend(texture_artifact_checks(public, label, expect))
+        failures.extend(source_font_checks())
+        failures.extend(font_artifact_checks(public, label, expect))
         failures.extend(decoder_bytes_checks())
     finally:
         shutil.rmtree(dist, ignore_errors=True)

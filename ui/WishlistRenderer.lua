@@ -34,6 +34,28 @@ local function DisplayUntrusted(value, maxBytes, allowEmpty, allowLineBreaks)
         value, maxBytes, allowEmpty, allowLineBreaks)
 end
 
+-- Why saved data cannot be written (the reason code of core/Store.lua
+-- StateWriteStatus, compared and recorded as it is): its words for the
+-- save-result hover. The session pack's entry where it has one; otherwise the
+-- code as given, which is also what an English session shows.
+local WRITE_REASON_KEYS = {
+    ["saved-format"] = "editor.value.write_reason_saved_format",
+    ["database"] = "editor.value.write_reason_database",
+    ["identity"] = "editor.value.write_reason_identity",
+    ["lifecycle"] = "editor.value.write_reason_lifecycle",
+    ["migration-marker"] = "editor.value.write_reason_migration_marker",
+    ["container"] = "editor.value.write_reason_container",
+    ["row"] = "editor.value.write_reason_row",
+}
+local function WriteReasonShown(code)
+    local key = WRITE_REASON_KEYS[code]
+    if key then
+        local text, source = Nexus.Localization.Text(key)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return code
+end
+
 function Renderer.New(options)
     options = type(options) == "table" and options or {}
     local M = {}
@@ -221,7 +243,7 @@ function Renderer.New(options)
 
 
 local function DismissSaveConfirmation()
-    Controller.CancelApply()
+    if Controller.CancelWaitingApply then Controller.CancelWaitingApply() else Controller.CancelApply() end
     if type(StaticPopup_Hide) == "function" then
         StaticPopup_Hide("WISHLISTREALIZER_UPDATE_WISHLIST")
         StaticPopup_Hide("WISHLISTREALIZER_CREATE_WISHLIST")
@@ -231,10 +253,15 @@ end
 -- `intent`: the control's save intent (Controller.INTENT); the apply button
 -- passes the draft's default (Save & assign when this new plan has a captured
 -- destination, else Save changes), "Create unassigned" passes Save changes.
-local function ApplyPending(intent)
-    local text = wishlistNameBox and wishlistNameBox._NexusRawText
+-- The Wishlist name as typed now (the raw text a save would be asked for).
+local function TypedName()
+    return wishlistNameBox and wishlistNameBox._NexusRawText
         and wishlistNameBox:_NexusRawText()
         or (wishlistNameBox and tostring(wishlistNameBox:GetText() or "") or "")
+end
+
+local function ApplyPending(intent)
+    local text = TypedName()
     if type(intent) ~= "string" then
         intent = Controller.DefaultIntent and Controller.DefaultIntent() or nil
     end
@@ -550,6 +577,7 @@ function M.ShowManageWishlistsMenu(anchor, offset)
         end
     end
     for i = visible + 1, #menu.rows do menu.rows[i]:Hide() end
+    Nexus.LayoutMetrics.ApplySessionFace(menu)
     menu:Show()
     return menu
 end
@@ -601,7 +629,8 @@ function M.RarityButtonState()
     button._nexusSelected = selected
     local destination = selected and type(status.destination) == "table" and status.destination or nil
     frame._rarityMode = destination and {kind = destination.kind, slot = tonumber(destination.slot),
-        text = TF("panel.value.wishlist_rarity_mode", {state = status.mode.short})} or nil
+        text = TF("panel.value.wishlist_rarity_mode", {state =
+            Nexus.Readout.RarityShortShown(status.mode.state, status.mode.short)})} or nil
     frame._rarityFingerprint = M.RarityFingerprint()
 end
 
@@ -644,15 +673,17 @@ end
 
 function M.RarityTooltip(owner)
     if not GameTooltip then return end
-    local words = Nexus.Readout.RarityText
+    -- The words, in the session's language where its pack has them
+    -- (Readout.RarityTip): the heading alone while the status cannot be read.
     local status = M.RarityStatus()
+    local heading, rule, reason, click = Nexus.Readout.RarityTipLines(status and status.mode,
+        status and status.target, status and status.place)
     GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-    GameTooltip:AddLine(words("tip_heading"), 1, 0.8, 0.3)
+    GameTooltip:AddLine(heading, 1, 0.8, 0.3)
     if status then
-        GameTooltip:AddLine(status.mode.rule, 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(status.mode.reason, 1, 1, 1, true)
-        GameTooltip:AddLine(words(status.mode.selected and "tip_deselect" or "tip_select",
-            {target = status.target}), 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(rule, 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine(reason, 1, 1, 1, true)
+        GameTooltip:AddLine(click, 0.8, 0.8, 0.8, true)
     end
     GameTooltip:Show()
 end
@@ -690,7 +721,8 @@ function M.RarityModeRow(menu, rowsAbove)
     local status = M.RarityStatus()
     local selected = status and status.mode.selected
     row._label:SetText((status and status.option)
-        and TF("editor.menu.rarity_mode_state", {state = status.mode.short})
+        and TF("editor.menu.rarity_mode_state", {state =
+            Nexus.Readout.RarityShortShown(status.mode.state, status.mode.short)})
         or T("editor.menu.rarity_mode"))
     if selected then
         row._check:Show()
@@ -861,6 +893,7 @@ local function ShowWishlistSwitchMenu(anchor, offset)
         wishlistSwitchMenu.rows[i]:Hide()
     end
     M.RarityModeRow(wishlistSwitchMenu, math.max(1, visible))
+    Nexus.LayoutMetrics.ApplySessionFace(wishlistSwitchMenu)
     wishlistSwitchMenu:Show()
 end
 
@@ -1015,6 +1048,7 @@ local function ShowLoadoutSwitchMenu(anchor)
     for i = math.max(1, visible) + 1, #loadoutSwitchMenu.rows do
         loadoutSwitchMenu.rows[i]:Hide()
     end
+    Nexus.LayoutMetrics.ApplySessionFace(loadoutSwitchMenu)
     loadoutSwitchMenu:Show()
 end
 
@@ -1258,6 +1292,7 @@ local function EnsureDisplayPopup()
     end)
 
     p.RefreshScaleDisplay = RefreshScaleDisplay
+    Nexus.LayoutMetrics.ApplySessionFace(p)
     displayPopup = p
     return p
 end
@@ -1600,6 +1635,9 @@ local function EnsureFrame()
                 and identity.DisplaySafeText(rawPrefix, 1024, true)
             self:SetCursorPosition(displayPrefix and #displayPrefix or cursor)
         end
+        -- The apply control follows the typed name at once (Saved, or Create
+        -- again under another name); it reads state only.
+        if M.RefreshApplyControl then M.RefreshApplyControl() end
     end)
     wishlistNameBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     wishlistNameBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -2116,7 +2154,7 @@ local function EnsureFrame()
     frame._leftArea = leftArea
     leftArea:EnableMouseWheel(true)
     leftArea:SetScript("OnMouseWheel", function(_, delta)
-        Controller.AdjustScroll(delta)
+        Controller.AdjustScroll(delta, frame and frame._catalogLastFull)
         requestRefresh()
     end)
 
@@ -2128,7 +2166,7 @@ local function EnsureFrame()
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta)
-            Controller.AdjustScroll(delta)
+            Controller.AdjustScroll(delta, frame and frame._catalogLastFull)
             requestRefresh()
         end)
 
@@ -2189,7 +2227,7 @@ local function EnsureFrame()
     frame._pickArea = pickArea
     pickArea:EnableMouseWheel(true)
     pickArea:SetScript("OnMouseWheel", function(_, delta)
-        Controller.AdjustPick(delta)
+        Controller.AdjustPick(delta, frame and frame._pickLastFull)
         requestRefresh()
     end)
 
@@ -2201,7 +2239,7 @@ local function EnsureFrame()
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
         row:SetScript("OnMouseWheel", function(_, delta)
-            Controller.AdjustPick(delta)
+            Controller.AdjustPick(delta, frame and frame._pickLastFull)
             requestRefresh()
         end)
 
@@ -2397,6 +2435,11 @@ local function EnsureFrame()
         })
     end)
 
+    -- The editor is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language). Parts built later take it where they are built.
+    Nexus.LayoutMetrics.ApplySessionFace(frame)
     return frame
 end
 
@@ -2845,6 +2888,10 @@ local function RefreshView(catalogRevision)
         (MAX_ROWS * ROW_HEIGHT - (frame._contentDrop or 0)) / rowPitch)))
     if frame._leftArea then frame._leftArea:SetHeight(catalogVisible * rowPitch) end
     scrollOffset = Controller.ClampScroll(#available, catalogVisible)
+    -- The last full window this list is drawn with: a wheel notch past it
+    -- keeps the offset (Controller.AdjustScroll), so the unmoved list is not
+    -- drawn again.
+    frame._catalogLastFull = math.max(0, #available - catalogVisible)
     for i, row in ipairs(rows) do
         local data = i <= catalogVisible and available[scrollOffset + i] or nil
         row.data = data
@@ -2991,6 +3038,7 @@ local function RefreshView(catalogRevision)
         PICK_ROWS * ROW_HEIGHT + 28 - footerHeight - (frame._contentDrop or 0)) / rowPitch)))
     if frame._pickArea then frame._pickArea:SetHeight(pickVisible * rowPitch) end
     pickOffset = Controller.ClampPick(#list, pickVisible)
+    frame._pickLastFull = math.max(0, #list - pickVisible)  -- as _catalogLastFull
     for i, row in ipairs(pickRows) do
         local data = i <= pickVisible and list[pickOffset + i] or nil
         row.data = data
@@ -3111,12 +3159,20 @@ end
         -- (M.ApplyAction), so the button never does other than it says.
         local label, intent = M.ApplyAction()
         if frame then frame._applyIntent = intent end
-        applyBtn:SetText(saving and T("editor.button.saving") or label)
-        if saving or blocked then applyBtn:Disable() else applyBtn:Enable() end
-        M.RenderIntentControls(applyBtn, saving, blocked)
+        -- A new draft the game accepted under the name typed now: the
+        -- controller's Create admission would refuse another press, so the
+        -- button says Saved and offers nothing until the plan or the name
+        -- changes. An upload an error left unknown is not shown as saved.
+        local sent, uncertain
+        if not saving and Controller.SentDraft then sent, uncertain = Controller.SentDraft(TypedName()) end
+        local saved = sent ~= nil and not uncertain
+        applyBtn:SetText(saving and T("editor.button.saving") or saved and T("editor.button.saved") or label)
+        if saving or blocked or saved then applyBtn:Disable() else applyBtn:Enable() end
+        M.RenderIntentControls(applyBtn, saving or saved, blocked)
         -- Every refresh, warm or not: the result row survives it unchanged.
         M.RenderSaveResult()
     end
+    M.RefreshApplyControl = RefreshTimerStatus
 
     local function RefreshTheme()
         local theme = Nexus and Nexus.Theme
@@ -3440,7 +3496,7 @@ end
     function M.ApplyIntentLines()
         local lines = {}
         local sent, uncertain
-        if Controller.SentDraft then sent, uncertain = Controller.SentDraft() end
+        if Controller.SentDraft then sent, uncertain = Controller.SentDraft(TypedName()) end
         if sent then
             lines[#lines + 1] = TF(uncertain and "editor.tooltip.intent_possibly_sent"
                 or "editor.tooltip.intent_sent", {name = DisplayUntrusted(sent, 1024, false) or "?"})
@@ -3505,6 +3561,7 @@ end
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:Hide()
+        Nexus.LayoutMetrics.ApplySessionFace(button)
         frame._saveOnlyBtn = button
     end
 
@@ -3742,7 +3799,7 @@ end
         -- What this save wrote on this character was accepted for this session
         -- only (saved data cannot be written now): said, never shown as kept.
         local session = result.sessionOnly and (TF("editor.tooltip.result_session_only", {reason =
-            tostring(DisplayUntrusted(result.writeReason or result.sessionOnly, 140, false)
+            tostring(WriteReasonShown(DisplayUntrusted(result.writeReason or result.sessionOnly, 140, false))
                 or T("editor.value.reason_unavailable"))})
             .. " " .. T("editor.tooltip.result_not_uploaded_again")) or nil
         if kind == "assigned" then
@@ -3886,6 +3943,8 @@ end
         end)
         button:SetScript("OnLeave", function() GameTooltip:Hide() end)
         button:Hide()
+        Nexus.LayoutMetrics.ApplySessionFace(text)
+        Nexus.LayoutMetrics.ApplySessionFace(button)
         frame._assignNowBtn = button
     end
 

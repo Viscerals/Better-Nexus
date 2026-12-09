@@ -3594,8 +3594,12 @@ local function PresentedBoardScores(category)
     return scores
 end
 
-function DPS.GetPlayerInfo(playerName)
+-- withoutRank, exactly true: the caller shows no rank (the HUD's own-record
+-- summary), so no board is read and the result has no rank field. Any other
+-- second value, such as the realm UnitName returns after the name, is ranked.
+function DPS.GetPlayerInfo(playerName, withoutRank)
     if not playerName or playerName == "" then return nil end
+    withoutRank = withoutRank == true
     MigrateLocalLockedBaseline()
     MigrateLegacyLeaderboard()
     local pk = PlayerKey(playerName)
@@ -3620,8 +3624,10 @@ function DPS.GetPlayerInfo(playerName)
     -- a rank. Without a readable board, the stored rows are counted as before.
     local category = best.category
     local rank = 1
-    local scores = PresentedBoardScores(category)
-    if scores then
+    local scores = not withoutRank and PresentedBoardScores(category) or nil
+    if withoutRank then
+        rank = nil
+    elseif scores then
         local okOwn, own = pcall(DpsBoardEntry, bestRow, category, true)
         local ownKey = okOwn and type(own) == "table"
             and Identity.PublicRecordKey(own, "player") or nil
@@ -3689,15 +3695,22 @@ function DPS.GetEchoKey(echoes)
     return EchoKey(NormalizeEchoes(echoes))
 end
 
+local function PersonalRecordForEchoKey(key, category)
+    return DPS.MaterializeRecord(PersonalForKey(key, category))
+end
+
+local function LeaderboardForEchoKey(key, category)
+    return SortedEntries(GlobalForKey(key, category))
+end
+
 function DPS.GetPersonalBestForEchoes(echoes, category)
     MigrateLocalLockedBaseline()
-    return DPS.MaterializeRecord(
-        PersonalForKey(DPS.GetEchoKey(echoes), category))
+    return PersonalRecordForEchoKey(DPS.GetEchoKey(echoes), category)
 end
 
 function DPS.GetLeaderboardForEchoes(echoes, category)
     MigrateLocalLockedBaseline()
-    return SortedEntries(GlobalForKey(DPS.GetEchoKey(echoes), category))
+    return LeaderboardForEchoKey(DPS.GetEchoKey(echoes), category)
 end
 
 -- The main HUD shows this character's best Dummy and Lich King rows, its
@@ -3771,13 +3784,19 @@ function DPS.GetSharedHudProjection(playerName, echoes)
     local value = {bestDps={
         dummy=Read(DPS.GetCharacterBest, "dummy", playerName),
         lk=Read(DPS.GetCharacterBest, "lk", playerName),
-        info=Read(DPS.GetPlayerInfo, playerName),
+        info=Read(DPS.GetPlayerInfo, playerName, true),
     }}
     if type(echoes) == "table" then
-        local dummyPersonal = Read(DPS.GetPersonalBestForEchoes, echoes, "dummy")
-        local lkPersonal = Read(DPS.GetPersonalBestForEchoes, echoes, "lk")
-        local dummyRows = Read(DPS.GetLeaderboardForEchoes, echoes, "dummy")
-        local lkRows = Read(DPS.GetLeaderboardForEchoes, echoes, "lk")
+        local haveEchoKey, echoKey = pcall(DPS.GetEchoKey, echoes)
+        local dummyPersonal, lkPersonal, dummyRows, lkRows
+        if haveEchoKey then
+            dummyPersonal = Read(PersonalRecordForEchoKey, echoKey, "dummy")
+            lkPersonal = Read(PersonalRecordForEchoKey, echoKey, "lk")
+            dummyRows = Read(LeaderboardForEchoKey, echoKey, "dummy")
+            lkRows = Read(LeaderboardForEchoKey, echoKey, "lk")
+        else
+            failed = true
+        end
         value.performance = {
             dummy={personal=dummyPersonal,
                 global=type(dummyRows) == "table" and dummyRows[1] or nil},

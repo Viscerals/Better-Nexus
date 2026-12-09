@@ -1,5 +1,21 @@
 # Nexus 1.20.0-beta.1 (next public test)
 
+## Since test.9116
+
+Changes after the published test.9116. None of these are in test.9116.
+
+- **Easier first setup.** A shorter first-launch warning makes clear that Auto stays OFF until you turn it on. The setup guide now starts with one **Set up Nexus** choice, lists all your Wishlists, and no longer asks for the same Saved Build twice.
+- **Auto is always easy to turn off.** The **Auto** button stays on the main panel whenever Auto is ON.
+- **Clearer Orb window.** The Orb window, hovers and Help now describe the Start/Stop run actually in progress.
+- **One possible extra redraw.** If a redraw gets no answer, Nexus may send it once more, and that can spend another Orb. Help > Orbs gives the exact details. Orb behaviour itself is unchanged.
+- **Layout fixes.** The line under the Orb balance is shorter, to fit larger interface fonts such as ElvUI's. A fix also targets the **Options** and **My Builds** buttons being cut off when the panel first appears.
+- **Wishlist and Build Library fixes.** The Wishlist editor shows **Saved** once a new Wishlist is accepted, and **Suggest matching locked targets** no longer clears your picks when nothing matches. **Sync Now** no longer gets stuck on **Listening...**, and **Mine** always lists your own builds.
+- **Lighter windows.** Scrolling the Leaderboard, Build Library and Wishlist editor, and opening **Reference**, repeat less work. This is meant to reduce brief stutters.
+- **Russian and Polish letters.** Nexus's own windows and menus use a bundled font (PT Sans), so Cyrillic and Polish letters such as ą, ę and ł no longer show as question marks.
+- **More translated text.** English leftovers, such as Random Roll, auto-pick by rarity, the Echo Tome dialog and Orb status, now follow your language in all six translations.
+
+## Published in test.9116
+
 Changes since test.9101.
 
 ### Echoes and Orb rolling

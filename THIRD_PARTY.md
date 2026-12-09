@@ -70,6 +70,32 @@ https://github.com/WoWUIDev/Ace3/blob/5f34ac009746e4cc16cc867ea743efa01997c0a7/A
 No new license restriction is asserted on the public-domain-derived portion.
 Full official-library/native transport acceptance remains unproven.
 
+## PT Sans (bundled font for Russian sessions)
+
+`third_party/PTSans/PT_Sans-Web-Regular.ttf` is PT Sans Regular, version
+2.003W OFL, copyright (c) 2010 ParaType Ltd., with Reserved Font Names
+"PT Sans" and "ParaType". It is licensed under the SIL Open Font License,
+Version 1.1; the licence text as distributed with the font is
+`third_party/PTSans/OFL.md` (the upstream `OFL.txt`, with its byte-order mark
+removed and LF line endings) and is packaged beside the font.
+
+Source: google/fonts, `ofl/ptsans/PT_Sans-Web-Regular.ttf`, last changed there
+by commit `90abd17b4f97671435798b6147b698aa9087612f`. The file is the upstream
+file unmodified: 442960 bytes, SHA-256
+`9cc831490532009bae2b3ce0d39c62adfc889060beb421593bfd9d2396d0f10a`. The
+packager and the release check admit only these exact bytes. It is a static
+TrueType font (`glyf` outlines, no variation tables).
+
+Use: `ui/LayoutMetrics.lua` names it as the face of the Nexus-owned font
+objects, and of the Wishlist editor's labels and buttons, in a session whose
+Nexus language is Russian. No other language uses it, and no client font
+object or client global is changed. Its character map was read offline: it
+covers printable ASCII, the Russian alphabet and every character of the
+English base and of the Russian pack except U+2192 (a right arrow that the
+Russian pack uses only in three chat lines, which the chat frame draws in the
+client's own chat font). How the 3.3.5a client renders the file is native
+evidence that is not established here.
+
 ## EchoWeaver Orb mode: game calls and Nexus adaptations
 
 The Orb mode files named above are Nexus code. No Lua implementation, UI,

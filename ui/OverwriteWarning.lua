@@ -35,17 +35,25 @@ local function TailText()
     return T("consent.body.keep_auto_off", "Choose No to keep Auto OFF. Opening this warning does not enable Auto.")
 end
 local function FullText() return HeadText() .. TailText() end
--- The first-launch warning's answers are Continue / Close (BindAnswers), so its
--- closing choice names Close. The Auto warning and any other kind keep TailText.
+-- The first-launch warning's answers are Continue / Close (BindAnswers); it has
+-- no closing choice line. The Auto warning and any other kind keep TailText.
+-- It is short (owner decision after the first-player reading audit): Auto
+-- stays OFF, then the one irreversible risk in the Auto warning's own words.
+-- The level 80 paragraph (consent.body.replacement_without_run) concerns a
+-- finished run with Auto ON, so it is read where Auto is turned on (FullText
+-- and the "auto" kind below), not at login. Wishlist and Saved Build are
+-- explained once, on the guide's Welcome step.
 local function OnboardingText()
-    return HeadText() .. T("consent.body.onboarding_choices", "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.")
+    return T("consent.body.onboarding_choices", "Auto is OFF and stays OFF until you turn it on.") .. "\n\n"
+        .. T("consent.body.overwrite_risk", "Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.")
 end
 
 -- The Auto warning (kind "auto") also lists what Auto may do, from the
 -- current permissions (Readout.AutomationScopeLines, read only), and what it
 -- does to tomes (Readout.TOME_PARAGRAPH), before the closing choice. The
--- first-launch warning keeps HeadText and ends with its own Close choice
--- (OnboardingText), with or without Readout. Reading changes nothing.
+-- first-launch warning shows only its own two paragraphs (OnboardingText:
+-- Auto stays OFF, then the overwrite risk), without HeadText or a closing
+-- choice line, with or without Readout. Reading changes nothing.
 local function BodyText(kind)
     if kind == "onboarding" then return OnboardingText() end
     local readout = Nexus.Readout
@@ -264,6 +272,12 @@ local function EnsureFrame()
         Nexus.Theme.StyleButton(frame.yes); Nexus.Theme.StyleButton(frame.no)
         Nexus.Theme.StyleButton(frame.close)
     end
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 

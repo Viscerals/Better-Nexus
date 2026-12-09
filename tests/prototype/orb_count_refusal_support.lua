@@ -144,7 +144,8 @@ function R.Fixture(H,T)
   local ok,snap,shown=T.realPcall(function()
    Nexus.OrbPanel.Show()
    local f=NexusOrbPanel
-   local out={status=f.status:GetText(),targets=f.targets:GetText(),start=f.start:IsEnabled()}
+   local out={status=f.status:GetText(),targets=f.targets:GetText(),start=f.start:IsEnabled(),
+    startWhy=f.startWhy and f.startWhy:GetText() or nil}
    local s=f.snapshot
    f:Hide()
    return s,out

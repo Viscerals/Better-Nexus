@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4117,
+    "declaredKeys": 4272,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -41,7 +41,16 @@
   },
   "retiredKeys": {
     "keys": [
-      "readout.menu.tomes"
+      "guide.body.welcome_paths_existing_desc",
+      "guide.body.wishlist_more",
+      "guide.title.welcome_paths_existing_title",
+      "readout.menu.tomes",
+      "release_note.body.close_keeps_run",
+      "release_note.body.start_once_approves",
+      "release_note.body.target_change_pauses",
+      "release_note.body.targets_protected",
+      "release_note.body.unproven_completion_paused",
+      "release_note.heading.optional_orb_refinement"
     ],
     "rule": "semantic keys deliberately removed from the declarations: each a valid key, listed once in ascending order, never an active declaration. The opt-in diagnostics report a pack entry for a listed key as obsolete and any other unknown pack key as an orphan; the strict gate still refuses both as orphan-entry, and neither counts toward the active keys",
     "checkedBy": "tools/l10n_catalog.py registry_catalog_diagnostics",
@@ -1246,13 +1255,13 @@
       "group": "command",
       "meaning": "Heading of the command summary. \"Nexus\" is the product name.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (its first line is also the reply to a bare /nexus) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
       "key": "command.chat.reference_random_roll",
       "kind": "template",
-      "english": "{command} -- Random Roll: optional, off by default. {rule} {limits}",
+      "english": "{command} -- Auto-pick by rarity: optional, off by default. {rule} {limits}",
       "placeholders": [
         {
           "name": "command",
@@ -1272,9 +1281,9 @@
       ],
       "resultLimitBytes": 720,
       "group": "command",
-      "meaning": "Command summary line for the optional Random Roll: the command that turns it on or off, that it is optional and off by default, then its rule and limits. Printing it reads and changes nothing. \"Random Roll\" is the feature's name.",
+      "meaning": "Command summary line for the optional Auto-pick by rarity: the command that turns it on or off, that it is optional and off by default, then its rule and limits. Printing it reads and changes nothing. \"Auto-pick by rarity\" is the feature's name.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1283,9 +1292,9 @@
       "english": "needs Auto ON and autoPick; no reroll or spending; no new pick at level 80.",
       "placeholders": [],
       "group": "command",
-      "meaning": "The limits part of the Random Roll command summary line ({limits} of command.chat.reference_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80. \"autoPick\" is the permission's setting name.",
+      "meaning": "The limits part of the Auto-pick by rarity command summary line ({limits} of command.chat.reference_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80. \"autoPick\" is the permission's setting name.",
       "consumer": "core/Main.lua CommandReference (limits slot of command.chat.reference_random_roll)",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1294,9 +1303,9 @@
       "english": "With no Wishlist at levels 2-79 Auto takes the highest-rarity offer (first current offer on a tie);",
       "placeholders": [],
       "group": "command",
-      "meaning": "The rule part of the Random Roll command summary line ({rule} of command.chat.reference_random_roll): with no Wishlist, at levels 2 to 79, Auto takes the offer of the highest rarity, and on a tie the first current offer. It ends with a semicolon because the limits follow.",
+      "meaning": "The rule part of the Auto-pick by rarity command summary line ({rule} of command.chat.reference_random_roll): with no Wishlist, at levels 2 to 79, Auto takes the offer of the highest rarity, and on a tie the first current offer. It ends with a semicolon because the limits follow.",
       "consumer": "core/Main.lua CommandReference (rule slot of command.chat.reference_random_roll)",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
     },
     {
@@ -1319,7 +1328,7 @@
       "group": "command",
       "meaning": "Summary of the two rolling permission commands; they are separate from the Automation master switch. Reroll and Freeze are game board actions.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1342,7 +1351,7 @@
       "group": "command",
       "meaning": "Summary of the strategy selector and the local roll record commands.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1353,7 +1362,7 @@
       "group": "command",
       "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Summary of the session pause commands. \"Resume\" here means the resume command/button; \"reload\" the UI reload.",
       "consumer": "core/Main.lua CommandReference",
-      "familySurface": "chat: /nexus reference reply (and any unknown command) (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
+      "familySurface": "chat: /nexus reference reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
     {
@@ -1370,10 +1379,10 @@
     {
       "key": "command.chat.resume_done",
       "kind": "text",
-      "english": "Nexus resumed. Auto can continue if it was already on. Orb runs stay paused.",
+      "english": "Nexus resumed. Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Reply to /nexus resume after a pause. Orb runs are not resumed automatically.",
+      "meaning": "Reply to /nexus resume after a pause. A Start/Stop Orb run that is still ON continues after Resume; Stop ends it.",
       "consumer": "core/Main.lua sessionPause callback",
       "familySurface": "chat: /nexus pause, /nexus resume and /nexus paused reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
@@ -1381,7 +1390,7 @@
     {
       "key": "command.chat.resume_not_paused",
       "kind": "text",
-      "english": "Nexus was not paused. Auto can continue if it was already on. Orb runs stay paused.",
+      "english": "Nexus was not paused. Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "command",
       "meaning": "Reply to /nexus resume when there was no pause.",
@@ -1594,8 +1603,8 @@
       "english": "This session only: saved data is kept unchanged and read-only.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Separate sentence appended (with a space) after a setting change when the saved data is read-only: the change lasts until reload and is not saved.",
-      "consumer": "core/Main.lua SayWithSessionNote",
+      "meaning": "Sentence said when the saved data is read-only: appended (with a space) after a setting change (the change lasts until reload and is not saved), and printed as its own line in the /nexus status reply.",
+      "consumer": "core/Main.lua SayWithSessionNote; core/Main.lua CommandStatus",
       "familySurface": "chat: /nexus policy, /nexus trace, /nexus reroll|freeze|currentlocks reply (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
     },
@@ -2758,10 +2767,10 @@
     {
       "key": "consent.body.onboarding_choices",
       "kind": "block",
-      "english": "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.",
+      "english": "Auto is OFF and stays OFF until you turn it on.",
       "placeholders": [],
       "group": "consent",
-      "meaning": "Closing line of the first-launch warning. \"Continue\" and \"Close\" name its two buttons (consent.button.onboarding_continue, consent.button.onboarding_close): use the same words. \"guided setup\" is the step-by-step setup coach. Consent text: the consequence must stay complete and exact (Auto can overwrite the active game Saved Build; Nexus cannot undo it or recover spent Orbs). \"Auto ON\"/\"Auto OFF\" and \"Auto\" are the Auto button's own words. Do not soften or shorten. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "First line of the first-launch warning, above the overwrite risk (consent.body.overwrite_risk): Auto is OFF now and stays OFF until the player turns it on; neither button of this warning turns it on. Use the same words for Auto and OFF as consent.button.onboarding_continue. Consent text: the consequence must stay complete and exact (Auto can overwrite the active game Saved Build; Nexus cannot undo it or recover spent Orbs). \"Auto ON\"/\"Auto OFF\" and \"Auto\" are the Auto button's own words. Do not soften or shorten. Shown as one paragraph: do not add line breaks (block kind only for length room).",
       "consumer": "OnboardingText",
       "familySurface": "guide: Saved Build overwrite warning (first-launch and Auto warnings), first-launch kind (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -2805,7 +2814,7 @@
       "english": "Close",
       "placeholders": [],
       "group": "consent",
-      "meaning": "First-launch answer button \"Close\"; consent.body.onboarding_choices names it, use the same word.",
+      "meaning": "First-launch answer button \"Close\": it closes the warning and opens the information-only setup, and does not turn Auto on.",
       "consumer": "BindAnswers",
       "familySurface": "guide: Saved Build overwrite warning (first-launch and Auto warnings), first-launch kind (button); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -3629,7 +3638,7 @@
     {
       "key": "guide.body.finish_lessons_orbs_lines_2",
       "kind": "text",
-      "english": "Reading this spends nothing. Every Orb run asks you first.",
+      "english": "Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Summary step: what this guide confirmed, skipped or left open. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -3816,7 +3825,7 @@
     {
       "key": "guide.body.finish_sub_explore",
       "kind": "text",
-      "english": "Nothing was set up or changed. Run the guide again to set up for real.",
+      "english": "Nothing was set up or changed.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Summary step: what this guide confirmed, skipped or left open. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -4157,7 +4166,7 @@
     {
       "key": "guide.body.outcome_expect_welcome",
       "kind": "text",
-      "english": "Seven short steps. Moving between steps never assigns, spends Orbs, sends data, or changes Auto.",
+      "english": "Moving between steps never assigns, spends Orbs, sends data, or changes Auto.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Outcome slot of a step: WHAT YOU WILL SEE (expectation, never a claim it happened) or WHAT HAPPENED (a result Nexus read back). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -4318,7 +4327,7 @@
     {
       "key": "guide.body.reference_topics_orbs_paras_1",
       "kind": "block",
-      "english": "Orb runs are optional and separate from setup. Opening the Orbs window, reading it or using Max spends nothing.",
+      "english": "Orb runs are optional and separate from setup. Opening the Orbs window or reading it spends nothing.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Optional Reference view inside the coach: topic list and short articles; never shown under a step. Keep /nexus commands exact. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays. Shown as one paragraph: do not add line breaks (block kind only for length room).",
@@ -4329,7 +4338,7 @@
     {
       "key": "guide.body.reference_topics_orbs_paras_2",
       "kind": "block",
-      "english": "A run spends Orbs only after you press Start, within the maximum you approve. Closing the window does not stop a run: use Pause or Stop.",
+      "english": "A run spends Orbs only after you press Start. It rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. Closing the window does not stop a run: press Stop to end it.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Optional Reference view inside the coach: topic list and short articles; never shown under a step. Keep /nexus commands exact. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays. Shown as one paragraph: do not add line breaks (block kind only for length room).",
@@ -4483,7 +4492,7 @@
     {
       "key": "guide.body.sim_body",
       "kind": "text",
-      "english": "When the game offers Echoes, Nexus marks the one your Wishlist wants. You still choose. Try it below.",
+      "english": "Click an Echo to practice. Nothing is picked in game.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Simulated recommendation preview with made-up sample Echoes; nothing is chosen in game. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -5076,10 +5085,10 @@
     {
       "key": "guide.body.welcome_body",
       "kind": "text",
-      "english": "This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.",
+      "english": "A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.body",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -5090,29 +5099,18 @@
       "english": "Running the guide again resets nothing. It checks again what is set now, and you can change anything.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.bodyReplay",
-      "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "guide.body.welcome_paths_existing_desc",
-      "kind": "text",
-      "english": "Point one of your Saved Builds at a Wishlist. You will see what gets replaced first.",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.existing.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
       "key": "guide.body.welcome_paths_explore_desc",
       "kind": "text",
-      "english": "See how recommendations and Auto work. Nothing is set up or changed.",
+      "english": "4 steps. Try recommendations and see how Auto works without changing anything.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.explore.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -5120,10 +5118,10 @@
     {
       "key": "guide.body.welcome_paths_new_desc",
       "kind": "text",
-      "english": "Start a Wishlist and give it a build slot. About 3 minutes.",
+      "english": "Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.new.desc",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -5153,7 +5151,7 @@
     {
       "key": "guide.body.why_manual",
       "kind": "text",
-      "english": "This is what Nexus points at while you roll.",
+      "english": "Nexus marks the Echo your Wishlist wants. You still choose.",
       "placeholders": [],
       "group": "guide",
       "meaning": "The step's one-line reason under WHY THIS MATTERS. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
@@ -5568,17 +5566,6 @@
       "group": "guide",
       "meaning": "Inserted as the name when a checked code has no Wishlist name (\"an unnamed code\"). Wishlist step: choose a Wishlist, paste a code to check it, or start an empty one in the Wishlist Editor (Plan). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.wishlist.importUnnamed",
-      "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "guide.body.wishlist_more",
-      "kind": "text",
-      "english": "More Wishlists are listed in the Wishlist Editor.",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Wishlist step: choose a Wishlist, paste a code to check it, or start an empty one in the Wishlist Editor (Plan). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.wishlist.more",
       "familySurface": "guide: Guided setup coach (body); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -6850,7 +6837,7 @@
       "english": "Pick how you want to start.",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Footer hint: why Continue waits and what the player can do. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: the one instruction shown above the two route choices (Continue waits until one is picked). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.gate.welcome",
       "familySurface": "guide: Guided setup coach (status); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7451,23 +7438,12 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "guide.title.welcome_paths_existing_title",
-      "kind": "text",
-      "english": "I already have a Saved Build",
-      "placeholders": [],
-      "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
-      "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.existing.title",
-      "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "guide.title.welcome_paths_explore_title",
       "kind": "text",
       "english": "Just look around",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.explore.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7475,10 +7451,10 @@
     {
       "key": "guide.title.welcome_paths_new_title",
       "kind": "text",
-      "english": "New to Nexus",
+      "english": "Set up Nexus",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.paths.new.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7489,7 +7465,7 @@
       "english": "Welcome to Nexus",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.title",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7500,7 +7476,7 @@
       "english": "Welcome back",
       "placeholders": [],
       "group": "guide",
-      "meaning": "Welcome step: choose how to start (three paths). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
+      "meaning": "Welcome step: choose how to start (two paths: set up, or look around). Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays.",
       "consumer": "ui/GuidedSetup.lua Copy() view of core/UserText.lua T.Guide.welcome.titleReplay",
       "familySurface": "guide: Guided setup coach (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -7926,7 +7902,7 @@
     {
       "key": "help.body.orbs_run_steps_5",
       "kind": "block",
-      "english": "4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A request whose answer Nexus has not seen is waited on and never repeated. During a loading screen the run sends nothing. Stop always applies.",
+      "english": "4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A spend or pick whose answer Nexus has not seen is not sent again. Only a redraw still unanswered after 20 seconds, on the same offer with the same cards and Orb count, may be sent once more, and that can spend another Orb. During a loading screen the run sends nothing. Stop always applies.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 5 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -11308,7 +11284,7 @@
     {
       "key": "readout.body.scope_random_roll",
       "kind": "template",
-      "english": "Random Roll: {value}; optional; {rule}; {limits}; change with {command}",
+      "english": "Auto-pick by rarity: {value}; optional; {rule}; {limits}; change with {command}",
       "placeholders": [
         {
           "name": "value",
@@ -11333,7 +11309,7 @@
       ],
       "resultLimitBytes": 816,
       "group": "readout",
-      "meaning": "One permission line of the Auto scope list (the code adds \"- \" before it): the optional Random Roll setting with its current value, its rule and limits, and the command that changes it.",
+      "meaning": "One permission line of the Auto scope list (the code adds \"- \" before it): the optional Auto-pick by rarity setting with its current value, its rule and limits, and the command that changes it.",
       "consumer": "Readout.AutomationScopeLines",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11344,7 +11320,7 @@
       "english": "needs Auto ON and autoPick; no reroll or spending; no new pick at level 80",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The limits part of the Random Roll scope line ({limits} of readout.body.scope_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80.",
+      "meaning": "The limits part of the Auto-pick by rarity scope line ({limits} of readout.body.scope_random_roll): it needs Auto ON and the autoPick permission, never rerolls or spends, and makes no new pick at level 80.",
       "consumer": "Readout.AutomationScopeLines (limits slot of readout.body.scope_random_roll)",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11355,7 +11331,7 @@
       "english": "with no Wishlist at levels 2-79 it takes the highest-rarity offer (first current offer on a tie), not a random one",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The rule part of the Random Roll scope line ({rule} of readout.body.scope_random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie); despite the feature's name it does not choose at random.",
+      "meaning": "The rule part of the Auto-pick by rarity scope line ({rule} of readout.body.scope_random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie); it does not choose at random.",
       "consumer": "Readout.AutomationScopeLines (rule slot of readout.body.scope_random_roll)",
       "familySurface": "hud: Nexus HUD panel: Auto explained (Options > Auto explained / Auto hover) and the Auto overwrite warning (body); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11808,7 +11784,7 @@
     {
       "key": "readout.menu.random_roll",
       "kind": "template",
-      "english": "Random Roll: {value}; {rule}; {limits}",
+      "english": "Auto-pick by rarity: {value}; {rule}; {limits}",
       "placeholders": [
         {
           "name": "value",
@@ -11828,7 +11804,7 @@
       ],
       "resultLimitBytes": 657,
       "group": "readout",
-      "meaning": "Toggle row of the Automation settings menu for the optional Random Roll (autoPickLeveling): its value, rule and limits. Choosing the row runs /nexus leveling on or off; it is checked only when the setting is saved as on.",
+      "meaning": "Toggle row of the Automation settings menu for the optional Auto-pick by rarity (autoPickLeveling): its value, rule and limits. Choosing the row runs /nexus leveling on or off; it is checked only when the setting is saved as on.",
       "consumer": "Readout.AutomationSettingsRows",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11839,7 +11815,7 @@
       "english": "needs Auto ON and autoPick; optional, off by default; no new pick at 80; no reroll or spending",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The limits part of the Random Roll menu row ({limits} of readout.menu.random_roll): it needs Auto ON and the autoPick permission, is optional and off by default, makes no new pick at level 80, and never rerolls or spends.",
+      "meaning": "The limits part of the Auto-pick by rarity menu row ({limits} of readout.menu.random_roll): it needs Auto ON and the autoPick permission, is optional and off by default, makes no new pick at level 80, and never rerolls or spends.",
       "consumer": "Readout.AutomationSettingsRows (limits slot of readout.menu.random_roll)",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -11850,7 +11826,7 @@
       "english": "no Wishlist, levels 2-79: takes the highest-rarity offer (first current offer on a tie)",
       "placeholders": [],
       "group": "readout",
-      "meaning": "The rule part of the Random Roll menu row ({rule} of readout.menu.random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie).",
+      "meaning": "The rule part of the Auto-pick by rarity menu row ({rule} of readout.menu.random_roll): with no Wishlist, at levels 2 to 79, it takes the offer of the highest rarity (the first current offer on a tie).",
       "consumer": "Readout.AutomationSettingsRows (rule slot of readout.menu.random_roll)",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu, and the Settings window Automation page (menu); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -12074,7 +12050,7 @@
     {
       "key": "readout.status.help_orb",
       "kind": "text",
-      "english": "What helps: finish, pause or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.",
+      "english": "What helps: finish or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.",
       "placeholders": [],
       "group": "readout",
       "meaning": "Hint for an Orb-related hold. \"Orbs\" is the Orb window entry in the panel's \"...\" menu; \"Orb run\" is one Orb refining session.",
@@ -23569,7 +23545,7 @@
     {
       "key": "orb.status.mini_open_to_start",
       "kind": "text",
-      "english": "Open Orbs to review a maximum and start a run.",
+      "english": "Open Orbs to start a run.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Reason line with no run.",
@@ -24840,10 +24816,10 @@
     {
       "key": "orb.status.run_idle",
       "kind": "text",
-      "english": "Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist.",
+      "english": "Press Start to use safe surplus copies for the assigned Wishlist.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Initial run reason before any run: choose a maximum, then press Start. \"Start\" names the button.",
+      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Initial run reason before any run: press Start. \"Start\" names the button.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -25742,10 +25718,10 @@
     {
       "key": "orb.tooltip.mini_usage",
       "kind": "text",
-      "english": "Orbs this run has used, against its current approved maximum. Unavailable means it could not be read; it is not 0.",
+      "english": "Orbs used against its maximum by a run kept from an earlier version. A Start/Stop run has no maximum and leaves this line empty. Unavailable means it could not be read; it is not 0.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Hover of the usage line. v5 copy correction: 'current approved maximum' is the run's maximum as read now; do not promise that it can or cannot change, and do not mention any increase control.",
+      "meaning": "Hover of the usage line. Only a run kept from an earlier version is counted against its maximum there; a Start/Stop run has no maximum and leaves the line empty. Do not promise that a maximum can or cannot change, and do not mention any increase control.",
       "consumer": "Orb run status mini panel (NexusOrbMini), opened by Mini panel in the Orb window tooltip",
       "familySurface": "orb: Orb run status mini panel (NexusOrbMini), opened by Mini panel in the Orb window (tooltip); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -28432,10 +28408,10 @@
     {
       "key": "panel.note.resume_orb_stays_paused",
       "kind": "text",
-      "english": "Orb runs stay paused.",
+      "english": "An Orb run that is still ON continues, and Stop ends it.",
       "placeholders": [],
       "group": "panel",
-      "meaning": "After Resume, an Orb run is not resumed automatically.",
+      "meaning": "After Resume, a Start/Stop Orb run that is still ON continues; Stop ends it.",
       "consumer": "Session pause (Options > Session, the paused banner above the panel, Auto hover) note",
       "familySurface": "panel: Session pause (Options > Session, the paused banner above the panel, Auto hover) (note); family coverage PENDING review",
       "cohort": "fullui:panel"
@@ -30120,7 +30096,7 @@
     {
       "key": "panel.tooltip.orb_line_open",
       "kind": "text",
-      "english": "Open shows the Orb window, where the run is paused or stopped. Opening it starts or spends nothing.",
+      "english": "Open shows the Orb window, where the run can be stopped. Opening it starts or spends nothing.",
       "placeholders": [],
       "group": "panel",
       "meaning": "\"Open\" is the button beside the Orb line (keep identical to panel.button.orb_open).",
@@ -30989,7 +30965,7 @@
       ],
       "resultLimitBytes": 256,
       "group": "panel",
-      "meaning": "Says that Auto-pick by rarity (Random Roll's option, used instead of a Wishlist) is what this destination uses, with its short state. Shown in place of the Wishlist line, without a \"Wishlist:\" caption.",
+      "meaning": "Says that Auto-pick by rarity (Auto-pick by rarity's option, used instead of a Wishlist) is what this destination uses, with its short state. Shown in place of the Wishlist line, without a \"Wishlist:\" caption.",
       "consumer": "ui/Panel.lua header context line (M.RarityModeFacts); ui/WishlistRenderer.lua M.RarityButtonState (Wishlist editor destination row)",
       "familySurface": "panel: Nexus main panel (HUD), header Wishlist line, and the Wishlist editor destination row (value); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -33881,17 +33857,6 @@
       "cohort": "fullui:records"
     },
     {
-      "key": "release_note.body.close_keeps_run",
-      "kind": "text",
-      "english": "Close keeps an approved run active; main-panel Pause/Stop remain available.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Closing the Orb window does not stop an approved run; the main panel's Pause and Stop buttons still work. Keep 'Pause/Stop' recognisable as the button names.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
       "key": "release_note.body.experimental_offline",
       "kind": "text",
       "english": "Experimental: native gameplay is not verified by offline tests.",
@@ -33936,50 +33901,6 @@
       "cohort": "fullui:records"
     },
     {
-      "key": "release_note.body.start_once_approves",
-      "kind": "text",
-      "english": "Enter a maximum and Start once to approve safe surplus copies and recycling.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Describes the Orb flow: the player enters a maximum Orb spend and presses Start once; that one approval covers surplus copies and recycling that are safe. 'Start' is the button name.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.target_change_pauses",
-      "kind": "text",
-      "english": "Target changes pause the run. Resume retains its used and pending budget.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. A change of Wishlist targets pauses an Orb run; 'Resume' (button name) continues it and keeps what was already spent and still pending of the approved budget.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.targets_protected",
-      "kind": "text",
-      "english": "Required rolled copies and future permanent targets remain protected.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. Rolled copies the Wishlist still needs and planned locked (permanent) targets are never spent or recycled.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.body.unproven_completion_paused",
-      "kind": "text",
-      "english": "Same-ID, same-quality results remain paused when completion cannot be proved.",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Release-note bullet line. When an Orb result has the same Echo ID and quality as before, Nexus cannot prove the step finished, so the run stays paused.",
-      "consumer": "NoteText",
-      "familySurface": "records: Release note window (one-time note after an update) (body); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
       "key": "release_note.button.acknowledge",
       "kind": "text",
       "english": "Got it",
@@ -33997,17 +33918,6 @@
       "placeholders": [],
       "group": "release_note",
       "meaning": "Heading of the first group of changes in the release note (shown in gold). Names two features: the Wishlist that is assigned to a Saved Build or first run, and the Help pages that are now visible.",
-      "consumer": "NoteText, coloured by code",
-      "familySurface": "records: Release note window (one-time note after an update) (heading); family coverage PENDING review",
-      "cohort": "fullui:records"
-    },
-    {
-      "key": "release_note.heading.optional_orb_refinement",
-      "kind": "text",
-      "english": "Optional Orb refinement",
-      "placeholders": [],
-      "group": "release_note",
-      "meaning": "Heading of the second group of changes (shown in gold). Orb refinement = optional spending of Orbs to refine rolled Echoes.",
       "consumer": "NoteText, coloured by code",
       "familySurface": "records: Release note window (one-time note after an update) (heading); family coverage PENDING review",
       "cohort": "fullui:records"
@@ -47703,7 +47613,7 @@
       "english": "Auto-pick by rarity",
       "placeholders": [],
       "group": "editor",
-      "meaning": "Wishlist editor button: asks the Echo Journal to use Auto-pick by rarity (Random Roll's option, the alternative to a Wishlist) for this destination. It is lit while that is what the destination uses; showing or hovering it chooses nothing. 150px button.",
+      "meaning": "Wishlist editor button: asks the Echo Journal to use Auto-pick by rarity as the alternative to a Wishlist for this destination. It is lit while that is what the destination uses; showing or hovering it chooses nothing. 150px button.",
       "consumer": "ui/WishlistRenderer.lua frame._rarityBtn (M.ChooseRarityMode)",
       "familySurface": "wishlist: Wishlist editor, bottom button row (button); family coverage PENDING review",
       "cohort": "fullui:v33_legacy_context_rows"
@@ -52789,7 +52699,7 @@
       "english": "Can Nexus pick Echoes while I level without a Wishlist?",
       "placeholders": [],
       "group": "help",
-      "meaning": "FAQ question (heading gold): whether Nexus picks Echoes while levelling with no Wishlist (Random Roll).",
+      "meaning": "FAQ question (heading gold): whether Nexus picks Echoes while levelling with no Wishlist (Auto-pick by rarity).",
       "consumer": "ui/Help.lua PAGE_BLOCKS.faq (H.FormatQuestions)",
       "familySurface": "help: Reference > Questions (FAQ) page (question); family coverage PENDING review",
       "cohort": "fullui:v33_faq"
@@ -52797,10 +52707,10 @@
     {
       "key": "help.body.faq_random_roll_leveling_answer",
       "kind": "block",
-      "english": "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
+      "english": "Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.",
       "placeholders": [],
       "group": "help",
-      "meaning": "FAQ answer: Random Roll's command, its conditions (no Wishlist, levels 2-79, Auto ON and Take allowed), its highest-rarity rule, what it never does, and that an assigned Wishlist wins. 'Random Roll' is the feature name; the commands are never translated. Accepted FAQ r3 group 8; the last text of the page.",
+      "meaning": "FAQ answer: Auto-pick by rarity's command, its conditions (no Wishlist, levels 2-79, Auto ON and Take allowed), its highest-rarity rule, what it never does, and that an assigned Wishlist wins. 'Auto-pick by rarity' is the feature name; the commands are never translated. Accepted FAQ r3 group 8; the last text of the page.",
       "consumer": "ui/Help.lua PAGE_BLOCKS.faq (H.FormatQuestions)",
       "familySurface": "help: Reference > Questions (FAQ) page (answer); family coverage PENDING review",
       "cohort": "fullui:v33_faq"
@@ -52808,10 +52718,10 @@
     {
       "key": "orb.status.run_until_goal",
       "kind": "text",
-      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. A request with no answer seen is waited on, not repeated.",
+      "english": "Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered redraw may be sent once more, which can spend another Orb.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum). Do not promise that a run continues past a request whose answer was not seen.",
+      "meaning": "Second line of the Orb window balance box while no Start/Stop run is ON: what Start does (there is no Orb maximum), and that an unanswered redraw may be sent once more, which can spend another Orb: each unanswered redraw at most once, not one per run, so do not write \"a single redraw\" (the 20 seconds are in Help, help.body.orbs_run_steps_5). Do not promise that a run continues past a request whose answer was not seen. At most 256 bytes.",
       "consumer": "ui/OrbPanel.lua UI.Refresh (Orb window, Run controls page, balance box)",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:v47_orb_startstop"
@@ -52826,6 +52736,2006 @@
       "consumer": "Readout.AutomationSettingsRows",
       "familySurface": "hud: Nexus HUD panel: Options > Automation settings submenu (checkbox); family coverage PENDING review",
       "cohort": "fullui:tome_option"
+    },
+    {
+      "key": "editor.tooltip.rarity_heading",
+      "kind": "text",
+      "english": "Use auto-pick instead of a Wishlist",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Heading of the hover: what the control offers, the alternative to using a Wishlist. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_rule",
+      "kind": "block",
+      "english": "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary level-up offer, the first current offer on a tie. It is not random. It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The mode's rule. Keep every limit: levels 2 to 79 only, an ordinary level-up offer, the highest rarity, the first current offer on a tie, not random, and the complete list of what it never does. Auto-pick by rarity is the option's name in Options: use the pack's own name for it. One paragraph: no line break (block kind only for length room). Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_off",
+      "kind": "text",
+      "english": "Not selected.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the mode's option is off. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_running",
+      "kind": "text",
+      "english": "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the runtime itself reports that the mode is picking. Auto is the main panel's Auto button. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_assigned",
+      "kind": "text",
+      "english": "Not in use: a Wishlist is assigned here, so that Wishlist is followed.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the option is on but this destination has an assigned Wishlist, which is followed instead. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_unknown",
+      "kind": "text",
+      "english": "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes nothing.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: the option is on but the destination's assignment is not positively known. Unknown is never 'unassigned': keep 'assumes nothing'. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_level",
+      "kind": "text",
+      "english": "Selected, not running: it picks only at levels 2 to 79.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but the character's level is outside 2 to 79. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_no_permission",
+      "kind": "text",
+      "english": "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for you.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but the pick permission is off. autoPick is the code-owned setting name: keep it unchanged. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_paused",
+      "kind": "text",
+      "english": "Selected, not running: Nexus is paused for this session.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, but Nexus is paused for this session. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_auto_off",
+      "kind": "text",
+      "english": "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting this never starts Auto.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected, and only Auto OFF keeps it from picking. Keep both halves: the player's own Auto press starts it, and selecting the mode never does. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_state_waiting",
+      "kind": "text",
+      "english": "Selected and Auto is ON, but it is not picking right now (waiting or on hold).",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "State line: selected with Auto ON, but the runtime does not report a pick now. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_select",
+      "kind": "template",
+      "english": "Click to select it for {target}. It asks before it removes an assignment, and it never starts Auto.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the exact destination, code-built: this catalog's editor.value.saved_build_named_slot or term.saved_build_slot wording, or the first-run or unknown destination phrase of this hover (a Saved Build name is player data, not translated)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "group": "editor",
+      "meaning": "Click line while the mode is not what this destination uses. Keep {target} once. Keep both promises: a question before any assignment is removed, and Auto is never started. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_deselect",
+      "kind": "text",
+      "english": "Click to turn it off. Nothing is assigned or unassigned.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Click line while the mode is what this destination uses: the click only turns the option off. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_target_first_run",
+      "kind": "text",
+      "english": "your first run (no Saved Build in use)",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The destination named in the click line when no Saved Build is in use (the first run). A phrase, not a sentence; it follows the click line's own lead-in. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "editor.tooltip.rarity_target_unknown",
+      "kind": "text",
+      "english": "the current Saved Build",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The destination named in the click line when the adapter gives no destination. A phrase, not a sentence. Hover of Plan's Auto-pick by rarity button and of the chooser's row. Auto, Wishlist, Saved Build, Echo and Orb are the product's terms. Showing the hover changes nothing.",
+      "consumer": "ui/Readout.lua M.RarityTip (ui/WishlistRenderer.lua M.RarityTooltip: frame._rarityBtn and M.RarityModeRow)",
+      "familySurface": "wishlist: Wishlist editor, auto-pick by rarity button and chooser row (tooltip); family coverage PENDING review",
+      "cohort": "fullui:rarity_tooltip"
+    },
+    {
+      "key": "journal.chat.rarity_selected",
+      "kind": "template",
+      "english": "Auto-pick by rarity is selected for {target}. {status}",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "meaning": "one whole sentence of this pack: one of editor.tooltip.rarity_state_* (why it is or is not picking now)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat line after the player selects Auto-pick by rarity for a destination. {status} is a whole sentence saying whether it is picking now. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_unconfirmed",
+      "kind": "template",
+      "english": "The assignment was removed. Nexus is still waiting to confirm that no Wishlist is assigned to {target}.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat line: the Wishlist assignment was removed, but Nexus has not yet confirmed that the destination has no Wishlist. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_unknown",
+      "kind": "template",
+      "english": "Nothing was changed: Nexus cannot confirm right now whether a Wishlist is assigned to {target} ({reason}). Try again when it has loaded, or use Unassign Wishlist in the Echo Journal.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "meaning": "a short fragment of this pack: one of journal.value.rarity_reason_* (why it cannot be confirmed)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "Chat refusal: nothing changed, because Nexus cannot tell whether a Wishlist is assigned to the destination. {reason} is a short lower-case fragment in parentheses. 'Unassign Wishlist' is the Echo Journal button; use this pack's label for it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_deselected",
+      "kind": "block",
+      "english": "Auto-pick by rarity is turned off. Nothing was assigned or unassigned.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat line after the player turns Auto-pick by rarity off: no Wishlist assignment was added or removed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_changed",
+      "kind": "block",
+      "english": "Nothing was changed: the Saved Build or its assignment changed while the question was open. Check it and choose again.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal after the confirmation was accepted: the Saved Build or its Wishlist assignment changed while the popup was open, so nothing was done. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_owner_changed",
+      "kind": "block",
+      "english": "Nothing was changed: this character's saved data changed after you were asked.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal after the confirmation was accepted: the character's saved data changed since the question, so nothing was done.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_write_failed",
+      "kind": "block",
+      "english": "Nothing was changed: the assignment could not be removed.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: the Wishlist assignment could not be removed, so nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_option_failed",
+      "kind": "block",
+      "english": "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat failure: the option could not be turned on. 'Auto-pick by rarity' is the option's name in Options; use this pack's name for it (readout.menu.random_roll) and for Options.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_option_failed_removed",
+      "kind": "block",
+      "english": "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat failure: the Wishlist assignment was removed, but the option could not be turned on. 'Auto-pick by rarity' and 'Options' as this pack names them.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_auto_stopped",
+      "kind": "block",
+      "english": "Auto was turned OFF. Press Auto when you want it to pick.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat line: Nexus turned Auto OFF as part of the choice; the player presses the Auto button to start picking. OFF as this pack writes the Auto state.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_auto_not_stopped",
+      "kind": "block",
+      "english": "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not selected.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: Auto could not be turned OFF, so the mode was not selected and nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_pending_save",
+      "kind": "block",
+      "english": "Nothing was changed: finish or cancel the pending Save first.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: a Save of the Wishlist editor is pending; the player must finish or cancel it first. Save as this pack names that button.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.chat.rarity_consent_unavailable",
+      "kind": "block",
+      "english": "Nothing was changed: the confirmation could not be shown.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Chat refusal: the confirmation popup could not be shown, so nothing was changed.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_unassign",
+      "kind": "template",
+      "english": "Stop using '{wishlist}' on {target} and auto-pick by rarity instead?",
+      "placeholders": [
+        {
+          "name": "wishlist",
+          "type": "text",
+          "meaning": "the player's own Wishlist name, shown as typed; keep it inside quotation marks"
+        },
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "First line of the confirmation popup when a Wishlist is assigned to the destination: asks whether to stop using that Wishlist there and auto-pick by rarity instead. A question.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_keep",
+      "kind": "block",
+      "english": "The Wishlist stays saved; only this assignment is removed. No other Saved Build changes.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Second line of the same popup: the Wishlist itself is kept; only its assignment to this destination is removed; no other Saved Build is affected. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_select",
+      "kind": "template",
+      "english": "Use auto-pick by rarity on {target}? No Wishlist is assigned there.",
+      "placeholders": [
+        {
+          "name": "target",
+          "type": "text",
+          "meaning": "the destination in this pack's own words, a noun phrase from editor.tooltip.rarity_target_first_run, editor.tooltip.rarity_target_unknown, term.saved_build_slot or editor.value.saved_build_named_slot; it may hold the player's Saved Build name"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "journal",
+      "meaning": "First line of the confirmation popup when no Wishlist is assigned to the destination (shown because Auto is ON). A question, then a statement.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_auto_off",
+      "kind": "block",
+      "english": "This does not start Auto. Press Auto on the main panel when you want it to pick.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Last line of the popup while Auto is OFF: accepting does not start Auto; the player presses the Auto button on the main panel later.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.popup.rarity_auto_on",
+      "kind": "block",
+      "english": "Auto is ON: choosing this turns Auto OFF. Press Auto again when you want it to pick by rarity.",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Last line of the popup while Auto is ON: accepting turns Auto OFF; the player presses Auto again to pick by rarity. ON and OFF as this pack writes the Auto state.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.button.rarity_confirm",
+      "kind": "text",
+      "english": "Use auto-pick",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Accept button of the confirmation popup (the other button is journal.button.assign_cancel). A native popup button: keep it short, about 16 characters or fewer where the language allows.",
+      "consumer": "ui/Readout.lua M.RarityConfirmation (ui/JournalTab.lua M.UseRarityAutoPick: StaticPopup NEXUS_USE_RARITY_AUTO_PICK)",
+      "familySurface": "journal: Echo Journal / Plan, auto-pick by rarity confirmation (popup button); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_loading",
+      "kind": "text",
+      "english": "still loading",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the game data is still loading. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_restoring",
+      "kind": "text",
+      "english": "restoring",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment is being restored after login or reload. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_unavailable",
+      "kind": "text",
+      "english": "temporarily unavailable",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the data is temporarily unavailable. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_empty_slot",
+      "kind": "text",
+      "english": "this Saved Build holds no Echoes",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the Saved Build slot is empty. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_first_run_plan",
+      "kind": "text",
+      "english": "this Saved Build follows the first-run plan",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the Saved Build follows the first-run plan instead of its own assignment. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_first_run_plan_pending",
+      "kind": "text",
+      "english": "a first-run plan is stored and would be assigned here in its place",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: a stored first-run plan would be assigned to this Saved Build if the assignment were removed. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_no_saved_build",
+      "kind": "text",
+      "english": "no Saved Build is selected",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: no Saved Build is selected. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_owner",
+      "kind": "text",
+      "english": "the character is not known",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the character is not known yet. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_not_confirmed",
+      "kind": "text",
+      "english": "not confirmed",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment is not confirmed. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "journal.value.rarity_reason_unreadable",
+      "kind": "text",
+      "english": "not readable",
+      "placeholders": [],
+      "group": "journal",
+      "meaning": "Short lower-case fragment shown in parentheses inside journal.chat.rarity_unknown, after the destination: the assignment could not be read. Not a sentence: no capital letter or full stop unless the language requires it. Keep the code-owned names Nexus, Auto, Wishlist, Saved Build, Echo and Orb as this pack writes them elsewhere.",
+      "consumer": "ui/Readout.lua M.RarityChat (ui/JournalTab.lua M.UseRarityAutoPick: chat line after the Nexus: prefix)",
+      "familySurface": "chat: Echo Journal / Plan, auto-pick by rarity choice (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_running",
+      "kind": "text",
+      "english": "ON",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the mode is picking now (Auto is ON). Write ON as this pack writes the ON of the Auto state (panel.label.auto_state_on), without the word Auto. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_assigned",
+      "kind": "text",
+      "english": "not in use",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): a Wishlist is assigned here, so the mode is not in use. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_unknown",
+      "kind": "text",
+      "english": "not known",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Nexus does not know whether a Wishlist is assigned here. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_level",
+      "kind": "text",
+      "english": "levels 2-79 only",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the mode picks only at character levels 2 to 79. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_no_permission",
+      "kind": "text",
+      "english": "autoPick off",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): the permission named autoPick is off; keep autoPick exactly as written (a code-owned name). Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_paused",
+      "kind": "text",
+      "english": "paused",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Nexus is paused for this session. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_auto_off",
+      "kind": "text",
+      "english": "Auto OFF",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Auto is OFF; write it as this pack's panel.label.auto_state_off. Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "editor.value.rarity_short_waiting",
+      "kind": "text",
+      "english": "waiting",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Short state word put in parentheses after 'Auto-pick by rarity' ({state} of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state): Auto is ON but it is not picking right now (waiting or on hold). Keep it as short as the language allows; it shares one line with the mode's name.",
+      "consumer": "ui/Readout.lua M.RarityShortShown (the {state} slot of panel.value.wishlist_rarity_mode and editor.menu.rarity_mode_state: ui/Panel.lua Play header, ui/WishlistRenderer.lua destination row and chooser row)",
+      "familySurface": "wishlist: auto-pick by rarity state words in the Play header, Plan destination row and Wishlist chooser row (label); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_usage",
+      "kind": "template",
+      "english": "usage: {command}",
+      "placeholders": [
+        {
+          "name": "command",
+          "type": "text",
+          "meaning": "the command and its arguments, code-owned and never translated: /nexus leveling on|off"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "command",
+      "meaning": "Chat line for a wrong argument of /nexus leveling: it names the right form of the command.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_on",
+      "kind": "text",
+      "english": "Auto-pick by rarity: ON",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: the Auto-pick by rarity option (auto-pick by rarity while leveling) is ON. Auto-pick by rarity as this pack names it (readout.menu.random_roll).",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_off",
+      "kind": "text",
+      "english": "Auto-pick by rarity: OFF",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: the Auto-pick by rarity option is OFF.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_on_session",
+      "kind": "text",
+      "english": "Auto-pick by rarity: ON (this session only: saved data is read-only)",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: Auto-pick by rarity was turned ON for this session only, because the saved data is read-only and is not changed.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_state_off_session",
+      "kind": "text",
+      "english": "Auto-pick by rarity: OFF (this session only: saved data is read-only)",
+      "placeholders": [],
+      "group": "command",
+      "meaning": "Chat line: Auto-pick by rarity was turned OFF for this session only, because the saved data is read-only and is not changed.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "command.chat.leveling_explanation",
+      "kind": "template",
+      "english": "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. {command}",
+      "placeholders": [
+        {
+          "name": "command",
+          "type": "text",
+          "meaning": "the command and its arguments, code-owned and never translated: /nexus leveling on|off"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "command",
+      "meaning": "Chat explanation printed after the Auto-pick by rarity state line; it ends with the command. Keep the permission name autoPick exactly as written. It is not random: it takes the highest-rarity offer.",
+      "consumer": "core/Main.lua /nexus leveling (SayPack: chat line after the Nexus: prefix)",
+      "familySurface": "chat: /nexus leveling command output (chat line); family coverage PENDING review",
+      "cohort": "fullui:rarity_choice"
+    },
+    {
+      "key": "automation.popup.tome_prompt",
+      "kind": "block",
+      "english": "Your wishlist requires Echo Tome changes, but Auto is OFF. Enable Auto to configure them before you level past 1?",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Question of the level-1 dialog shown when Auto is OFF and the assigned Wishlist needs Echo Tomes turned on or off. Answering Yes asks to turn Auto ON so Nexus can make those tome changes; they are only possible at level 1. Keep: 'Auto' and 'OFF' as the pack words them elsewhere, 'Echo Tome' as the pack's tome term, the level number 1, and that it is a yes/no question. No '|' and no line break; a '%' is allowed (the consumer doubles it).",
+      "consumer": "core/AutomationRuntime.lua Level1TomePromptShow (StaticPopup NEXUS_LEVEL1_AUTO_TOMES text)",
+      "familySurface": "automation: level-1 Echo Tome dialog, Auto-OFF question (popup); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.popup.tome_progress",
+      "kind": "template",
+      "english": "Configuring Echo Tomes: {done} / {total} ({percent}%) — Please wait before leveling up...",
+      "placeholders": [
+        {
+          "name": "done",
+          "type": "count",
+          "meaning": "number of tomes confirmed in their target state so far (code-computed whole number)"
+        },
+        {
+          "name": "total",
+          "type": "count",
+          "meaning": "number of tomes this Wishlist needs configured (code-computed whole number)"
+        },
+        {
+          "name": "percent",
+          "type": "count",
+          "meaning": "done as a rounded whole percentage of total, 0-100; the literal % sign follows the slot in the entry"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Live progress line of the level-1 dialog while Auto is turning Echo Tomes on/off: how many of how many are confirmed, the percentage, and a request not to level up yet. Keep all three slots, one literal percent sign after {percent}, and the 'wait before leveling up' instruction. English uses an em dash (U+2014). No '|', no line break.",
+      "consumer": "core/AutomationRuntime.lua Level1TomeProgressPack via Level1TomeProgressUpdate, mode progress (StaticPopup NEXUS_LEVEL1_AUTO_TOMES text; L.Format)",
+      "familySurface": "automation: level-1 Echo Tome dialog, live progress line (popup); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.popup.tome_stalled",
+      "kind": "template",
+      "english": "Echo Tomes: {done} of {total} confirmed. Remaining tomes are unconfirmed or unreadable — Nexus will not send another automatic change.",
+      "placeholders": [
+        {
+          "name": "done",
+          "type": "count",
+          "meaning": "number of tomes confirmed in their target state"
+        },
+        {
+          "name": "total",
+          "type": "count",
+          "meaning": "number of tomes this Wishlist needs configured"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Line of the level-1 dialog when Nexus has nothing more it can send but some tomes are not confirmed (a request was sent and never confirmed, or the tome's state cannot be read). It must NOT read as success and NOT as still in progress; it states that Nexus will send no further automatic tome change. Keep both slots and the product name Nexus. English uses an em dash (U+2014). No '|', no line break.",
+      "consumer": "core/AutomationRuntime.lua Level1TomeProgressPack via Level1TomeProgressUpdate, mode stalled (StaticPopup NEXUS_LEVEL1_AUTO_TOMES text; L.Format)",
+      "familySurface": "automation: level-1 Echo Tome dialog, stalled line (popup); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.popup.tome_done",
+      "kind": "template",
+      "english": "Echo Tomes configured ({done} / {total})! You may now level up.",
+      "placeholders": [
+        {
+          "name": "done",
+          "type": "count",
+          "meaning": "number of tomes confirmed in their target state (equals total here)"
+        },
+        {
+          "name": "total",
+          "type": "count",
+          "meaning": "number of tomes this Wishlist needed configured"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Finished line of the level-1 dialog: every needed Echo Tome change is confirmed and the player may level up. Keep both slots and the 'you may now level up' permission. No '|', no line break.",
+      "consumer": "core/AutomationRuntime.lua Level1TomeProgressPack via Level1TomeProgressUpdate, mode done (StaticPopup NEXUS_LEVEL1_AUTO_TOMES text; L.Format)",
+      "familySurface": "automation: level-1 Echo Tome dialog, finished line (popup); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.button.tome_ok",
+      "kind": "text",
+      "english": "OK",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "The single button under the finished and the stalled line of the level-1 Echo Tome dialog: acknowledges and closes it. Use this language's ordinary word for an acknowledging button; the entry must not be the two letters OK in Latin script (an entry equal to the English is refused).",
+      "consumer": "core/AutomationRuntime.lua Level1TomeProgressPack via Level1TomeProgressUpdate, modes done and stalled (StaticPopup NEXUS_LEVEL1_AUTO_TOMES button1)",
+      "familySurface": "automation: level-1 Echo Tome dialog, finished/stalled (popup button); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.button.tome_hide",
+      "kind": "text",
+      "english": "Hide",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "The single button under the live progress line of the level-1 Echo Tome dialog: hides the dialog; the tome configuration keeps running, nothing is cancelled. A short button word; must not read as Cancel or Stop.",
+      "consumer": "core/AutomationRuntime.lua Level1TomeProgressPack via Level1TomeProgressUpdate, mode progress (StaticPopup NEXUS_LEVEL1_AUTO_TOMES button1)",
+      "familySurface": "automation: level-1 Echo Tome dialog, live progress (popup button); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_wait_offer",
+      "kind": "text",
+      "english": "Waiting for the Orb offer.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Start/Stop Orb run status: one Orb was spent and Nexus is waiting for the game to show its three-card Orb offer. A complete sentence with its full stop; nothing else is promised. Keep Orb untranslated as the packs already do.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box, main-panel Orb strip, mini panel reason and hover)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_wait_redrawn_offer",
+      "kind": "text",
+      "english": "Waiting for the redrawn Orb offer.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Start/Stop Orb run status: the game's redraw of the open Orb offer was sent and Nexus waits for the new offer. Keep 'redrawn' as the same term the packs use for the Orb redraw.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_wait_chosen_echo",
+      "kind": "text",
+      "english": "Waiting for the chosen Echo.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Start/Stop Orb run status: a needed Echo was chosen (from an Orb offer or a free draw) and its result has not arrived yet. It does not say the Echo was received.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_no_answer",
+      "kind": "block",
+      "english": "Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends automation.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Start/Stop Orb run status after about 20 s without a new offer: says what Nexus observed (it saw no answer), not that the game failed. Keep: nothing is sent again, and Stop (the button name, as translated for orb.button.stop) ends the automation. 98 English characters, so declared block for the longer languages.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason and its hover)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_stopped",
+      "kind": "text",
+      "english": "Stopped. No further Orb action will be sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Shown after the player pressed Stop on a Start/Stop Orb run. Keep the promise exactly: no further Orb action will be sent (it does not say an already sent action is undone).",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_orb_spent",
+      "kind": "text",
+      "english": "One Orb spent; waiting for its offer.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Transient Start/Stop status right after a spend was sent: exactly one Orb, and Nexus waits for that Orb's offer.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip)",
+      "familySurface": "orb: Orb window status box and strip (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_offer_redrawn",
+      "kind": "text",
+      "english": "Orb offer redrawn; waiting for the new offer.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Transient Start/Stop status right after the game's Orb redraw was sent for an offer with no needed Echo; Nexus waits for the new offer.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip)",
+      "familySurface": "orb: Orb window status box and strip (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_echo_chosen",
+      "kind": "text",
+      "english": "Needed Echo chosen; waiting for the result.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Transient Start/Stop status right after Nexus chose an Echo the Wishlist still needs; the result is not confirmed yet.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip)",
+      "familySurface": "orb: Orb window status box and strip (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_paused_resume_first",
+      "kind": "text",
+      "english": "Nexus is paused for this session. Resume Nexus first.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Why Start is refused: the player paused Nexus for this session; they must resume Nexus before starting. Shown after the translated 'Start:' label and as the window notice. Same pause wording as orb.adapter.session_paused.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window 'Start:' line and its hover; notice at the Start click)",
+      "familySurface": "orb: Orb window Start line and notice (refusal); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_paused_no_action",
+      "kind": "text",
+      "english": "Nexus is paused for this session. No Orb action is sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Status of a running Start/Stop run while Nexus is paused for the session: present tense, nothing is being sent while paused (the existing orb.adapter.paused_not_sent is past tense: 'was sent').",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_wait_after_loading",
+      "kind": "text",
+      "english": "Waiting after loading.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Status of a Start/Stop run for a few seconds after a loading screen: Nexus waits before acting.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_choice_left_to_you",
+      "kind": "text",
+      "english": "An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "During a Start/Stop run an ordinary (free) Echo choice without a needed Echo is open: Nexus does not choose in it, the player decides, and no Orb is spent while it stays open. Keep both halves.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason and hover)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_wait_pending_action",
+      "kind": "text",
+      "english": "Waiting for the game's pending action.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "During a Start/Stop run the game itself has an action in flight (for example the player's own pick): Nexus waits and sends nothing.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_loadout_changed",
+      "kind": "text",
+      "english": "The active loadout changed. Orb automation ended.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "The run ended because the active loadout (Saved Build slot) changed. Use the packs' existing word for loadout; 'ended' is final, not paused.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_pick_refused_offer",
+      "kind": "text",
+      "english": "The game did not take the chosen Echo. The offer is left to you.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "The game refused Nexus's pick from an Orb offer; the same offer stays open and the player must choose in it. The run has stopped.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_pick_refused_choice",
+      "kind": "text",
+      "english": "The game did not take the chosen Echo. The Echo choice is left to you.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "As the previous key, but for an ordinary (free) Echo choice rather than an Orb offer: keep 'Echo choice' distinct from 'Orb offer'.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_no_orbs_to_redraw",
+      "kind": "text",
+      "english": "No Orbs left to redraw. The Orb offer is left to you.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "An Orb offer without a needed Echo is open and the Orb count is zero, so it cannot be redrawn; the run is done and the player chooses in the open offer.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_no_redraw_on_client",
+      "kind": "text",
+      "english": "This game client offers no Orb redraw. The Orb offer is left to you.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Whole sentence the engine builds from the adapter's refusal plus its own closing sentence: this game client has no Orb redraw function; the open Orb offer is left to the player.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_redraw_not_allowed",
+      "kind": "text",
+      "english": "The game does not allow an Orb redraw now. The Orb offer is left to you.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Whole sentence the engine builds: the game currently refuses an Orb redraw ('now', not never); the open Orb offer is left to the player.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Orb window status box)",
+      "familySurface": "orb: Orb window status box (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.choice_memory_card",
+      "kind": "text",
+      "english": "The Orb offer shows a memory card. Nexus leaves that choice to you; no choice was sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "The open Orb offer contains a memory card (the game's guaranteed 'Lost Memories' card); Nexus does not choose in such an offer and sent nothing. Use the client's term for the memory card where the packs have one.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason and hover)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (admission); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.client_spec_draw",
+      "kind": "block",
+      "english": "The game's Echo choice data reports a specialization draw, which is not an Orb choice. No Orb or choice was sent. Use the game's own Orb and choice windows.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "The game's data says the shown draw is a specialization draw, not an Orb choice, so Nexus sent neither an Orb spend nor a choice; the player should use the game's own windows. Keep all three statements. 156 English characters: block.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason and hover)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (admission); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.redraw_call_failed",
+      "kind": "text",
+      "english": "The redraw call failed; its outcome is unknown. No repeat will be sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "The call to the game's Orb redraw raised an error: whether the server redrew is unknown, and Nexus will not send it again. Sibling of orb.adapter.spend_call_failed; keep 'unknown', not 'failed on the server'.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip)",
+      "familySurface": "orb: Orb window status box and strip (redraw); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_unavailable",
+      "kind": "text",
+      "english": "Orb mode is unavailable.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling (no shipped state reaches it): Start refused because the Orb adapter is missing. Shown after the 'Start:' label.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Start line, notice)",
+      "familySurface": "orb: Orb window Start line and notice (refusal, unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_ownership_lost",
+      "kind": "text",
+      "english": "Orb ownership was lost.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: the run stopped because Nexus's internal claim on Orb actions was lost to another owner. 'Ownership' here is the action lock, not the player's Echoes.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box)",
+      "familySurface": "orb: Orb window status box (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_assign_wishlist_first",
+      "kind": "text",
+      "english": "Assign a resolved Wishlist to the active loadout first.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling (the adapter's own note is shown in every driven case): Start/run needs a resolved Wishlist assigned to the active loadout.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (Start line, notice, status box)",
+      "familySurface": "orb: Orb window Start line and status box (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_request_refused",
+      "kind": "text",
+      "english": "The game refused the Orb request.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: fallback when the game call returned false and the adapter gave no sentence.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box)",
+      "familySurface": "orb: Orb window status box (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_request_refused_unsent",
+      "kind": "text",
+      "english": "The game refused the Orb request. Nothing was sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: fallback when a request was rejected before it was sent and the adapter gave no sentence. Keep 'Nothing was sent.'",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_request_unknown",
+      "kind": "text",
+      "english": "The last Orb request has an unknown outcome. Nothing is repeated.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: fallback when a game call raised an error and the adapter gave no sentence: outcome unknown, nothing is sent again.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.runtime.auto_state_unreadable",
+      "kind": "text",
+      "english": "The current Orb state cannot be read.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: fallback when the state read failed without its own sentence.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.choice_not_three_cards",
+      "kind": "text",
+      "english": "The Orb offer is not a complete three-card choice. No choice was sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling (the state read refuses first in every driven case): the Orb offer does not show exactly three cards, so Nexus sent no choice.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (admission, unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.spend_choice_open",
+      "kind": "text",
+      "english": "An Echo choice is open. No Orb was spent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: an Echo choice was published just before the spend, so no Orb was spent.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (admission, unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.client_unreadable",
+      "kind": "text",
+      "english": "The game's Echo choice state cannot be read. No Orb or choice was sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: the game's choice data could not be read, so neither an Orb spend nor a choice was sent.",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (admission, unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "orb.adapter.redraw_state_check_failed",
+      "kind": "text",
+      "english": "The Orb state check failed. No redraw was sent.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "UNREACHED sibling: an internal validation error before a redraw; no redraw was sent. Sibling of orb.adapter.state_check_failed ('No Orb was sent').",
+      "consumer": "ui/OrbPanel.lua orbPhrase via ORB_REMAINDER.exact (status box, strip, mini reason)",
+      "familySurface": "orb: Orb window status box, strip and mini reason (redraw, unreached fallback); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.random_roll_idle_level1",
+      "kind": "text",
+      "english": "Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Status line: Auto-pick by rarity is selected, the character is level 1, so nothing is offered yet and Nexus does no Echo Tome setup. Keep the feature name as used elsewhere in the pack, and keep both facts in the parentheses.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status, Options-button hover)",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.random_roll_stopped_level80",
+      "kind": "text",
+      "english": "Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Status line at level 80: Auto-pick by rarity makes no new pick; it only picks at levels 2-79 and never saves or searches. Keep the level numbers.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status, Options-button hover)",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.random_roll_stopped_level80_sent",
+      "kind": "block",
+      "english": "Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Status line at level 80 while a selection sent at 79 has no result yet. Keep: stopped, the sent selection still waits, nothing is sent again.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status, Options-button hover)",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.level_unknown",
+      "kind": "text",
+      "english": "the character level is unknown",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Status line (lower case, shown after 'Status:'): the game did not give a usable character level, so nothing is decided.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status; raw is 'waiting: the character level is unknown', UserText strips 'waiting: ')",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.save_unavailable",
+      "kind": "text",
+      "english": "Automatic saving is not available with this game client -- finished run not saved",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Status line: this game client has no save action; the finished run was NOT saved. Keep the negation.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (panel status)",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.chat.save_unavailable",
+      "kind": "block",
+      "english": "Automatic saving is not available with this game client. This finished run was not saved and Nexus will not keep retrying; your Saved Builds are unchanged.",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Chat notice said once after 'Nexus:'. Keep three facts: not saved, no retries, Saved Builds unchanged. 'Saved Builds' as the pack already says it.",
+      "consumer": "core/Main.lua Print -> UserText.Message -> AUTO.Resolve (chat)",
+      "familySurface": "remainder_runtime_chat: Chat (chat); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_highest_rarity",
+      "kind": "text",
+      "english": "Auto-pick by rarity: highest-rarity offer (first current offer on a tie)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Recommendation: Auto-pick by rarity takes the offer of the highest rarity; on a tie the first of the current offers. Not random. May follow 'L<level> -- ' and be followed by ': <Echo name> (<rarity>)' in the hover.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, its hover, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_not_clean_board",
+      "kind": "text",
+      "english": "Auto-pick by rarity: the offer is not a clean three-card board; pick manually",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the offer was not read as exactly three valid cards, so Auto-pick by rarity does not pick; the player picks.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_two_rarities",
+      "kind": "text",
+      "english": "Auto-pick by rarity: one Echo is offered at two rarities",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the same Echo appears twice in the offer with different rarities, so Auto-pick by rarity does not pick.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_rarity_unknown",
+      "kind": "text",
+      "english": "Auto-pick by rarity: the rarity of an offer is unknown; pick manually",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: one offered Echo has no readable rarity; the player picks.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_pending_pick_count",
+      "kind": "text",
+      "english": "Auto-pick by rarity: waiting for pending-pick count",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the number of remaining picks is not known yet. Same wait as reason.wait_pending_pick_count, with the Auto-pick by rarity lead.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_three_card_board",
+      "kind": "text",
+      "english": "Auto-pick by rarity: waiting for three-card board",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: no three-card offer is shown yet.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_action_confirmation",
+      "kind": "text",
+      "english": "Auto-pick by rarity: waiting for action confirmation",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: an Echo action is still pending in the game; Auto-pick by rarity waits for it to be confirmed.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_pick_window",
+      "kind": "text",
+      "english": "Auto-pick by rarity: waiting for the game's own pick window to pass",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: right after an offer appears the game has a short window of its own; Nexus waits until it has passed.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_orb_active_or_unknown",
+      "kind": "text",
+      "english": "Auto-pick by rarity: Orb state active or unknown",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: an Orb choice is active or the Orb state cannot be confirmed, so ordinary picks wait. 'Orb' stays as the pack says it.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_owned_sync",
+      "kind": "text",
+      "english": "Auto-pick by rarity waits: owned Echoes not synchronized",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the list of Echoes owned this run has not arrived from the server; unknown is not 'owns nothing'.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_unassigned",
+      "kind": "text",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: Auto-pick by rarity runs only when Nexus positively knows that NO Wishlist is assigned; here that is not confirmed although the state reads 'unassigned' (for example the active Saved Build is empty). Keep the double condition; the word in parentheses is the assignment state.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_loading",
+      "kind": "text",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (loading)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As reason.random_roll_wait_unassigned; assignment state: still loading.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_restoring",
+      "kind": "text",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (restoring)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As reason.random_roll_wait_unassigned; assignment state: the saved assignment is being restored.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.random_roll_wait_unavailable",
+      "kind": "text",
+      "english": "Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As reason.random_roll_wait_unassigned; assignment state: temporarily unavailable.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.assign_wishlist",
+      "kind": "text",
+      "english": "assign a Wishlist",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Recommendation / status (lower case, may follow 'Status:'): nothing is assigned, so there is nothing to recommend; the player should assign a Wishlist. Not the longer reason.assign_wishlist_targets.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.wait_locked_echo_state",
+      "kind": "text",
+      "english": "waiting for locked Echo state",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the list of locked Echoes has not arrived from the server yet.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.wait_action_confirmation",
+      "kind": "text",
+      "english": "waiting for action confirmation",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason of the Wishlist planner: an Echo action is still pending in the game.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.wait_pick_window",
+      "kind": "text",
+      "english": "waiting for the game's own pick window to pass",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wishlist planner / adapter form of reason.random_roll_wait_pick_window, without the Auto-pick by rarity lead.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.souvenir_reveal",
+      "kind": "text",
+      "english": "Give up the unneeded souvenir and reveal three Echoes (EchoWeaver)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Recommendation: the single souvenir (memory) card is not needed by the Wishlist; give it up and draw three Echoes instead. '(EchoWeaver)' is the planner's name and stays.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status after 'L<level> -- ')",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.souvenir_reveal_sent",
+      "kind": "text",
+      "english": "souvenir given up; waiting for the three revealed Echoes",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Wait reason: the reveal was sent; the three Echoes have not appeared yet.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.souvenir_player_choice",
+      "kind": "text",
+      "english": "souvenir: take it or draw three random Echoes; the choice is left to the player",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Nexus does not decide here: the player takes the souvenir or draws three random Echoes.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (recommendation line, status)",
+      "familySurface": "usertext: Shared reason text: Nexus panel status/recommendation line and its Options hover (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.auto_off",
+      "kind": "text",
+      "english": "Auto is OFF: no rechecks and no automatic actions",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Reason slot of 'Now: off -- {reason}': with Auto OFF Nexus neither re-reads nor acts. Not the HUD sentence readout.status.hold_manual.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message in ui/Panel.lua AutoNowLine (Auto hover 'Now:' line, Reference live Auto lines)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.nothing_holds",
+      "kind": "text",
+      "english": "nothing known here holds it",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Reason slot of 'Now: ready -- {reason}': Nexus knows of nothing that holds Auto back ('it' = Auto). Lower case, after a dash.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message in ui/Panel.lua AutoNowLine (Auto hover 'Now:' line, Reference live Auto lines)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.game_action_pending",
+      "kind": "text",
+      "english": "the game shows an Echo action or selection pending; Nexus sends no Echo action until it clears",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Hold reason: the game itself reports a pending Echo action or selection (not necessarily Nexus's); Nexus sends nothing until that clears. Used after 'Now: waiting -- ', 'Paused because: ', 'Auto is selected ON but held: ', 'Paused: '.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message (ui/Panel.lua AutoNowLine, HoldWords; ui/Readout.lua AutoHoldText)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_manual_mode",
+      "kind": "text",
+      "english": "manual mode",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label after 'auto paused: ': Auto is not selected (the player picks). Short label, lower case.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Recognized in RuntimeStatusPhrase (status 'auto paused: {reason}')",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_loading_screen",
+      "kind": "text",
+      "english": "loading screen (waiting for world entry)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label after 'auto paused: ' and 'Now: paused -- ': a loading screen is in progress. The long sentence readout.status.hold_loading_screen stays for the held / Paused lines.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message / Recognized (status 'auto paused:', Auto hover 'Now:' line, Reference live Auto lines)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_settling",
+      "kind": "text",
+      "english": "settling after world entry",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label: the brief wait right after a loading screen.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message / Recognized (status 'auto paused:', 'Now:' line)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_user_acting",
+      "kind": "text",
+      "english": "user acting",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label: the player just made an Echo choice in the game's own window, so Nexus pauses briefly. May be followed by '; ' and another reason.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message / Recognized (status 'auto paused:', 'Now:' line, chat 'Auto is ON but paused:')",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_client_auto_accept",
+      "kind": "text",
+      "english": "client auto-accept re-enabled",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label: the game's own option to accept loadout Echoes automatically is on again; Nexus does not act while it is on.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message / Recognized (status 'auto paused:', 'Now:' line)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.hold_other_addon",
+      "kind": "text",
+      "english": "Another Echo automation addon is loaded -- disable it",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Short hold label: another addon that automates Echoes is loaded; the player must disable it.",
+      "consumer": "core/Main.lua AUTO.Resolve via UserText.Message / Recognized (status 'auto paused:', 'Now:' line)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.action_take",
+      "kind": "text",
+      "english": "take",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Name of an automatic Echo action, used as a label inside a sentence slot ({action}): Take. Choose a form that reads as a label (for example a noun in the nominative or a quoted action name); lower case in English.",
+      "consumer": "core/Main.lua AUTO.Sentence slot (status and Auto hold sentences)",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.action_banish",
+      "kind": "text",
+      "english": "banish",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As automation.value.action_take: Banish.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.action_freeze",
+      "kind": "text",
+      "english": "freeze",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As automation.value.action_take: Freeze.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.action_reroll",
+      "kind": "text",
+      "english": "reroll",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As automation.value.action_take: Reroll.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.action_reveal",
+      "kind": "text",
+      "english": "reveal",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "As automation.value.action_take: the souvenir reveal (give up the souvenir and draw three Echoes).",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.intent_submitted",
+      "kind": "text",
+      "english": "submitted",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "State of an automatic action, used as a label in a sentence slot ({state}): sent to the game, no answer yet.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.intent_uncertain",
+      "kind": "text",
+      "english": "uncertain",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "State label: sent, and whether the game accepted it is not known.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.intent_expired",
+      "kind": "text",
+      "english": "expired",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "State label: sent, and no answer arrived within the waiting time.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.intent_rejected",
+      "kind": "text",
+      "english": "rejected",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "State label: the action was refused (by the game) or not sent.",
+      "consumer": "core/Main.lua AUTO.Sentence slot",
+      "familySurface": "remainder_runtime_status: Main panel status line and Auto hold reasons (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.no_improvement_farther",
+      "kind": "text",
+      "english": "this run finished farther from the wishlist than your saved snapshot",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Detail in the parentheses of automation.status.no_improvement: the finished run matches the Wishlist less well than the Saved Build, so it is not saved.",
+      "consumer": "core/Main.lua AUTO.Resolve (panel status 'Working toward ... no improvement ({detail})')",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.value.no_improvement_no_exact_gain",
+      "kind": "text",
+      "english": "no exact gain (wishlist +0, filler +0)",
+      "placeholders": [],
+      "group": "automation",
+      "meaning": "Detail in the same parentheses: the run gained nothing: 0 more matching Wishlist copies, 0 more copies outside the Wishlist. Keep both +0.",
+      "consumer": "core/Main.lua AUTO.Resolve (panel status 'Working toward ... no improvement ({detail})')",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.action_wait",
+      "kind": "template",
+      "english": "{state} {action}",
+      "placeholders": [
+        {
+          "name": "state",
+          "type": "text",
+          "meaning": "automation.value.intent_* word from the same pack"
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "meaning": "automation.value.action_* word from the same pack"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Status line while an automatic action waits for its answer: the action and its state, e.g. 'submitted take'. The order and punctuation are free (for example '{action}: {state}'); both slots must stay.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.Sentence via UserText.Message (panel status; raw 'waiting: <state> <action>')",
+      "familySurface": "remainder_runtime_status: Main panel status line (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.action_result_wait",
+      "kind": "template",
+      "english": "waiting for the result of the automatic {action} ({state})",
+      "placeholders": [
+        {
+          "name": "action",
+          "type": "text",
+          "meaning": "automation.value.action_* word from the same pack"
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "meaning": "automation.value.intent_* word from the same pack (submitted, uncertain or expired)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Auto reason: Nexus sent this automatic action and waits for the game's result. {action} is a label; word the sentence so that the label needs no inflection.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.Sentence via UserText.Message (Auto hover 'Now:' and held lines, Reference live Auto lines, inline Paused note)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.action_refused",
+      "kind": "template",
+      "english": "the game refused the last automatic {action} on this choice; waiting for a new choice",
+      "placeholders": [
+        {
+          "name": "action",
+          "type": "text",
+          "meaning": "automation.value.action_* word from the same pack"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Auto reason: the game refused the automatic action on the current offer; Nexus waits for the next offer and does not retry. 'choice' = the current offer of Echoes.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.Sentence via UserText.Message (Auto hover 'Now:' and held lines, Reference live Auto lines)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.reason.world_pending",
+      "kind": "template",
+      "english": "no confirmed result for {action} sent before the loading screen -- turn Auto off and on to continue",
+      "placeholders": [
+        {
+          "name": "action",
+          "type": "text",
+          "meaning": "automation.value.action_* word from the same pack (one action only)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Auto hold reason: an action sent before a loading screen never got a confirmed result; the player must turn Auto off and on to continue. Keep the instruction.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.Sentence via UserText.Message / Recognized (status 'auto paused:', chat 'Auto is ON but paused:', Auto hover lines, inline Paused note, Reference live Auto lines)",
+      "familySurface": "panel: Nexus main panel (HUD), Auto button hover and Help \"Auto right now\" lines (tooltip); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.loadout_empty",
+      "kind": "template",
+      "english": "Loadout {slot} is empty. A Wishlist can be assigned once it holds Echoes.",
+      "placeholders": [
+        {
+          "name": "slot",
+          "type": "count",
+          "meaning": "the Saved Build slot number"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Note for an active Saved Build that holds no Echoes: no Wishlist can be assigned to it until it holds Echoes. 'Loadout' here is the Saved Build; use the pack's Saved Build term.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.SlotNote via StatusPhrase (/nexus status advisor line) and UserText.Recognized in ui/Panel.lua ApplyModel (setup hint FontString)",
+      "familySurface": "remainder_misc: Chat (/nexus status) and main panel setup hint (status); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "automation.status.loadout_unassigned",
+      "kind": "template",
+      "english": "Loadout {slot} has no wishlist association. Set it in the Echo Journal.",
+      "placeholders": [
+        {
+          "name": "slot",
+          "type": "count",
+          "meaning": "the Saved Build slot number"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "automation",
+      "meaning": "Note for an active Saved Build with Echoes and no assigned Wishlist; the player assigns one in the Echo Journal. Use the pack's Saved Build, Wishlist and Echo Journal terms.",
+      "consumer": "core/Main.lua AUTO.Resolve -> AUTO.SlotNote via StatusPhrase (/nexus status advisor line)",
+      "familySurface": "remainder_misc: Chat (/nexus status) (chat); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.reason.that_saved_build_changed_or_could_not_be_read",
+      "kind": "block",
+      "english": "That Saved Build changed or could not be read after you chose it. Nothing was assigned. Open the Wishlist list and choose again.",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Chat refusal after the player picked a Wishlist for a Saved Build that was saved over, or could not be read, while the chooser, the Auto-ON confirmation or the role picker was open. Keep all three parts: what happened, that nothing was assigned, and the remedy (open the Wishlist list and choose again). 'Saved Build' and 'Wishlist' follow the pack's existing terms. Shown after a coloured 'Nexus:' tag. No bar, one line.",
+      "consumer": "core/WishlistController.lua WISHLIST_REASONS exact entry -> ReasonPhrase -> UserText.Recognized, printed by ui/JournalTab.lua SayTargetChanged (Journal chooser, Auto-ON confirmation accept, editor role picker via RolePicker.RefuseChangedTarget)",
+      "familySurface": "journal: Echo Journal Wishlist chooser and editor role picker, chat refusal (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.reason.wishlist_changed_refresh_and_try_again",
+      "kind": "text",
+      "english": "wishlist changed; refresh and try again",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Adapter refusal reason: the server Wishlist in the chosen row's slot no longer has the contents the chooser showed. Lower-case fragment, no final period: it is printed alone after the 'Nexus:' tag and can also fill a role-picker label. Keep the remedy (refresh and try again).",
+      "consumer": "core/WishlistController.lua WISHLIST_REASONS exact entry -> UserText.Recognized, printed at ui/JournalTab.lua chooser row click (also reachable at ui/WishlistRenderer.lua reason prints and the ui/WishlistEditor.lua role picker message)",
+      "familySurface": "journal: Echo Journal Wishlist chooser, assignment refusal reason (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.reason.wishlist_identity_is_ambiguous_refresh",
+      "kind": "text",
+      "english": "wishlist identity is ambiguous; refresh and try again",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Adapter refusal reason: the chosen Wishlist's slot is gone and more than one server Wishlist now holds the same contents, so Nexus cannot tell which one was meant. Lower-case fragment, no final period; keep the remedy (refresh and try again).",
+      "consumer": "core/WishlistController.lua WISHLIST_REASONS exact entry -> UserText.Recognized, printed at ui/JournalTab.lua chooser row click",
+      "familySurface": "journal: Echo Journal Wishlist chooser, assignment refusal reason (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.notify.server_slot_refused_entries",
+      "kind": "template",
+      "english": "Not saved: server Wishlist slot {slot} refuses some Echoes. The Nexus editor shows only its wanted Echoes and cannot keep those refusals, so saving it from Nexus would remove those refusals. Nothing was uploaded or assigned, and your edits are kept. Change this Wishlist in the game's Echo Journal instead.",
+      "placeholders": [
+        {
+          "name": "slot",
+          "type": "text",
+          "meaning": "the server Wishlist slot number as the controller writes it (tostring(slot), e.g. 102); text slot like the sibling editor.notify.server_slot_stale"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "editor",
+      "meaning": "Chat notice when Save is refused because the opened server Wishlist holds Echoes marked as refused (avoid), which the Nexus editor cannot represent. Keep: not saved; why (saving from Nexus would delete those refusals); nothing uploaded or assigned; the player's edits are kept; the remedy is the game's Echo Journal. Must NOT suggest reopening the Wishlist or say the slot is empty. Same opening as editor.notify.server_slot_stale. Declare with lines = true, resultLimit 2048.",
+      "consumer": "core/WishlistController.lua NOTIFY_PHRASES.formats entry -> NotifyPhrase -> UserText.Message in the controller's notify (NotSavedRefusedEntries), printed by the editor's notify callback",
+      "familySurface": "editor: Wishlist editor (Plan) save refusal notice (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.notify.apply_refused_entries",
+      "kind": "block",
+      "english": "this server Wishlist refuses some Echoes, and saving it from Nexus would remove those refusals; nothing was saved -- change it in the game's Echo Journal instead",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "Reason fragment that fills {reason} of editor.notify.apply_failed (\"couldn't apply: {reason}\") when the adapter's upload answers refused_entries. Lower-case, no final period, must read correctly after the pack's own apply_failed sentence and its colon. Keep: the Wishlist refuses some Echoes, saving from Nexus would remove those refusals, nothing was saved, change it in the game's Echo Journal.",
+      "consumer": "core/WishlistController.lua NOTIFY_PHRASES.exact entry, found by the nested reason lookup of editor.notify.apply_failed (NotifyPhrase -> UserText.Message in the controller's notify, AcceptApply)",
+      "familySurface": "editor: Wishlist editor (Plan) apply failure notice, reason fragment (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.notify.note_saved_format_read_only",
+      "kind": "template",
+      "english": "saved data format {number} is kept unchanged and read-only",
+      "placeholders": [
+        {
+          "name": "number",
+          "type": "count",
+          "meaning": "the saved data format number the Store read (%d in core/Store.lua UpdateSettingsV1 note, e.g. 6)"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "editor",
+      "meaning": "Note that fills {note} of editor.notify.auto_lock_session_only (\"locked-Echo slot automation is {state} for this session only: {note}.\"). Lower-case fragment, NO final period (the outer sentence adds it); must read correctly after that sentence's colon. Meaning: the saved data is in format N, which this version does not write, so it is left as it is. Declare with lines = true, resultLimit 2048.",
+      "consumer": "core/WishlistController.lua NOTIFY_PHRASES.formats entry, found by the nested note lookup (note = true) added to editor.notify.auto_lock_session_only (controller notify in SetAutoLockEnabled, editor's locked-Echo slot automation checkbox)",
+      "familySurface": "editor: Wishlist editor (Plan) locked-Echo slot automation notice, note fragment (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.notify.note_saved_format_invalid",
+      "kind": "block",
+      "english": "the saved data format marker is not valid, so saved data is kept unchanged and read-only",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "The other note that fills {note} of editor.notify.auto_lock_session_only, when the saved data's format marker cannot be read as a format number. Lower-case fragment, NO final period; must read correctly after the outer sentence's colon. 95 English characters, hence block rather than text.",
+      "consumer": "core/WishlistController.lua NOTIFY_PHRASES.exact entry, found by the nested note lookup of editor.notify.auto_lock_session_only (controller notify in SetAutoLockEnabled)",
+      "familySurface": "editor: Wishlist editor (Plan) locked-Echo slot automation notice, note fragment (chat line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_saved_format",
+      "kind": "text",
+      "english": "saved-format",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason CODE and must stay exactly 'saved-format' (an English session shows the code as before). Translation: a short lower-case noun phrase that fills the parentheses of editor.tooltip.result_session_only (\"Saved data cannot be written right now ({reason}), so ...\"), meaning: the saved data uses a format this version keeps read-only. No period, no parentheses of its own. Same fact as sync.error.choice_saved_format, not reused because that key's English is a different string.",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines, save-result row hover of the Wishlist editor",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_database",
+      "kind": "text",
+      "english": "database",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'database' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: no saved data is loaded. Same contract as editor.value.write_reason_saved_format.",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_identity",
+      "kind": "text",
+      "english": "identity",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'identity' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: the character is not known yet (still loading).",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_lifecycle",
+      "kind": "text",
+      "english": "lifecycle",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'lifecycle' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: saved data is not ready or not usable right now (still starting up, or its start-up check failed).",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_migration_marker",
+      "kind": "text",
+      "english": "migration-marker",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'migration-marker' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: the saved data carries an update marker from a newer version than this one.",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_container",
+      "kind": "text",
+      "english": "container",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'container' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: the saved list of characters is damaged or not readable.",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "editor.value.write_reason_row",
+      "kind": "text",
+      "english": "row",
+      "placeholders": [],
+      "group": "editor",
+      "meaning": "English base is the Store's reason code 'row' and must stay as it is. Translation: short lower-case phrase for the same parentheses, meaning: this character's saved entry is damaged or not readable.",
+      "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
+      "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
+      "cohort": "fullui:reachable_english"
     }
   ],
   "currentAdoption": {
@@ -55122,12 +57032,12 @@
       "format",
       "template"
     ],
-    "totalKeys": 4117,
+    "totalKeys": 4272,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,
       "chat": 160,
-      "records": 276,
+      "records": 270,
       "hud": 165,
       "usertext": 261,
       "journal": 202,
@@ -55154,8 +57064,11 @@
       "v33_opacity": 4,
       "v33_faq": 16,
       "v47_orb_startstop": 1,
-      "tome_option": 1
+      "tome_option": 1,
+      "rarity_tooltip": 15,
+      "rarity_choice": 43,
+      "reachable_english": 106
     },
-    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before)."
+    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English. Since 2026-11-28 frFR, deDE, esES, plPL and ptBR also hold a draft entry (draft_unreviewed) for every meaning named above as missing from the packs (cohorts fullui:v33_legacy_context_rows, v33_opacity, v33_faq, v47_orb_startstop, tome_option and rarity_tooltip), so each of the six packs holds one entry for every English key. rarity_choice (43) holds the chat lines, the confirmation, the short state words and the unknown-assignment reasons of the auto-pick by rarity choice and the /nexus leveling lines, appended last with entries in all six packs. reachable_english (106) holds texts a session in another language still showed in English: the level-1 Echo Tome dialog, Orb run reasons, Random Roll and Auto reasons, and Echo Journal and Wishlist editor refusals, appended last with entries in all six packs."
   }
 }

@@ -26,8 +26,10 @@ local function Click(button)
 end
 if frame._myBuildsBtn:IsEnabled() then Click(frame._myBuildsBtn) end
 assert(not frame._myBuildsBtn:IsEnabled() and frame._scopeBtn:IsEnabled(),'disabled scope button marks selected My Builds')
--- The DPS-record requirement is a check box: start with it unchecked.
-if frame._qualifiedBtn:GetChecked() then Click(frame._qualifiedBtn) end
+-- Mine lists the player's own builds whatever "Require both DPS records" says
+-- (it left Mine empty until both records existed), and shows no box for it:
+-- the saved requirement stays ticked here and the listing below still appears.
+assert(frame._qualifiedBtn:GetChecked()==true and not frame._qualifiedBox:IsVisible(),'the DPS-records box keeps its saved tick and is not shown under Mine')
 frame._searchBox:SetText('NEXUS-TEST-THREE-COPIES')
 frame._searchBox:GetScript('OnTextChanged')(frame._searchBox,true)
 local function Published(count)
@@ -38,13 +40,15 @@ local function Published(count)
 end
 Published(1)
 local rows=assert(Nexus.ViewProjections.Builds({scope='mine',currentClassOnly=true,
- qualifiedOnly=false,search='NEXUS-TEST-THREE-COPIES',sortMode='dps'}))
+ qualifiedOnly=true,search='NEXUS-TEST-THREE-COPIES',sortMode='dps'}))
 assert(#rows==1 and rows[1].id==id,'actual My Builds projection contains the approved exact ID')
 assert(not rows[1]._nexusQualified,'no synthetic DPS records were invented')
-Click(frame._qualifiedBtn);assert(frame._qualifiedBtn:GetChecked()==true and frame._qualifiedLabel:GetText()=='Require both DPS records')
+-- All Shared applies the requirement: the box is shown there, and with it
+-- ticked this build (no DPS record) is not listed until it is unticked.
+Click(frame._scopeBtn)
+assert(frame._qualifiedBox:IsVisible() and frame._qualifiedLabel:GetText()=='Require both DPS records','the DPS-records box is shown under All Shared')
 Published(0)
-Click(frame._qualifiedBtn);Published(1)
-Click(frame._scopeBtn);Published(1)
+Click(frame._qualifiedBtn);assert(frame._qualifiedBtn:GetChecked()==false);Published(1)
 assert(not frame._scopeBtn:IsEnabled() and frame._myBuildsBtn:IsEnabled(),'disabled scope button now marks All Shared')
 assert(H.putCalls[id]==1 and #H.shareCalls==1,'listing/filter reads do not resubmit or broadcast')
 assert(#H.actions==0,'Share and listing do not mutate game resources or server Wishlists')

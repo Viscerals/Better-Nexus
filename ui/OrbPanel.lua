@@ -256,7 +256,7 @@ local ENGLISH={
     ["orb.status.mini_not_stopped_no_run"]="Not stopped: there is no approved run.",
     ["orb.status.mini_not_stopped_reason"]="Not stopped: {reason}",
     ["orb.status.mini_not_stopped_unread"]="Not stopped: the run status could not be read.",
-    ["orb.status.mini_open_to_start"]="Open Orbs to review a maximum and start a run.",
+    ["orb.status.mini_open_to_start"]="Open Orbs to start a run.",
     ["orb.status.mini_pause_failed"]="Pause failed: an error occurred.",
     ["orb.status.mini_paused"]="Paused.",
     ["orb.status.mini_paused_not_ready"]="Paused - the assigned Wishlist is not ready",
@@ -345,7 +345,7 @@ local ENGLISH={
     ["orb.status.review_state_changed"]="The review changed after it was shown; nothing was reviewed or cancelled. Check the target shown now. Nothing was spent.",
     ["orb.status.review_target_changed"]="The target changed after it was shown; nothing was reviewed. Check the target shown now, then review it again. Nothing was spent.",
     ["orb.status.rolled_missing"]="{count} rolled target copies still missing",
-    ["orb.status.run_until_goal"]="Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. A request with no answer seen is waited on, not repeated.",
+    ["orb.status.run_until_goal"]="Start rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. An unanswered redraw may be sent once more, which can spend another Orb.",
     ["orb.status.run_all_complete"]="All selected targets are complete.",
     ["orb.status.run_approved"]="Approved. Preparing one Orb replacement.",
     ["orb.status.run_auto_accept"]="Turn off the game's automatic Echo acceptance before continuing.",
@@ -355,7 +355,7 @@ local ENGLISH={
     ["orb.status.run_confirmed_next"]="Replacement confirmed. Preparing the next approved Orb.",
     ["orb.status.run_confirmed_paused"]="Last replacement confirmed; no next Orb will be spent until you explicitly continue.",
     ["orb.status.run_context_changed"]="Character, run, or service changed. The pending operation will not be replayed.",
-    ["orb.status.run_idle"]="Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist.",
+    ["orb.status.run_idle"]="Press Start to use safe surplus copies for the assigned Wishlist.",
     ["orb.status.run_internal_error"]="Orb mode encountered an internal error. No automatic repeat will be sent.",
     ["orb.status.run_internal_error_stopped"]="Orb mode stopped after an internal error. Check diagnostics; no automatic repeat will be sent.",
     ["orb.status.run_loading_interrupted"]="Loading interrupted the approved Orb run. Waiting to reconcile the current choice; no action is repeated.",
@@ -427,7 +427,7 @@ local ENGLISH={
     ["orb.tooltip.mini_pending"]="An Orb requested whose spend is not confirmed yet, or an Orb action whose result has not settled.",
     ["orb.tooltip.mini_resume"]="Resume continues this paused run with the same approved maximum; its usage is not reset. It is not offered while an earlier action must settle first: one restored after a reload, one whose offer was already chosen, or one for a changed assignment. After a target change, review the new target in Open Orbs and resume there. Orb mode checks again before it continues.",
     ["orb.tooltip.mini_stop"]="Stop ends this run: no further Orb is spent. An action already submitted may still finish; resolve its offer in the game.",
-    ["orb.tooltip.mini_usage"]="Orbs this run has used, against its current approved maximum. Unavailable means it could not be read; it is not 0.",
+    ["orb.tooltip.mini_usage"]="Orbs used against its maximum by a run kept from an earlier version. A Start/Stop run has no maximum and leaves this line empty. Unavailable means it could not be read; it is not 0.",
     ["orb.tooltip.reason_fallback_detail"]="Not a missing exact Wishlist target; chosen under the approved fallback rule. It may be replaced again only after the normal safety checks.",
     ["orb.value.balance_loading"]="loading",
     ["orb.value.balance_unknown"]="unknown",
@@ -530,6 +530,43 @@ local function styled(window,alpha)
     if Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(window,alpha) end
     if Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(window) end
 end
+-- This window's pages are built from the client's own font objects
+-- (GameFont* labels, UIPanelButtonTemplate buttons). A Russian or Polish
+-- session draws them in the bundled face instead, once where each part is
+-- made (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+-- other language, and no client font object is set).
+local function sessionFace(root)
+    local LM=Nexus.LayoutMetrics
+    if LM and LM.ApplySessionFace then LM.ApplySessionFace(root) end
+end
+-- The same pass on the window as it is shown, each time it is opened (the
+-- run page and the history page; not on a refresh tick). Native test of
+-- test.9128-431c907a, Polish: the run page's Wishlist line, given the face
+-- in ensure while the window had never been shown, was in the client's face
+-- once the window was open; the same pass on the open window gave it the
+-- face, and it kept it across hide and reopen (the client treats the text of
+-- a never-shown frame differently once it is shown: ui/Panel.lua "First-show
+-- widths"). It also faces a window built before the session language was
+-- active. A label already in the face is left as it is.
+local function shownFace()
+    if frame then
+        sessionFace(frame)
+        local LM=Nexus.LayoutMetrics
+        frame._nexusFaced=LM and LM.SessionFace and LM.SessionFace() or nil
+    end
+end
+-- A window left open while start-up sets the session's language (opened
+-- early; native QA of test.9132, Russian, without ElvUI) shows the new
+-- language's text from its next refresh: it takes that face then, once (a
+-- comparison on each refresh tick; the pass runs only when the face changed).
+local function faceIfChanged()
+    local LM=Nexus.LayoutMetrics
+    local face=LM and LM.SessionFace and LM.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face then
+        frame._nexusFaced=face
+        sessionFace(frame)
+    end
+end
 -- A size change keeps the top-left corner where it is, so the control the
 -- player just pressed stays under the pointer. GetLeft/GetTop and anchor
 -- offsets share the frame's own scale.
@@ -593,7 +630,7 @@ local RUNTIME_TEXT={
     ["Character, run, or service changed. The pending operation will not be replayed."]="orb.status.run_context_changed",
     ["Choice sent; waiting for the confirmed replacement."]="orb.status.run_choice_sent",
     ["Choose a maximum, or press Max, before starting."]="orb.error.choose_maximum",
-    ["Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist."]="orb.status.run_idle",
+    ["Press Start to use safe surplus copies for the assigned Wishlist."]="orb.status.run_idle",
     ["Choose a valid source-copy count."]="orb.error.source_count_invalid",
     ["Choose a whole-number Orb limit from 1 to 10,000."]="orb.error.limit_range",
     ["Choose an Echo first."]="orb.error.choose_echo",
@@ -950,7 +987,48 @@ local ORB_REMAINDER={exact={
     ["Saved data carries a storage migration marker this build does not support, so it is kept unchanged and read-only."]="orb.runtime.write_marker",
     ["This character's saved data has an unsupported shape."]="orb.runtime.write_row",
     ["Restoring assigned Wishlist..."]="orb.status.restoring_assignment",
+    -- Start/Stop automation (core/OrbRuntime.lua Nexus.OrbAuto) and the
+    -- admission and redraw texts core/OrbAdapter.lua gives it. Whole sentences:
+    -- the two "... The Orb offer is left to you." rows are the adapter's redraw
+    -- refusal with the engine's suffix, the only two the engine composes.
+    ["Waiting for the Orb offer."]="orb.runtime.auto_wait_offer",
+    ["Waiting for the redrawn Orb offer."]="orb.runtime.auto_wait_redrawn_offer",
+    ["Waiting for the chosen Echo."]="orb.runtime.auto_wait_chosen_echo",
+    ["Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends automation."]="orb.runtime.auto_no_answer",
+    ["Stopped. No further Orb action will be sent."]="orb.runtime.auto_stopped",
+    ["One Orb spent; waiting for its offer."]="orb.runtime.auto_orb_spent",
+    ["Orb offer redrawn; waiting for the new offer."]="orb.runtime.auto_offer_redrawn",
+    ["Needed Echo chosen; waiting for the result."]="orb.runtime.auto_echo_chosen",
+    ["Nexus is paused for this session. Resume Nexus first."]="orb.runtime.auto_paused_resume_first",
+    ["Nexus is paused for this session. No Orb action is sent."]="orb.runtime.auto_paused_no_action",
+    ["Waiting after loading."]="orb.runtime.auto_wait_after_loading",
+    ["An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open."]="orb.runtime.auto_choice_left_to_you",
+    ["Waiting for the game's pending action."]="orb.runtime.auto_wait_pending_action",
+    ["The active loadout changed. Orb automation ended."]="orb.runtime.auto_loadout_changed",
+    ["The game did not take the chosen Echo. The offer is left to you."]="orb.runtime.auto_pick_refused_offer",
+    ["The game did not take the chosen Echo. The Echo choice is left to you."]="orb.runtime.auto_pick_refused_choice",
+    ["No Orbs left to redraw. The Orb offer is left to you."]="orb.runtime.auto_no_orbs_to_redraw",
+    ["This game client offers no Orb redraw. The Orb offer is left to you."]="orb.runtime.auto_no_redraw_on_client",
+    ["The game does not allow an Orb redraw now. The Orb offer is left to you."]="orb.runtime.auto_redraw_not_allowed",
+    ["Orb mode is unavailable."]="orb.runtime.auto_unavailable",
+    ["Orb ownership was lost."]="orb.runtime.auto_ownership_lost",
+    ["Assign a resolved Wishlist to the active loadout first."]="orb.runtime.auto_assign_wishlist_first",
+    ["The game refused the Orb request."]="orb.runtime.auto_request_refused",
+    ["The game refused the Orb request. Nothing was sent."]="orb.runtime.auto_request_refused_unsent",
+    ["The last Orb request has an unknown outcome. Nothing is repeated."]="orb.runtime.auto_request_unknown",
+    ["The current Orb state cannot be read."]="orb.runtime.auto_state_unreadable",
+    ["The Orb offer shows a memory card. Nexus leaves that choice to you; no choice was sent."]="orb.adapter.choice_memory_card",
+    ["The game's Echo choice data reports a specialization draw, which is not an Orb choice. No Orb or choice was sent. Use the game's own Orb and choice windows."]="orb.adapter.client_spec_draw",
+    ["The redraw call failed; its outcome is unknown. No repeat will be sent."]="orb.adapter.redraw_call_failed",
+    ["The Orb offer is not a complete three-card choice. No choice was sent."]="orb.adapter.choice_not_three_cards",
+    ["An Echo choice is open. No Orb was spent."]="orb.adapter.spend_choice_open",
+    ["The game's Echo choice state cannot be read. No Orb or choice was sent."]="orb.adapter.client_unreadable",
+    ["The Orb state check failed. No redraw was sent."]="orb.adapter.redraw_state_check_failed",
 },formats={
+    {format="Loadout %d has no wishlist association. Set it in the Echo Journal.",
+        key="automation.status.loadout_unassigned", fields={"slot"}},
+    {format="Loadout %d is empty. A Wishlist can be assigned once it holds Echoes.",
+        key="automation.status.loadout_empty", fields={"slot"}},
     {format="The saved data format marker is not a valid format number (%s%s). This build writes format %s. The data is kept unchanged and read-only.",
         key="orb.runtime.format_marker_invalid", fields={"marker_type", "marker_text", "supported"}, nested={marker_type={["unknown type"]="orb.runtime.marker_type_unknown"}}},
     {format="Saved data format %d did not pass this build's check for format %d data (field: %s). This build writes format %d. The data is kept unchanged and read-only.",
@@ -1483,6 +1561,9 @@ local function refresh()
     end
     frame.balance:SetText((s.charges~=nil and TF("orb.status.balance_confirmed",{count=N(s.charges)})
         or TF("orb.status.balance_state",{state=balanceWord(s.balanceState),reason=truthful(s.balanceReason) or ""}))..mode)
+    -- The Start/Stop run sentence under the balance may take more rows (see
+    -- flowBands).
+    frame._balanceRunLine=Nexus.OrbAuto~=nil and mode~="" or nil
     if s.state~="FINISHED" then confirmNewRun=false;confirmAmount=nil end
     editLimit(not busy)
     local shown
@@ -1604,6 +1685,7 @@ local function refresh()
 end
 function UI.Refresh()
     if not frame or not frame:IsShown()then return end
+    faceIfChanged()
     local ok,err=pcall(refresh)
     if not ok then
         inactiveControls()
@@ -1655,11 +1737,64 @@ function UI.ApplyAutoControls(can,why,partial)
     local rv=Nexus.OrbRuntime and Nexus.OrbRuntime.ReasonView and Nexus.OrbRuntime.ReasonView()
     local legacyRunning=type(rv)=="table" and rv.running==true
     enable(frame.start,not st.on and can);enable(frame.stop,st.on or legacyRunning)
-    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,st.reason or "") end
+    -- The run's own reason is raw runtime English: shown through the same
+    -- display boundary as the strip, the mini panel and the "Start:" line.
+    if not partial and (st.on or st.state~="OFF") then setFull(frame.status,truthful(st.reason) or "")
+    elseif not partial and not (type(rv)=="table" and rv.run==true) then
+        -- No run this session and no earlier record. The box above was worded
+        -- by the earlier runtime's start check, which no control reaches any
+        -- more; it stays wherever that check and the Start button agree. Where
+        -- they disagree the box speaks for the button beside it:
+        --  * Start is offered but the earlier check refuses (its loading
+        --    wait, its client or open-offer refusal): "Not started" and what
+        --    Start does, then the one warning Start does not refuse on, a
+        --    missing target this read cannot offer;
+        --  * Start is refused but the earlier check would start (a session
+        --    pause): "Not started" and Start's own reason.
+        local snapshot=type(frame.snapshot)=="table" and frame.snapshot or {}
+        local lines
+        if can and snapshot.canStart==false then
+            lines={phaseLabel("IDLE"),T("orb.status.run_idle")}
+            local warning=snapshot.targetWarning
+            if warning then lines[#lines+1]=tostring(truthful(warning) or warning) end
+        elseif not can and why and snapshot.canStart==true then
+            lines={phaseLabel("IDLE"),tostring(truthful(why) or why)}
+        end
+        if lines then
+            local whole=table.concat(lines,"\n")
+            setFull(frame.status,whole,whole)
+        end
+    end
     if frame.startWhy and not partial then
         local line=(not st.on and not can and why) and tostring(truthful(why) or why) or ""
         setFull(frame.startWhy,line~="" and (T("orb.label.start_reason").." "..(line:match("^[^\n]*") or "")) or "",
             line~="" and (T("orb.label.start_reason").." "..line) or nil)
+    end
+    -- One reason, said once: on the "Start:" line, beside the button it
+    -- explains. Where the line under the Wishlist row or a line of the status
+    -- box says the same words, that copy is dropped (the box keeps its
+    -- headline, such as "Not started"). A different reason stays where it is.
+    if not partial and frame.startWhy then
+        local why=frame.startWhy._nexusFullText or frame.startWhy:GetText() or ""
+        local label=T("orb.label.start_reason").." "
+        local reason=why:sub(1,#label)==label and why:sub(#label+1) or ""
+        if reason~="" and not reason:find("\n",1,true) then
+            local changed=false
+            if frame.targets:GetText()==reason then frame.targets:SetText("");changed=true end
+            local function without(value)
+                local kept={}
+                for part in tostring(value or ""):gmatch("[^\n]+") do if part~=reason then kept[#kept+1]=part end end
+                return table.concat(kept,"\n")
+            end
+            local shown=frame.status:GetText() or ""
+            local short=without(shown)
+            if short~="" and short~=shown then
+                setFull(frame.status,short,frame.status._nexusFullText and without(frame.status._nexusFullText) or nil)
+                changed=true
+            end
+            -- The rows were measured before this; close the gap a dropped copy left.
+            if changed and frame.flowBands then frame.flowBands(advanced) end
+        end
     end
 end
 local function ensure()
@@ -1861,7 +1996,8 @@ local function ensure()
     -- Start row), the approval text at its full 34 units always, the usage
     -- and status as measured, the notice row only with a notice or its
     -- button, then the close notice, the button row and Advanced. With every
-    -- box full this is the former 620 x 445 layout. Returns the window
+    -- box full this is the former 620 x 445 layout (the balance with the
+    -- Start/Stop run sentence may take 38 more). Returns the window
     -- height. Only places and heights change; no text, control or action does.
     frame.flowBands=function(isAdvanced)
         local LM=Nexus.LayoutMetrics
@@ -1880,14 +2016,21 @@ local function ensure()
         h=measured(frame.permanent,580,12,28)
         if h>0 then y=y+h+4 end
         place(frame.balance,20,y)
-        y=y+measured(frame.balance,580,12,34)+10
+        -- With the Start/Stop run sentence under it (orb.status.run_until_goal)
+        -- the balance takes up to 72 units, so the sentence is whole at a
+        -- larger client font (native QA of test.9133, Russian with ElvUI: it
+        -- was cut at 34, one row under the balance); otherwise 34 as before.
+        y=y+measured(frame.balance,580,12,frame._balanceRunLine and 72 or 34)+10
         -- The Start row: the maximum, Max, Start (or Pause and Resume) and Stop.
         place(frame.limitLabel,20,y+2);place(frame.limit,196,y);place(frame.max,268,y)
         place(frame.pause,334,y);place(frame.resume,398,y);place(frame.start,334,y);place(frame.stop,470,y)
         y=y+25
         place(frame.startWhy,20,y)
-        local why=measured(frame.startWhy,580,12,12)
-        if why>0 then y=y+12+2 end
+        -- This line alone carries Start's reason, so it may take the room
+        -- the reason had in the status box under its headline (62 units):
+        -- a longer reason (another language, a larger font) is not cut short.
+        local why=measured(frame.startWhy,580,12,62)
+        if why>0 then y=y+why+2 end
         -- Start/Stop rework (OrbAuto): no approval or usage-against-maximum rows.
         if not Nexus.OrbAuto then
             place(frame.approval,20,y);frame.approval:SetHeight(34);y=y+34+2
@@ -1956,6 +2099,9 @@ local function ensure()
     end)
     local elapsed=0;frame:SetScript("OnUpdate",function(_,dt)elapsed=elapsed+(dt or 0);if elapsed>=.25 then elapsed=0;UI.Refresh()end end)
     styled(frame,0.96)
+    -- The run page, Advanced, the title and the page tabs. The history page
+    -- and its copy view take it where they are made (ensureLog, ensureCopyView).
+    sessionFace(frame)
     frame:Hide();UISpecialFrames=UISpecialFrames or {};UISpecialFrames[#UISpecialFrames+1]="NexusOrbPanel"
 end
 local RESULT_TONE={Confirmed={.55,.85,.55},["Not sent"]={.95,.5,.45},
@@ -2282,6 +2428,7 @@ local function ensureCopyView()
     button(f,515,-410,85,T("orb.button.close"),function()f:Hide()end)
     f:SetScript("OnHide",function()f.editBox:ClearFocus()end)
     styled(f,0.98)
+    sessionFace(f)
     return f
 end
 function ensureLog()
@@ -2402,6 +2549,7 @@ function ensureLog()
         elapsed=elapsed+(dt or 0);if elapsed>=.5 then elapsed=0;logVisibleCheck() end
     end)
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(logFrame) end
+    sessionFace(logFrame)
 end
 UI.LOG_BANDS,UI.LOG_SIZE,UI.RUN_SIZE={},{w=LOG_W,h=LOG_H,top=LOG_TOP},{w=RUN_W,h=RUN_H,advanced=RUN_H_ADVANCED}
 for key,band in pairs(LOG_BANDS)do UI.LOG_BANDS[key]={y=band.y,h=band.h}end
@@ -2409,7 +2557,9 @@ for key,band in pairs(LOG_BANDS)do UI.LOG_BANDS[key]={y=band.y,h=band.h}end
 function UI.Page() return page end
 -- Opens the window on its history page. Reading only.
 function UI.ShowLog()
-    ensure();showPage("history");frame:Show();logFrame:Show();refreshLog();return logFrame
+    ensure();showPage("history");frame:Show();logFrame:Show();refreshLog()
+    shownFace()
+    return logFrame
 end
 
 -- 035: Continue with an unconfirmed outcome. Reading and opening this window send nothing.
@@ -2500,7 +2650,7 @@ do
     end
 end
 -- Opens the window on its run page.
-function UI.Show()ensure();showPage("run");frame:Show();UI.Refresh();return frame end
+function UI.Show()ensure();showPage("run");frame:Show();UI.Refresh();shownFace();return frame end
 function UI.Hide()if frame then frame:Hide()end end
 
 -- Compact main-panel controls remain usable when the detailed window is hidden.
@@ -2826,7 +2976,18 @@ local function miniView()
     if type(runtime)~="table" or type(runtime.CompactStatus)~="function" then return {kind="missing"} end
     local ok,s=pcall(runtime.CompactStatus)
     if not ok then return {kind="error",error=s} end
-    if s==nil then return {kind="none"} end
+    if s==nil then
+        -- No earlier record: a Start/Stop run that ended this session is
+        -- shown as ended (how, and its last reason), not as no run.
+        local okLive,live=false,nil
+        if type(auto)=="table" and type(auto.SurfaceView)=="function" then okLive,live=pcall(auto.SurfaceView) end
+        if okLive and type(live)=="table" and live.running~=true and type(live.state)=="string" then
+            local st=auto.Status()
+            return {kind="ended",state=live.state,reason=type(st.reason)=="string" and st.reason or nil,
+                pending=live.pending==true}
+        end
+        return {kind="none"}
+    end
     if type(s)~="table" then return {kind="malformed"} end
     local v={kind="run",spent=miniCount(s.spent),limit=miniCount(s.limit),reserved=miniCount(s.reserved),
         uncertain=miniCount(s.uncertain),unconfirmedResults=miniCount(s.unconfirmedResults),
@@ -2864,13 +3025,16 @@ local function miniGates(v)
         v.running or v.pending or v.state=="PAUSED" or v.state=="LIMIT"
 end
 local function miniStateText(v)
-    if v.kind=="none" then return T("orb.status.mini_no_run") end
+    -- Start/Stop: no run is approved ahead of Start; none is "Not started".
+    if v.kind=="none" then return Nexus.OrbAuto and phaseLabel("IDLE") or T("orb.status.mini_no_run") end
     if v.kind=="loading" then return T("orb.status.mini_loading") end
+    if v.kind=="ended" then return phaseLabel(v.state) end
     if v.kind=="auto" then
         -- What the run waits on, in existing phase words: an Orb offer after a
-        -- spend or a redraw, the result after a choice, otherwise the next step.
+        -- spend or a redraw, the result after a choice (also an ordinary Take
+        -- on a free draw), otherwise the next step.
         local phase=(v.inflight=="spend" or v.inflight=="redraw") and phases.WAIT_OFFER
-            or v.inflight=="select" and phases.WAIT_RESULT or phases.READY
+            or v.inflight and phases.WAIT_RESULT or phases.READY
         return TF("orb.status.mini_running",{state=T(phase)})
     end
     if v.kind~="run" then return T("orb.status.mini_unavailable") end
@@ -2889,7 +3053,7 @@ end
 local function miniReason(v)
     if v.kind=="none" then return miniText(T("orb.status.mini_open_to_start")) end
     if v.kind=="loading" then return miniText(T("orb.status.mini_reading_saved")) end
-    if v.kind=="auto" then return miniText(truthful(v.reason)) end
+    if v.kind=="auto" or v.kind=="ended" then return miniText(truthful(v.reason)) end
     if v.kind~="run" then
         -- The read error itself is diagnostic text and stays as raised.
         local _,detail=miniText(T(MINI_UNREAD[v.kind])..(v.error~=nil and (" "..tostring(v.error)) or ""))
@@ -2903,8 +3067,9 @@ end
 -- compact: the Nexus panel's short form ("Used ..." instead of "Orbs used:
 -- ..."), its own whole label per case (no rewrite of a shown text).
 local function miniUsage(v,compact)
-    if v.kind=="none" then return T("orb.status.mini_usage_none") end
-    if v.kind=="auto" then return "" end -- no maximum to count against
+    -- Start/Stop: there is no approved maximum, so no usage line before a run.
+    if v.kind=="none" then return Nexus.OrbAuto and "" or T("orb.status.mini_usage_none") end
+    if v.kind=="auto" or v.kind=="ended" then return "" end -- no maximum to count against
     local spent,limit=v.spent and miniNumber(v.spent),v.limit and miniNumber(v.limit)
     -- A restored receipt without its approved maximum: the fallback gates the
     -- run but is not shown as approved.
@@ -2919,6 +3084,8 @@ local function miniPending(v)
         -- A request in flight is an outstanding result, never "none".
         return v.inflight and T("orb.status.mini_result_not_settled") or T("orb.status.mini_pending_none")
     end
+    -- An ended run whose last request has no seen answer yet is not "none".
+    if v.kind=="ended" then return v.pending and T("orb.status.mini_result_not_settled") or T("orb.status.mini_pending_none") end
     if v.kind=="none" then return T("orb.status.mini_pending_none") end
     if v.reserved==nil or v.pending==nil then return T("orb.status.mini_pending_unavailable") end
     if v.uncertain==nil or v.unconfirmedResults==nil or v.historyKnown~=true
@@ -2962,6 +3129,9 @@ end
 -- boundary inside its quotes. The hover keeps the complete count, the
 -- complete target with its kind and the line's meaning.
 local function miniMissingLine(v)
+    -- A Start/Stop run keeps no count of its own here: the line is left out
+    -- rather than read "unavailable" through every run and after it.
+    if v.kind=="auto" or v.kind=="ended" or (v.kind=="none" and Nexus.OrbAuto) then return "","" end
     local shown,full=miniText(miniMissing(v))
     local what=v.kind=="run" and v.state=="PAUSED" and compactTarget(v.target) or nil
     if not what then return shown,full end
@@ -3000,7 +3170,8 @@ end
 function UI.PanelRunLine()
     local okView,v=pcall(miniView)
     if not okView or type(v)~="table" then v={kind="error"} end
-    if v.kind=="none" or v.kind=="loading" or v.kind=="missing" then return nil end
+    -- An ended Start/Stop run leaves the panel's run line, as before.
+    if v.kind=="none" or v.kind=="loading" or v.kind=="missing" or v.kind=="ended" then return nil end
     if v.kind=="auto" then
         local line=TF("orb.status.line_run",{status=miniStateText(v)})
         return line,line,line
@@ -3030,7 +3201,9 @@ function UI.PanelRunLine()
     return (shown:gsub("|","||")),(full:gsub("|","||")),(words:gsub("|","||"))
 end
 local function miniKey(v)
-    return table.concat({v.kind,tostring(v.state),tostring(v.running),tostring(v.pending),tostring(v.canResume),
+    -- (An ended Start/Stop run keeps one key while its carried request is
+    -- answered, so the "Stopped." outcome of the Stop click stays, as before.)
+    return table.concat({v.kind,tostring(v.state),tostring(v.running),tostring(v.kind~="ended" and v.pending),tostring(v.canResume),
         tostring(v.recoveryPhase),tostring(v.recoveryKind),tostring(v.target and v.target.kind)},"|")
 end
 -- A new UI size moves the panel back inside the UI. The panel is smaller
@@ -3074,8 +3247,12 @@ local function miniRender()
     local pause,resume,stop=miniGates(v)
     enable(mini.pause,pause and not miniBusy);enable(mini.resume,resume and not miniBusy)
     enable(mini.stop,stop and not miniBusy)
-    -- Start/Stop: no Pause or Resume control exists for the runner.
-    if Nexus.OrbAuto then mini.pause:Hide();mini.resume:Hide() end
+    -- Start/Stop: no Pause or Resume control exists for the runner, and an
+    -- ended run has nothing left to stop.
+    if Nexus.OrbAuto then
+        mini.pause:Hide();mini.resume:Hide()
+        if v.kind=="ended" then mini.stop:Hide() else mini.stop:Show() end
+    end
     if mini._nexusStack then mini._nexusStack() end
     clampMini()
     if v.kind=="error" then return tostring(v.error) end
@@ -3368,9 +3545,16 @@ local function ensureMini()
         fit.dirty=nil
         local y=9+(fit.titleH or 18)+3
         for _,key in ipairs(LINES) do
-            y=y+GAPS[key]
-            Place(f[key],MINI_PAD,-y)
-            y=y+Fit(f[key])
+            -- A line that says nothing (a Start/Stop run has no usage or
+            -- missing count) takes no row and answers no hover.
+            if fit.text[key]=="" then
+                f[key]:Hide();if f[key.."Hit"] then f[key.."Hit"]:Hide() end
+            else
+                f[key]:Show();if f[key.."Hit"] then f[key.."Hit"]:Show() end
+                y=y+GAPS[key]
+                Place(f[key],MINI_PAD,-y)
+                y=y+Fit(f[key])
+            end
         end
         y=y+3
         -- The notice keeps its place under the status lines, and is shown

@@ -242,18 +242,43 @@ do
 end
 
 -- 6. A NEW Wishlist whose editor was bound to the empty Saved Build (Show on an empty
--- active slot). It used to upload and then fail to assign; now nothing is uploaded.
+-- active slot). It used to upload and then fail to assign; then its one primary
+-- button, "Create & assign", could only refuse. The editor now offers "Create
+-- unassigned" alone there: it asks, uploads once and assigns nowhere. A save that
+-- asks to assign to the empty Saved Build is still refused with nothing uploaded.
 reopen({echoes={}})
 do
  local before=snapshot()
  Nexus.WishlistEditor.Show()
  catalog(201172):Click()
  _G.NexusWishlistNameInput:SetText('W15-NEW')
- button('Create Wishlist'):Click()
- check(H.popup==nil,'no confirmation for a new Wishlist bound to an empty Saved Build')
- check(#H.actions==0,'nothing is uploaded for it')
+ local offered={}
+ for _,f in ipairs(H.frames) do
+  if f.kind=='Button' and f:IsVisible() and f:GetParent()==_G.NexusEditorFrame then
+   local t=tostring(f:GetText() or '')
+   if t=='Create & assign' or t=='Create unassigned' then offered[#offered+1]=t end
+  end
+ end
+ check(#offered==1 and offered[1]=='Create unassigned','only Create unassigned is offered for an empty Saved Build: '..table.concat(offered,','))
+ -- The refusal itself is unchanged for a save that asks to assign there.
+ local controller
+ for i=1,255 do local n,v=debug.getupvalue(Nexus.WishlistEditor.Show,i);if not n then break end
+  if n=='wishlistController' then controller=v end end
+ check(controller~=nil,'the editor controller is found')
+ local data,why=controller.PrepareApply('W15-NEW',controller.INTENT.SAVE_AND_ASSIGN)
+ check(data==nil and why=='destination_empty','a save that asks to assign to the empty Saved Build is refused: '..tostring(why))
+ check(H.popup==nil and #H.actions==0,'that refusal opens no confirmation and uploads nothing')
  check(T.Equal(before,snapshot()),'and nothing is assigned or cleared')
  check(said('Saved Build 2 is empty'),'the refusal says which Saved Build is empty')
+ -- The offered action: unassigned, after its confirmation.
+ button('Create Wishlist'):Click()
+ local p=H.popup
+ check(p~=nil and p.which=='WISHLISTREALIZER_CREATE_WISHLIST' and p.data and p.data.intent=='saveChanges','Create unassigned asks for confirmation')
+ H.popup=nil;StaticPopupDialogs[p.which].OnAccept(p.frame,p.data)
+ local uploads=0
+ for _,a in ipairs(H.actions) do if a[1]=='upload' then uploads=uploads+1 end end
+ check(uploads==1 and #H.actions==1,'it uploads the Wishlist once and does nothing else')
+ check(T.Equal(before,snapshot()),'and assigns nothing: no Saved Build, no first-run target')
 end
 
 -- 7. The delayed-retry path (upload spacing) re-checks the destination too.

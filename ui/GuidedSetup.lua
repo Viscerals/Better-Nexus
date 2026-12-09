@@ -215,8 +215,19 @@ local function LocalCopy(source)
     local seam = Nexus.Localization
     if type(source) ~= 'table' or type(seam) ~= 'table' or type(seam.Resolve) ~= 'function'
         or type(seam.Text) ~= 'function' then return source end
-    if memo.seam ~= seam then
-        memo.seam, memo.keys, memo.shown = seam, setmetatable({}, {__mode = 'k'}), {}
+    -- The shown texts belong to the language they were resolved in. The
+    -- session's language is set once, after saved data is read; a guide
+    -- opened before that (during start-up) resolved its words in English,
+    -- and those words were then kept beside later ones in the saved language.
+    local language = nil
+    if type(seam.ActiveLanguage) == 'function' then
+        local id, initialized = seam.ActiveLanguage()
+        language = tostring(id) .. (initialized and ':set' or ':unset')
+    end
+    if memo.seam ~= seam or memo.language ~= language then
+        memo.seam, memo.language = seam, language
+        memo.keys, memo.shown = setmetatable({}, {__mode = 'k'}), {}
+        for text in pairs(LOCALIZED) do LOCALIZED[text] = nil end
     end
     return LocalizeCopy(source, {}, seam)
 end
@@ -405,7 +416,15 @@ local function Take(kind, make)
     if not p then p = {used = 0}; pools[kind] = p end
     p.used = p.used + 1
     local item = p[p.used]
-    if not item then item = make(); p[p.used] = item end
+    if not item then
+        item = make(); p[p.used] = item
+        -- The coach is drawn in the client's own font objects. A Russian
+        -- session draws each label and button in the bundled face instead,
+        -- once, where it is made (LayoutMetrics.ApplySessionFace: nothing is
+        -- read or changed in any other language).
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(item) end
+    end
     return item
 end
 
@@ -851,6 +870,7 @@ end
 -- Step bodies. Each returns the y below its last element.
 ------------------------------------------------------------------------
 local VIEW = {}
+U.VIEW = VIEW -- the step renderers; read by fixtures only
 
 local function Notes(y, extra)
     for _, line in ipairs(extra or {}) do
@@ -886,13 +906,21 @@ function VIEW.welcome(g, s, ctx, c, y)
     local t = c.welcome or {}
     y = Head(s.replay and t.titleReplay or t.title, y)
     y = y - Text(s.replay and t.bodyReplay or t.body, PAD, y, CW, 'body', TEXT) - GAP
+    -- The step's one instruction stands above the choices it asks for (it
+    -- was the footer's hint under them, read last).
+    local ask = (c.gate or {}).welcome
+    if ask and ask ~= '' and not s.path then y = y - Text(ask, PAD, y, CW, 'body', GOLD) - GAP end
+    -- A place kept as 'existing' (before the two setup routes became one)
+    -- is the setup route: its row shows chosen. The kept place is not
+    -- rewritten until the player chooses again.
+    local chosen = s.path == 'existing' and 'new' or s.path
     for _, p in ipairs(t.paths or {}) do
         local id = p.id
-        y = y - Row({label = p.title, desc = p.desc, radio = s.path == id,
+        y = y - Row({label = p.title, desc = p.desc, radio = chosen == id,
             act = function() note = nil; g.SetPath(id) end}, PAD, y, CW) - 4
     end
-    -- The navigation safety words are the outcome slot's WHAT YOU WILL SEE
-    -- line below (expect.welcome), said once, not a second line here.
+    -- That nothing changes until a step is confirmed is this step's WHY
+    -- THIS MATTERS line; it is not said again under the choices.
     return y - 4
 end
 
@@ -974,6 +1002,11 @@ local function PlanDraftCard(c, y)
     return y - h - GAP
 end
 
+-- The Wishlist step gives every listed Wishlist a row. It showed eight, and a
+-- player with more could not choose the ninth in the guide at all (a choice
+-- made in the Wishlist Editor is not the guide's). There is no bound: the
+-- game's own list is the only limit, the body scrolls, and a render costs
+-- about 150 calls a row (68,000 at 400 rows, measured offline).
 function VIEW.wishlist(g, s, ctx, c, y)
     local t, n = c.wishlist or {}, c.notes or {}
     local imp = view.import
@@ -1005,7 +1038,6 @@ function VIEW.wishlist(g, s, ctx, c, y)
     local where = cur and cur.destination and TargetLabel(cur.destination, cur.destName) or nil
     local more
     for i, cand in ipairs(list or {}) do
-        if i > 8 then more = t.more; break end
         -- One choice at a time: while the paste field is the chosen way, a
         -- listed Wishlist shows unchosen (Continue waits on the code; Render).
         local mine = chosen == i and not imp.open
@@ -1034,7 +1066,7 @@ function VIEW.wishlist(g, s, ctx, c, y)
     -- the rows shown. Nothing assigned, or an empty active build, says nothing.
     if cur and cur.state == 'unknown' then
         y = y - Text(Words('wishlist', 'assignedNowUnknown'), PAD, y, CW, 'body', COLOR.unavailable) - GAP
-    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles') and not (now and now <= 8) then
+    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles') and not now then
         local line = (matches or 0) > 1 and Words('wishlist', 'assignedNowAmbiguous') or Words('wishlist', 'assignedNowLine')
         y = y - Text(Fmt(line, where or '?', Name(cur.name)), PAD, y, CW, 'body', COLOR.observed) - GAP
     end
@@ -1353,7 +1385,9 @@ function VIEW.summary(g, s, ctx, c, y)
     for _, id in ipairs({'wishlist', 'target', 'assign', 'manual', 'auto'}) do
         local inPath = not explore or id == 'manual' or id == 'auto'
         local kind, word = StepStatus(g, s, ctx, id)
-        if not inPath then kind, word = 'not', nil end
+        -- A look-around lists its own two steps only: the three setup steps
+        -- it never offered are not shown as open work.
+        if inPath then
         if kind == 'waiting' and g.StepId() ~= id and id ~= 'assign' then kind = 'not' end
         if id == 'auto' and not s.autoKept and kind ~= 'stale' and kind ~= 'skipped' then
             kind, word = 'not', Fmt(fin.autoNotReviewed, ctx.auto == 'on' and 'ON' or 'OFF')
@@ -1388,6 +1422,7 @@ function VIEW.summary(g, s, ctx, c, y)
         local rh = math.max(lh, wh + 2, ICON, gw > 0 and GO_H or 0) + 10
         Fill(PAD + 1, y - rh, CW - 2, 1, {0.3, 0.24, 0.18}, 1)
         y = rt - rh
+        end
     end
     local sh = Text(fin.sent, PAD + 8, y - 6, CW - 16, 'muted', MUTED) + 12
     Box(PAD, rowsTop, CW, rowsTop - y + sh, {0.4, 0.32, 0.22}, {0.1, 0.08, 0.06}, 0.5)
@@ -1411,13 +1446,26 @@ function VIEW.summary(g, s, ctx, c, y)
     for _, l in ipairs(fin.lessons or {}) do
         local id, open = l.id, view.lesson == l.id
         y = y - Row({label = l.title .. '  -  ' .. (open and b.hide or b.read),
-            act = function() view.lesson = (view.lesson == id) and nil or id end}, PAD, y, CW) - 4
+            act = function()
+                if view.lesson == id then
+                    view.lesson = nil
+                else
+                    view.lesson = id
+                end
+            end}, PAD, y, CW) - 4
         if open then
             for _, line in ipairs(l.lines or {}) do y = y - Text(line, PAD + 10, y, CW - 10, 'body', TEXT) - 3 end
             y = y - 3 - Actions({{label = l.open, act = function() U.Lesson(id) end}}, PAD + 10, y - 3, CW - 10) - GAP
         end
     end
-    y = y - Actions({{label = b.replay, act = function() note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay() end}}, PAD, y - 2, CW) - GAP
+    -- After a look-around the next thing is the setup route, so the same
+    -- restart is named for it and opens Welcome with that route chosen
+    -- (what a click on its row does); Continue is still the player's.
+    local setup = explore and ((c.welcome or {}).paths or {})[1] or nil
+    y = y - Actions({{label = setup and setup.title or b.replay, act = function()
+        note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay()
+        if setup then g.SetPath(setup.id) end
+    end}}, PAD, y - 2, CW) - GAP
     return y
 end
 
@@ -1589,6 +1637,9 @@ local function Ensure()
     UISpecialFrames[#UISpecialFrames + 1] = 'NexusGuidedSetupEscape'
     local g = Core()
     if g then g.onChange = function(receipt) U.OnChange(receipt) end end
+    -- The header and the paste box's frame, as the pooled parts (Take).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -1785,8 +1836,20 @@ local function ScrollControl(label, tip, dir)
     local hover = b:CreateTexture(nil, 'HIGHLIGHT'); hover:SetTexture(WHITE); hover:SetAllPoints(b)
     hover:SetVertexColor(1, 1, 1, 0.15)
     b.full = tip
-    b:SetScript('OnClick', function() U.ScrollBy(dir * math.max(SCROLL.step, (view.body and
-        (view.body.bottom - view.body.head) or SCROLL.step) - SCROLL.step)) end)
+    -- One page, less what it keeps in common with the page before. A region
+    -- is drawn only when it is wholly inside the view (ApplyScroll), so the
+    -- common part is as tall as the tallest region of this body: a row cut by
+    -- the bottom of one page is then whole on the next, never skipped (a long
+    -- Wishlist list has several page stops).
+    b:SetScript('OnClick', function()
+        local body = view.body
+        local span = body and (body.bottom - body.head) or SCROLL.step
+        local keep = SCROLL.step
+        for _, rec in ipairs(body and body.records or {}) do
+            if not rec.box and not rec.fill and rec.h and rec.h > keep and rec.h < span then keep = rec.h end
+        end
+        U.ScrollBy(dir * math.max(SCROLL.step, span - keep))
+    end)
     b:SetScript('OnEnter', Tooltip)
     b:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1835,6 +1898,10 @@ local function ApplyScroll()
     if not f.scrollUp then
         f.scrollUp = ScrollControl('^', (Copy().buttons or {}).scrollUp or 'Scroll up', -1)
         f.scrollDown = ScrollControl('v', (Copy().buttons or {}).scrollDown or 'Scroll down', 1)
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then
+            metrics.ApplySessionFace(f.scrollUp); metrics.ApplySessionFace(f.scrollDown)
+        end
         f.scrollTrack, f.scrollThumb = Tex('ARTWORK'), Tex('OVERLAY')
         Paint(f.scrollTrack, {0.3, 0.24, 0.18}); Paint(f.scrollThumb, GOLD, 0.8)
     end
@@ -1975,6 +2042,7 @@ local function RenderPass()
     local top = -(head + 8)
     local y = top
 
+    local pickedRoute = id ~= 'welcome' or s.path ~= nil
     local navBottom = top
     if not view.wide then
         -- Compact: step line, segmented rail and the collapsible checklist.
@@ -1982,7 +2050,8 @@ local function RenderPass()
             act = function() view.checklist = not view.checklist end}, nil, nil, 100)
         if metrics and metrics.FitButtonWidth then metrics.FitButtonWidth(f.checklist, 100, math.floor(CW / 2)) end
         f.checklist:SetPoint('TOPRIGHT', f, 'TOPLEFT', PAD + CW, y)
-        local stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. (labels[id] or id)
+        local stepLine = labels[id] or id
+        if pickedRoute then stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. stepLine end
         local sh = Text(stepLine, PAD, y - 3, CW - f.checklist:GetWidth() - 10, 'body', MUTED)
         y = y - math.max(28, sh + 8)
         local segW = math.floor((CW - 3 * (#path - 1)) / #path)
@@ -2027,7 +2096,7 @@ local function RenderPass()
     else
         -- The desktop window has no compact step line: its position heads
         -- the card. The step's status is the outcome slot below its action.
-        if view.wide then
+        if view.wide and pickedRoute then
             local kicker = Fmt(c.kicker, pos, total) .. (id == 'auto' and (c.kickerOptional or '') or '')
             y = y - Text(kicker, PAD, y - 3, CW, 'body', GOLD) - GAP
         end
@@ -2035,7 +2104,13 @@ local function RenderPass()
         y = VIEW[id](g, s, ctx, c, y)
         if note then y = y - Text(note, PAD, y, CW, 'body', GOLD) - GAP end
         local kind, word = StepStatus(g, s, ctx, id)
-        y = Outcome(c, id, kind, word, y)
+        -- Nothing has happened yet on Welcome or the practice pick, and each
+        -- already says its one instruction above its choices; a look-around's
+        -- finish has no setup result to qualify. Their slot appears with a
+        -- result (WHAT HAPPENED), not with a second instruction before it.
+        local quiet = ((id == 'welcome' or id == 'manual') and (kind == 'not' or (kind == 'waiting' and not word)))
+            or (id == 'summary' and s.path == 'explore')
+        if not quiet then y = Outcome(c, id, kind, word, y) end
     end
 
     -- Footer: Back, the gate hint, Skip for now and Continue. While the paste
@@ -2064,6 +2139,8 @@ local function RenderPass()
             or ((st == 'stale' or st == 'changed' or st == 'other' or st == 'mismatch' or st == 'outdated' or st == 'partial') and gt.assignStale)
             or gt.assign
         elseif id == 'auto' then hint = ctx.auto == 'unknown' and gt.autoUnknown or gt.auto
+        -- Welcome and the practice pick say their instruction in the step.
+        elseif id == 'welcome' or id == 'manual' then hint = ''
         else hint = gt[id] or '' end
     end
     -- Footer across the window (Setup Alternative): on the Wishlist step the

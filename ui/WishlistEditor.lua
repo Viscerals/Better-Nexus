@@ -529,6 +529,11 @@ function RolePicker.UseOwned(automatic)
         count=count+copies
     end
     if count>6 then RolePicker.Message(T("editor.status.role_matching_over_six"));return end
+    -- Nothing matched: there is nothing to suggest, so the rows (targets the
+    -- player picked, or locked markers the opened code carries) and the line
+    -- above them stay as they are, instead of being cleared under a line
+    -- that says matching locked Echoes are in use.
+    if count==0 then return false end
     for i,row in ipairs(state.rows) do row.selected=selected[i] end
     state.usedCurrentLocks=automatic==true
     state.message=automatic==true
@@ -730,6 +735,8 @@ function RolePicker.Ensure()
         end
         RolePicker.Hide()
     end)
+    -- A Russian session draws this in the bundled face (LayoutMetrics.ApplySessionFace).
+    Nexus.LayoutMetrics.ApplySessionFace(f)
     f:Hide()
     return f
 end

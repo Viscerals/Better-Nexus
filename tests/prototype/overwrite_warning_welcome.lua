@@ -12,13 +12,21 @@ assert(not NexusQuickStart or not NexusQuickStart:IsShown(),'welcome waits for r
 -- exact literals. Welcome buttons are found by their existing caption only.
 local V=dofile('tests/prototype/view_regression_support.lua')
 local C=V.Checker('overwrite_warning_welcome')
-local ONBOARDING_FOOTER='Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.'
+local ONBOARDING_LEAD='Auto is OFF and stays OFF until you turn it on.'
+local RISK='Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.'
+local LEVEL80='After a finished run at level 80'
 local AUTO_FOOTER='Choose No to keep Auto OFF. Opening this warning does not enable Auto.'
 local function Ends(win,tail)local text=tostring(win.body and win.body:GetText() or '');return text:sub(-#tail)==tail end
 local function Captions(win,where)
  C.expect(win.yes:GetText()=='Continue \226\128\148 Auto stays OFF',where..': onboarding Yes reads Continue - Auto stays OFF',win.yes:GetText())
  C.expect(win.no:GetText()=='Close',where..': onboarding No reads Close',win.no:GetText())
- C.expect(Ends(win,ONBOARDING_FOOTER),where..': onboarding footer explains both safe routes')
+ -- The login warning is two short paragraphs: Auto stays OFF, then the
+ -- irreversible overwrite and spent-Orb risk whole. The level 80 paragraph
+ -- is read where Auto is turned on (the Auto warning, below), and the two
+ -- terms are explained once, on the guide's Welcome step.
+ local body=win.body:GetText()
+ C.expect(body==ONBOARDING_LEAD..'\n\n'..RISK,where..': the login warning leads with Auto OFF and keeps the whole overwrite and spent-Orb risk',body)
+ C.expect(not body:find(LEVEL80,1,true),where..': the level 80 paragraph is not read at login')
 end
 local function Child(parent,label)
  for _,c in ipairs(parent.children)do if c:IsObjectType('Button') and c:GetText()==label then return c end end
@@ -107,6 +115,13 @@ s=Snap()
 w.RequestAuto(owner,accept)
 C.guard(rawequal(NexusOverwriteWarning,f) and f:IsShown() and f.yes:IsEnabled() and f.yes:GetText()=='Yes' and f.no:GetText()=='No' and accepted==0,'genuine Auto rebinds the same warning to Yes/No')
 C.guard(Ends(f,AUTO_FOOTER),'Auto footer with Readout is exact Choose No')
+do
+ -- Where Auto is turned on, the whole consequence is still read: the
+ -- overwrite and spent-Orb risk, then the level 80 paragraph, in that order.
+ local body=tostring(f.body:GetText() or '')
+ local risk,later=body:find(RISK,1,true),body:find(LEVEL80..', changing the assignment or saving edits to its assigned Wishlist can cause replacement without a new run.',1,true)
+ C.guard(risk==1 and later and later>risk,'Auto warning with Readout keeps the overwrite risk and the level 80 paragraph',body)
+end
 f.yes:Click();f.yes:Click()
 C.guard(accepted==1 and not f:IsShown() and not Welcome(),'valid Auto Yes accepts once; repeated Yes accepts nothing')
 local function Refused(route,shown)
@@ -115,6 +130,10 @@ local function Refused(route,shown)
 end
 ok=Bare(w.RequestAuto,owner,accept)
 C.guard(ok and f:IsShown() and Ends(f,AUTO_FOOTER),'Auto footer without Readout is exact Choose No')
+do
+ local body=tostring(f.body:GetText() or '')
+ C.guard(body:find(RISK,1,true)==1 and body:find(LEVEL80,1,true)~=nil,'Auto warning without Readout keeps the overwrite risk and the level 80 paragraph',body)
+end
 local shown=f:IsShown();f.no:Click();Refused('No',shown)
 w.RequestAuto(owner,accept);shown=f:IsShown();f.close:Click();Refused('close X',shown)
 w.RequestAuto(owner,accept);shown=f:IsShown();shown=w.CancelAuto(owner)==true and shown;Refused('CancelAuto',shown)

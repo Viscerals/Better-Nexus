@@ -54,9 +54,9 @@ check(foundAuto,'Automation uses current owned rows')
 -- and that never turns Auto ON.
 local levelingRow
 for i,row in ipairs(automation) do
-    if row.text:find('Random Roll',1,true) then levelingRow=i end
+    if row.text:find('Auto-pick by rarity',1,true) then levelingRow=i end
 end
--- R5: the user-facing name is Random Roll; it explains highest rarity first,
+-- R5: the user-facing name is Auto-pick by rarity; it explains highest rarity first,
 -- the first current offer on a tie, no Wishlist, levels 2-79, Auto ON and
 -- autoPick, optional and off by default, no new pick at 80, no reroll/spend.
 check(levelingRow and automation[levelingRow].text:find('highest-rarity',1,true)
@@ -65,12 +65,12 @@ check(levelingRow and automation[levelingRow].text:find('highest-rarity',1,true)
     and automation[levelingRow].text:find('2-79',1,true) and automation[levelingRow].text:find('Auto ON',1,true)
     and automation[levelingRow].text:find('autoPick',1,true) and automation[levelingRow].text:find('off by default',1,true)
     and automation[levelingRow].text:find('no new pick at 80',1,true)
-    and automation[levelingRow].text:find('not set (acts as off)',1,true),'the Random Roll row explains itself and reads OFF when absent')
+    and automation[levelingRow].text:find('not set (acts as off)',1,true),'the Auto-pick by rarity row explains itself and reads OFF when absent')
 check(not automation[levelingRow].text:find('Auto-pick while leveling',1,true),'the old label is gone from the row')
 do
     local scope=table.concat(Nexus.Readout.AutomationScopeLines({selected=false,settings=Nexus.Store.Settings()}),'\n')
-    check(scope:find('Random Roll',1,true) and scope:find('not a random one',1,true),
-        'the Auto reference scope names Random Roll and says it is not random')
+    check(scope:find('Auto-pick by rarity',1,true) and scope:find('not a random one',1,true),
+        'the Auto reference scope names Auto-pick by rarity and says it is not random')
     check(F.Serialize(NexusDB)==baseline and #H.actions==actions,'reading the scope lines writes and does nothing')
 end
 check(F.Serialize(NexusDB)==baseline and #H.actions==actions,'reading the leveling row writes and does nothing')
@@ -146,7 +146,7 @@ check(captured[1]==shown[2]._nexusFullText and captured[2]==longDetail,
 Nexus.Panel.LanguageMenuItems=previousLanguage
 settings.Hide()
 check(not settings.IsShown(),'Settings closes without resetting state')
--- R5 (A24): the Random Roll key in future, unverified and malformed (read-only)
+-- R5 (A24): the Auto-pick by rarity key in future, unverified and malformed (read-only)
 -- roots: only an exact saved true is adopted; the command changes the session
 -- only; the whole saved root stays byte-identical; another root drops it.
 for _,case in ipairs({{'future 6',function(d)d.settingsVersion=6 end},
@@ -176,7 +176,7 @@ do -- supported root: the explicit setter writes only the existing boolean key.
         'supported root: saved exactly true; unknown fields kept')
 end
 -- R6 A01: a writable root with the key absent, false or malformed: startup
--- keeps the saved value as it is (no rewrite), Random Roll stays OFF, Auto
+-- keeps the saved value as it is (no rewrite), Auto-pick by rarity stays OFF, Auto
 -- stays OFF, and the whole root is unchanged from its post-boot baseline.
 for _,saved in ipairs({{'absent',nil},{'false',false},{'malformed',"yes"}}) do
     local db=F.Database({version=2,mutate=function(d)d.settings.autoPickLeveling=saved[2] end})
@@ -233,15 +233,15 @@ do
     NexusDB.settings.autoPickLeveling=true
 end
 -- R6 A23: /nexus reference and /nexus leveling (status) are passive and name
--- Random Roll; opening them changes no saved data, Auto or action.
+-- Auto-pick by rarity; opening them changes no saved data, Auto or action.
 do
     local db=F.Database({version=2})
     local L=F.Boot(db)
     local before,acted,mark=F.Serialize(NexusDB),#L.actions,#L.chat
     SlashCmdList.NEXUS('reference');SlashCmdList.NEXUS('leveling')
     local said=table.concat(L.chat,'\n',mark+1)
-    check(said:find('Random Roll',1,true) and said:find('highest-rarity',1,true) and said:find('/nexus leveling on|off',1,true),
-        'A23: reference and status name Random Roll and explain it')
+    check(said:find('Auto-pick by rarity',1,true) and said:find('highest-rarity',1,true) and said:find('/nexus leveling on|off',1,true),
+        'A23: reference and status name Auto-pick by rarity and explain it')
     check(F.Serialize(NexusDB)==before and #L.actions==acted and not Nexus.RecomputeStats().autoEnabled,
         'A23: reading them changes no saved data, action or Auto')
 end

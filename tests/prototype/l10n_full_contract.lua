@@ -341,7 +341,7 @@ do
   {'help.label.faq_before_reload_question','text','Something went wrong. What do I do before a reload?'},
   {'help.body.faq_before_reload_answer','block','Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems tab above.'},
   {'help.label.faq_random_roll_leveling_question','text','Can Nexus pick Echoes while I level without a Wishlist?'},
-  {'help.body.faq_random_roll_leveling_answer','block',"Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead."},
+  {'help.body.faq_random_roll_leveling_answer','block',"Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead."},
  }
  -- The one count slot of the 20 (theme.menu.opacity_choice percent).
  local COUNT={['theme.menu.opacity_choice']={percent=true}}
@@ -353,7 +353,24 @@ do
  -- v47 (2026-11-19): one more reviewed meaning with no pack entry yet (English shown).
  MISSING[#MISSING+1]='orb.status.run_until_goal';missing['orb.status.run_until_goal']=true
  MISSING[#MISSING+1]='readout.menu.auto_manage_tomes';missing['readout.menu.auto_manage_tomes']=true
- check(#LEGACY18==18 and #NEW20==20 and #MISSING==40,'SETUP the 18 measured legacy keys, the 20 accepted new keys and the Orb and Tome keys')
+ -- 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of
+ -- Plan's Auto-pick by rarity button and chooser row, restated here apart
+ -- from the data. Only ruRU holds an entry for them.
+ local HOVER15={'editor.tooltip.rarity_heading','editor.tooltip.rarity_rule','editor.tooltip.rarity_state_off',
+  'editor.tooltip.rarity_state_running','editor.tooltip.rarity_state_assigned','editor.tooltip.rarity_state_unknown',
+  'editor.tooltip.rarity_state_level','editor.tooltip.rarity_state_no_permission','editor.tooltip.rarity_state_paused',
+  'editor.tooltip.rarity_state_auto_off','editor.tooltip.rarity_state_waiting','editor.tooltip.rarity_select',
+  'editor.tooltip.rarity_deselect','editor.tooltip.rarity_target_first_run','editor.tooltip.rarity_target_unknown'}
+ for _,key in ipairs(HOVER15) do MISSING[#MISSING+1]=key;missing[key]=true end
+ check(#LEGACY18==18 and #NEW20==20 and #HOVER15==15 and #MISSING==55,'SETUP the 18 measured legacy keys, the 20 accepted new keys, the Orb and Tome keys and the 15 hover keys')
+ -- 2026-11-27 (Russian UI completion, then the auto-pick hover): ruRU alone
+ -- holds a draft entry for each of the 55, so it lacks no English key and
+ -- shows its own entry; the other five packs lack exactly the 55 and show
+ -- the exact English.
+ -- 2026-11-28 (all languages): frFR, deDE, esES, plPL and ptBR hold a draft
+ -- entry for each of the 55 too, so every pack lacks no English key and shows
+ -- its own entry.
+ local COMPLETE={frFR=true,deDE=true,esES=true,plPL=true,ptBR=true,ruRU=true}
  for _,key in ipairs(LEGACY18) do check(type(realData[key])=='string','SETUP '..key..' is a current English key') end
  for _,row in ipairs(NEW20) do
   check(realData[row[1]]==row[3] and L.Kind(row[1])==row[2],
@@ -368,8 +385,12 @@ do
   end
   for key in pairs(pack.entries) do if realData[key]==nil then extra=extra+1 end end
   table.sort(other)
-  check(lacks==40 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new and the Orb and Tome English keys and no other, with no extra key ('
-   ..lacks..' lacking, other: '..table.concat(other,', ')..'; '..extra..' extra)')
+  if COMPLETE[id] then
+   check(lacks==0 and extra==0,'EXPECT the real '..id..' pack holds every English key, with no extra key ('..lacks..' lacking; '..extra..' extra)')
+  else
+   check(lacks==55 and #other==0 and extra==0,'EXPECT the real '..id..' pack lacks exactly the 18 legacy, 20 new, the Orb and Tome and the 15 hover English keys and no other, with no extra key ('
+    ..lacks..' lacking, other: '..table.concat(other,', ')..'; '..extra..' extra)')
+  end
  end
  local function LoadReal()
   local chunk=assert(loadstring(source,'=core/Localization.lua'))
@@ -392,7 +413,17 @@ do
     else args[field]='v_'..field;shown[field]='v_'..field end
    end
    local r
-   if next(args) then
+   if COMPLETE[id] then
+    local entry=realPacks[id].entries[key]
+    if next(args) then
+     local want=(entry:gsub('{(%w+)}',shown))
+     t,s,r=m.Format(key,args)
+     check(entry~=english and t==want and s~='base' and r==nil,'EXPECT '..id..' '..key..' shows its own pack entry with its values: '..tostring(s)..' '..tostring(r))
+    else
+     t,s,r=m.Text(key)
+     check(entry~=english and t==entry and s=='candidate' and r==nil,'EXPECT '..id..' '..key..' shows its own pack entry: '..tostring(s)..' '..tostring(r))
+    end
+   elseif next(args) then
     local want=(english:gsub('{(%w+)}',shown))
     t,s,r=m.Format(key,args)
     check(t==want and s=='base' and r=='missing_candidate','EXPECT '..id..' '..key..' shows its exact English (fallback): '..tostring(s)..' '..tostring(r))

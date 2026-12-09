@@ -161,6 +161,9 @@ do
   local startRow,status,notice=G.Rect(f.start,f),G.Rect(f.status,f),G.Rect(f.notice,f)
   local help=G.Rect(f.help,f)
   local order={startRow,status,notice,help}
+  -- The "Start:" line, when it speaks, is a row of its own between the
+  -- Start row and the status box (it is as tall as its text, up to two rows).
+  if (f.startWhy:GetText() or '')~='' then table.insert(order,2,G.Rect(f.startWhy,f)) end
   local bad
   for i=2,#order do
    local gap=order[i][2]-order[i-1][4]

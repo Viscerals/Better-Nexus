@@ -758,7 +758,8 @@ C.scenario('V5 the hub status lines say only what their passive sources report',
  end
  local cases={
   {{observed=false},'? Unknown: the Orb state has not been read this session'},
-  {{observed=true,run=false},'Orb run: none approved'},
+  -- Start/Stop: no run is approved ahead of Start, so no run reads Not started.
+  {{observed=true,run=false},'Orb run: Not started'},
   {{observed=true,run=true,state='PAUSED',running=false,pending=false,restored=false},'Orb run: Paused'},
   {{observed=true,run=true,state='WAIT_RESULT',running=true,pending=true,restored=false},
    'Orb run: Waiting for result confirmation; ... Awaiting result'},

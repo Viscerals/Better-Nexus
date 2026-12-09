@@ -183,8 +183,10 @@ local function TargetHolds(binding)
 end
 
 -- The refusal for a represented Saved Build that changed or cannot be read.
--- English only, with no catalog key: it takes the route the adapter's own
--- unlisted refusal reasons take to chat (UserText.Recognized, as supplied).
+-- The English stays here; it takes the route the adapter's own refusal
+-- reasons take to chat (UserText.Recognized): the Wishlist reason book
+-- (core/WishlistController.lua WISHLIST_REASONS) holds this exact sentence
+-- and names its key, and the sentence is shown as supplied without one.
 local TARGET_CHANGED = "That Saved Build changed or could not be read after you chose it. "
     .. "Nothing was assigned. Open the Wishlist list and choose again."
 local function SayTargetChanged(binding)
@@ -286,6 +288,16 @@ function M.RarityTargetLabel(destination)
     return words("target_saved_build", {name = name, slot = slot})
 end
 
+-- The same destination in parts, safe to show, for the hover that words it
+-- in the session's language (Readout.RarityTip): the first run, a Saved Build
+-- with its slot and its name ("" when it has none), or not known.
+function M.RarityTargetPlace(destination)
+    if type(destination) ~= "table" then return {kind = "unknown"} end
+    if destination.kind == "firstRun" then return {kind = "firstRun"} end
+    return {kind = "savedBuild", slot = tostring(tonumber(destination.slot) or "?"),
+        name = M.SafeName(destination.name, "")}
+end
+
 -- Everything the choice and its display rest on, read now and read only:
 -- the two settings, the adapter's verified destination and assignment, the
 -- level, whether Auto is selected, the session pause, and whether the panel
@@ -313,6 +325,7 @@ function M.RarityAutoPickStatus()
     local okRun, running = pcall(function() return panel.RandomRollShown(panel._lastModel) end)
     out.running = okRun and running == true
     out.target = M.RarityTargetLabel(out.destination)
+    out.place = M.RarityTargetPlace(out.destination)
     out.mode = Nexus.Readout.RarityMode(out)
     return out
 end
@@ -346,19 +359,21 @@ end
 -- Returns true when it asked, false when it acted at once, nil and a reason
 -- when it refused.
 function M.UseRarityAutoPick(done)
-    local words = Nexus.Readout.RarityText
-    local function Say(colour, id, args) print(colour .. "Nexus:|r " .. words(id, args)) end
+    -- Each line whole and in one language (Readout.RarityChat).
+    local chat = Nexus.Readout.RarityChat
+    local function Say(colour, id, facts) print(colour .. "Nexus:|r " .. chat(id, facts)) end
     local function Finish() if type(done) == "function" then pcall(done) end end
     local function SavePending()
         local editor = Nexus.WishlistEditor
         return editor and type(editor.SavePendingNow) == "function" and editor.SavePendingNow() == true
     end
-    local function Selected(target, stopped)
+    local function Selected(target, place, stopped)
         local now = M.RarityAutoPickStatus()
         if now.assignment == "unassigned" then
-            Say("|cffffd200", "chat_selected", {target = target, status = now.mode.reason})
+            Say("|cffffd200", "chat_selected", {target = target, place = place,
+                state = now.mode.state, status = now.mode.reason})
         else
-            Say("|cffffd200", "chat_unconfirmed", {target = target})
+            Say("|cffffd200", "chat_unconfirmed", {target = target, place = place})
         end
         if stopped then Say("|cffffd200", "chat_auto_stopped") end
     end
@@ -369,8 +384,8 @@ function M.UseRarityAutoPick(done)
         return nil, "pending_save"
     end
     if status.assignment ~= "unassigned" and status.assignment ~= "assigned" then
-        Say("|cffff6060", "chat_unknown", {target = status.target,
-            reason = words("reason_" .. tostring(status.reason))})
+        Say("|cffff6060", "chat_unknown", {target = status.target, place = status.place,
+            reason = status.reason})
         Finish()
         return nil, status.reason or "unknown"
     end
@@ -380,7 +395,7 @@ function M.UseRarityAutoPick(done)
         return false, "deselected"
     end
     if status.assignment == "unassigned" and not status.auto then
-        if SetRarityOption(true) then Selected(status.target) else Say("|cffff6060", "chat_option_failed") end
+        if SetRarityOption(true) then Selected(status.target, status.place) else Say("|cffff6060", "chat_option_failed") end
         Finish()
         return false
     end
@@ -390,14 +405,14 @@ function M.UseRarityAutoPick(done)
         Finish()
         return nil, "consent_unavailable"
     end
-    local question = status.assignment == "assigned"
-        and (words("popup_unassign", {wishlist = M.SafeName(status.wishlist, "?"), target = status.target})
-            .. "\n" .. words("popup_keep"))
-        or words("popup_select", {target = status.target})
-    question = question .. "\n" .. words(status.auto and "popup_auto_on" or "popup_auto_off")
+    -- The question and both buttons in one language (Readout.RarityConfirmation).
+    local question, confirm, cancel = Nexus.Readout.RarityConfirmation({
+        assigned = status.assignment == "assigned", wishlist = M.SafeName(status.wishlist, "?"),
+        target = status.target, place = status.place, auto = status.auto and true or false})
     dialog.text = question:gsub("%%", "%%%%")
-    dialog.button1, dialog.button2 = words("button_confirm"), words("button_cancel")
+    dialog.button1, dialog.button2 = confirm, cancel
     local owner, bound, target, answered = OwnerKeyNow(), status.bound, status.target, false
+    local place = status.place
     StaticPopup_Show(RARITY_POPUP, nil, nil, {accept = function()
         if answered then return end
         answered = true
@@ -427,7 +442,7 @@ function M.UseRarityAutoPick(done)
                 if stopped then Say("|cffffd200", "chat_auto_stopped") end
             elseif SetRarityOption(true) then
                 pcall(M.RefreshAssociations)
-                Selected(target, stopped)
+                Selected(target, place, stopped)
             else
                 pcall(M.RefreshAssociations)
                 Say("|cffff6060", why == "already" and "chat_option_failed" or "chat_option_failed_removed")
@@ -1726,6 +1741,16 @@ local function RefreshSelectorTooltip()
     end
 end
 
+-- The association strip and its Wishlist picker are built from the client's
+-- own font objects (GameFont* labels, UIPanelButtonTemplate). A Russian or
+-- Polish session draws them in the bundled face instead, once where each
+-- part is made (LayoutMetrics.ApplySessionFace: nothing is read or changed in
+-- any other language, and no client font object is set).
+local function SessionFace(root)
+    local metrics = Nexus and Nexus.LayoutMetrics
+    if metrics and metrics.ApplySessionFace then metrics.ApplySessionFace(root) end
+end
+
 local function EnsureAssociationPanel(journal)
     if not journal then return nil end
     if not associationPanel then
@@ -1831,6 +1856,7 @@ local function EnsureAssociationPanel(journal)
             HideWishlistPicker()
             if M._menuFrame then M._menuFrame:Hide() end
         end)
+        SessionFace(associationPanel)
     end
 
     associationPanel:SetParent(journal)
@@ -1904,6 +1930,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         wishlistPicker.title = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         wishlistPicker.title:SetPoint("TOPLEFT", 10, -8)
         wishlistPicker.title:SetText(T("journal.title.picker_wishlists"))
+        SessionFace(wishlistPicker)
     end
     -- The title names the target this picker's clicks act on (the context
     -- captured with it), not only that these are Wishlists.
@@ -1937,6 +1964,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         if not row then
             row = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             wishlistPicker.emptyRow = row
+            SessionFace(row)
         end
         row:ClearAllPoints(); row:SetPoint("TOPLEFT", 10, -28)
         row:SetText(T(#wishes == 0 and "journal.status.picker_none_found" or "journal.status.picker_no_others"))
@@ -1980,6 +2008,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 end)
                 row.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 wishlistPickerRows[i] = row
+                SessionFace(row)
             end
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 6, -24 - (i-1)*rowH)
             local selected = IsAssignedPickerRow(linked, c)
@@ -2156,6 +2185,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
             row:SetScript("OnLeave",function()GameTooltip:Hide()end)
             row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
             wishlistPicker.clearRow = row
+            SessionFace(row)
         end
         row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
         row.emptySlot = emptySlot

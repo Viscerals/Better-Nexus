@@ -8,9 +8,10 @@ identical; where they differ, the game's own windows are current. In the game,
 **Setup checklist and status** (in the **Options** menu under **More help and
 windows**, or **Setup checklist** in Help) shows which setup steps are true now; it only reads and opens windows.
 The Build Library, Leaderboard, Wishlist Editor, Orb window and the Journal's
-Build Progress page have a **Help** button that opens a Help page (the Build
-Library and Leaderboard close themselves first); it assigns, saves and sends
-nothing.
+Build Progress page have a **Help** button that opens the setup guide at your
+current step, and a **Reference** button that opens the matching Reference
+page (the Build Library and Leaderboard close themselves first). Neither
+assigns, saves or sends anything.
 
 The panel footer holds **Auto** on its own, then three hubs: **Plan** (Wishlist
 Editor, Assign Wishlist..., the game's My Builds page), **Explore** (Build
@@ -270,14 +271,17 @@ and Help spend nothing.
 4. The run continues after each answer the game publishes. It ends when the
    Wishlist goal is met, when no Orb or safe source copy is left, when the game
    does not take a chosen Echo, when the active loadout changes, or when you
-   press **Stop**. A request whose answer Nexus has not seen is waited on and
-   never repeated.
+   press **Stop**. A spend or pick whose answer Nexus has not seen is not sent
+   again. Only a redraw still unanswered after 20 seconds, on the same offer
+   with the same cards and Orb count, may be sent once more, and that can
+   spend another Orb.
 
 Login, reconnect, new resources or reload never restart spending. If the game
 has no Orb service, only Orb mode is unavailable and ordinary rolling still
 works. If the Orb service exists but Nexus cannot read its state, ordinary
-rolling waits too. The Orb window's **Help** button
-opens this Orb section in `/nexus reference`.
+rolling waits too. The Orb window's **Reference** button
+opens this Orb section in `/nexus reference`; its **Help** button opens the
+setup guide.
 
 Closing the window does not stop a run. Use Stop in the Orb window, on the main Nexus panel or in the mini panel.
 

@@ -1,5 +1,5 @@
 -- Auto-pick by rarity as the alternative to a Wishlist (the optional leveling
--- pick, settings.autoPickLeveling, "Random Roll" in Options), offered in Plan
+-- pick, settings.autoPickLeveling, "Auto-pick by rarity" in Options), offered in Plan
 -- and shown in Play. The user's words: "it should be like a button or
 -- something that says don't use a wish list and random roll instead", "and
 -- in this section then probably have like Random roll choice".

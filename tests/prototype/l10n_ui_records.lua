@@ -112,13 +112,9 @@ LB.SetClassFilter('ALL');LB.Hide()
 -- Release note: the composed note equals the former literal byte for byte.
 local NOTE='|cffffd200Assigned Wishlist and visible Help|r\n'
  ..'- Orb mode uses the same assigned Wishlist as the main panel.\n'
- ..'- Enter a maximum and Start once to approve safe surplus copies and recycling.\n'
- ..'- Required rolled copies and future permanent targets remain protected.\n'
+ ..'- Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.\n'
+ ..'- Start refines rolled Echoes toward the assigned Wishlist, one Orb per replacement, until the goal is met, you press Stop, or no Orb can be used safely.\n'
  ..'- Help retains seven topics with corrected text and navigation layering.\n\n'
- ..'|cffffd200Optional Orb refinement|r\n'
- ..'- Target changes pause the run. Resume retains its used and pending budget.\n'
- ..'- Close keeps an approved run active; main-panel Pause/Stop remain available.\n'
- ..'- Same-ID, same-quality results remain paused when completion cannot be proved.\n\n'
  ..'Experimental: native gameplay is not verified by offline tests.\n'
  ..'Real-resource Orb testing requires a separate user decision.'
 check(Nexus.Changelog.NoteText()==NOTE,'EN the release note body is byte-identical')

@@ -399,7 +399,7 @@ check(hud.headingWait:find('... '..P('Waiting for offer data'),1,true)~=nil,'wai
 check(hud.bodyWait:find('... '..OPEN..'Waiting for current Echo data.',1,true)~=nil,'waiting note in the body',hud.bodyWait)
 check(hud.bodyHeld:find(OPEN..'Paused: '..P("You made an Echo choice in the game's window; Nexus waits about 3 seconds before it acts again.")
  ..' '..P('What helps: wait without choosing; it continues by itself.')..CLOSE,1,true)~=nil,'paused note: reason and hint in one template',hud.bodyHeld)
-check(hud.bodyOrbHeld:find(P('What helps: finish, pause or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.'),1,true)~=nil,
+check(hud.bodyOrbHeld:find(P('What helps: finish or stop the Orb run in Orbs (... menu), or wait until Nexus can read the Orb state.'),1,true)~=nil,
  'Orb hold hint (raw reason matched, shown text translated)',hud.bodyOrbHeld)
 -- Menus.
 Strict('Automation settings menu items',hud.autoMenu)

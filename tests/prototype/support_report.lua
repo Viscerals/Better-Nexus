@@ -2943,4 +2943,25 @@ do
  Section38()
 end
 
+-- A repeated older row is the newest observation, and omitted counts are facts.
+do
+ local F=dofile('tests/prototype/format5_support.lua')
+ F.Boot(F.Database())
+ local incidents=Nexus.SupportIncidents
+ incidents.Clear()
+ local function record(reason,count)
+  local rows={}
+  for i=1,count do rows[i]={spellId=200001+i,quality=1,stacks=1} end
+  return incidents.Record('catalog-refusal',{reason=reason,committed=false,affected=rows})
+ end
+ local first=record('ALPHA',0)
+ record('BETA',0)
+ local latest=record('ALPHA',0)
+ assert(first.id==latest.id and latest.occurrences==2 and incidents.Latest().id==latest.id and incidents.Count()==2)
+ assert(Nexus.SupportReport.Summary():match('Incident:[^\n]* / ([A-Z]+)')=='ALPHA')
+ incidents.Clear()
+ local a,b=record('TRUNCATED',25),record('TRUNCATED',27)
+ assert(a.affectedOmitted==1 and b.affectedOmitted==3 and incidents.Count()==2)
+end
+
 print('PASS support_report: one incident, one summary under 8000 bytes, and one prepared file that claims only what is true checks='..checks)

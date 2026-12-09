@@ -22,7 +22,9 @@ Python tests are registered in PYTHON_TESTS in tools/run_prototype_tests.py, apa
 NAMES. The inventory check fails for a duplicate entry, an entry that is not a tools/tests/test_*.py
 path, a registered file that is missing, or a test_*.py file under tools/tests that is not
 registered. After the Lua suite, a complete run starts each registered file as its own process with
-this Python interpreter: no shell, PYTHON_TEST_TIMEOUT_SECONDS each. A nonzero exit (FAIL), a
+this Python interpreter: no shell, PYTHON_TEST_TIMEOUT_SECONDS each (a file named in
+PYTHON_TEST_TIMEOUT_OVERRIDES gets its own limit; a name there that is not registered is an
+inventory problem). A nonzero exit (FAIL), a
 timeout (TIMEOUT) or a process that cannot start (LAUNCH_FAILED) fails the check. "python:" lines
 report them just before the RESULT line; they are not counted with the Lua tests, and the --output
 report gains a "python_tests" object. --inventory-only starts no test. A --only shard selects Lua
@@ -123,12 +125,14 @@ def as_text(value) -> str:
     return str(value)
 
 
-def run_python_tests(paths: list[str], timeout) -> list[dict]:
+def run_python_tests(paths: list[str], default_timeout, overrides=None) -> list[dict]:
     """Start each registered Python test file as its own process with this interpreter (-B, no shell,
     the repository root as working directory) and return one result row per file, in order:
-    PASS, FAIL (nonzero exit), TIMEOUT (the limit expired) or LAUNCH_FAILED (it could not start)."""
+    PASS, FAIL (nonzero exit), TIMEOUT (the limit expired) or LAUNCH_FAILED (it could not start).
+    A file named in overrides gets its own limit; every other one gets default_timeout."""
     results = []
     for path in paths:
+        timeout = (overrides or {}).get(path, default_timeout)
         command = [sys.executable, '-B', str(ROOT / path)]
         start = time.monotonic()
         try:
@@ -170,7 +174,12 @@ def main() -> int:
     runner = runner_module()
     names = list(runner.NAMES)
     python_tests = list(runner.PYTHON_TESTS)
+    python_overrides = dict(getattr(runner, 'PYTHON_TEST_TIMEOUT_OVERRIDES', {}))
     problems = check_inventory(names) + check_python_inventory(python_tests)
+    unregistered = sorted(set(python_overrides) - set(python_tests))
+    if unregistered:
+        problems.append('PYTHON_TEST_TIMEOUT_OVERRIDES names a file that is not in PYTHON_TESTS '
+                        '(a misspelt path would silently keep the default limit): ' + ', '.join(unregistered))
     print(f'inventory: {len(names)} listed tests')
     print(f'python inventory: {len(python_tests)} registered Python test files {PYTHON_SCOPE}')
     for p in problems:
@@ -203,7 +212,8 @@ def main() -> int:
     report['lua_runner_exit'] = runner_exit
     rows = {r['test']: r for r in report['results']}
     # The Python tests run after the Lua suite, never in a shard; their rows stay apart from the Lua rows.
-    python_rows = [] if ns.only else run_python_tests(python_tests, runner.PYTHON_TEST_TIMEOUT_SECONDS)
+    python_rows = [] if ns.only else run_python_tests(python_tests, runner.PYTHON_TEST_TIMEOUT_SECONDS,
+                                                       python_overrides)
     python_failed = [r['test'] for r in python_rows if r['status'] != 'PASS']
     report['python_tests'] = {'registered': python_tests, 'selected': not ns.only,
                               'python_version': sys.version.split()[0], 'results': python_rows,

@@ -1124,7 +1124,14 @@ function M.PrimaryWidth(owner, ...)
     end
     local reader = probe.text.GetFont
     local ok, path, size = pcall(reader, probe.text)
+    -- A width read before the panel was first shown is not kept past that
+    -- Show: some clients report a text narrower until it has been drawn
+    -- (the reason for M.AfterFirstShow), and a kept early width left Options
+    -- and My Builds a little too narrow for their own labels, which the
+    -- client then cut ("Optio...", "My Buil..."). The key holds the state, so
+    -- the words are read once more after the first Show and then kept.
     local key = table.concat(words, "\031") .. "\031" .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if probe.key ~= key or not rawequal(probe.reader, reader) then
         local widest = 0
         for _, text in ipairs(words) do widest = math.max(widest, M.LineWidth(probe.text, text)) end
@@ -1252,8 +1259,12 @@ function M.WrappedLabelHeight(owner, label, room, shown, ...)
     end
     local reader = label.GetFont
     local ok, path, size = pcall(reader, label)
+    -- As in M.PrimaryWidth: a reading taken before the first Show is taken
+    -- once more after it (a control held at its width cap keeps the same
+    -- room, so the key would not change by itself).
     local key = table.concat(words, "\031") .. "\031" .. room .. "\031"
         .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if owner._nexusWrapKey ~= key or not rawequal(owner._nexusWrapFace, reader) then
         local wraps, tallest = false, 0
         for _, text in ipairs(words) do
@@ -1428,7 +1439,11 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     -- left edge. The rarity-mode line is said whole (it has no "Wishlist:"
     -- before it), and so is a line whose label and name cannot be told apart.
     local buildLine = LF("panel.label.context_build", {build = SafeText(build)})
-    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode", {state = mode.short})
+    -- The state, its reason and the rule in the session's language where its
+    -- pack has them (Readout), else the English RarityMode answers.
+    local readout = Nexus.Readout
+    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode",
+            {state = readout.RarityShortShown(mode.state, mode.short)})
         or LF("panel.label.context_wishlist", {wishlist = SafeText(wishlist)})
     local buildCaption, buildName = M.SplitContextLine("panel.label.context_build", "build", buildLine)
     local wishlistCaption, wishlistName
@@ -1445,9 +1460,6 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         {frame._contextWishlist, frame._contextWishlistHit, wishlistName or wishlistLine, nil,
             frame._contextWishlistCaption, wishlistCaption, wishlistLine},
     }
-    if mode then
-        lines[3][4] = lines[3][7] .. "\n" .. mode.reason .. "\n" .. mode.rule .. "\n" .. tostring(tooltip[3])
-    end
     -- C-03 (as M.UpdateDestinationRow): on a settled render (no layout pass)
     -- whose header words, hovers, widths and Auto state are the ones already
     -- applied, nothing is re-anchored, refitted or set again. A layout pass
@@ -1514,6 +1526,13 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     if settled and frame._nexusHeaderKey == key and frame._nexusHeaderLine == rows
         and rawequal(frame._nexusHeaderFace, faceReader) then return true end
     frame._nexusHeaderKey = nil
+    -- The rarity-mode line's hover: the line whole, the reason, the rule and
+    -- the assignment fact. Built only here, where the header is applied: a
+    -- settled render has returned above and reads none of it.
+    if mode then
+        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
+            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
+    end
     frame._contextTitle:ClearAllPoints()
     frame._contextTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", slots.titleLeft, -(c and slots.lineTop or 8))
     M.EnsureHeaderGrip()
@@ -1776,13 +1795,29 @@ function M.DestinationFacts(model)
     local unavailableFirstRun = "First-run wishlist data is temporarily unavailable"
     local firstRun = note == "First-run wishlist target"
         or note:sub(1, #unavailableFirstRun) == unavailableFirstRun
+    -- An untouched install: the adapter says positively that no Saved Build
+    -- is in use and nothing is assigned yet (knownUnassigned with its
+    -- first-run prompt). That is the first-run target with no Wishlist, not
+    -- "no destination". The note is tested too, because knownUnassigned is
+    -- also set for a populated Saved Build with no Wishlist.
+    if state == "unassigned" and assignment.knownUnassigned == true
+        and note == "Choose or create a wishlist to begin your first run." then
+        firstRun = true
+    end
     if state == "loading" then
         d.kind = "unknown"
     elseif assignment.emptySlot == true then
         -- The selected numbered Saved Build holds no Echoes (named when the
         -- verified active row is known).
         d.kind, d.empty = "savedBuild", true
-        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName end
+        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName
+        elseif tonumber(assignment.emptySlotNumber) then
+            -- The adapter's own statement of which Saved Build is empty: an
+            -- empty one is no verified active row, so the progress has none.
+            d.slot = tonumber(assignment.emptySlotNumber)
+            d.name = type(assignment.emptySlotName) == "string" and assignment.emptySlotName ~= ""
+                and assignment.emptySlotName or nil
+        end
     elseif slot > 0 then
         d.kind, d.slot, d.name, d.active = "savedBuild", slot, pr.activeSlotName, true
     elseif firstRun then
@@ -1827,6 +1862,18 @@ local function OrbFacts(runtime)
     if type(runtime.ReasonView) ~= "function" then return nil end
     local ok, view = pcall(runtime.ReasonView)
     if not ok or type(view) ~= "table" then return nil end
+    -- A Start/Stop run of this session (OrbAuto.SurfaceView: memory only, the
+    -- same shape) is the run to describe: always while it is ON, and after it
+    -- ended unless the earlier owner holds a record of its own, whose words
+    -- (an unresolved earlier action) are kept.
+    local auto = Nexus.OrbAuto
+    if type(auto) == "table" and type(auto.SurfaceView) == "function" then
+        local okLive, live = pcall(auto.SurfaceView)
+        if okLive and type(live) == "table"
+            and (live.running == true or (view.observed == true and view.run == false)) then
+            view = live
+        end
+    end
     if view.observed == false then return nil, false end
     if view.observed ~= true then return nil end
     if view.run == false then return false, true end
@@ -4451,7 +4498,11 @@ function M.OrbHubLine()
         return Say("unknown", LT(observed == false and "panel.status.orb_not_read_session"
             or "panel.status.orb_unreadable"))
     end
-    if orb == false then return LT("panel.status.orb_none_approved") end
+    if orb == false then
+        -- Start/Stop: nothing is approved before a run; it is not started.
+        if not Nexus.OrbAuto then return LT("panel.status.orb_none_approved") end
+        orb = {state = "IDLE"}
+    end
     local history = Nexus.OrbHistory
     local states = history and type(history.RUN_STATES) == "table" and history.RUN_STATES or {}
     -- The state's meaning through its key (OrbHistory.RUN_STATE_KEYS); the
@@ -9014,7 +9065,12 @@ local function ApplyModel(model, signatures, roll)
     -- Keep the master Auto control visible for every active offering,
     -- including level 80 and completed-target boards. Toggling Auto off must
     -- never make the control used to turn it back on disappear.
-    local showAutoControl = not noBuild and (rollBlock or (not complete and playerLevel < 80))
+    -- A selected Auto keeps its control wherever it is ON (level 80, a
+    -- complete destination, no offer shown): it still acts on the next
+    -- offer, and this button is the panel's way to turn it OFF. With Auto
+    -- OFF the rule above is unchanged.
+    local showAutoControl = not noBuild
+        and (rollBlock or model.auto == true or (not complete and playerLevel < 80))
     -- With no Wishlist (no Wishlist name) the button is Random Roll's control
     -- (M.RandomRollAutoControl). A named Wishlist without targets keeps the line above.
     if not name then showAutoControl = M.RandomRollAutoControl(model.auto, playerLevel) end
@@ -9382,8 +9438,15 @@ local function ApplyModel(model, signatures, roll)
         setupText:SetText(LT(restoring and "panel.status.setup_restoring"
             or (assignment.state=="unavailable" and "panel.status.setup_unavailable" or "panel.status.setup_assign")))
         SetPoint(setupHint, "TOP", frame, "TOP", 0, contentTop - 48)
-        setupHint:SetText((restoring or assignment.state=="unavailable") and (assignment.note or LT("panel.body.setup_waiting"))
-            or (assignment.emptySlot and assignment.note)
+        -- The adapter's raw note (restoring, loading, unavailable, or an
+        -- empty Saved Build), said through its key when a phrase source
+        -- knows it; the note itself is never rewritten.
+        local note = assignment.note
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        setupHint:SetText((restoring or assignment.state=="unavailable") and (note or LT("panel.body.setup_waiting"))
+            or (assignment.emptySlot and note)
             or LT("panel.body.setup_assign_or_create"))
         if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide()end
         setupGetStartedBtn:ClearAllPoints()
@@ -10115,11 +10178,21 @@ end
 local AUTO_NOW_STATES = {off = "panel.value.auto_now_off", paused = "panel.value.auto_now_paused",
     ready = "panel.value.auto_now_ready", waiting = "panel.value.auto_now_waiting",
     rechecking = "panel.value.auto_now_rechecking"}
-local function AutoNowLine(model, limit)
+-- `short`: the hover's line. Its reason is worded as the hold line above it
+-- is (Readout.AutoHoldText, which says a settleable pick wait in one short
+-- sentence), and it is left out when that line already says the same words.
+local function AutoNowLine(model, limit, short)
     local effective = type(model) == "table" and model.effective
     if not (type(effective) == "table" and type(effective.state) == "string") then return nil end
     local reason = type(effective.reason) == "string" and effective.reason or nil
-    if reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
+    local readout = Nexus.Readout
+    local words = reason and short and readout and readout.AutoHoldText and readout.AutoHoldText(reason) or nil
+    if words and words ~= readout.AutoHoldText(reason, true) then
+        -- The settleable pick wait, said short: once, on the hold line when
+        -- that line gives it, else here. Every other reason is worded as before.
+        local _, held = AutoFacts()
+        if held and readout.AutoHoldText(held) == words then reason = nil else reason = words end
+    elseif reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
     if reason then reason = Bounded(reason, limit) end
     -- The runtime's state code is said in words when it is a known one; any
     -- other code is shown as it is (as before).
@@ -10237,7 +10310,7 @@ function M.ShowAutoTooltip(owner)
     local pause = M.PauseStatus()
     local now = pause.paused and LT("panel.tooltip.auto_now_session_paused")
         or pause.unknown and LT("panel.tooltip.auto_now_pause_unknown")
-        or AutoNowLine(M._lastModel, 120)
+        or AutoNowLine(M._lastModel, 120, true)
     if now then GameTooltip:AddLine(now, 1, 0.82, 0, true) end
     GameTooltip:Show()
 end
@@ -10488,7 +10561,7 @@ function M.LanguageMenuItems(action)
             label = LF("panel.menu.language_saved_after_reload", {language = label})
         end
         items[#items + 1] = {text = label, checked = status.automatic == true,
-            disabled = refusal ~= nil,
+            disabled = refusal ~= nil, nexusLanguage = status.automaticLanguage,
             func = refusal == nil and action(function() M.ChooseLanguage(automatic) end) or nil}
     end
     for _, row in ipairs(type(status.languages) == "table" and status.languages or {}) do
@@ -10500,7 +10573,7 @@ function M.LanguageMenuItems(action)
                 label = LF("panel.menu.language_saved_after_reload", {language = label})
             end
             items[#items + 1] = {text = label, checked = status.automatic ~= true and id == status.saved,
-                disabled = refusal ~= nil,
+                disabled = refusal ~= nil, nexusLanguage = id,
                 func = action(function() M.ChooseLanguage(id) end)}
         end
     end

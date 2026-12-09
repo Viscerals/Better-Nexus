@@ -196,6 +196,10 @@ function SyncModeDialog.Ensure()
     end
     local theme = Nexus.Theme
     if theme and theme.StyleWindow then pcall(theme.StyleWindow, d, 0.97) end
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(d) end
     return d
 end
 
@@ -1079,6 +1083,11 @@ function Renderer.New(options)
         -- failure evidence until that request successfully publishes.
         pump.failBackoffUntil = 0
         refreshDirty = true
+        -- The player's own filter, scope, class, search or sort change is
+        -- answered at the ordinary cadence also while Sync is listening
+        -- (the receive-window hold below is for data that arrives by itself);
+        -- cleared when its result is published. As ui/Leaderboard.lua does.
+        M._interactiveRefresh = true
         pump.failuresNoted = math.max(pump.failuresNoted or 0,
             tonumber(virtualStats.dataFailures) or 0)
         -- Status failure retains its own evidence without blocking the view.
@@ -2620,6 +2629,10 @@ local function EnsureDetailPanel(parent)
 
     parent._detailPanel = p
     detailPanel = p
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(p) end
     return p
 end
 
@@ -2663,6 +2676,8 @@ local function ShowDetailStatus(kind)
         status.text:SetPoint("TOPRIGHT", status.title, "BOTTOMRIGHT", 0, -10)
         status.text:SetJustifyH("LEFT")
         p._nexusStatus = status
+        -- A Russian session's face (LayoutMetrics.ApplySessionFace).
+        if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(status) end
     end
     local text = DETAIL_STATUS[kind] or DETAIL_STATUS.unavailable
     status.kind = DETAIL_STATUS[kind] and kind or "unavailable"
@@ -3254,7 +3269,10 @@ local function EnsureFrame()
         if statusTicker >= 0.25 then
             statusTicker = 0
             local receiveCount = Nexus.Sync and Nexus.Sync.LastSyncNewCount and Nexus.Sync.LastSyncNewCount() or 0
-            if receivingNow and syncStatusText and Nexus.Sync
+            -- Also on the first tick after a receive window ends: a window
+            -- that got no answer leaves nothing dirty, so no refresh below
+            -- states that it ended ("Sync Now" again).
+            if (receivingNow or lastReceiving) and syncStatusText and Nexus.Sync
                 and RenderSyncStatus then
                 pump.SyncStatus(receiveCount)
             end
@@ -3322,13 +3340,13 @@ local function EnsureFrame()
                 if ((not importPending and not viewDiagnostic.importRetryPending)
                     or FilterSettings().scope ~= "mine") and refreshDirty
                     and not viewDiagnostic.projectionPending
-                    and not receivingNow then
+                    and (not receivingNow or M._interactiveRefresh) then
                     -- MarkDataDirty invalidates stale pending; request a job
                     -- before PumpBuilds can advance one.
                     if pump.GuardedRefresh() then pump.Note() end
                 end
                 local projections = Nexus and Nexus.ViewProjections
-                if projections and (not receivingNow or coldStart)
+                if projections and (not receivingNow or coldStart or M._interactiveRefresh)
                     and type(projections.PumpBuilds) == "function" then
                     -- A receive window may already be active when the browser
                     -- first opens. Keep that cold persisted projection moving
@@ -3425,6 +3443,9 @@ local function EnsureFrame()
     frame:SetScript("OnUpdate", OnFrameUpdate)
     frame:Hide()
     frame:HookScript("OnHide", PauseFrameUpdates)
+    -- A click whose result was not published before the window hid is not
+    -- carried into the next open (and a later receive window).
+    frame:HookScript("OnHide", function() M._interactiveRefresh = nil end)
     frame:HookScript("OnShow", ResumeFrameUpdates)
 
     pcall(function()
@@ -4258,6 +4279,8 @@ function M.DiagnosticSnapshot()
     elseif dirty then reason = "dirty"
     elseif viewDiagnostic.publishedPage == 0 then reason = "not-published"
     else reason = "none" end
+    local shownSearch = base.filterSearchActive == true
+    if viewDiagnostic.publishedPage > 0 then shownSearch = viewDiagnostic.searchActive end
     return {
         schema=1,view="community",
         catalogCount=base.catalogCount or 0,
@@ -4269,10 +4292,11 @@ function M.DiagnosticSnapshot()
             and viewDiagnostic.availableCount or (base.availableCount or 0),
         filterMatchedCount=viewDiagnostic.filterMatchedCount,
         qualifyingCount=viewDiagnostic.qualifyingCount,
+        -- A player's own change waiting for its publication (read-only).
+        interactivePending=M._interactiveRefresh == true,
         resultCount=viewDiagnostic.resultCount,
         displayedCount=viewDiagnostic.displayedCount,
-        searchActive=viewDiagnostic.publishedPage > 0
-            and viewDiagnostic.searchActive or base.filterSearchActive == true,
+        searchActive=shownSearch,
         catalogVersion=viewDiagnostic.publishedPage > 0
             and viewDiagnostic.catalogVersion
             or (base.catalogVersion or "unversioned"),
@@ -4348,6 +4372,10 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
     end
     if qualifiedBtn then
         qualifiedBtn:SetChecked(fs.qualifiedOnly ~= false)
+        -- Mine does not apply the requirement, so its control is not shown
+        -- there; the saved choice is kept for All Shared.
+        local box = frame and frame._qualifiedBox
+        if box then if fs.scope == "mine" then box:Hide() else box:Show() end end
     end
     if scopeBtn and myBuildsBtn then
         if fs.scope == "mine" then
@@ -4527,6 +4555,47 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         end
         return true
     end
+    -- An ordinary row's card data for this publication (independent
+    -- performance review of 9131: each window change copied every bound
+    -- row's complete record, all its Echoes, through BuildCatalog.Get). An
+    -- ordinary record is read once per publication and kept here as a
+    -- private shallow copy whose Echo list is cut to the icons a card can
+    -- show (MAX_ROW_ICONS), with the whole count in _nexusEchoTotal. Saved
+    -- Build mirrors and invalid rows are read live on every bind, as before
+    -- (their destination and projection are not a function of the ID). The
+    -- copies belong to this closure (a new publication starts empty) and are
+    -- dropped when the build library revision changes; nothing else reads
+    -- them. Clicks, the tooltip, selection and the detail panel read by ID.
+    local rowData, rowDataRevision = {}, nil
+    local function OrdinaryRowData(projected)
+        local identity = Nexus and Nexus.Identity
+        if not (identity and type(identity.SavedMirrorKind) == "function"
+            and identity.SavedMirrorKind(projected) == "ordinary") then
+            return nil
+        end
+        local buildRevision = viewDiagnostic.pump.Revisions()
+        if rowDataRevision ~= buildRevision then
+            rowData, rowDataRevision = {}, buildRevision
+        end
+        local cached = rowData[projected.id]
+        if cached ~= nil then return cached or nil end
+        local full = LoadBuild(projected.id)
+        if type(full) ~= "table" or identity.SavedMirrorKind(full) ~= "ordinary" then
+            -- Not an ordinary record after all: always read live.
+            rowData[projected.id] = false
+            return nil
+        end
+        local data = {}
+        for key, value in pairs(full) do
+            if key ~= "echoes" then data[key] = value end
+        end
+        local echoes = type(full.echoes) == "table" and full.echoes or {}
+        data.echoes = {}
+        for i = 1, math.min(#echoes, MAX_ROW_ICONS) do data.echoes[i] = echoes[i] end
+        data._nexusEchoTotal = #echoes
+        rowData[projected.id] = data
+        return data
+    end
     renderBuildWindow = function(reason)
         if virtualBinding then return end
         virtualBinding = true
@@ -4557,7 +4626,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
 
     for index = virtual.first, virtual.last do
         local projected = builds[index]
-        local b = LoadBuild(projected.id) or projected
+        local b = OrdinaryRowData(projected) or LoadBuild(projected.id) or projected
         b.displayAuthor = projected.displayAuthor
         b.displayTitle = projected.displayTitle
         b.displayDescription = projected.displayDescription
@@ -4684,6 +4753,9 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
 
         -- Echo icons
         local echoes = b.echoes or {}
+        -- A cached ordinary row keeps only the icons a card shows; its whole
+        -- count is _nexusEchoTotal.
+        local echoTotal = b._nexusEchoTotal or #echoes
         local shown = math.min(#echoes,MAX_ROW_ICONS,
             cardLayout.iconCapacity or MAX_ROW_ICONS)
         for i, ic in ipairs(card.icons) do
@@ -4695,11 +4767,11 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
                 ic:Hide()
             end
         end
-        local extra = #echoes - shown
+        local extra = echoTotal - shown
         card.moreText:ClearAllPoints()
         card.moreText:SetPoint("LEFT",card.icons[math.max(1,shown)],"RIGHT",6,0)
         card.moreText:SetText(extra > 0 and ("|cffff9040+"..extra.."|r") or "")
-        if #echoes > 0 then
+        if echoTotal > 0 then
             do
                 -- Public Community rows already carry the revision-scoped
                 -- dual-record summary. Never fall back to per-build DPS reads
@@ -4879,6 +4951,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
     viewDiagnostic.projectionCurrent = true
     virtualStats.lastDataError = nil
     refreshDirty = false
+    M._interactiveRefresh = nil
     -- v26: cards and headers this render made or reused on a lifted Library
     -- are recorded (from their parent's default) and laid out with it now,
     -- so a pooled frame never carries a lifted level as its default.

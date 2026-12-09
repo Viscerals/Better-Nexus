@@ -26,6 +26,182 @@ local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. (Nexus.UserText and Nexus.UserText.Message(msg) or tostring(msg)))
 end
 
+-- Auto and Auto-pick by rarity status, wait and hold wording (hand-written; the two
+-- generated runtime books below keep their own entries). The raw English of
+-- core/AutomationRuntime.lua (SetStatus, AutoAllowed, actionHold.Effective),
+-- logic/Policy.lua, logic/EchoWeaver.lua and the adapter's numbered Saved
+-- Build notes stays the lookup and is never rewritten: logs, the support
+-- report, exact-match tables and tests keep reading it. UserText.Message and
+-- UserText.Recognized ask AUTO.Phrase as a phrase source, so the panel's
+-- status hover, recommendation line, "Now:" and "held" lines, the Reference
+-- window's live Auto lines and the chat lines after "Nexus:" say these texts
+-- from the session pack. Each key's English base is the raw text itself, so
+-- an English session, a missing entry and an absent seam show the same bytes
+-- as before. A sentence with a worded slot (an action or state word) is said
+-- only when the sentence and every slot come from the same place: all from
+-- the pack, or all English; otherwise the raw text is shown whole.
+local AUTO = {}
+AUTO.EXACT = {
+    -- Status lines (SetStatus); "waiting: " is already stripped by UserText.
+    ["Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)"] = "automation.status.random_roll_idle_level1",
+    ["Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)"] = "automation.status.random_roll_stopped_level80",
+    ["Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"] = "automation.status.random_roll_stopped_level80_sent",
+    ["the character level is unknown"] = "automation.status.level_unknown",
+    ["Automatic saving is not available with this game client -- finished run not saved"] = "automation.status.save_unavailable",
+    -- Chat notice (Print), said once.
+    ["Automatic saving is not available with this game client. This finished run was not saved and Nexus will not keep retrying; your Saved Builds are unchanged."] = "automation.chat.save_unavailable",
+    -- Auto-pick by rarity decisions and waits (logic/Policy.lua DecideLevelingRarity).
+    ["Auto-pick by rarity: highest-rarity offer (first current offer on a tie)"] = "automation.reason.random_roll_highest_rarity",
+    ["Auto-pick by rarity: the offer is not a clean three-card board; pick manually"] = "automation.reason.random_roll_not_clean_board",
+    ["Auto-pick by rarity: one Echo is offered at two rarities"] = "automation.reason.random_roll_two_rarities",
+    ["Auto-pick by rarity: the rarity of an offer is unknown; pick manually"] = "automation.reason.random_roll_rarity_unknown",
+    ["Auto-pick by rarity: waiting for pending-pick count"] = "automation.reason.random_roll_wait_pending_pick_count",
+    ["Auto-pick by rarity: waiting for three-card board"] = "automation.reason.random_roll_wait_three_card_board",
+    ["Auto-pick by rarity: waiting for action confirmation"] = "automation.reason.random_roll_wait_action_confirmation",
+    ["Auto-pick by rarity: waiting for the game's own pick window to pass"] = "automation.reason.random_roll_wait_pick_window",
+    ["Auto-pick by rarity: Orb state active or unknown"] = "automation.reason.random_roll_orb_active_or_unknown",
+    -- Auto-pick by rarity waits of the runtime (one sentence per assignment state).
+    ["Auto-pick by rarity waits: owned Echoes not synchronized"] = "automation.reason.random_roll_wait_owned_sync",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)"] = "automation.reason.random_roll_wait_unassigned",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (loading)"] = "automation.reason.random_roll_wait_loading",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (restoring)"] = "automation.reason.random_roll_wait_restoring",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)"] = "automation.reason.random_roll_wait_unavailable",
+    -- Wishlist planner reasons (logic/EchoWeaver.lua, core/GameAdapter.lua).
+    ["assign a Wishlist"] = "automation.reason.assign_wishlist",
+    ["waiting for locked Echo state"] = "automation.reason.wait_locked_echo_state",
+    ["waiting for action confirmation"] = "automation.reason.wait_action_confirmation",
+    ["waiting for the game's own pick window to pass"] = "automation.reason.wait_pick_window",
+    ["Give up the unneeded souvenir and reveal three Echoes (EchoWeaver)"] = "automation.reason.souvenir_reveal",
+    ["souvenir given up; waiting for the three revealed Echoes"] = "automation.reason.souvenir_reveal_sent",
+    ["souvenir: take it or draw three random Echoes; the choice is left to the player"] = "automation.reason.souvenir_player_choice",
+    -- What Auto is doing now (actionHold.Effective).
+    ["Auto is OFF: no rechecks and no automatic actions"] = "automation.reason.auto_off",
+    ["nothing known here holds it"] = "automation.reason.nothing_holds",
+    ["the game shows an Echo action or selection pending; Nexus sends no Echo action until it clears"] = "automation.reason.game_action_pending",
+    -- Hold codes in their short form (the "Now:" line and "auto paused:").
+    -- ui/Readout.lua HOLD_TEXT keeps its own plain-words sentences for them.
+    ["manual mode"] = "automation.reason.hold_manual_mode",
+    ["loading screen (waiting for world entry)"] = "automation.reason.hold_loading_screen",
+    ["settling after world entry"] = "automation.reason.hold_settling",
+    ["user acting"] = "automation.reason.hold_user_acting",
+    ["client auto-accept re-enabled"] = "automation.reason.hold_client_auto_accept",
+    ["Another Echo automation addon is loaded -- disable it"] = "automation.reason.hold_other_addon",
+}
+-- The runtime's action types and action lifecycle states, as words.
+AUTO.ACTIONS = {take = "automation.value.action_take", banish = "automation.value.action_banish",
+    freeze = "automation.value.action_freeze", reroll = "automation.value.action_reroll",
+    reveal = "automation.value.action_reveal"}
+AUTO.STATES = {submitted = "automation.value.intent_submitted", uncertain = "automation.value.intent_uncertain",
+    expired = "automation.value.intent_expired", rejected = "automation.value.intent_rejected"}
+-- The detail of "Working toward '%s' — run complete, no improvement (%s)"
+-- (the generated status book below keeps that line for any other detail).
+AUTO.NO_IMPROVEMENT_HEAD = "Working toward '"
+AUTO.NO_IMPROVEMENT_MIDDLE = "' — run complete, no improvement ("
+AUTO.NO_IMPROVEMENT = {
+    ["this run finished farther from the wishlist than your saved snapshot"] = "automation.value.no_improvement_farther",
+    ["no exact gain (wishlist +0, filler +0)"] = "automation.value.no_improvement_no_exact_gain",
+}
+-- A static text of the seam and where it came from, or nil. A key the
+-- catalog does not hold is not asked for.
+function AUTO.Static(key, L)
+    if type(L.Has) ~= "function" or not L.Has(key) then return nil end
+    local shown, source = L.Text(key)
+    if type(shown) == "string" and (source == "candidate" or source == "base") then return shown, source end
+    return nil
+end
+-- A sentence whose slots are worded values: said only when the sentence and
+-- every slot have one source (see above), else nil. `name`, when given, is a
+-- player-supplied name for the slot `nameSlot`, inserted verbatim.
+function AUTO.Sentence(sentence, slots, L, nameSlot, name)
+    if type(L.Has) ~= "function" or not L.Has(sentence) then return nil end
+    local arguments, origin = {}, nil
+    for slot, key in pairs(slots) do
+        local shown, source = AUTO.Static(key, L)
+        if not shown or (origin and origin ~= source) then return nil end
+        arguments[slot], origin = shown, source
+    end
+    if nameSlot then arguments[nameSlot] = name end
+    local shown, source = L.Format(sentence, arguments)
+    if type(shown) ~= "string" or source ~= origin then return nil end
+    return shown, source
+end
+-- A numbered Saved Build note of the adapter (A._wishlistNote).
+function AUTO.SlotNote(key, digits, L)
+    local slot = tonumber(digits)
+    if not slot or tostring(slot) ~= digits or type(L.Count) ~= "function"
+        or type(L.Has) ~= "function" or not L.Has(key) then return nil end
+    local shown, source = L.Format(key, {slot = L.Count(slot)})
+    if type(shown) == "string" and (source == "candidate" or source == "base") then return shown, source end
+    return nil
+end
+-- One raw text -> shown, source ("candidate" or "base"); nil when it is not
+-- one of these texts or cannot be said whole. `joined` is false inside a
+-- joined pair, which is never split again.
+function AUTO.Resolve(text, L, joined)
+    local key = AUTO.EXACT[text]
+    if key then return AUTO.Static(key, L) end
+    local state, action = text:match("^(%l+) (%l+)$")
+    if state then
+        -- "waiting: <state> <action>" (an automatic action sent and not answered).
+        local stateKey, actionKey = AUTO.STATES[state], AUTO.ACTIONS[action]
+        if not (stateKey and actionKey) then return nil end
+        return AUTO.Sentence("automation.status.action_wait", {state = stateKey, action = actionKey}, L)
+    end
+    action, state = text:match("^waiting for the result of the automatic (%l+) %((%l+)%)$")
+    if action then
+        local stateKey, actionKey = AUTO.STATES[state], AUTO.ACTIONS[action]
+        if not (stateKey and actionKey) then return nil end
+        return AUTO.Sentence("automation.reason.action_result_wait", {action = actionKey, state = stateKey}, L)
+    end
+    action = text:match("^the game refused the last automatic (%l+) on this choice; waiting for a new choice$")
+    if action then
+        local actionKey = AUTO.ACTIONS[action]
+        if not actionKey then return nil end
+        return AUTO.Sentence("automation.reason.action_refused", {action = actionKey}, L)
+    end
+    action = text:match("^no confirmed result for (%l+) sent before the loading screen %-%- turn Auto off and on to continue$")
+    if action then
+        local actionKey = AUTO.ACTIONS[action]
+        if not actionKey then return nil end
+        return AUTO.Sentence("automation.reason.world_pending", {action = actionKey}, L)
+    end
+    local slot = text:match("^Loadout (%d+) is empty%. A Wishlist can be assigned once it holds Echoes%.$")
+    if slot then return AUTO.SlotNote("automation.status.loadout_empty", slot, L) end
+    slot = text:match("^Loadout (%d+) has no wishlist association%. Set it in the Echo Journal%.$")
+    if slot then return AUTO.SlotNote("automation.status.loadout_unassigned", slot, L) end
+    local head, middle = AUTO.NO_IMPROVEMENT_HEAD, AUTO.NO_IMPROVEMENT_MIDDLE
+    if text:sub(1, #head) == head and text:sub(-1) == ")" then
+        -- The level-80 "no improvement" status with a fixed detail. The
+        -- Wishlist name is the player's: used only when the line splits in
+        -- exactly one way.
+        local at = text:find(middle, #head + 1, true)
+        local detailKey = at and AUTO.NO_IMPROVEMENT[text:sub(at + #middle, -2)]
+        if not detailKey or text:find(middle, at + 1, true) then return nil end
+        return AUTO.Sentence("automation.status.no_improvement", {detail = detailKey}, L,
+            "wishlist", text:sub(#head + 1, at - 1))
+    end
+    if joined ~= false then
+        -- "user acting; <reason>": the pause and the wait under it.
+        local rest = text:match("^user acting; (.+)$")
+        if rest then
+            local head, headSource = AUTO.Static("automation.reason.hold_user_acting", L)
+            local tail, tailSource = AUTO.Resolve(rest, L, false)
+            if head and tail and headSource == tailSource then return head .. "; " .. tail, headSource end
+        end
+    end
+    return nil
+end
+function AUTO.Phrase(text)
+    local L = Nexus.Localization
+    if type(text) ~= "string" or type(L) ~= "table" or type(L.Text) ~= "function"
+        or type(L.Format) ~= "function" then return text, false end
+    local shown = AUTO.Resolve(text, L)
+    if shown then return shown, true end
+    return text, false
+end
+Nexus.MainAutoPhrase = AUTO.Phrase
+function Nexus.MainAutoBook() return AUTO end
+
 -- Full-UI localization (v3): the /nexus status lines below that Print
 -- composes from raw English (TARGET: ..., OWNED this run: ...) are said
 -- through this UserText phrase source. Their English is the line UserText's
@@ -65,6 +241,15 @@ local function StatusPhrase(text)
         if note then
             local line, source = L.Format("command.chat.status_target_none_note", {note = note})
             if source == "candidate" then return line, true end
+        end
+        -- A numbered Saved Build note (AUTO above): the line and the note
+        -- from the pack together, else the book's route below as before.
+        if not note and type(L.Text) == "function" and type(L.Format) == "function" then
+            local shown, origin = AUTO.Resolve(text:sub(#NOTE_HEAD + 1, -2), L, false)
+            if origin == "candidate" then
+                local line, source = L.Format("command.chat.status_target_none_note", {note = shown})
+                if source == "candidate" then return line, true end
+            end
         end
     end
     return L.Phrase(text, statusBook)
@@ -206,6 +391,9 @@ end
 if Nexus.UserText and type(Nexus.UserText.AddPhraseSource) == "function" then
     Nexus.UserText.AddPhraseSource(StatusPhrase)
     Nexus.UserText.AddPhraseSource(RuntimePhrase)
+    -- Before the status book: AUTO says the one status line they share (the
+    -- "no improvement" line with a fixed detail) and no other text of it.
+    Nexus.UserText.AddPhraseSource(AUTO.Phrase)
     Nexus.UserText.AddPhraseSource(RuntimeStatusPhrase)
 end
 
@@ -282,6 +470,31 @@ local function SayWithSessionNote(text, source, sessionOnly)
     PrintText(text, source)
 end
 
+-- The session pack's own entry for `key`, or nil where it has none.
+local function PackText(key)
+    local localization = Nexus.Localization
+    if type(localization) ~= "table" then return nil end
+    local text, source = localization.Text(key)
+    if source == "candidate" then return text end
+    return nil
+end
+
+-- The same for a template with its slot values.
+local function PackFormat(key, arguments)
+    local localization = Nexus.Localization
+    if type(localization) ~= "table" then return nil end
+    local text, source = localization.Format(key, arguments)
+    if source == "candidate" then return text end
+    return nil
+end
+
+-- A line that keeps its exact English: `text` (a pack entry) where there is
+-- one, else `english` through Print as before.
+local function SayPack(text, english)
+    if text ~= nil then return DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. text) end
+    Print(english)
+end
+
 -- "candidate" while a translation is active, for data lines (names) that
 -- may hold translated labels; "base" (Print's path) in English.
 local function ActiveSource()
@@ -340,7 +553,13 @@ EnsureMainViewModel = function()
 end
 
 local function Automation()
-    return EnsureAutomationRuntime and EnsureAutomationRuntime()
+    local runtime = EnsureAutomationRuntime and EnsureAutomationRuntime()
+    -- A Yes on the Auto warning arrives after the request's own reply (which
+    -- said OFF, truthfully): the runtime reports it here, once per approval.
+    if runtime and runtime.OnAutoApproved == nil then
+        runtime.OnAutoApproved = function() PrintText(UiText("command.chat.automation_on")) end
+    end
+    return runtime
 end
 
 local function Lifecycle()
@@ -753,6 +972,7 @@ local function BuildHudDisplayModel(base)
         -- knownUnassigned: the adapter's positive fact, for the display of a
         -- selected Auto-pick by rarity (Panel.RarityModeFacts). Display only.
         input.assignment={state=assignment.state,note=assignment.note,name=assignment.name,emptySlot=assignment.emptySlot,
+            emptySlotNumber=assignment.emptySlotNumber,emptySlotName=assignment.emptySlotName,
             knownUnassigned=assignment.knownUnassigned==true or nil}
     end
     if baseSnapshot.level == nil then
@@ -823,8 +1043,11 @@ local function BuildHudDisplayModel(base)
             capture.GetCharacterBest, "dummy", player)),
         lk=viewModel.Copy(capture and DisplayCall(
             capture.GetCharacterBest, "lk", player)),
-        info=viewModel.Copy(capture and DisplayCall(capture.GetPlayerInfo, player)),
+        info=viewModel.Copy(capture and DisplayCall(capture.GetPlayerInfo, player, true)),
     }
+    -- The HUD shows no rank: a facade that returned one anyway has it dropped
+    -- from this copy, as the projection's summary has none.
+    if type(input.bestDps.info) == "table" then input.bestDps.info.rank = nil end
     input.performance = {dummy={},lk={}}
     if capture and echoes then
         input.performance.dummy.personal = viewModel.Copy(DisplayCall(
@@ -1160,12 +1383,51 @@ end)
 -- CHAT_MSG_WHISPER is not registered here: no handler reads it (the addon
 -- whisper handshake is CHAT_MSG_ADDON in SyncWire's own frame), and the
 -- registration made every incoming whisper run this dispatcher for nothing.
+-- Older saved data that waits for the player's decision stops start-up. The
+-- login was silent then, and the sentence that says what to type was printed
+-- only as the reply to a Nexus command the player had already typed. It is now
+-- said once per session when start-up has stopped for that reason. Reads the
+-- start-up and recovery status only; it writes and decides nothing.
+local legacyAnnounce = {pending = true, waited = 0}
+local function AnnounceLegacyDecision(lifecycle, elapsed)
+    local status = type(Nexus.StartupStatus) == "function" and Nexus.StartupStatus() or nil
+    if type(status) ~= "table" or (status.state ~= "ready" and status.state ~= "failed") then return end
+    if status.state == "ready" or status.reason ~= "LEGACY_DISPOSITION_REAUTH_REQUIRED" then
+        legacyAnnounce.pending = false
+        return
+    end
+    local recovery = lifecycle.LegacyRecoveryStatus and lifecycle.LegacyRecoveryStatus() or nil
+    local state = type(recovery) == "table" and recovery.state or nil
+    if state == "waiting" or state == "preserved" then
+        legacyAnnounce.pending = false
+        Say(state == "preserved" and "command.chat.legacy_preserved_reload" or "command.chat.legacy_waiting")
+        return
+    end
+    -- The recovery owner may settle a moment after start-up stops.
+    legacyAnnounce.waited = legacyAnnounce.waited + (tonumber(elapsed) or 0)
+    if legacyAnnounce.waited > 10 then legacyAnnounce.pending = false end
+end
 EH:SetScript("OnUpdate", function(_, elapsed)
     local lifecycle = Lifecycle()
-    if lifecycle then return lifecycle.OnUpdate(elapsed) end
+    if not lifecycle then return end
+    if legacyAnnounce.pending then
+        local result = lifecycle.OnUpdate(elapsed)
+        AnnounceLegacyDecision(lifecycle, elapsed)
+        return result
+    end
+    return lifecycle.OnUpdate(elapsed)
 end)
 
-local function CommandAuto()
+-- `want`: "on" or "off" from /nexus auto on|off, nil for the bare toggle. A
+-- request for the state Auto already has changes nothing and says that state;
+-- any other goes through the same toggle, warning and replies as before.
+local function CommandAuto(want)
+    local current = Automation()
+    local isOn = current and current.AutoEnabled() or false
+    if (want == "on" and isOn) or (want == "off" and not isOn) then
+        Say(isOn and "command.chat.automation_on" or "command.chat.automation_off")
+        return
+    end
     if Nexus.OrbRuntime and (Nexus.OrbRuntime.BlocksOrdinaryRolling or Nexus.OrbRuntime.BlocksOrdinary)() then
         Say("command.chat.auto_blocked_by_orb")
         return false
@@ -1281,6 +1543,14 @@ local function CommandStatus()
         if capacity then Print(capacity) end
         local line = StartupFailureLine(startup)
         if line then Print(line) end
+    end
+    -- A saved profile this build may not write (a newer or unknown format) is
+    -- kept as it is: every change then lasts for this session only, and this
+    -- reply is where a player looks for why.
+    local readOnly = Nexus.MainInternals and Nexus.MainInternals.SavedRootReadOnlyV1
+    if type(readOnly) == "function" then
+        local okRead, class = pcall(readOnly)
+        if okRead and class ~= nil then Say("command.chat.session_only_note") end
     end
     -- Capacity use of the admitted shared catalog and its saturation record
     -- (read-only, the same lines the Copy summary carries).
@@ -1497,15 +1767,6 @@ local function UpdateStoreState(mutator)
     return true, mutator(injected)
 end
 
-local function CommandErr()
-    local latest
-    if Nexus.Errors and type(Nexus.Errors.Latest) == "function" then
-        local ok, retained = pcall(Nexus.Errors.Latest)
-        if ok then latest = retained end
-    end
-    Print(latest and latest.message or ErrorText(Nexus.lastError))
-end
-
 -- `settings` is the Store owner's settings (Store.Settings). For a read-only
 -- saved root that is the session's own validated copy, so the change is real
 -- for this session and the reply says it is not saved.
@@ -1568,9 +1829,11 @@ local function CommandReference()
     SayFormat("command.chat.reference_rolling_permissions",
         {reroll="/nexus reroll on|off", freeze="/nexus freeze on|off"})
     SayFormat("command.chat.reference_rolling_strategy",
-        {policy="/nexus policy adaptive|released", trace="/nexus trace"})
+        -- A chat line reads "|r" as its colour reset: the pipe is doubled so
+        -- the client prints it (as the manual does for the same command).
+        {policy="/nexus policy adaptive||released", trace="/nexus trace"})
     Say("command.chat.reference_session_pause")
-    -- Random Roll: said through its key; its rule and limits are two reviewed
+    -- Auto-pick by rarity: said through its key; its rule and limits are two reviewed
     -- texts passed as text slots and the command syntax is a code-owned slot
     -- like the lines above. The legacy line keeps the exact English when the
     -- seam cannot carry it. Passive: it reads and changes nothing.
@@ -1578,7 +1841,7 @@ local function CommandReference()
     local randomRollLimits = UiText("command.chat.reference_random_roll_limits")
     SayFormat("command.chat.reference_random_roll",
         {command="/nexus leveling on|off", rule=randomRollRule, limits=randomRollLimits},
-        "/nexus leveling on|off -- Random Roll: optional, off by default. With no Wishlist at levels 2-79 "
+        "/nexus leveling on|off -- Auto-pick by rarity: optional, off by default. With no Wishlist at levels 2-79 "
         .."Auto takes the highest-rarity offer (first current offer on a tie); needs Auto ON and autoPick; "
         .."no reroll or spending; no new pick at level 80.")
 end
@@ -1740,7 +2003,7 @@ EnsureMainCommands = function()
                     Say("command.chat.pause_status_running")
                 end
             end,
-            auto=function() CommandAuto() end,
+            auto=function(_, _, want) CommandAuto(want) end,
             -- Rolling strategy selector. The saved setting is written at once;
             -- the runtime applies it at the next safe action boundary.
             policy=function(settings,_,value)
@@ -1752,7 +2015,7 @@ EnsureMainCommands = function()
                     local text, source = UiFormat("command.chat.policy_selected", {strategy=value})
                     SayWithSessionNote(text, source, sessionOnly)
                 elseif value~=nil then
-                    SayFormat("command.chat.usage", {usage="/nexus policy adaptive|released"})
+                    SayFormat("command.chat.usage", {usage="/nexus policy adaptive||released"})
                 end
                 SayRollingStatus()
                 if value==nil then
@@ -1773,7 +2036,8 @@ EnsureMainCommands = function()
                     local ok=Nexus.DiagnosticLogs and Nexus.DiagnosticLogs.Clear(recorder.HISTORY)
                     Say(ok and "command.chat.trace_cleared" or "command.chat.trace_clear_failed")
                 elseif value~=nil then
-                    SayFormat("command.chat.usage", {usage="/nexus trace, /nexus trace on|off|clear"})
+                    -- "|c" would open a colour code: that pipe is doubled.
+                    SayFormat("command.chat.usage", {usage="/nexus trace, /nexus trace on|off||clear"})
                     return
                 end
                 SayRollingStatus()
@@ -1813,22 +2077,35 @@ EnsureMainCommands = function()
             -- and its status. It writes one exact boolean into the settings
             -- this session runs with (the saved settings, or a read-only
             -- root's session view), and never selects Auto, resumes a pause
-            -- or grants a resource. English only: no translation key has
-            -- this meaning yet.
+            -- or grants a resource. Its lines are the session pack's where it
+            -- has them (SayPack), else the English they always were.
             leveling=function(settings,_,value)
                 if value=="on" or value=="off" then
                     settings.autoPickLeveling=(value=="on")
                     RequestRecompute()
                 elseif value~=nil then
-                    Print("usage: /nexus leveling on|off")
+                    SayPack(PackFormat("command.chat.leveling_usage", {command="/nexus leveling on|off"}),
+                        "usage: /nexus leveling on|off")
                     return
                 end
                 local readOnly=Nexus.MainInternals and Nexus.MainInternals.SavedRootReadOnlyV1
                 local sessionOnly=type(readOnly)=="function" and readOnly() and true or false
                 local on=type(settings)=="table" and settings.autoPickLeveling==true
-                Print("Random Roll: "..(on and "ON" or "OFF")
-                    ..((value and sessionOnly) and " (this session only: saved data is read-only)" or ""))
-                Print("Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+                if value and sessionOnly then
+                    if on then
+                        SayPack(PackText("command.chat.leveling_state_on_session"),
+                            "Auto-pick by rarity: ON (this session only: saved data is read-only)")
+                    else
+                        SayPack(PackText("command.chat.leveling_state_off_session"),
+                            "Auto-pick by rarity: OFF (this session only: saved data is read-only)")
+                    end
+                elseif on then
+                    SayPack(PackText("command.chat.leveling_state_on"), "Auto-pick by rarity: ON")
+                else
+                    SayPack(PackText("command.chat.leveling_state_off"), "Auto-pick by rarity: OFF")
+                end
+                SayPack(PackFormat("command.chat.leveling_explanation", {command="/nexus leveling on|off"}),
+                    "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist "
                     .."assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current "
                     .."offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never "
                     .."rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. "
@@ -1898,7 +2175,6 @@ EnsureMainCommands = function()
                 if Nexus.LogViewer then Nexus.LogViewer.Toggle()
                 else Say("command.chat.log_viewer_unavailable") end
             end,
-            err=function() CommandErr() end,
             undemote=function()
                 UpdateStoreState(function(state) state.flagDemotions = {} end)
                 RequestRecompute()
@@ -1913,6 +2189,11 @@ EnsureMainCommands = function()
             end,
             help=function() CommandHelp() end,
             reference=function() CommandReference() end,
+            -- The everyday commands (README's list), a code-owned slot.
+            commandList=function() SayFormat("command.chat.reference_commands", {commands=
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
+            unknownCommand=function() SayFormat("command.chat.usage", {usage=
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
             -- /nexus guide: the guided setup coach through Help's own route
             -- (Help.OpenGuide), which refuses in chat while an Auto warning
             -- waits. /nexus help and /nexus tutorial open the same coach

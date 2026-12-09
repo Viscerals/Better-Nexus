@@ -937,7 +937,7 @@ end
 -- under the existing harness: the shown parts are a prefix of the pool, each
 -- anchored under the one before; the joined shown text holds fifteen gold
 -- question lines, the first new question right after the original last
--- answer, and the Random Roll answer as the page's last text; every part is
+-- answer, and the Auto-pick by rarity answer as the page's last text; every part is
 -- inside the scroll child, and at the scroll bottom the last line is in view.
 -- The expected questions and the last sentence are restated here (FAQ_DRAFT
 -- r3), not read from production. Harness model only; native wrap NOT_RUN.
@@ -977,7 +977,7 @@ do
  local newAt=doc:find('|cffffd100'..FIRST_NEW..'|r',1,true)
  expect(oldAt~=nil and newAt~=nil and newAt>oldAt and doc:sub(oldAt+#OLD_LAST,newAt-1)=='\n\n\n',
   'v39 FAQ: the first new question follows the original last answer, one more blank line apart')
- expect(doc:sub(-#LAST)==LAST,'v39 FAQ: the Random Roll answer is the last shown text ("'..doc:sub(-60)..'")')
+ expect(doc:sub(-#LAST)==LAST,'v39 FAQ: the Auto-pick by rarity answer is the last shown text ("'..doc:sub(-60)..'")')
  local sum=0
  for _,fs in ipairs(shown) do sum=sum+(tonumber(fs:GetHeight()) or 0) end
  local content,view=tonumber(child:GetHeight()) or 0,tonumber(scroll:GetHeight()) or 0

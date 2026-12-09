@@ -225,9 +225,9 @@ function M.BindSharedButton(button,label)
             local status=Snapshot()
             if status.state~="ready" and GameTooltip then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
-                -- label is the caller's own (already shown) button text.
+                -- Use the current label if the workspace rebound this button.
                 GameTooltip:AddLine(TF(status.state=="failed" and "loading.tooltip.view_unavailable"
-                    or "loading.tooltip.view_loading",{view=label}),.65,.65,.68)
+                    or "loading.tooltip.view_loading",{view=buttons[self] or label}),.65,.65,.68)
                 GameTooltip:AddLine(M.PhaseText(status),.9,.9,.9,true)
                 GameTooltip:AddLine(T(status.coreReady and "loading.tooltip.local_tools_available"
                     or "loading.tooltip.local_tools_unlock"),.8,.8,.8,true)
@@ -238,6 +238,21 @@ function M.BindSharedButton(button,label)
     end
     -- The button may open the guarded placeholder, never a premature query.
     PaintButtons(lastSnapshot or Snapshot())
+end
+-- This window is drawn in the client's own font objects and can be built
+-- before the session's language is set. A Russian session draws it in the
+-- bundled face, once per face (LayoutMetrics.ApplySessionFace: nothing is read
+-- or changed in any other language).
+local faced
+local function FaceFrame()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    -- The window is reached by its name: this pass only reads and sets fonts.
+    local window=_G.NexusLoadingStatusFrame
+    if window and face and faced~=face then
+        faced=face
+        metrics.ApplySessionFace(window)
+    end
 end
 local function EnsureFrame()
     if frame then return frame end
@@ -315,6 +330,7 @@ function M.Update(status,force)
         f:SetHeight(130+extra)
     end
     local elapsed=math.max(0,math.floor(now-startedAt))
+    FaceFrame()
     f.progress:SetText(status.state=="ready" and "" or TF("loading.status.elapsed",
         {time=string.format("%d:%02d",math.floor(elapsed/60),elapsed%60)}))
     -- Unknown size: no bar at all, rather than an empty one that looks stuck.

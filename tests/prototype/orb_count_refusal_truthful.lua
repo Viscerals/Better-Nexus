@@ -97,8 +97,10 @@ C.scenario('P1 the over-cap refusal',function()
  C.setup(type(s.persistence)=='table' and s.persistence.mode=='durable',
   'P1 window: fixture: local data is durable, so the start reason is the read refusal',type(s.persistence)=='table' and s.persistence.mode)
  C.expect(s.startReason==s.error and R.Truthful(s.startReason)==true,'P1 window: the start reason is that text',s.startReason)
- C.expect(type(shown.status)=='string' and R.Truthful(why)==true and shown.status:find(why,1,true)~=nil,
-  'P1 window: and the status line shows it',shown.status)
+ -- Start's reason is said once, on the Start line (not again in the status box).
+ C.expect(type(shown.startWhy)=='string' and R.Truthful(why)==true and shown.startWhy:find(why,1,true)~=nil
+  and type(shown.status)=='string' and shown.status:find(why,1,true)==nil,
+  'P1 window: and the Start line shows it, once',tostring(shown.startWhy)..' | '..tostring(shown.status))
 
  -- The readiness observation and the report keep their codes, not the text.
  local r=T.readiness() or {}

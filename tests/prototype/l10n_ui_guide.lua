@@ -372,10 +372,9 @@ do
  check(w.countdown:GetText()==P('Read the warning: 5 seconds'),'P2 countdown template shows its count')
  check(w.yes:GetText()==P('Continue \226\128\148 Auto stays OFF') and w.no:GetText()==P('Close'),'P2 first-launch answers are translated')
  local body=w.body:GetText()
- check(body==P('Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.')
-  ..'\n\n'..P('After a finished run at level 80, changing the assignment or saving edits to its assigned Wishlist can cause replacement without a new run.')
-  ..'\n\n'..P('Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.'),
-  'P2 the complete consequence and the first-launch choices, in order')
+ check(body==P('Auto is OFF and stays OFF until you turn it on.')
+  ..'\n\n'..P('Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.'),
+  'P2 the login warning: Auto stays OFF, then the whole overwrite and spent-Orb risk')
  -- The reading delay passes on the warning's own clock read; only the
  -- warning's countdown runs (no other scheduler turn is simulated).
  H.now=H.now+5.2

@@ -129,16 +129,19 @@ C.scenario('G5 Welcome says each thing once; the outcome slot uses plain words; 
  Nexus.GuidedSetupUI.Show()
  if not C.setup(Guide() and Guide():IsShown() and Step()=='welcome','G5: fixture: the coach opens at Welcome',Step()) then return end
  local t=Text()
- C.guard(t:find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'G5: the navigation safety words are shown',t)
- C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==1
-  and Count(t:lower(),'never change anything')==0,'G5: the navigation safety words appear once on Welcome, not as two lines',t)
+ -- Owner decision after the first-player reading audit: one reassurance on
+ -- Welcome (the WHY THIS MATTERS line), not that line and the navigation
+ -- safety sentence under the choices.
+ C.guard(Count(t,'Nothing changes in game until you confirm a step.')==1,'G5: the safety reassurance is shown',t)
+ C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==0
+  and Count(t:lower(),'never change anything')==0,'G5: the reassurance appears once on Welcome, not as two lines',t)
  local why=(Copy().why or {}).welcome or ''
  local lead=why:match('^(.-%.)') or why
  C.expect(lead~='' and Count(t,lead)==1 and Count(t,'Nexus recommends Echoes from a Wishlist you choose')==0,
   'G5: Welcome does not say what Nexus does twice',t)
- C.guard(t:find('Step 1 of 7',1,true)~=nil and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
-  'G5: Welcome is step 1 of 7 and Continue waits for a choice')
- Press(Opt('New to Nexus'))
+ C.guard(not t:find('Step 1 of 7',1,true) and not t:find('Step 1 of 4',1,true) and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
+  'G5: Welcome shows no route total and Continue waits for a choice')
+ Press(Opt('Set up Nexus'))
  t=Text()
  C.expect(not t:find('OBSERVED',1,true) and t:find((Copy().outcome or {}).observedLabel or '?',1,true)~=nil
   and ((Copy().outcome or {}).observedLabel or ''):find('HAPPENED',1,true)~=nil,
@@ -214,7 +217,7 @@ C.scenario('M13 the checklist uses one glyph-and-word marker per status in both 
   'M13: confirmed, declined, skipped, unknown, unavailable, not started and needs-you stay distinct')
  local before=Effects()
  Nexus.GuidedSetupUI.Show()
- Press(Opt('New to Nexus'));Press(Btn('Continue'));Press(Btn('Skip for now'))
+ Press(Opt('Set up Nexus'));Press(Btn('Continue'));Press(Btn('Skip for now'))
  if not C.setup(Step()=='target','G13: fixture: Wishlist skipped, at the Saved Build step',Step()) then return end
  Press(Btn('All steps v'))
  local function Check(tag)

@@ -1091,16 +1091,27 @@ C.scenario('N1 D7-S5 new plan: an emptied slot with an old name, then another na
  ServerNow(Empty2('Old Fire'))
  NewDraft('N6 named')
  local facts=Facts()
- -- Still empty, then unreadable: nothing is offered and nothing is sent.
+ -- Still empty, then unreadable: no assignment is offered and nothing is
+ -- sent. The editor shows "Create unassigned" alone for an empty Saved Build
+ -- (its "Create & assign" could only refuse), and a save that asks to assign
+ -- there is refused as before.
+ local ctrl
+ for i=1,255 do local n,v=debug.getupvalue(Nexus.WishlistEditor.Show,i);if not n then break end
+  if n=='wishlistController' then ctrl=v end end
+ C.setup(ctrl~=nil,'N1: fixture: the editor controller is found')
+ local offered=EditorButton('Create Wishlist')
+ C.guard(offered~=nil and V.Plain(offered:GetText() or '')=='Create unassigned','N1: while slot 2 is empty only Create unassigned is offered',
+  offered and offered:GetText())
  local p
- local said=Heard(function() p=Apply() end)
- C.guard(p==nil and Creates()==0 and Writes()==0 and Facts()==facts and said:find('is empty',1,true)~=nil,
+ H.popup=nil
+ local said=Heard(function() p=ctrl.PrepareApply('N6 named',ctrl.INTENT.SAVE_AND_ASSIGN) end)
+ C.guard(p==nil and H.popup==nil and Creates()==0 and Writes()==0 and Facts()==facts and said:find('is empty',1,true)~=nil,
   'N1: while slot 2 is empty no confirmation is offered and nothing is sent',said)
  local world=H.perks.serverBuildSlots
  H.perks.serverBuildSlots=nil
- said=Heard(function() p=Apply() end)
+ said=Heard(function() p=ctrl.PrepareApply('N6 named',ctrl.INTENT.SAVE_AND_ASSIGN) end)
  H.perks.serverBuildSlots=world
- C.guard(p==nil and Creates()==0 and Writes()==0 and Facts()==facts,
+ C.guard(p==nil and H.popup==nil and Creates()==0 and Writes()==0 and Facts()==facts,
   'N1: while the Saved Builds are unreadable no confirmation is offered and nothing is sent',said)
  -- Another build is saved into slot 2.
  ServerNow(Populate2('Frost PvP',REPLACED))

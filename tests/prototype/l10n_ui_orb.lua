@@ -159,8 +159,9 @@ do
  local exactN=0
  for _ in pairs(BOOK.exact) do exactN=exactN+1 end
  -- Source16: the offer-open paragraph left the book; the window says it as
- -- three keyed paragraphs (section 7b), so 25 formats remain.
- check(exactN>340 and #BOOK.formats==25,'Orb book admitted whole: '..exactN..' exact, '..#BOOK.formats..' formats')
+ -- three keyed paragraphs (section 7b). The unassigned-loadout and
+ -- empty-loadout formats add one each.
+ check(exactN>340 and #BOOK.formats==27,'Orb book admitted whole: '..exactN..' exact, '..#BOOK.formats..' formats')
 end
 -- Raw text of a key in the book (the producer's bytes).
 local function RawOf(key)
@@ -192,7 +193,9 @@ do
  local f=UI.Show();UI.Refresh()
  local note=Nexus.GameAdapter.WishlistNote()
  check(note=='Choose or create a wishlist to begin your first run.','English: the adapter note is raw English: '..tostring(note))
- check(f.targets:GetText()==note,'English: the targets line shows its exact bytes: '..tostring(f.targets:GetText()))
+ -- Said once, on the Start line (the line under the Wishlist row no longer repeats it).
+ check(f.startWhy:GetText()=='Start: '..note and f.targets:GetText()=='',
+  'English: the Start line shows its exact bytes, once: '..tostring(f.startWhy:GetText())..' | '..tostring(f.targets:GetText()))
  f:Hide()
 end
 Plan(3)
@@ -215,10 +218,10 @@ check(shown:find('^Orb run: Running %- Waiting for the Orb offer; Used 0 of 3 ap
 check(full:find('Orbs used: 0 of 3 approved. ',1,true)~=nil,'panel line hover keeps the full usage: '..full)
 local mini=UI.ShowMini()
 check(mini.title:GetText()=='Orb run status' and mini.usage:GetText()=='Orbs used: 0 of 3 approved','mini English')
--- R5 copy correction: the usage hover names the run's current approved maximum.
+-- The usage hover: an earlier version's run is counted against its maximum; a Start/Stop run has none.
 do
  local lines=S.CaptureTooltip(mini.usageHit:GetScript('OnEnter'),mini.usageHit)
- local want='Orbs this run has used, against its current approved maximum. Unavailable means it could not be read; it is not 0.'
+ local want='Orbs used against its maximum by a run kept from an earlier version. A Start/Stop run has no maximum and leaves this line empty. Unavailable means it could not be read; it is not 0.'
  local found=false
  for _,l in ipairs(lines) do if l==want then found=true end end
  check(found,'R5 mini_usage: the usage hover says the corrected English: '..table.concat(lines,' | '))
@@ -347,8 +350,10 @@ end
 -- Idle without an assigned Wishlist: the adapter's note through the book.
 local f=UI.Show()
 Passive('idle render and hovers',function() UI.Refresh();Scan('idle unassigned',Collect(f)) end)
-check(f.targets:GetText()==S.OPEN..'Choose or create a wishlist to begin your first run.'..S.CLOSE,
- 'the assignment note is said through the seam: '..tostring(f.targets:GetText()))
+-- Said once, on the Start line (the line under the Wishlist row no longer repeats it).
+check(f.startWhy:GetText():find(S.OPEN..'Choose or create a wishlist to begin your first run.'..S.CLOSE,1,true)~=nil
+ and (f.targets:GetText() or '')=='',
+ 'the assignment note is said through the seam, once, on the Start line: '..tostring(f.startWhy:GetText())..' | '..tostring(f.targets:GetText()))
 -- Idle with a plan; Max hover; Advanced; refusals.
 Plan(3)
 UI.Refresh()
@@ -745,7 +750,16 @@ local function IdRead(h,A)
  local wish=A.Wishlist()
  local note=A.WishlistNote()
  local f=Nexus.OrbPanel.Show();Nexus.OrbPanel.Refresh()
- local orb=f.targets:GetText();f:Hide()
+ -- The note is said once in the window: on the Start line where it is also
+ -- Start's reason (the line under the Wishlist row then stays empty),
+ -- otherwise under the Wishlist row.
+ local orb=f.targets:GetText() or ''
+ if orb=='' then
+  local label=Nexus.Localization.Text('orb.label.start_reason')..' '
+  local line=f.startWhy._nexusFullText or f.startWhy:GetText() or ''
+  orb=line:sub(1,#label)==label and line:sub(#label+1) or line
+ end
+ f:Hide()
  h.chat={};SlashCmdList.NEXUS('wishlist')
  local chat=h.chat[#h.chat]
  local after={F=Serialize(NexusDB),L=Serialize(WishlistRealizerDB),sent=#h.sent,actions=#h.actions}

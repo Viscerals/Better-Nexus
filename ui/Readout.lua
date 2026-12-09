@@ -567,10 +567,23 @@ local HOLD_TEXT = {
         .. "accept loadout Echoes automatically is on; Nexus does not act while it is on. Turn it off in the "
         .. "game's options."},
 }
-function M.AutoHoldText(reason)
+-- `whole`: the reason as the runtime gave it (the Auto details list and the
+-- support report keep every word). Without it, a pick whose result the game
+-- has not shown is said in the one short sentence the catalog and the manual
+-- already hold in every language: the runtime's own reason for that wait is
+-- an English sentence of about eighty words, which the hover cut mid-word.
+function M.AutoHoldText(reason, whole)
     local s = tostring(reason or "")
     local entry = HOLD_TEXT[s]
     if entry then return T(entry[1], entry[2]) end
+    -- Only the two waits the game can still settle (its pending flag, or a
+    -- grant not yet visible: the runtime then adds that it re-reads the
+    -- granted Echoes). The others last until a new run and keep their own
+    -- words, which say so.
+    if not whole and s:find("waiting for the result of the Echo selection already sent", 1, true) == 1
+        and s:find("; Nexus re-reads the granted Echoes", 1, true) then
+        return T("orb.guidance.waiting_confirm", "Waiting for the game to confirm the last Echo action.")
+    end
     local text = Nexus.UserText and Nexus.UserText.Message
     return type(text) == "function" and text(s) or s
 end
@@ -595,7 +608,7 @@ function M.AutoHelpHint(reason)
     if entry then return T(entry[1], entry[2]) end
     if s == "" or s == "manual mode" or s:find("no confirmed result for", 1, true) then return nil end
     if s:find("Orb", 1, true) or s:find("orb", 1, true) then
-        return T("readout.status.help_orb", "What helps: finish, pause or stop the Orb run in Orbs (... menu), "
+        return T("readout.status.help_orb", "What helps: finish or stop the Orb run in Orbs (... menu), "
             .. "or wait until Nexus can read the Orb state.")
     end
     return T("readout.status.help_point_auto", "What helps: point at the Auto button for details.")
@@ -670,7 +683,7 @@ function M.AutomationScopeLines(facts)
         or T("readout.body.scope_auto_off", "Auto: OFF. Nexus only recommends; it takes, banishes, rerolls, "
             .. "freezes, saves and locks nothing.")
     if facts.selected and facts.held then
-        local held = M.AutoHoldText(facts.held)
+        local held = M.AutoHoldText(facts.held, true)
         lines[#lines + 1] = TF("readout.body.scope_paused_because", {reason = held}, "Paused because: " .. held)
     end
     lines[#lines + 1] = T("readout.body.scope_intro", "With Auto ON, Nexus may only do what these permissions allow:")
@@ -685,7 +698,7 @@ function M.AutomationScopeLines(facts)
                 .. " highest-rarity offer (first current offer on a tie), not a random one"),
             limits = T("readout.body.scope_random_roll_limits", "needs Auto ON and autoPick; no reroll or"
                 .. " spending; no new pick at level 80")},
-        "Random Roll: " .. v
+        "Auto-pick by rarity: " .. v
         .. "; optional; with no Wishlist at levels 2-79 it takes the highest-rarity offer (first current"
         .. " offer on a tie), not a random one; needs Auto ON and autoPick; no reroll or spending; no new"
         .. " pick at level 80; change with /nexus leveling on|off")
@@ -769,7 +782,7 @@ function M.AutomationSettingsRows(facts)
                     .. " offer (first current offer on a tie)"),
                 limits = T("readout.menu.random_roll_limits", "needs Auto ON and autoPick; optional, off by"
                     .. " default; no new pick at 80; no reroll or spending")},
-            "Random Roll: " .. lv
+            "Auto-pick by rarity: " .. lv
             .. "; no Wishlist, levels 2-79: takes the highest-rarity offer (first current offer on a tie);"
             .. " needs Auto ON and autoPick; optional, off by default; no new pick at 80; no reroll or spending"),
             {key = "autoPickLeveling", checked = on, command = on and "leveling off" or "leveling on"})
@@ -853,18 +866,21 @@ end})
 
 ------------------------------------------------------------------------
 -- Auto-pick by rarity: the optional leveling pick (settings.autoPickLeveling,
--- "Random Roll" in Options and /nexus leveling) offered in Plan as the
+-- "Auto-pick by rarity" in Options and /nexus leveling) offered in Plan as the
 -- alternative to a Wishlist. Words only: nothing here reads a setting, an
 -- assignment or the runtime, and nothing here grants or starts anything.
--- English only for now: these sentences have no reviewed catalog key (the
--- catalog is a few entries under its 4096 cap; only the Plan button, the
--- chooser row and the Play line are keys), so translations are deferred and
--- a session in another language shows them in English.
+-- The Plan button, the chooser row and the Play line are catalog keys, and so
+-- are the sentences of the hover (M.RarityTip below; the catalog's bound is
+-- 5120 entries), and so are the chat lines, the confirmation and the short
+-- state words (M.RarityChat, M.RarityConfirmation, M.RarityShortShown below).
+-- The English is kept here as well: it is what M.RarityMode and M.RarityText
+-- answer, what an English session shows, and what every one of those
+-- surfaces shows wherever the session's pack has no entry.
 ------------------------------------------------------------------------
 local RARITY = {
     name = "Auto-pick by rarity",
     rule = "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary "
-        .. "level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). "
+        .. "level-up offer, the first current offer on a tie. It is not random. "
         .. "It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
     -- state = {short words for the Wishlist line, the whole reason}
     states = {
@@ -898,9 +914,9 @@ local RARITY = {
             .. "Check it and choose again.",
         chat_owner_changed = "Nothing was changed: this character's saved data changed after you were asked.",
         chat_write_failed = "Nothing was changed: the assignment could not be removed.",
-        chat_option_failed = "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+        chat_option_failed = "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
         chat_option_failed_removed = "The assignment was removed, but auto-pick by rarity could not be turned on. "
-            .. "Turn Random Roll on in Options.",
+            .. "Turn Auto-pick by rarity on in Options.",
         chat_auto_stopped = "Auto was turned OFF. Press Auto when you want it to pick.",
         chat_auto_not_stopped = "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not selected.",
         chat_pending_save = "Nothing was changed: finish or cancel the pending Save first.",
@@ -960,4 +976,213 @@ function M.RarityText(id, args)
         local value = type(args) == "table" and args[slot] or nil
         return value ~= nil and tostring(value) or ""
     end))
+end
+
+-- The session pack's own entry for a static `key`, else `english`: the
+-- English base, a refused entry and an absent seam all answer `english`, so
+-- the caller shows its own English whole.
+local function PackText(key, english)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Text) == "function" then
+        local text, source = localization.Text(key)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return english
+end
+
+-- The same for a template with its slot values; an output above the reviewed
+-- limit answers `english` too.
+local function PackFormat(key, args, english)
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.Format) == "function" then
+        local text, source = localization.Format(key, args)
+        if type(text) == "string" and source == "candidate" then return text end
+    end
+    return english
+end
+
+-- A state's reason in the session pack's words, else `english` (the
+-- caller's own English: RarityMode's `reason`; nil where the caller wants
+-- the pack's words or nothing). Each state names its catalog key here.
+function M.RarityReasonShown(state, english)
+    if state == "off" then return PackText("editor.tooltip.rarity_state_off", english) end
+    if state == "running" then return PackText("editor.tooltip.rarity_state_running", english) end
+    if state == "assigned" then return PackText("editor.tooltip.rarity_state_assigned", english) end
+    if state == "unknown" then return PackText("editor.tooltip.rarity_state_unknown", english) end
+    if state == "level" then return PackText("editor.tooltip.rarity_state_level", english) end
+    if state == "no_permission" then return PackText("editor.tooltip.rarity_state_no_permission", english) end
+    if state == "paused" then return PackText("editor.tooltip.rarity_state_paused", english) end
+    if state == "auto_off" then return PackText("editor.tooltip.rarity_state_auto_off", english) end
+    if state == "waiting" then return PackText("editor.tooltip.rarity_state_waiting", english) end
+    return english
+end
+
+-- The catalog key of each state's short words (RARITY.states). "off" has
+-- none: no surface shows it.
+local RARITY_SHORT_KEYS = {
+    running = "editor.value.rarity_short_running",
+    assigned = "editor.value.rarity_short_assigned",
+    unknown = "editor.value.rarity_short_unknown",
+    level = "editor.value.rarity_short_level",
+    no_permission = "editor.value.rarity_short_no_permission",
+    paused = "editor.value.rarity_short_paused",
+    auto_off = "editor.value.rarity_short_auto_off",
+    waiting = "editor.value.rarity_short_waiting",
+}
+-- A state's short words in the session pack's words, else `english` (the
+-- caller's own English: RarityMode's `short`). They fill the {state} slot of
+-- the mode's line in the Play header, Plan's destination row and the
+-- chooser's row.
+function M.RarityShortShown(state, english)
+    local key = RARITY_SHORT_KEYS[state]
+    return key and PackText(key, english) or english
+end
+
+-- The mode's rule in the session pack's words, else the English.
+function M.RarityRuleShown()
+    return PackText("editor.tooltip.rarity_rule", RARITY.rule)
+end
+
+-- The destination in the session pack's words, or nil where the pack has
+-- none: the first run, a Saved Build by its slot or by its name and slot
+-- (the catalog's shared Saved Build labels), or a destination not known.
+local function RarityPlaceShown(place)
+    if type(place) ~= "table" then return nil end
+    if place.kind == "firstRun" then
+        return PackText("editor.tooltip.rarity_target_first_run", nil)
+    end
+    if place.kind ~= "savedBuild" then
+        return PackText("editor.tooltip.rarity_target_unknown", nil)
+    end
+    local slot, name = tostring(place.slot or "?"), tostring(place.name or "")
+    if name == "" then return PackFormat("term.saved_build_slot", {slot = slot}, nil) end
+    return PackFormat("editor.value.saved_build_named_slot", {name = name, slot = slot}, nil)
+end
+
+-- The hover of Plan's Auto-pick by rarity button and of the chooser's row:
+-- {heading, rule, reason, click}. `mode` is M.RarityMode's answer, `target`
+-- the English destination label (JournalTab.RarityTargetLabel) and `place`
+-- (optional) the same destination in parts, already safe to show: {kind =
+-- "firstRun"}, {kind = "savedBuild", slot = "<number or ?>", name = "<name
+-- or empty>"} or any other kind for a destination that is not known. Each
+-- line is the session pack's entry for its meaning where it has one, else
+-- the English it always was. The click line is one whole sentence: the
+-- pack's sentence with the pack's destination words, or the English sentence
+-- with the English label; a destination in one language is never put into a
+-- sentence of another. Words only.
+function M.RarityTip(mode, target, place)
+    local heading, rule, reason, click = M.RarityTipLines(mode, target, place)
+    return {heading = heading, rule = rule, reason = reason, click = click}
+end
+
+-- The same four lines as plain values: heading, rule, reason, click.
+function M.RarityTipLines(mode, target, place)
+    mode = type(mode) == "table" and mode or {}
+    local state = type(mode.state) == "string" and RARITY.states[mode.state] and mode.state or "off"
+    local heading = PackText("editor.tooltip.rarity_heading", RARITY.text.tip_heading)
+    local rule = PackText("editor.tooltip.rarity_rule", RARITY.rule)
+    local reason = M.RarityReasonShown(state, RARITY.states[state][2])
+    if mode.selected == true then
+        return heading, rule, reason, PackText("editor.tooltip.rarity_deselect", M.RarityText("tip_deselect"))
+    end
+    local english = M.RarityText("tip_select", {target = target})
+    local shown = RarityPlaceShown(place)
+    return heading, rule, reason,
+        shown and PackFormat("editor.tooltip.rarity_select", {target = shown}, english) or english
+end
+
+-- The catalog key of each reason the assignment of a destination cannot be
+-- confirmed (GameAdapter.NoWishlistTarget's reason codes).
+local RARITY_REASON_KEYS = {
+    loading = "journal.value.rarity_reason_loading",
+    restoring = "journal.value.rarity_reason_restoring",
+    unavailable = "journal.value.rarity_reason_unavailable",
+    empty_slot = "journal.value.rarity_reason_empty_slot",
+    first_run_plan = "journal.value.rarity_reason_first_run_plan",
+    first_run_plan_pending = "journal.value.rarity_reason_first_run_plan_pending",
+    no_saved_build = "journal.value.rarity_reason_no_saved_build",
+    owner = "journal.value.rarity_reason_owner",
+    not_confirmed = "journal.value.rarity_reason_not_confirmed",
+    unreadable = "journal.value.rarity_reason_unreadable",
+}
+
+-- One chat line of the choice (ui/JournalTab.lua UseRarityAutoPick), whole
+-- and in one language. `id` is its RARITY.text id; `facts` (optional) holds
+-- what its slots need: `target` the English destination label and `place`
+-- the same destination in parts (as M.RarityTip), `state` and `status` the
+-- mode's state and its English reason (chat_selected), `reason` the code
+-- that keeps the assignment from being confirmed (chat_unknown). A line with
+-- slots is the session pack's sentence only where the pack also words every
+-- value put into it; otherwise it is the English sentence with the English
+-- values, as before. Words only.
+function M.RarityChat(id, facts)
+    -- A line without a slot: its catalog key, named here.
+    if id == "chat_deselected" then return PackText("journal.chat.rarity_deselected", RARITY.text.chat_deselected) end
+    if id == "chat_changed" then return PackText("journal.chat.rarity_changed", RARITY.text.chat_changed) end
+    if id == "chat_owner_changed" then return PackText("journal.chat.rarity_owner_changed", RARITY.text.chat_owner_changed) end
+    if id == "chat_write_failed" then return PackText("journal.chat.rarity_write_failed", RARITY.text.chat_write_failed) end
+    if id == "chat_option_failed" then return PackText("journal.chat.rarity_option_failed", RARITY.text.chat_option_failed) end
+    if id == "chat_option_failed_removed" then return PackText("journal.chat.rarity_option_failed_removed", RARITY.text.chat_option_failed_removed) end
+    if id == "chat_auto_stopped" then return PackText("journal.chat.rarity_auto_stopped", RARITY.text.chat_auto_stopped) end
+    if id == "chat_auto_not_stopped" then return PackText("journal.chat.rarity_auto_not_stopped", RARITY.text.chat_auto_not_stopped) end
+    if id == "chat_pending_save" then return PackText("journal.chat.rarity_pending_save", RARITY.text.chat_pending_save) end
+    if id == "chat_consent_unavailable" then return PackText("journal.chat.rarity_consent_unavailable", RARITY.text.chat_consent_unavailable) end
+    facts = type(facts) == "table" and facts or {}
+    local place = RarityPlaceShown(facts.place)
+    if id == "chat_selected" then
+        local english = M.RarityText(id, {target = facts.target, status = facts.status})
+        local status = M.RarityReasonShown(facts.state, nil)
+        if not (place and status) then return english end
+        return PackFormat("journal.chat.rarity_selected", {target = place, status = status}, english)
+    elseif id == "chat_unconfirmed" then
+        local english = M.RarityText(id, {target = facts.target})
+        if not place then return english end
+        return PackFormat("journal.chat.rarity_unconfirmed", {target = place}, english)
+    elseif id == "chat_unknown" then
+        local english = M.RarityText(id, {target = facts.target,
+            reason = M.RarityText("reason_" .. tostring(facts.reason))})
+        local reasonKey = RARITY_REASON_KEYS[facts.reason]
+        local reason = reasonKey and PackText(reasonKey, nil) or nil
+        if not (place and reason) then return english end
+        return PackFormat("journal.chat.rarity_unknown", {target = place, reason = reason}, english)
+    end
+    return M.RarityText(id, facts)
+end
+
+-- The confirmation of the choice: its question and its two buttons, all
+-- three in one language. `facts`: `assigned` (a Wishlist is assigned there),
+-- `wishlist` its name (already safe to show), `target` and `place` the
+-- destination (as M.RarityChat), `auto` whether Auto is selected ON. The
+-- session pack's words are used only where the pack has every part shown;
+-- otherwise all three are the English they always were. Words only.
+function M.RarityConfirmation(facts)
+    facts = type(facts) == "table" and facts or {}
+    local words = M.RarityText
+    local english = (facts.assigned
+            and (words("popup_unassign", {wishlist = facts.wishlist, target = facts.target})
+                .. "\n" .. words("popup_keep"))
+            or words("popup_select", {target = facts.target}))
+        .. "\n" .. words(facts.auto and "popup_auto_on" or "popup_auto_off")
+    local confirm, cancel = words("button_confirm"), words("button_cancel")
+    local place = RarityPlaceShown(facts.place)
+    if not place then return english, confirm, cancel end
+    local first
+    if facts.assigned then
+        local ask = PackFormat("journal.popup.rarity_unassign",
+            {wishlist = tostring(facts.wishlist or ""), target = place}, nil)
+        local keep = PackText("journal.popup.rarity_keep", nil)
+        first = ask and keep and (ask .. "\n" .. keep) or nil
+    else
+        first = PackFormat("journal.popup.rarity_select", {target = place}, nil)
+    end
+    local auto
+    if facts.auto then
+        auto = PackText("journal.popup.rarity_auto_on", nil)
+    else
+        auto = PackText("journal.popup.rarity_auto_off", nil)
+    end
+    local packConfirm = PackText("journal.button.rarity_confirm", nil)
+    local packCancel = PackText("journal.button.assign_cancel", nil)
+    if not (first and auto and packConfirm and packCancel) then return english, confirm, cancel end
+    return first .. "\n" .. auto, packConfirm, packCancel
 end

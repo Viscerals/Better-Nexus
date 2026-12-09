@@ -140,8 +140,9 @@ local function selected(id)
  for _,f in ipairs(H.frames)do if f:IsVisible() and f.plus and f.data and f.data.spellId==id then return f end end
  error('visible selected row absent: '..id)
 end
--- The editor's Create/Save button, whatever it reads now: right after a save it
--- reads Saved and is still enabled, and a refresh turns it back into Create.
+-- The editor's Create/Save button, whatever it reads now: after a Create the
+-- game accepted it reads Saved and is disabled until the plan or the typed
+-- name changes (scenarios U1 to U6).
 -- M3: its label names its effect (Create & assign, Create unassigned, Save &
 -- assign, Save changes; legacy Create Wishlist / Save Wishlist). It is created
 -- before the Save changes alternative beside it, so it is the first match.
@@ -156,13 +157,33 @@ local function ApplyButton()
  end
  error('the editor Create/Save button is absent')
 end
--- One click on that button; the confirmation this click opened, or nil.
+-- One press of that button's own click handler; the confirmation it opened,
+-- or nil. The handler is run even while the button is disabled (as it is on a
+-- created draft), so the R scenarios keep testing the controller's admission
+-- itself and not the disabled state in front of it; RealClick is the click a
+-- player can make.
 local function Click()
+ local before=H.popup
+ local b=ApplyButton()
+ b:GetScript('OnClick')(b,'LeftButton')
+ if H.popup~=nil and H.popup~=before then return H.popup end
+ return nil
+end
+local function RealClick()
  local before=H.popup
  ApplyButton():Click()
  if H.popup~=nil and H.popup~=before then return H.popup end
  return nil
 end
+-- What the two save controls show: the primary's label and whether it can be
+-- pressed, and whether the alternative beside it is shown.
+local function Controls()
+ local b=ApplyButton()
+ local alt=NexusEditorFrame._saveOnlyBtn
+ local on=b:IsEnabled()
+ return V.Plain(b:GetText() or ''),on==true or on==1,(alt and alt:IsVisible()) and true or false
+end
+local function Settle() for _=1,3 do Nexus.WishlistEditor.Refresh() end;H.Advance(4) end
 -- The client runs a dialog's OnAccept and then hides it (the handler returns
 -- nothing); the harness keeps H.popup, so it is cleared here as the client does.
 local function Accept(p)
@@ -490,6 +511,150 @@ C.scenario('R11 Save to the opened Wishlist still saves each time',function()
  H.Advance(5)
  C.guard(UploadsTo(106)==4 and Creates()==0 and Stored(6) and Stored(6).name=='W-Six',
   'R11: the held Save is sent, as before; nothing is created',UploadsTo(106))
+end)
+
+C.scenario('U1 after a confirmed Create the button reads Saved and cannot be pressed',function()
+ Boot({active=2,slots=World()})
+ local l0,e0,a0=Controls()
+ C.setup(l0=='Create & assign' and e0 and a0,'U1: fixture: a new draft offers Create & assign and Create unassigned',l0)
+ FirstCreate('U1','Raid plan')
+ Settle()
+ local label,enabled,alt=Controls()
+ local offered
+ local said=Heard(function() offered=RealClick() end)
+ print('OBSERVED','U1 label='..label..' enabled='..tostring(enabled)..' alt='..tostring(alt)..' said='..said)
+ C.expect(label=='Saved','U1: after refreshes and the spacing window the button still reads Saved',label)
+ C.expect(not enabled,'U1: and cannot be pressed')
+ C.expect(not alt,'U1: Create unassigned is not offered beside it')
+ C.expect(offered==nil and said=='','U1: a click opens nothing and prints nothing',said)
+ C.guard(Creates()==1 and writes.SetLoadoutWishlistIdentity==1,'U1: one upload, one assignment',Creates())
+end)
+
+C.scenario('U2 a name change offers Create again; the old name back reads Saved again',function()
+ Boot({active=2,slots=World()})
+ FirstCreate('U2','Raid plan')
+ Settle()
+ local facts=Facts()
+ -- No refresh between: the control follows the typed name at once.
+ Name('Raid plan B')
+ local l1,e1,a1=Controls()
+ Name('Raid plan')
+ local l2,e2,a2=Controls()
+ Name('  raid PLAN ')
+ local l3,e3=Controls()
+ print('OBSERVED','U2 renamed='..l1..'/'..tostring(e1)..'/'..tostring(a1)..' back='..l2..'/'..tostring(e2)..'/'..tostring(a2)
+  ..' sameKey='..l3..'/'..tostring(e3))
+ C.expect(l1=='Create & assign' and e1 and a1,'U2: under another name both Create actions are offered again',l1)
+ C.expect(l2=='Saved' and not e2 and not a2,'U2: with the created name typed back it reads Saved again',l2)
+ -- The admission compares names as the controller normalizes them.
+ local c=Ctrl()
+ local refused=Heard(function() C.guard(c.PrepareApply('  raid PLAN ')==nil,'U2: the admission refuses the same name in other case and spacing') end)
+ C.expect((l3=='Saved' and not e3)==(refused:find('already created',1,true)~=nil),
+  'U2: the button agrees with the admission for a name that differs only in case and spacing',l3..' / '..refused)
+ C.guard(Creates()==1 and Facts()==facts,'U2: typing uploads and assigns nothing',Facts())
+ -- The renamed draft really is another Create.
+ Name('Raid plan B')
+ local p=RealClick()
+ C.guard(p~=nil and p.which=='WISHLISTREALIZER_CREATE_WISHLIST' and p.arg1=='Raid plan B',
+  'U2: Create under the new name asks for confirmation',p and p.arg1)
+ Cancel(p)
+end)
+
+C.scenario('U3 a changed plan offers Create again',function()
+ Boot({active=2,slots=World()})
+ FirstCreate('U3','Raid plan')
+ Settle()
+ ClickCatalog(201172)
+ Settle()
+ local label,enabled,alt=Controls()
+ print('OBSERVED','U3 label='..label..' enabled='..tostring(enabled)..' alt='..tostring(alt))
+ C.expect(label=='Create & assign' and enabled and alt,'U3: after one more Echo both Create actions are offered',label)
+ C.guard(Creates()==1,'U3: nothing was uploaded by the change',Creates())
+end)
+
+C.scenario('U4 the server listing the Wishlist later keeps Saved and uploads nothing',function()
+ Boot({active=2,slots=World()})
+ FirstCreate('U4','Mirror plan')
+ Settle()
+ MirrorAt(108,LastCreate())
+ C.setup(A.Slots() and A.Slots().bySlot[108] and A.Slots().bySlot[108].name=='Mirror plan',
+  'U4: fixture: the server now lists Mirror plan')
+ Settle()
+ local label,enabled,alt=Controls()
+ local offered=RealClick()
+ H.Advance(5)
+ print('OBSERVED','U4 label='..label..' enabled='..tostring(enabled)..' creates='..Creates())
+ C.expect(label=='Saved' and not enabled and not alt,'U4: after the delayed mirror the button still reads Saved',label)
+ C.expect(offered==nil and Creates()==1,'U4: and a click creates no duplicate',Creates())
+end)
+
+C.scenario('U5 an upload that ended in an error is not shown as saved',function()
+ Boot({active=2,slots=World()})
+ Name('Shaky plan');ClickCatalog(201175)
+ local upload=H.service.UploadServerBuildSlot
+ H.service.UploadServerBuildSlot=function() error('synthetic host error') end
+ local p=RealClick()
+ C.setup(p~=nil,'U5: fixture: Create asks for confirmation')
+ local ok,why
+ local heard=Heard(function() ok,why=Accept(p) end)
+ H.service.UploadServerBuildSlot=upload
+ C.setup(not ok,'U5: fixture: the upload call raised and the save did not succeed',tostring(why)..' '..heard)
+ local c=Ctrl()
+ local sent,uncertain=c.SentDraft('Shaky plan')
+ C.setup(sent=='Shaky plan' and uncertain==true,'U5: fixture: the draft counts as possibly sent',tostring(sent))
+ local l0,e0=Controls()
+ Settle()
+ local label,enabled=Controls()
+ local again
+ local said=Heard(function() again=RealClick();if again then Accept(again) end end)
+ print('OBSERVED','U5 atOnce='..l0..'/'..tostring(e0)..' later='..label..'/'..tostring(enabled)..' said='..said)
+ C.expect(l0~='Saved' and label~='Saved','U5: the button never reads Saved for an upload whose outcome is unknown',l0..' / '..label)
+ C.expect(enabled,'U5: it can still be pressed')
+ C.expect(again==nil and said:find('may already have been sent',1,true)~=nil,
+  'U5: and the press says the draft may already have been sent, opening no confirmation',said)
+ C.guard(Creates()==0,'U5: the raised call recorded no upload and nothing was sent again',Creates())
+end)
+
+C.scenario('U6 an opened Wishlist keeps its Save button after a save',function()
+ Boot({active=6,slots=World(),editor=false})
+ local ok,why=A.SetLoadoutWishlistIdentity(6,'W-Six',H.Clone(E6))
+ C.setup(ok,'U6: fixture: Saved Build 6 is assigned W-Six',why)
+ H.Notify();A.Poll();H.Advance(1)
+ for _,c in ipairs(A.GetWishlistCandidates()) do if c.slot==106 then Nexus.WishlistEditor.OpenForWishlist(c,6) end end
+ selected(201173).plus:Click()
+ local p=RealClick()
+ C.setup(p~=nil and p.which=='WISHLISTREALIZER_UPDATE_WISHLIST','U6: fixture: Save asks for confirmation')
+ Accept(p)
+ Settle()
+ local label,enabled=Controls()
+ print('OBSERVED','U6 label='..label..' enabled='..tostring(enabled))
+ C.guard(label=='Save changes' and enabled,'U6: Save changes is offered again, as before',label)
+end)
+
+C.scenario('X1 closing the editor while a confirmed save waits says the save was cancelled',function()
+ Boot({active=6,slots=World(),editor=false})
+ local ok,why=A.SetLoadoutWishlistIdentity(6,'W-Six',H.Clone(E6))
+ C.setup(ok,'X1: fixture: Saved Build 6 is assigned W-Six',why)
+ H.Notify();A.Poll();H.Advance(1)
+ for _,c in ipairs(A.GetWishlistCandidates()) do if c.slot==106 then Nexus.WishlistEditor.OpenForWishlist(c,6) end end
+ local function SaveEdit()
+  selected(201173).plus:Click()
+  local p=RealClick()
+  C.setup(p~=nil and p.which=='WISHLISTREALIZER_UPDATE_WISHLIST','X1: fixture: Save asks for confirmation')
+  Accept(p)
+ end
+ SaveEdit();SaveEdit()
+ C.setup(UploadsTo(106)==1 and Nexus.WishlistEditor.IsApplyPending(),'X1: fixture: one save went out and the second, confirmed, waits for the spacing',UploadsTo(106))
+ local said=Heard(function() NexusEditorFrame:Hide() end)
+ H.Advance(7)
+ local _,count=said:gsub('Save cancelled','')
+ print('OBSERVED','X1 said='..said..' uploads='..UploadsTo(106))
+ C.expect(count==1,'X1: closing says once that the waiting save was cancelled',said)
+ C.guard(UploadsTo(106)==1 and not Nexus.WishlistEditor.IsApplyPending(),'X1: the waiting save is cancelled, as before: nothing more is uploaded',UploadsTo(106))
+ -- Closing with nothing waiting stays silent.
+ Boot({active=6,slots=World()})
+ local quiet=Heard(function() NexusEditorFrame:Hide() end)
+ C.guard(not quiet:find('Save cancelled',1,true),'X1: closing an editor with no waiting save prints nothing about a save',quiet)
 end)
 
 C.finish('(one logical Create uploads once; production editor path; native popup not claimed)')
