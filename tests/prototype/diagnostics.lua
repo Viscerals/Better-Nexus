@@ -804,3 +804,34 @@ end
 end
 
 print('PASS diagnostic snapshot/paging/export checks='..checks..'; export turns='..turns..'; bytes='..#result)
+
+-- Published search state must not jump ahead of a queued request.
+do
+ local F=dofile('tests/prototype/format5_support.lua')
+ local H=F.Boot(F.Database())
+ local library=Nexus.CommunityBuilds
+ library.Show()
+ local function settled()
+  local d
+  for _=1,2000 do
+   d=library.DiagnosticSnapshot()
+   if d.publishedPage>0 and d.projectionCurrent then return d end
+   H.Advance(.05,.05)
+  end
+  error('The library never published its current page')
+ end
+ assert(settled().searchActive==false,'the original page is unfiltered')
+ NexusBuildsSearch:SetText('Diagnostic consistency probe')
+ local pending=library.DiagnosticSnapshot()
+ assert(pending.publishedPage>0 and not pending.projectionCurrent and pending.filterSearchActive)
+ assert(not pending.searchActive,'the displayed page does not show the pending search')
+ NexusBuildsSearch:SetText('   ')
+ local blank=settled()
+ assert(not blank.searchActive and not blank.filterSearchActive,'whitespace does not activate a search')
+ assert(blank.filterCurrentClassOnly,'the class filter is restricted by default')
+ local unitClass=UnitClass
+ UnitClass=function() return nil,nil end
+ local unavailable=library.DiagnosticSnapshot()
+ UnitClass=unitClass
+ assert(unavailable.filterClass=='UNAVAILABLE','an unavailable class is not All')
+end

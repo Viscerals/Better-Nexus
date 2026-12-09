@@ -3,7 +3,7 @@
 -- loader (core/Localization.lua), and the Wishlist editor's instruction line.
 --
 -- 1. The Russian pack holds an accepted entry for every English key: the 40
---    meanings it lacked until this change (Random Roll, the compact hub
+--    meanings it lacked until this change (Auto-pick by rarity, the compact hub
 --    names, the offers heading and "wrong quality", auto-pick by rarity, the
 --    background opacity menu, sixteen FAQ texts, the Orb Start line and the
 --    Tome checkbox) are listed here as literals, apart from the data. In a

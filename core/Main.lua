@@ -26,7 +26,7 @@ local function Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. (Nexus.UserText and Nexus.UserText.Message(msg) or tostring(msg)))
 end
 
--- Auto and Random Roll status, wait and hold wording (hand-written; the two
+-- Auto and Auto-pick by rarity status, wait and hold wording (hand-written; the two
 -- generated runtime books below keep their own entries). The raw English of
 -- core/AutomationRuntime.lua (SetStatus, AutoAllowed, actionHold.Effective),
 -- logic/Policy.lua, logic/EchoWeaver.lua and the adapter's numbered Saved
@@ -43,29 +43,29 @@ end
 local AUTO = {}
 AUTO.EXACT = {
     -- Status lines (SetStatus); "waiting: " is already stripped by UserText.
-    ["Random Roll: idle at level 1 (no level-up offer yet; no tome setup)"] = "automation.status.random_roll_idle_level1",
-    ["Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)"] = "automation.status.random_roll_stopped_level80",
-    ["Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"] = "automation.status.random_roll_stopped_level80_sent",
+    ["Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)"] = "automation.status.random_roll_idle_level1",
+    ["Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)"] = "automation.status.random_roll_stopped_level80",
+    ["Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"] = "automation.status.random_roll_stopped_level80_sent",
     ["the character level is unknown"] = "automation.status.level_unknown",
     ["Automatic saving is not available with this game client -- finished run not saved"] = "automation.status.save_unavailable",
     -- Chat notice (Print), said once.
     ["Automatic saving is not available with this game client. This finished run was not saved and Nexus will not keep retrying; your Saved Builds are unchanged."] = "automation.chat.save_unavailable",
-    -- Random Roll decisions and waits (logic/Policy.lua DecideLevelingRarity).
-    ["Random Roll: highest-rarity offer (first current offer on a tie)"] = "automation.reason.random_roll_highest_rarity",
-    ["Random Roll: the offer is not a clean three-card board; pick manually"] = "automation.reason.random_roll_not_clean_board",
-    ["Random Roll: one Echo is offered at two rarities"] = "automation.reason.random_roll_two_rarities",
-    ["Random Roll: the rarity of an offer is unknown; pick manually"] = "automation.reason.random_roll_rarity_unknown",
-    ["Random Roll: waiting for pending-pick count"] = "automation.reason.random_roll_wait_pending_pick_count",
-    ["Random Roll: waiting for three-card board"] = "automation.reason.random_roll_wait_three_card_board",
-    ["Random Roll: waiting for action confirmation"] = "automation.reason.random_roll_wait_action_confirmation",
-    ["Random Roll: waiting for the game's own pick window to pass"] = "automation.reason.random_roll_wait_pick_window",
-    ["Random Roll: Orb state active or unknown"] = "automation.reason.random_roll_orb_active_or_unknown",
-    -- Random Roll waits of the runtime (one sentence per assignment state).
-    ["Random Roll waits: owned Echoes not synchronized"] = "automation.reason.random_roll_wait_owned_sync",
-    ["Random Roll waits: no Wishlist is not positively known (unassigned)"] = "automation.reason.random_roll_wait_unassigned",
-    ["Random Roll waits: no Wishlist is not positively known (loading)"] = "automation.reason.random_roll_wait_loading",
-    ["Random Roll waits: no Wishlist is not positively known (restoring)"] = "automation.reason.random_roll_wait_restoring",
-    ["Random Roll waits: no Wishlist is not positively known (unavailable)"] = "automation.reason.random_roll_wait_unavailable",
+    -- Auto-pick by rarity decisions and waits (logic/Policy.lua DecideLevelingRarity).
+    ["Auto-pick by rarity: highest-rarity offer (first current offer on a tie)"] = "automation.reason.random_roll_highest_rarity",
+    ["Auto-pick by rarity: the offer is not a clean three-card board; pick manually"] = "automation.reason.random_roll_not_clean_board",
+    ["Auto-pick by rarity: one Echo is offered at two rarities"] = "automation.reason.random_roll_two_rarities",
+    ["Auto-pick by rarity: the rarity of an offer is unknown; pick manually"] = "automation.reason.random_roll_rarity_unknown",
+    ["Auto-pick by rarity: waiting for pending-pick count"] = "automation.reason.random_roll_wait_pending_pick_count",
+    ["Auto-pick by rarity: waiting for three-card board"] = "automation.reason.random_roll_wait_three_card_board",
+    ["Auto-pick by rarity: waiting for action confirmation"] = "automation.reason.random_roll_wait_action_confirmation",
+    ["Auto-pick by rarity: waiting for the game's own pick window to pass"] = "automation.reason.random_roll_wait_pick_window",
+    ["Auto-pick by rarity: Orb state active or unknown"] = "automation.reason.random_roll_orb_active_or_unknown",
+    -- Auto-pick by rarity waits of the runtime (one sentence per assignment state).
+    ["Auto-pick by rarity waits: owned Echoes not synchronized"] = "automation.reason.random_roll_wait_owned_sync",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)"] = "automation.reason.random_roll_wait_unassigned",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (loading)"] = "automation.reason.random_roll_wait_loading",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (restoring)"] = "automation.reason.random_roll_wait_restoring",
+    ["Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)"] = "automation.reason.random_roll_wait_unavailable",
     -- Wishlist planner reasons (logic/EchoWeaver.lua, core/GameAdapter.lua).
     ["assign a Wishlist"] = "automation.reason.assign_wishlist",
     ["waiting for locked Echo state"] = "automation.reason.wait_locked_echo_state",
@@ -1833,7 +1833,7 @@ local function CommandReference()
         -- the client prints it (as the manual does for the same command).
         {policy="/nexus policy adaptive||released", trace="/nexus trace"})
     Say("command.chat.reference_session_pause")
-    -- Random Roll: said through its key; its rule and limits are two reviewed
+    -- Auto-pick by rarity: said through its key; its rule and limits are two reviewed
     -- texts passed as text slots and the command syntax is a code-owned slot
     -- like the lines above. The legacy line keeps the exact English when the
     -- seam cannot carry it. Passive: it reads and changes nothing.
@@ -1841,7 +1841,7 @@ local function CommandReference()
     local randomRollLimits = UiText("command.chat.reference_random_roll_limits")
     SayFormat("command.chat.reference_random_roll",
         {command="/nexus leveling on|off", rule=randomRollRule, limits=randomRollLimits},
-        "/nexus leveling on|off -- Random Roll: optional, off by default. With no Wishlist at levels 2-79 "
+        "/nexus leveling on|off -- Auto-pick by rarity: optional, off by default. With no Wishlist at levels 2-79 "
         .."Auto takes the highest-rarity offer (first current offer on a tie); needs Auto ON and autoPick; "
         .."no reroll or spending; no new pick at level 80.")
 end
@@ -2094,18 +2094,18 @@ EnsureMainCommands = function()
                 if value and sessionOnly then
                     if on then
                         SayPack(PackText("command.chat.leveling_state_on_session"),
-                            "Random Roll: ON (this session only: saved data is read-only)")
+                            "Auto-pick by rarity: ON (this session only: saved data is read-only)")
                     else
                         SayPack(PackText("command.chat.leveling_state_off_session"),
-                            "Random Roll: OFF (this session only: saved data is read-only)")
+                            "Auto-pick by rarity: OFF (this session only: saved data is read-only)")
                     end
                 elseif on then
-                    SayPack(PackText("command.chat.leveling_state_on"), "Random Roll: ON")
+                    SayPack(PackText("command.chat.leveling_state_on"), "Auto-pick by rarity: ON")
                 else
-                    SayPack(PackText("command.chat.leveling_state_off"), "Random Roll: OFF")
+                    SayPack(PackText("command.chat.leveling_state_off"), "Auto-pick by rarity: OFF")
                 end
                 SayPack(PackFormat("command.chat.leveling_explanation", {command="/nexus leveling on|off"}),
-                    "Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist "
+                    "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist "
                     .."assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current "
                     .."offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never "
                     .."rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. "

@@ -70,7 +70,7 @@ end
 local EN={
  heading='Use auto-pick instead of a Wishlist',
  rule='Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary '
-  ..'level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). '
+  ..'level-up offer, the first current offer on a tie. It is not random. '
   ..'It never rerolls, banishes, freezes, spends, saves or uses Orbs.',
  select='Click to select it for {target}. It asks before it removes an assignment, and it never starts Auto.',
  deselect='Click to turn it off. Nothing is assigned or unassigned.',

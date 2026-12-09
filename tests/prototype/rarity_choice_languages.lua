@@ -71,8 +71,8 @@ local EN={
   chat_changed='Nothing was changed: the Saved Build or its assignment changed while the question was open. Check it and choose again.',
   chat_owner_changed='Nothing was changed: this character\'s saved data changed after you were asked.',
   chat_write_failed='Nothing was changed: the assignment could not be removed.',
-  chat_option_failed='Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.',
-  chat_option_failed_removed='The assignment was removed, but auto-pick by rarity could not be turned on. Turn Random Roll on in Options.',
+  chat_option_failed='Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.',
+  chat_option_failed_removed='The assignment was removed, but auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.',
   chat_auto_stopped='Auto was turned OFF. Press Auto when you want it to pick.',
   chat_auto_not_stopped='Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not selected.',
   chat_pending_save='Nothing was changed: finish or cancel the pending Save first.',
@@ -104,15 +104,15 @@ local EN={
   waiting='Selected and Auto is ON, but it is not picking right now (waiting or on hold).',
  },
  rule='Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary '
-  ..'level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). '
+  ..'level-up offer, the first current offer on a tie. It is not random. '
   ..'It never rerolls, banishes, freezes, spends, saves or uses Orbs.',
  first_run='your first run (no Saved Build in use)',
  target_unknown='the current Saved Build',
  usage='usage: /nexus leveling on|off',
- on='Random Roll: ON',off='Random Roll: OFF',
- on_session='Random Roll: ON (this session only: saved data is read-only)',
- off_session='Random Roll: OFF (this session only: saved data is read-only)',
- explanation='Random Roll (optional, off by default) picks by rarity, not at random: with no Wishlist '
+ on='Auto-pick by rarity: ON',off='Auto-pick by rarity: OFF',
+ on_session='Auto-pick by rarity: ON (this session only: saved data is read-only)',
+ off_session='Auto-pick by rarity: OFF (this session only: saved data is read-only)',
+ explanation='Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist '
   ..'assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first current '
   ..'offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto ON. It never '
   ..'rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new pick at level 80. '

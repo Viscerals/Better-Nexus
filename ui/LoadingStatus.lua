@@ -225,9 +225,9 @@ function M.BindSharedButton(button,label)
             local status=Snapshot()
             if status.state~="ready" and GameTooltip then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
-                -- label is the caller's own (already shown) button text.
+                -- Use the current label if the workspace rebound this button.
                 GameTooltip:AddLine(TF(status.state=="failed" and "loading.tooltip.view_unavailable"
-                    or "loading.tooltip.view_loading",{view=label}),.65,.65,.68)
+                    or "loading.tooltip.view_loading",{view=buttons[self] or label}),.65,.65,.68)
                 GameTooltip:AddLine(M.PhaseText(status),.9,.9,.9,true)
                 GameTooltip:AddLine(T(status.coreReady and "loading.tooltip.local_tools_available"
                     or "loading.tooltip.local_tools_unlock"),.8,.8,.8,true)

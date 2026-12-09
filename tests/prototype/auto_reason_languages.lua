@@ -1,4 +1,4 @@
--- The Auto and Random Roll status, wait and hold wording in every language
+-- The Auto and Auto-pick by rarity status, wait and hold wording in every language
 -- (l10n reachable sweep, surface "auto"): the main panel's status (Options
 -- hover), its recommendation line, the "Now:" / "held" / "Paused because:"
 -- lines of the Auto hover and of the Reference window's live Auto lines, the
@@ -54,26 +54,26 @@ local PREFIX='|cff7fd5ffNexus:|r '
 local NEW={}
 local ORDER={}
 local function add(key,kind,english) NEW[key]={kind=kind,english=english};ORDER[#ORDER+1]=key end
-add('automation.status.random_roll_idle_level1','text','Random Roll: idle at level 1 (no level-up offer yet; no tome setup)')
-add('automation.status.random_roll_stopped_level80','text','Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)')
-add('automation.status.random_roll_stopped_level80_sent','block','Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)')
+add('automation.status.random_roll_idle_level1','text','Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)')
+add('automation.status.random_roll_stopped_level80','text','Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)')
+add('automation.status.random_roll_stopped_level80_sent','block','Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)')
 add('automation.status.level_unknown','text','the character level is unknown')
 add('automation.status.save_unavailable','text','Automatic saving is not available with this game client -- finished run not saved')
 add('automation.chat.save_unavailable','block','Automatic saving is not available with this game client. This finished run was not saved and Nexus will not keep retrying; your Saved Builds are unchanged.')
-add('automation.reason.random_roll_highest_rarity','text','Random Roll: highest-rarity offer (first current offer on a tie)')
-add('automation.reason.random_roll_not_clean_board','text','Random Roll: the offer is not a clean three-card board; pick manually')
-add('automation.reason.random_roll_two_rarities','text','Random Roll: one Echo is offered at two rarities')
-add('automation.reason.random_roll_rarity_unknown','text','Random Roll: the rarity of an offer is unknown; pick manually')
-add('automation.reason.random_roll_wait_pending_pick_count','text','Random Roll: waiting for pending-pick count')
-add('automation.reason.random_roll_wait_three_card_board','text','Random Roll: waiting for three-card board')
-add('automation.reason.random_roll_wait_action_confirmation','text','Random Roll: waiting for action confirmation')
-add('automation.reason.random_roll_wait_pick_window','text','Random Roll: waiting for the game\'s own pick window to pass')
-add('automation.reason.random_roll_orb_active_or_unknown','text','Random Roll: Orb state active or unknown')
-add('automation.reason.random_roll_wait_owned_sync','text','Random Roll waits: owned Echoes not synchronized')
-add('automation.reason.random_roll_wait_unassigned','text','Random Roll waits: no Wishlist is not positively known (unassigned)')
-add('automation.reason.random_roll_wait_loading','text','Random Roll waits: no Wishlist is not positively known (loading)')
-add('automation.reason.random_roll_wait_restoring','text','Random Roll waits: no Wishlist is not positively known (restoring)')
-add('automation.reason.random_roll_wait_unavailable','text','Random Roll waits: no Wishlist is not positively known (unavailable)')
+add('automation.reason.random_roll_highest_rarity','text','Auto-pick by rarity: highest-rarity offer (first current offer on a tie)')
+add('automation.reason.random_roll_not_clean_board','text','Auto-pick by rarity: the offer is not a clean three-card board; pick manually')
+add('automation.reason.random_roll_two_rarities','text','Auto-pick by rarity: one Echo is offered at two rarities')
+add('automation.reason.random_roll_rarity_unknown','text','Auto-pick by rarity: the rarity of an offer is unknown; pick manually')
+add('automation.reason.random_roll_wait_pending_pick_count','text','Auto-pick by rarity: waiting for pending-pick count')
+add('automation.reason.random_roll_wait_three_card_board','text','Auto-pick by rarity: waiting for three-card board')
+add('automation.reason.random_roll_wait_action_confirmation','text','Auto-pick by rarity: waiting for action confirmation')
+add('automation.reason.random_roll_wait_pick_window','text','Auto-pick by rarity: waiting for the game\'s own pick window to pass')
+add('automation.reason.random_roll_orb_active_or_unknown','text','Auto-pick by rarity: Orb state active or unknown')
+add('automation.reason.random_roll_wait_owned_sync','text','Auto-pick by rarity waits: owned Echoes not synchronized')
+add('automation.reason.random_roll_wait_unassigned','text','Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)')
+add('automation.reason.random_roll_wait_loading','text','Auto-pick by rarity waits: no Wishlist is not positively known (loading)')
+add('automation.reason.random_roll_wait_restoring','text','Auto-pick by rarity waits: no Wishlist is not positively known (restoring)')
+add('automation.reason.random_roll_wait_unavailable','text','Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)')
 add('automation.reason.assign_wishlist','text','assign a Wishlist')
 add('automation.reason.wait_locked_echo_state','text','waiting for locked Echo state')
 add('automation.reason.wait_action_confirmation','text','waiting for action confirmation')
@@ -276,51 +276,51 @@ local NOTHING={'now',NOW.ready,'automation.reason.nothing_holds','nothing known 
 local function StatusAndRec(key)
  return {{'status',FRAME.plain,key,'waiting: '..NEW[key].english},{'rec',FRAME.plain,key,NEW[key].english}}
 end
-Scenario('Random Roll at level 1',RandomRoll({level=1,board=false}),{
- {'status',FRAME.plain,'automation.status.random_roll_idle_level1','Random Roll: idle at level 1 (no level-up offer yet; no tome setup)'},
+Scenario('Auto-pick by rarity at level 1',RandomRoll({level=1,board=false}),{
+ {'status',FRAME.plain,'automation.status.random_roll_idle_level1','Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)'},
  NOTHING})
-Scenario('Random Roll at level 80',RandomRoll({level=80,board=false}),{
- {'status',FRAME.plain,'automation.status.random_roll_stopped_level80','Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)'}})
-Scenario('Random Roll: a Take sent at 79, then level 80',
+Scenario('Auto-pick by rarity at level 80',RandomRoll({level=80,board=false}),{
+ {'status',FRAME.plain,'automation.status.random_roll_stopped_level80','Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)'}})
+Scenario('Auto-pick by rarity: a Take sent at 79, then level 80',
  RandomRoll({level=79,post=function(H) H.playerLevel=80;H.Fire('PLAYER_LEVEL_UP',80);H.Notify();H.Advance(3) end}),{
- {'status',FRAME.plain,'automation.status.random_roll_stopped_level80_sent','Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)'}})
+ {'status',FRAME.plain,'automation.status.random_roll_stopped_level80_sent','Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)'}})
 Scenario('the character level is not a number',function(language)
   local H=Boot(language,{level=10});H.playerLevel='ten';SlashCmdList.NEXUS('auto');H.Notify();H.Advance(3);return H
  end,{{'status',FRAME.plain,'automation.status.level_unknown','waiting: the character level is unknown'}})
-Scenario('Random Roll offer with Auto OFF',RandomRoll({auto=false}),{
+Scenario('Auto-pick by rarity offer with Auto OFF',RandomRoll({auto=false}),{
  {'status',FRAME.paused,'automation.reason.hold_manual_mode','auto paused: manual mode'},
- {'rec',FRAME.plain,HIGHEST,'Random Roll: highest-rarity offer (first current offer on a tie)'},
+ {'rec',FRAME.plain,HIGHEST,'Auto-pick by rarity: highest-rarity offer (first current offer on a tie)'},
  {'now',NOW.off,'automation.reason.auto_off','Auto is OFF: no rechecks and no automatic actions'}})
-Scenario('Random Roll: a two-card offer',RandomRoll({board={BOARD[1],BOARD[2]}}),StatusAndRec('automation.reason.random_roll_not_clean_board'))
-Scenario('Random Roll: one Echo at two rarities',
+Scenario('Auto-pick by rarity: a two-card offer',RandomRoll({board={BOARD[1],BOARD[2]}}),StatusAndRec('automation.reason.random_roll_not_clean_board'))
+Scenario('Auto-pick by rarity: one Echo at two rarities',
  RandomRoll({board={{spellId=200001,quality=1},{spellId=200001,quality=2},{spellId=200003,quality=3}}}),
  StatusAndRec('automation.reason.random_roll_two_rarities'))
-Scenario('Random Roll: no pending-pick count',RandomRoll({pre=function(H) H.pendingRolls='x' end}),
+Scenario('Auto-pick by rarity: no pending-pick count',RandomRoll({pre=function(H) H.pendingRolls='x' end}),
  StatusAndRec('automation.reason.random_roll_wait_pending_pick_count'))
-Scenario('Random Roll: Orb state unknown',RandomRoll({pre=function() ProjectEbonhold.OrbService={} end}),
+Scenario('Auto-pick by rarity: Orb state unknown',RandomRoll({pre=function() ProjectEbonhold.OrbService={} end}),
  StatusAndRec('automation.reason.random_roll_orb_active_or_unknown'))
-Scenario('Random Roll: the game\'s own pick window',
+Scenario('Auto-pick by rarity: the game\'s own pick window',
  RandomRoll({before=function(h) h.service.GetServerActiveDesign=function() return 0 end end,level=2,wait=.3}),
  StatusAndRec('automation.reason.random_roll_wait_pick_window'))
-Scenario('Random Roll: owned Echoes not synchronized',RandomRoll({before=function(h) h.granted=nil end}),
+Scenario('Auto-pick by rarity: owned Echoes not synchronized',RandomRoll({before=function(h) h.granted=nil end}),
  StatusAndRec('automation.reason.random_roll_wait_owned_sync'))
 -- A fourth card on the offer: the decision waits for a three-card board.
-Scenario('Random Roll: a four-card offer',RandomRoll({board={BOARD[1],BOARD[2],BOARD[3],{spellId=200002,quality=2}}}),
+Scenario('Auto-pick by rarity: a four-card offer',RandomRoll({board={BOARD[1],BOARD[2],BOARD[3],{spellId=200002,quality=2}}}),
  StatusAndRec('automation.reason.random_roll_wait_three_card_board'))
 -- The Wishlist is not positively known: no Saved Build data yet (loading);
 -- a Wishlist assigned, then the Saved Build data gone (restoring); a
 -- Wishlist assigned whose Echo this client's catalog does not list
 -- (unavailable). The player assigns through the adapter's own call.
-Scenario('Random Roll: the Saved Builds are still loading',
+Scenario('Auto-pick by rarity: the Saved Builds are still loading',
  RandomRoll({before=function(h) h.perks.serverBuildSlots=nil;h.perks.serverActiveSlot=nil end}),
  StatusAndRec('automation.reason.random_roll_wait_loading'))
-Scenario('Random Roll: the assigned Wishlist is being restored',RandomRoll({pre=function(H)
+Scenario('Auto-pick by rarity: the assigned Wishlist is being restored',RandomRoll({pre=function(H)
   H.perks.serverBuildSlots={[1]={name='One',verified=true,echoes={{spellId=200001,quality=1,stacks=1}}}}
   H.perks.serverActiveSlot=1;H.Notify();H.Advance(1)
   assert(Nexus.GameAdapter.SetLoadoutWishlistIdentity(1,'First',{{spellId=200001,quality=1,stacks=1}}))
   H.perks.serverBuildSlots=nil;H.perks.serverActiveSlot=nil;H.Notify();H.Advance(1)
  end}),StatusAndRec('automation.reason.random_roll_wait_restoring'))
-Scenario('Random Roll: the assigned Wishlist cannot be resolved',RandomRoll({pre=function(H)
+Scenario('Auto-pick by rarity: the assigned Wishlist cannot be resolved',RandomRoll({pre=function(H)
   H.perks.serverBuildSlots={[1]={name='One',verified=true,echoes={{spellId=499999,quality=2,stacks=1}}}}
   H.perks.serverActiveSlot=1;H.Notify();H.Advance(1)
   assert(Nexus.GameAdapter.SetLoadoutWishlistIdentity(1,'First',{{spellId=499999,quality=2,stacks=1}}))
@@ -336,9 +336,9 @@ do
   'Loadout 2 is empty. A Wishlist can be assigned once it holds Echoes.'}
  rows[#rows+1]={'panel',FRAME.plain,{'automation.status.loadout_empty',slot=2},nil,
   'Loadout 2 is empty. A Wishlist can be assigned once it holds Echoes.'}
- Scenario('Random Roll: the active Saved Build is empty',RandomRoll({before=Builds(2)}),rows)
+ Scenario('Auto-pick by rarity: the active Saved Build is empty',RandomRoll({before=Builds(2)}),rows)
 end
-Scenario('Random Roll: a Take sent, Saved Build without a Wishlist',RandomRoll({before=Builds(1)}),{
+Scenario('Auto-pick by rarity: a Take sent, Saved Build without a Wishlist',RandomRoll({before=Builds(1)}),{
  {'status',FRAME.plain,{'automation.status.action_wait',state='automation.value.intent_submitted',action='automation.value.action_take'},
   'waiting: submitted take','submitted take'},
  {'chat',FRAME.advisor,{'automation.status.loadout_unassigned',slot=1},nil,
@@ -346,7 +346,7 @@ Scenario('Random Roll: a Take sent, Saved Build without a Wishlist',RandomRoll({
 do
  local refused={'automation.reason.action_refused',action='automation.value.action_take'}
  local english='the game refused the last automatic take on this choice; waiting for a new choice'
- Scenario('Random Roll: the game refuses the Take',
+ Scenario('Auto-pick by rarity: the game refuses the Take',
   RandomRoll({pre=function(H) H.service.SelectPerk=function() return false end end}),{
   {'status',FRAME.plain,{'automation.status.action_wait',state='automation.value.intent_rejected',action='automation.value.action_take'},
    'waiting: rejected take','rejected take'},
@@ -356,11 +356,11 @@ end
 do
  local pending='automation.reason.game_action_pending'
  local english='the game shows an Echo action or selection pending; Nexus sends no Echo action until it clears'
- Scenario('Random Roll: a reroll pending outside Nexus',RandomRoll({pre=function(H) H.perks.pendingReroll=true end}),{
-  {'status',FRAME.level10,HIGHEST,'L10 -- Random Roll: highest-rarity offer (first current offer on a tie)',
-   'Random Roll: highest-rarity offer (first current offer on a tie)'},
+ Scenario('Auto-pick by rarity: a reroll pending outside Nexus',RandomRoll({pre=function(H) H.perks.pendingReroll=true end}),{
+  {'status',FRAME.level10,HIGHEST,'L10 -- Auto-pick by rarity: highest-rarity offer (first current offer on a tie)',
+   'Auto-pick by rarity: highest-rarity offer (first current offer on a tie)'},
   {'now',NOW.waiting,pending,english},{'because',FRAME.because,pending,english},{'held',FRAME.held,pending,english}})
- Scenario('Random Roll: the player picks in the game\'s window',
+ Scenario('Auto-pick by rarity: the player picks in the game\'s window',
   RandomRoll({board=false,post=function(H)
    H.Board(BOARD);H.Notify();H.service.SelectPerk(200001);H.Fire('PLAYER_LEVEL_UP',11);H.Advance(.2)
   end}),{
@@ -370,7 +370,7 @@ end
 -- Another Echo automation addon is loaded (the game environment
 -- rival_picker_detection.lua uses: its EchoOptimizer global, which
 -- GameAdapter.RivalDetected reads), then Auto is turned on.
-Scenario('Random Roll: another Echo automation addon is loaded',
+Scenario('Auto-pick by rarity: another Echo automation addon is loaded',
  RandomRoll({board=false,pre=function() EchoOptimizer={} end}),{
  {'now',NOW.paused,'automation.reason.hold_other_addon','Another Echo automation addon is loaded -- disable it'}})
 local function FirstRun(language,o)
@@ -535,7 +535,7 @@ for key in pairs(NEW) do ALL_NEW[key]=true end
 
 -- Scenarios run again with every new key missing: the panel path shows the
 -- whole English inside its frames.
-local REPEATED={['Wishlist: the automatic Freeze not answered']=true,['Random Roll: the active Saved Build is empty']=true,
+local REPEATED={['Wishlist: the automatic Freeze not answered']=true,['Auto-pick by rarity: the active Saved Build is empty']=true,
  ['Wishlist: a Freeze unanswered across a loading screen']=true}
 
 -- tests/prototype/l10n_auto_reasons.lua drives the scenarios above once more in a
@@ -781,4 +781,4 @@ if #failures>0 then
  for _,failure in ipairs(failures) do io.stderr:write('FAIL: '..failure..'\n') end
  error(#failures..' auto reason language check(s) failed',0)
 end
-print('PASS: Auto and Random Roll status, wait and hold wording in English and six languages')
+print('PASS: Auto and Auto-pick by rarity status, wait and hold wording in English and six languages')

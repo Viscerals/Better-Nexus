@@ -4279,6 +4279,8 @@ function M.DiagnosticSnapshot()
     elseif dirty then reason = "dirty"
     elseif viewDiagnostic.publishedPage == 0 then reason = "not-published"
     else reason = "none" end
+    local shownSearch = base.filterSearchActive == true
+    if viewDiagnostic.publishedPage > 0 then shownSearch = viewDiagnostic.searchActive end
     return {
         schema=1,view="community",
         catalogCount=base.catalogCount or 0,
@@ -4294,8 +4296,7 @@ function M.DiagnosticSnapshot()
         interactivePending=M._interactiveRefresh == true,
         resultCount=viewDiagnostic.resultCount,
         displayedCount=viewDiagnostic.displayedCount,
-        searchActive=viewDiagnostic.publishedPage > 0
-            and viewDiagnostic.searchActive or base.filterSearchActive == true,
+        searchActive=shownSearch,
         catalogVersion=viewDiagnostic.publishedPage > 0
             and viewDiagnostic.catalogVersion
             or (base.catalogVersion or "unversioned"),

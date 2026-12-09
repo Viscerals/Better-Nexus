@@ -113,7 +113,7 @@ check(#english.reference==5
  -- The chat bytes: "||" is the client's escape for one shown pipe ("|r" alone is its colour reset).
  and english.reference[3]==PREFIX..'Rolling strategy: /nexus policy adaptive||released. Local roll record: /nexus trace.'
  and english.reference[4]==PREFIX..'Session pause: /nexus pause, /nexus resume, /nexus paused. Pauses Auto, Orb actions, sharing and DPS recording until Resume or reload.'
- and english.reference[5]==PREFIX..'/nexus leveling on|off -- Random Roll: optional, off by default. With no Wishlist at levels 2-79 Auto takes the highest-rarity offer (first current offer on a tie); needs Auto ON and autoPick; no reroll or spending; no new pick at level 80.',
+ and english.reference[5]==PREFIX..'/nexus leveling on|off -- Auto-pick by rarity: optional, off by default. With no Wishlist at levels 2-79 Auto takes the highest-rarity offer (first current offer on a tie); needs Auto ON and autoPick; no reroll or spending; no new pick at level 80.',
  'reference lines exact')
 check(Joined(Run('reroll bogus'))==PREFIX..'Use /nexus reroll on|off, /nexus freeze on|off, or /nexus currentlocks on|off','usage line exact')
 check(Joined(Run('pause'))==PREFIX..'Nexus paused for this session. Auto, Orb actions, sharing and DPS recording are held. An action already sent may still finish. Type /nexus resume to continue.','pause line exact')
@@ -147,10 +147,10 @@ end
 -- 160 reviewed (v2) keys plus the 8 of the v3 supplemental cohort
 -- (remainder_misc: the /nexus status WISHLIST: and Rolled Echoes lines),
 -- 1 of the v5 supplemental cohort (main.value.unknown_tome, Source86 P73) and
--- the 3 Random Roll reference keys (command.chat.reference_random_roll, its
+-- the 3 Auto-pick by rarity reference keys (command.chat.reference_random_roll, its
 -- _rule and _limits detail texts).
 -- (2026-11-28: the 6 lines of /nexus leveling itself, command.chat.leveling_*, join them: 178.)
-check(familyKeys==160+8+1+3+6,'the 178 chat-family keys (160 v2 + 8 v3 + 1 v5 supplemental + 3 Random Roll + 6 /nexus leveling) are in the English catalog: '..familyKeys)
+check(familyKeys==160+8+1+3+6,'the 178 chat-family keys (160 v2 + 8 v3 + 1 v5 supplemental + 3 Auto-pick by rarity + 6 /nexus leveling) are in the English catalog: '..familyKeys)
 
 ------------------------------------------------------------------------------
 -- 2. Pseudo pack: real commands

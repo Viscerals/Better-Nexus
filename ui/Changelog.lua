@@ -8,21 +8,16 @@ local VERSION = "1.20.0-beta.1"
 -- Full UI localization (issues #143-#148): every visible word of this note
 -- comes from Nexus.Localization, looked up when the note is built. The
 -- colour codes, bullets and line breaks stay here, around the text, so a
--- translation never holds markup. The English bytes are unchanged.
+-- translation never holds markup.
 local function T(key) return (Nexus.Localization.Text(key)) end
 -- The release note in display order: a heading, its bullet lines, and the
 -- closing statements. Code owns "|cffffd200", "- " and every line break.
 local NOTE_SECTIONS = {
     {heading = "release_note.heading.assigned_wishlist_help", lines = {
         "release_note.body.orb_same_wishlist",
-        "release_note.body.start_once_approves",
-        "release_note.body.targets_protected",
+        "guide.body.finish_lessons_orbs_lines_2",
+        "help.body.topic_orbs_1",
         "release_note.body.help_seven_topics",
-    }},
-    {heading = "release_note.heading.optional_orb_refinement", lines = {
-        "release_note.body.target_change_pauses",
-        "release_note.body.close_keeps_run",
-        "release_note.body.unproven_completion_paused",
     }},
 }
 local NOTE_CLOSING = {
@@ -160,8 +155,6 @@ function M.ShowIfNeeded()
     -- Mark it seen when displayed, not only when the button is clicked. This
     -- prevents reloads, disconnects, or another popup covering it from causing
     -- the same release note to appear on every login.
-    shownThisSession = true
-    MarkReleaseSeen()
     local popup = Create()
     if Nexus.Panel and Nexus.Panel.AttachMenuFrame then Nexus.Panel.AttachMenuFrame(popup) end
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(popup, 0.96) end
@@ -171,6 +164,8 @@ function M.ShowIfNeeded()
     -- or changed in any other language).
     if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(popup) end
     popup:Show()
+    shownThisSession = true
+    MarkReleaseSeen()
 end
 
 local ev = CreateFrame("Frame")

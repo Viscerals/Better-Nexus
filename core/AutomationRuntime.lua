@@ -3267,7 +3267,7 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
             elseif model.effective.hold then model.paused = model.effective.reason end
         end
         -- Display only (Panel.RandomRollShown, the no-Wishlist line): between
-        -- boards Random Roll is what picks next while its authority and level
+        -- boards Auto-pick by rarity is what picks next while its authority and level
         -- hold, owned Echoes are synchronized, Auto and the exact autoPick
         -- are on and nothing above or the session pause holds it. Read by no
         -- gate, intent or action; it grants and changes nothing.
@@ -3410,12 +3410,12 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
             and not (type(owned) == "table" and owned.synced == true) then
             -- Unsynchronized ownership is not "owns nothing": wait, as the
             -- Wishlist planner does (R4C).
-            action.reason = "Random Roll waits: owned Echoes not synchronized"
+            action.reason = "Auto-pick by rarity waits: owned Echoes not synchronized"
         elseif key and Policy.LevelingLevel(level) then
             action = Policy.DecideLevelingRarity(state)
             if action.type == "take" then levelingKey = key end
         elseif why ~= "off" and why ~= "wishlist" then
-            action.reason = "Random Roll waits: "
+            action.reason = "Auto-pick by rarity waits: "
                 .. tostring(why or "level is not 2 to 79")
         end
     end
@@ -3637,7 +3637,7 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
         panelModel.paused = panelModel.effective.reason
     end
     -- Display only (Panel.RandomRollShown, the no-Wishlist line): this board's
-    -- Take is Random Roll's own (levelingKey), Auto and the exact autoPick are
+    -- Take is Auto-pick by rarity's own (levelingKey), Auto and the exact autoPick are
     -- on and nothing above pauses or holds it. Read by no gate, intent or
     -- action; it grants and changes nothing.
     if levelingKey and sched.autoEnabled and settings.autoPick == true
@@ -4379,7 +4379,7 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
     -- Save, no level-80 search). A sent action still settles exactly below.
     local levelingKey = actionHold.LevelingAuthority(plan, static, Store.Settings())
     if level == 1 and levelingKey then
-        SetStatus("Random Roll: idle at level 1 (no level-up offer yet; no tome setup)")
+        SetStatus("Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)")
         MeasurePhase("overlayRender", RenderIdlePanel,
             plan, owned, slots, static.catalog, static, locked)
     elseif level == 1 then
@@ -4404,8 +4404,8 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
         end
         local pending = actionIntent and actionIntent.state
         SetStatus((pending == "submitted" or pending == "uncertain" or pending == "expired")
-            and "Random Roll: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"
-            or "Random Roll: stopped at level 80 (it picks only at levels 2-79; no save or search)")
+            and "Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its result (nothing is resent)"
+            or "Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)")
         MeasurePhase("overlayRender", RenderIdlePanel,
             plan, owned, slots, static.catalog, static, locked)
     elseif level >= 2 and level < 80 then

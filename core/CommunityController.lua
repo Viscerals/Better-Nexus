@@ -2024,8 +2024,7 @@ function Controller.New(options)
             and math.floor(requestedPage) or 1
         requestedPage = math.max(1, math.min(2147483647, requestedPage))
         local currentClassOnly = settings.currentClassOnly ~= false
-        local filterClass = currentClassOnly and CurrentClass() or "ALL"
-        if not filterClass then filterClass = "UNAVAILABLE" end
+        local filterClass = currentClassOnly and (CurrentClass() or "UNAVAILABLE") or "ALL"
         local sortMode = settings.sortMode
         if sortMode ~= "recent" and sortMode ~= "title" then
             sortMode = "dps"
@@ -2064,7 +2063,7 @@ function Controller.New(options)
             filterCurrentClassOnly=currentClassOnly,
             filterQualifiedOnly=settings.qualifiedOnly ~= false,
             filterSearchActive=type(settings.search) == "string"
-                and settings.search ~= "" or false,
+                and settings.search:find("%S") ~= nil or false,
             filterSort=sortMode,
             savedImportPending=savedImportJob ~= nil,
             savedImportPhase=phase,

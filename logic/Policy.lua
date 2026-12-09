@@ -60,7 +60,7 @@ end
 function Policy.DecideLevelingRarity(state)
     local L = Policy.LEVELING
     local function Wait(reason)
-        return {type="wait", reason="Random Roll: " .. reason,
+        return {type="wait", reason="Auto-pick by rarity: " .. reason,
             annotations={}, deltas={}, planner="leveling-rarity", policyId=L.policyId}
     end
     if type(state) ~= "table" then return Wait("no board") end
@@ -100,6 +100,6 @@ function Policy.DecideLevelingRarity(state)
         if bestQ == nil or q > bestQ then best, bestQ = i, q end
     end
     return {type="take", spellId=cards[best].spellId, index=best, quality=bestQ,
-        reason="Random Roll: highest-rarity offer (first current offer on a tie)",
+        reason="Auto-pick by rarity: highest-rarity offer (first current offer on a tie)",
         annotations={}, deltas={}, planner="leveling-rarity", policyId=L.policyId}
 end

@@ -236,7 +236,8 @@ local function sameIncident(a, b)
         or a.origin ~= b.origin or a.ticket ~= b.ticket
         or a.category ~= b.category or a.detail ~= b.detail
         or a.build ~= b.build or a.representation ~= b.representation
-        or a.scope ~= b.scope or a.committed ~= b.committed then return false end
+        or a.scope ~= b.scope or a.committed ~= b.committed
+        or a.affectedOmitted ~= b.affectedOmitted then return false end
     if not sameCounts(a.counts, b.counts) then return false end
     if not sameLimits(a.limits, b.limits) then return false end
     if signature(a.readiness) ~= signature(b.readiness) then return false end
@@ -299,6 +300,10 @@ function M.Record(kind, fields)
             if existing.affected == nil and candidate.affected then
                 existing.affected = candidate.affected
                 existing.affectedOmitted = candidate.affectedOmitted
+            end
+            if index < #incidents then
+                table.remove(incidents, index)
+                incidents[#incidents + 1] = existing
             end
             return existing
         end

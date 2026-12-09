@@ -1,4 +1,4 @@
--- The Auto and Random Roll status, wait and hold wording on its visible
+-- The Auto and Auto-pick by rarity status, wait and hold wording on its visible
 -- surfaces in a pseudo session: the Options hover of the main panel (its
 -- status line), the recommendation line, the Auto button's hover, the
 -- Reference window's live Auto lines, the main panel itself and the chat.

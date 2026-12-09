@@ -698,7 +698,7 @@ function M.AutomationScopeLines(facts)
                 .. " highest-rarity offer (first current offer on a tie), not a random one"),
             limits = T("readout.body.scope_random_roll_limits", "needs Auto ON and autoPick; no reroll or"
                 .. " spending; no new pick at level 80")},
-        "Random Roll: " .. v
+        "Auto-pick by rarity: " .. v
         .. "; optional; with no Wishlist at levels 2-79 it takes the highest-rarity offer (first current"
         .. " offer on a tie), not a random one; needs Auto ON and autoPick; no reroll or spending; no new"
         .. " pick at level 80; change with /nexus leveling on|off")
@@ -782,7 +782,7 @@ function M.AutomationSettingsRows(facts)
                     .. " offer (first current offer on a tie)"),
                 limits = T("readout.menu.random_roll_limits", "needs Auto ON and autoPick; optional, off by"
                     .. " default; no new pick at 80; no reroll or spending")},
-            "Random Roll: " .. lv
+            "Auto-pick by rarity: " .. lv
             .. "; no Wishlist, levels 2-79: takes the highest-rarity offer (first current offer on a tie);"
             .. " needs Auto ON and autoPick; optional, off by default; no new pick at 80; no reroll or spending"),
             {key = "autoPickLeveling", checked = on, command = on and "leveling off" or "leveling on"})
@@ -866,7 +866,7 @@ end})
 
 ------------------------------------------------------------------------
 -- Auto-pick by rarity: the optional leveling pick (settings.autoPickLeveling,
--- "Random Roll" in Options and /nexus leveling) offered in Plan as the
+-- "Auto-pick by rarity" in Options and /nexus leveling) offered in Plan as the
 -- alternative to a Wishlist. Words only: nothing here reads a setting, an
 -- assignment or the runtime, and nothing here grants or starts anything.
 -- The Plan button, the chooser row and the Play line are catalog keys, and so
@@ -880,7 +880,7 @@ end})
 local RARITY = {
     name = "Auto-pick by rarity",
     rule = "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an ordinary "
-        .. "level-up offer, the first current offer on a tie. It is not random (Options calls it Random Roll). "
+        .. "level-up offer, the first current offer on a tie. It is not random. "
         .. "It never rerolls, banishes, freezes, spends, saves or uses Orbs.",
     -- state = {short words for the Wishlist line, the whole reason}
     states = {
@@ -914,9 +914,9 @@ local RARITY = {
             .. "Check it and choose again.",
         chat_owner_changed = "Nothing was changed: this character's saved data changed after you were asked.",
         chat_write_failed = "Nothing was changed: the assignment could not be removed.",
-        chat_option_failed = "Auto-pick by rarity could not be turned on. Turn Random Roll on in Options.",
+        chat_option_failed = "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.",
         chat_option_failed_removed = "The assignment was removed, but auto-pick by rarity could not be turned on. "
-            .. "Turn Random Roll on in Options.",
+            .. "Turn Auto-pick by rarity on in Options.",
         chat_auto_stopped = "Auto was turned OFF. Press Auto when you want it to pick.",
         chat_auto_not_stopped = "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not selected.",
         chat_pending_save = "Nothing was changed: finish or cancel the pending Save first.",

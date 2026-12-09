@@ -142,8 +142,12 @@ function Commands.New(options)
             Invoke("probe", context, normalized, target)
             return
         end
-        if normalized:match("^anchor") then
-            local argument = normalized:match("^anchor%s+(%S+)")
+        if normalized == "anchor" then
+            Invoke("anchor", context, normalized)
+            return
+        end
+        if normalized:match("^anchor%s") then
+            local argument = normalized:match("^anchor%s+(%S+)$") or ""
             Invoke("anchor", context, normalized, argument)
             return
         end
