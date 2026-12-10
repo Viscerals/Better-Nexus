@@ -7954,9 +7954,12 @@ function A.Poll()
     if not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then ReconcileLegacyAssignments() end
     -- owned-sync retry loop: keep re-requesting granted until non-empty
     -- data has been seen at least once (handles the empty-{} window after a
-    -- reset/reload); bounded so it never spins
-    if not ownedSeen and pewDone and ownedRequestAt
-        and (now - ownedRequestAt) > 5 and ownedRetries < 5 then
+    -- reset/reload); bounded so it never spins. A run boundary seen under a
+    -- session pause armed no request at all: that first request is sent here
+    -- once the session resumes (A.RequestGranted refuses while paused).
+    if not ownedSeen and pewDone and ownedRetries < 5
+        and (ownedRequestAt and (now - ownedRequestAt) > 5
+            or not ownedRequestAt and ownedRequestGeneration ~= ownedGeneration) then
         A.RequestGranted()
     end
     -- Keep the active Echo Wishlist selection fresh. The player can switch

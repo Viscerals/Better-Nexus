@@ -606,6 +606,8 @@ NAMES += ['sync_session_followup_and_grant']
 NAMES += ['server_status_threshold_refresh']
 # A shared-catalog root refusal that is not a capacity refusal is final: start-up stops asking instead of binding the Store every frame.
 NAMES += ['startup_root_refusal_latched']
+# A run boundary seen under a session pause sends nothing while paused; after Resume the adapter asks for the new run's owned Echoes.
+NAMES += ['owned_request_after_paused_boundary']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
