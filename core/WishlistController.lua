@@ -2149,8 +2149,13 @@ function Controller.New(options)
                 if echo.locked then hasLocked=true end
             end
             if hasLocked then
-                local saved,why=Adapter.RememberWishlistRoles(designed)
-                if not saved then return false,why end
+                local saved,why,code=Adapter.RememberWishlistRoles(designed)
+                -- A full history removes nothing and adds nothing. This plan's
+                -- design is already stored above and goes on its assignment,
+                -- so the save goes on and says so; stopping here left the
+                -- Wishlist uploaded and unassigned. Any other refusal stops it.
+                if not saved and code=="limit" then notify("|cffffd200Nexus:|r "..tostring(why))
+                elseif not saved then return false,why end
             end
         end
         state.currentLockKey = nextKey

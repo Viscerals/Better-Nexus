@@ -1995,7 +1995,8 @@ function WishlistRoles.Remember(echoes, source)
         end
     end
     if not replacement and #old>=WishlistRoles.MAX_RECORDS then
-        return false,"Saved role-choice limit reached; no existing choices were removed"
+        -- "limit": the one refusal a caller may go on after (nothing is malformed or lost).
+        return false,"Saved role-choice limit reached; no existing choices were removed","limit"
     end
     local ok,why=UpdateStoreState(function(state)
         local current=state.wishlistRoleChoices

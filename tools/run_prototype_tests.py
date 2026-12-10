@@ -593,6 +593,9 @@ NAMES += ['wishlist_assign_mode_reset']
 # The Journal chooser's Unassign removes only the assignment it showed: one made on that Saved Build after the chooser opened is kept,
 # the chooser closes on the current state, and no confirmation is added; a current chooser unassigns as before.
 NAMES += ['journal_stale_unassign']
+# A full role-choice history (128 records, none removed) no longer stops a designed Save & assign after its upload: the save assigns
+# with its locked target and says the history is full; any other refusal of the history still stops the save.
+NAMES += ['wishlist_role_history_full_save']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
