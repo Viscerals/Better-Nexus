@@ -402,12 +402,8 @@ function Projection.New(options)
             hasLoadout=hasLoadout, needsLoadout=not hasLoadout,
             missing=missing,totalSlots=totalSlots,
             mine=mine,admin=admin,loadoutLocked=loadoutLocked,
-            hasLink=hasLink,showLink=hasLink or ownThis,
+            hasLink=hasLink,
             canSaveLink=ownThis,
-            showEdit=mine,
-            showDelete=(mine and savedKind ~= "saved")
-                or (not mine and admin),
-            deleteText=admin and not mine and "Remove" or "Stop Sharing",
             editState=editState,
             -- Copy into Editor is draft-only. A Saved Build mirror offers no
             -- Copy; its Share is a separate action behind a confirmation.
