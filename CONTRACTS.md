@@ -111,13 +111,19 @@ This file has two parts.
     - Its loadout, lock and upload block (`BlocksOrdinary`) is unchanged until
       a Start, which keeps it as history: kept unchanged, its passive recovery
       stops, and it blocks nothing while the Orb service shows no offer.
-    - When a Start has nothing it could do (no Orbs, a complete Wishlist, no
-      safe source), that exit did not exist and the block returned in every
-      session. A loadout, lock or upload change made in that state keeps the
-      receipt as history first, as that Start would
-      (`OrbRuntime.BlocksOrdinaryChange`). Nothing is saved or sent. An Orb
-      offer, an unknown Orb state, a check under way and a run that is ON
-      hold the change as before, and so does a receipt a Start can take on.
+    - A receipt with no exit does not hold such a change
+      (`OrbRuntime.BlocksOrdinaryChange`, read-only). It has no exit when this
+      session's passive read found that no later observation can settle it
+      (its result cannot be linked, or its loadout or locked Echoes differ
+      from the record) and a Start has nothing it could do (no Orbs, a
+      complete Wishlist, no safe source); the block then returned in every
+      session. When the change has passed every other refusal and is about to
+      be sent, the receipt is kept as history first, as that Start would
+      (`OrbRuntime.HistoryBeforeOrdinaryChange`). Nothing is saved or sent for
+      the receipt, and a change refused for any other reason leaves it as it
+      was. A receipt still waiting for its offer or its result, an Orb offer,
+      an unknown Orb state, a check under way and a run that is ON hold the
+      change as before, and so does a receipt a Start can take on.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

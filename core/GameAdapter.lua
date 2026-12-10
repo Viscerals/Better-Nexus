@@ -5249,13 +5249,20 @@ function A.OrbBlockReason(subject)
     return nil
 end
 
--- The Orb gate of an explicit loadout, lock or upload change: nil, or the
--- refusal to return.
+-- The Orb gate of a loadout, lock or upload change: nil, or the refusal to
+-- return. Read-only.
 function A.OrbChangeRefusal()
     if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinaryChange() then
         return A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked"
     end
     return nil
+end
+
+-- Such a change passed every refusal and is about to be sent: a restored Orb
+-- receipt with no exit is kept as history first (the same step an ordinary
+-- Take makes, A.Take).
+function A.OrbBeforeChange()
+    if Nexus.OrbRuntime then pcall(Nexus.OrbRuntime.HistoryBeforeOrdinaryChange) end
 end
 
 -- Updated client (wow.export 0.2.19 capture, 3.3.5 / 12340). Every read
@@ -6248,6 +6255,7 @@ function A.Activate(slot)
     if level ~= 1 and level ~= 80 then return false, "not level 1/80" end
     if (GetTime() - lastBuildOpAt) < 3 then return false, "spacing" end
     local svc = PS()
+    A.OrbBeforeChange()
     local ok = svc and SafeCall(svc.ActivateServerBuildSlot, slot)
     if ok then
         lastBuildOpAt = GetTime()
@@ -6273,6 +6281,7 @@ function A.Save(slot, name)
     local saveFn = svc and svc.SaveServerBuildSlot
     if type(svc) == "table" and saveFn == nil then return false, "save_unavailable" end
     if (GetTime() - lastBuildOpAt) < 3 then return false, "spacing" end
+    A.OrbBeforeChange()
     local ok = svc and SafeCall(saveFn, slot, name)
     if ok then lastBuildOpAt = GetTime(); return true end
     return false, "refused"
@@ -6403,6 +6412,7 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- Final boundary: the catalog and slot reads above can run other code.
     if Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
         or Nexus.SessionPause.Status().epoch ~= pauseMark) then return false, "Nexus paused for this session" end
+    A.OrbBeforeChange()
     local called, ok = pcall(upload, tonumber(slot) or 0, tostring(name or "Nexus"), clean)
     if not called then
         lastBuildOpAt = GetTime()
@@ -6443,6 +6453,7 @@ do
         if not spellId then return false, "invalid spellId" end
         if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
         local svc = PS()
+        A.OrbBeforeChange()
         local ok = svc and SafeCall(svc[action], spellId)
         if ok then
             lastLockOpAt = GetTime()

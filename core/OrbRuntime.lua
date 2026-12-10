@@ -3724,21 +3724,30 @@ local function restoredQuiet()
     local okS,_,status=pcall(B.ServiceState)
     return okS and (status=="IDLE" or status=="ABSENT")
 end
--- The gate of an explicit loadout, lock or upload change (GameAdapter). The
--- exit of a restored receipt is a Start, which keeps it as history. When a
--- Start has nothing it could do on this state (no Orbs, a complete Wishlist,
--- no safe source) there was no exit, in this session or any later one: the
--- change keeps the quiet receipt as history first, as that Start would.
--- Memory only; nothing is saved or sent. An Orb offer, an unknown state, a
--- check under way and a run that is ON hold the change as before.
+-- A restored receipt with no exit. Two things end its hold on loadout, lock
+-- and upload changes: its own action settles, or a Start keeps it as history.
+-- Neither can happen when this session's passive read found that no later
+-- observation can settle it (its result cannot be linked, or its loadout or
+-- locked Echoes differ from the record) and a Start has nothing it could do
+-- (no Orbs, a complete Wishlist, no safe source). The hold then returned in
+-- every session. A receipt still waiting for its offer or result, an Orb
+-- offer, an unknown state, a check under way and a run that is ON are not this.
+local NO_SETTLEMENT={UNOBSERVABLE=true,PERMANENT_CHANGED=true,LOADOUT=true}
+local function restoredNoExit()
+    if not restoredQuiet() then return false end
+    local kind=run.recovery and run.recovery.kind
+    return NO_SETTLEMENT[kind]==true and not Nexus.OrbAuto.Active() and Nexus.OrbAuto.StartHasNoWork()
+end
+-- The gate of a loadout, lock or upload change (GameAdapter). Read-only.
 function M.BlocksOrdinaryChange()
-    if not M.BlocksOrdinary() then return false end
-    local auto=Nexus.OrbAuto
-    if auto and not auto.Active() and restoredQuiet() and not run.historical and auto.StartHasNoWork() then
-        M.MarkHistorical()
-        return M.BlocksOrdinary()
-    end
-    return true
+    return M.BlocksOrdinary() and not restoredNoExit()
+end
+-- Such a change passed every other refusal and is about to be sent
+-- (GameAdapter): a receipt with no exit is kept as history first, as a Start
+-- would, so nothing the change causes is recorded against it. Memory only;
+-- nothing is saved or sent.
+function M.HistoryBeforeOrdinaryChange()
+    if restoredNoExit() then M.MarkHistorical() end
 end
 -- Ordinary rolling only (the Auto toggles and the ordinary-board gate). Every
 -- BlocksOrdinary case blocks it too except one: a receipt restored after a
@@ -4385,7 +4394,7 @@ function M.CanStart()
 end
 -- Read-only: Start is refused by the normal end alone (no Orbs, a complete
 -- Wishlist, no safe source), so nothing a player can do in the Orb window
--- starts a run. The exit of a restored receipt (OrbRuntime.BlocksOrdinaryChange).
+-- starts a run (OrbRuntime.BlocksOrdinaryChange).
 function M.StartHasNoWork()
     local can,_,ended=M.CanStart()
     return not can and ended==true
