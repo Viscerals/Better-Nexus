@@ -112,18 +112,29 @@ This file has two parts.
       a Start, which keeps it as history: kept unchanged, its passive recovery
       stops, and it blocks nothing while the Orb service shows no offer.
     - A receipt with no exit does not hold such a change
-      (`OrbRuntime.BlocksOrdinaryChange`, read-only). It has no exit when this
-      session's passive read found that no later observation can settle it
-      (its result cannot be linked, or its loadout or locked Echoes differ
-      from the record) and a Start has nothing it could do (no Orbs, a
-      complete Wishlist, no safe source); the block then returned in every
-      session. When the change has passed every other refusal and is about to
-      be sent, the receipt is kept as history first, as that Start would
-      (`OrbRuntime.HistoryBeforeOrdinaryChange`). Nothing is saved or sent for
-      the receipt, and a change refused for any other reason leaves it as it
-      was. A receipt still waiting for its offer or its result, an Orb offer,
-      an unknown Orb state, a check under way and a run that is ON hold the
-      change as before, and so does a receipt a Start can take on.
+      (`OrbRuntime.BlocksOrdinaryChange`). It has no exit when it is the
+      class Continue was made for, by what the receipt itself records -- its
+      spend was observed with its offer, no choice was sent or observed for
+      it, and no Orb offer is open -- and a Start has nothing it could do (no
+      Orbs, a complete Wishlist, no safe source); the block then returned in
+      every session. The last recovery kind does not decide this: it changes
+      with later reads. The gate changes no receipt state and saves and sends
+      nothing; it makes the display read Start's own admission makes
+      (`OrbAuto.CanStart`).
+    - The gate is asked again when the change has passed every other refusal
+      and is about to be sent (`OrbRuntime.AdmitOrdinaryChange`). If the
+      receipt holds after all, the change is refused there. Otherwise the
+      receipt is kept as history first, as that Start would; nothing is saved
+      or sent for it. A change refused before that point leaves the receipt
+      as it was. A request the game then declines was admitted: the receipt
+      stays history for the session and is restored again by the next reload.
+    - The same gate serves the automation's own lock, unlock and level-80
+      save, with no player action.
+    - A receipt whose offer was never seen may still be owed one, and a
+      receipt with a recorded choice is owed its result: both hold such a
+      change as before, with or without Orbs. So do an Orb offer, an unknown
+      Orb state, a check under way, a run that is ON, and a receipt a Start
+      can take on.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

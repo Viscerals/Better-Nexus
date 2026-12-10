@@ -3726,31 +3726,37 @@ local function restoredQuiet()
 end
 -- A restored receipt with no exit. Two things end its hold on loadout, lock
 -- and upload changes: its own action settles, or a Start keeps it as history.
--- Neither can happen when this session's passive read found that no later
--- observation can settle it (its result cannot be linked, or its loadout or
--- locked Echoes differ from the record) and a Start has nothing it could do
--- (no Orbs, a complete Wishlist, no safe source). The hold then returned in
--- every session. A receipt still waiting for its offer or result, an Orb
--- offer, an unknown state, a check under way and a run that is ON are not this.
-local NO_SETTLEMENT={UNOBSERVABLE=true,PERMANENT_CHANGED=true,LOADOUT=true}
+-- Neither can happen for the class Continue was made for, decided by what the
+-- receipt itself records and not by the last recovery kind (a kind changes
+-- with later reads; these facts do not): its spend was observed with its
+-- offer, no choice was sent or observed for it, and that offer is gone
+-- (restoredQuiet) -- while a Start has nothing it could do (no Orbs, a
+-- complete Wishlist, no safe source). The hold then returned in every session.
+-- A receipt whose offer was never seen may still be owed one, and a receipt
+-- with a recorded choice is owed its result: both hold, as do an Orb offer,
+-- an unknown state, a check under way and a run that is ON.
 local function restoredNoExit()
     if not restoredQuiet() then return false end
-    local kind=run.recovery and run.recovery.kind
-    if not NO_SETTLEMENT[kind] then return false end
-    -- Start's own read-only admission: refused, and by its normal end alone.
+    local p=run.pending
+    if p.spendConfirmed~=true or hasChoiceEvidence(p) then return false end
+    -- Start's own admission on a display read: refused, and by its normal end alone.
     local can,_,ended=Nexus.OrbAuto.CanStart()
     return not can and ended==true
 end
--- The gate of a loadout, lock or upload change (GameAdapter). Read-only.
+-- The gate of a loadout, lock or upload change (GameAdapter). It changes
+-- nothing: no receipt state, nothing saved, nothing sent.
 function M.BlocksOrdinaryChange()
     return M.BlocksOrdinary() and not restoredNoExit()
 end
--- Such a change passed every other refusal and is about to be sent
--- (GameAdapter): a receipt with no exit is kept as history first, as a Start
--- would, so nothing the change causes is recorded against it. Memory only;
--- nothing is saved or sent.
-function M.HistoryBeforeOrdinaryChange()
-    if restoredNoExit() then M.MarkHistorical() end
+-- The same question asked again when such a change has passed every other
+-- refusal and is about to be sent (GameAdapter): false refuses it. A receipt
+-- with no exit is kept as history first, as a Start would, so nothing the
+-- change causes is recorded against it. Memory only; nothing is saved or sent.
+function M.AdmitOrdinaryChange()
+    if not M.BlocksOrdinary() then return true end
+    if not restoredNoExit() then return false end
+    M.MarkHistorical()
+    return true
 end
 -- Ordinary rolling only (the Auto toggles and the ordinary-board gate). Every
 -- BlocksOrdinary case blocks it too except one: a receipt restored after a

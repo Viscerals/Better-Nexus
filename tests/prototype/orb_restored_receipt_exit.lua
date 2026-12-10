@@ -1,10 +1,11 @@
 -- A receipt restored from an earlier build holds loadout, lock and upload
--- changes until its action settles or a Start keeps it as history. When the
--- passive read finds that nothing can settle it and a Start has nothing it
--- could do (no Orbs, a complete Wishlist), neither exit existed, in that
--- session or any later one. Such a change is then not held, and the receipt
--- is kept as history at the moment the change is sent. A receipt that still
--- waits for its offer or its result holds as before.
+-- changes until its action settles or a Start keeps it as history. When its
+-- spend was observed with its offer, no choice was sent or observed for it,
+-- that offer is gone, and a Start has nothing it could do (no Orbs, a
+-- complete Wishlist), neither exit existed, in that session or any later
+-- one. Such a change is then not held, and the receipt is kept as history at
+-- the moment the change is sent. A receipt whose offer was never seen, or
+-- whose choice was sent, is still owed something and holds as before.
 -- Synthetic services only; nothing here uses a real character or client.
 local S=dofile('tests/prototype/orb_loadout_hold_support.lua')
 local checks=0
@@ -208,7 +209,124 @@ do
  check(S.Receipt()==nil and R.BlocksOrdinary()==false,'owed result: the result settles the receipt')
 end
 
--- 10. A Start/Stop run that is ON owns the action: its own hold is unchanged.
+-- 10. An owed offer is owed whatever the last recovery kind says. The player
+-- locks an Echo in the game's own window, so the locked Echoes differ from
+-- the record; undoing that lock through Nexus must not end the hold, or the
+-- late offer would go unrecorded.
+do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));assert(R.Stop())
+ O.charges=0;O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A);S.Rechecks(H,R,2)
+ H.locked={['Disposable B']={{spellId=410003,quality=0}}};S.Pass(H,R,A)
+ check(Kind(R)=='PERMANENT_CHANGED','owed offer, lock changed: the locked Echoes differ from the record')
+ H.Advance(4)
+ check(OrbRefused(A.UnlockPerk(410003)) and H.Count('unlock')==0,'owed offer, lock changed: unlock is refused by the receipt')
+ H.locked={};S.Pass(H,R,A)
+ O.offer=true;H.Board({{spellId=410002,quality=2},{spellId=410003,quality=0},{spellId=410004,quality=3}})
+ S.Pass(H,R,A);S.Pass(H,R,A)
+ local p=S.Receipt()
+ check(Kind(R)=='OFFER_OPEN' and p.spendConfirmed==true and p.offerKey~=nil,'owed offer, lock changed: the late offer is recorded on the receipt')
+end
+
+-- 11. The same owed offer after an unrelated Echo gain (its balance and
+-- ownership no longer match the record): still held.
+do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));assert(R.Stop())
+ O.charges=0;O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A);S.Rechecks(H,R,2)
+ H.granted['Desired B']={{spellId=410004,quality=3}};S.Pass(H,R,A)
+ check(Kind(R)=='UNOBSERVABLE' and S.Receipt().spendConfirmed~=true,'owed offer, Echo gained: no offer was ever recorded')
+ check(R.BlocksOrdinaryChange()==true and OrbRefused(A.LockPerk(410002)),'owed offer, Echo gained: lock is refused by the receipt')
+ check(H.Count('lock')==0 and R.BlocksOrdinary()==true,'owed offer, Echo gained: nothing is sent and the receipt is not history')
+end
+
+-- 12. The reported latched loadout hold (every cause): spend observed with
+-- its offer, no choice, the hold latched in the saved receipt. With no Orbs
+-- it had no exit either. Three causes leave the client without slot data:
+-- there Start is refused while the assignment is restored, which is not its
+-- normal end, so the receipt holds as before.
+local WAITING={C2=true,C6=true,C8=true}
+for _,cause in ipairs(S.CAUSES) do
+ local H,R,A,O=S.Build(cause)
+ O.offer=false;H.perks.currentChoice=nil;O.charges=0;S.Pass(H,R,A);S.Rechecks(H,R,2)
+ H.Advance(4)
+ local name=cause.name:sub(1,2)
+ local before,spends=Flat(S.Receipt()),H.Count('orb-spend')
+ check(S.Receipt().loadoutChanged==true and R.BlocksOrdinary()==true,name..': the latched receipt reads as holding')
+ local can,why=Nexus.OrbAuto.CanStart()
+ if WAITING[name] then
+  check(can==false and why=='Restoring assigned Wishlist...',name..': Start waits for the assignment')
+  check(OrbRefused(A.LockPerk(410002)) and H.Count('lock')==0,name..': lock is refused by the receipt')
+  check(R.BlocksOrdinary()==true,name..': the receipt is not history')
+ else
+  check(can==false and why=='No confirmed Orbs are available.',name..': Start is refused for lack of Orbs')
+  check(A.LockPerk(410002)==true and H.Count('lock')==1,name..': lock is sent')
+  check(R.BlocksOrdinary()==false and Flat(S.Receipt())==before and H.Count('orb-spend')==spends,
+   name..': the receipt is history, unchanged, and no Orb spend is sent')
+ end
+end
+
+-- 13. The receipt's spend took the last Orb, its offer was seen and is gone,
+-- and no choice was made: the class Continue was made for. Not held.
+do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));assert(R.Stop());H.Offer()
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A);S.Rechecks(H,R,2)
+ local p=S.Receipt()
+ check(p.spendConfirmed==true and p.offerKey~=nil and p.selectedKey==nil,'last Orb, offer seen: spend observed with its offer, no choice')
+ local can,why=Nexus.OrbAuto.CanStart()
+ check(can==false and why=='No confirmed Orbs are available.','last Orb, offer seen: Start is refused for lack of Orbs')
+ local before=Flat(p)
+ check(A.LockPerk(410002)==true and H.Count('lock')==1,'last Orb, offer seen: lock is sent')
+ check(R.BlocksOrdinary()==false and Flat(S.Receipt())==before,'last Orb, offer seen: the receipt is history and unchanged')
+ -- The game shows an Orb offer after all: changes are held again while it is open.
+ O.offer=true;S.Pass(H,R,A)
+ H.Advance(4)
+ check(OrbRefused(A.LockPerk(410003)),'last Orb, offer seen: a later Orb offer holds changes again')
+end
+
+-- 14. The gate is asked again at the send. If the state changed since entry
+-- (here: a Start can start after all), the change is refused there, nothing
+-- is sent and the receipt is not history.
+do
+ local H,R,A,O=NoExit()
+ local real,calls=Nexus.OrbAuto.CanStart,0
+ Nexus.OrbAuto.CanStart=function()
+  calls=calls+1
+  if calls==1 then return real() end
+  return true
+ end
+ check(OrbRefused(A.LockPerk(410002)) and calls==2,'changed before the send: lock is refused by the receipt')
+ check(H.Count('lock')==0,'changed before the send: nothing is sent')
+ Nexus.OrbAuto.CanStart=real
+ check(R.BlocksOrdinary()==true,'changed before the send: the receipt is not history')
+ -- A failure while asking sends nothing either.
+ Nexus.OrbAuto.CanStart=function() error('synthetic read failure') end
+ local ok=pcall(A.LockPerk,410002)
+ check(ok==false and H.Count('lock')==0,'failed admission: nothing is sent')
+ Nexus.OrbAuto.CanStart=real
+ check(R.BlocksOrdinary()==true,'failed admission: the receipt is not history')
+end
+
+-- 15. The game itself declines the request: the change was admitted, so the
+-- receipt is history for this session (CONTRACTS, "Old receipts"); it is
+-- still saved unchanged and restored again by the next reload.
+do
+ local H,R,A,O=NoExit()
+ local row=Flat(SavedRow())
+ H.service.LockPerk=function() return false end
+ local ok,why=A.LockPerk(410002)
+ check(ok==false and why=='refused','declined by the game: the lock reports refused')
+ check(R.BlocksOrdinary()==false and Flat(SavedRow())==row,'declined by the game: history for this session, saved unchanged')
+end
+
+-- 16. A Start/Stop run that is ON owns the action: its own hold is unchanged.
 do
  local H,R,A,O=Setup()
  ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
