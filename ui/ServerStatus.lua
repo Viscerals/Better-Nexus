@@ -597,7 +597,9 @@ local function BuildSummary()
 end
 
 local function SummarySignature(summary)
-    return table.concat({ tostring(summary.mode), tostring(summary.tier), tostring(summary.ash), tostring(summary.gain), tostring(summary.intensity), tostring(summary.intensityLevel), tostring(summary.intensityMax), tostring(UsingNexusHud()) }, "|")
+    return table.concat({ tostring(summary.mode), tostring(summary.tier), tostring(summary.ash), tostring(summary.gain), tostring(summary.intensity), tostring(summary.intensityLevel), tostring(summary.intensityMax),
+        -- The thresholds are drawn too: a change of them alone is a new summary.
+        table.concat(summary.intensityThresholds or {}, ","), tostring(UsingNexusHud()) }, "|")
 end
 
 function M.Init()

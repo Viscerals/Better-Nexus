@@ -602,6 +602,8 @@ NAMES += ['sync_build_bare_requester_route']
 # Sync session edges: a dropped follow-up loadout request no longer ends the whole convergence; a manual convergence left receive-only by
 # a session pause hands out no grant; an explicit Sync refused before it starts leaves the login Sync armed.
 NAMES += ['sync_session_followup_and_grant']
+# The server HUD summary is published again when only the Intensity thresholds change (they were missing from its signature).
+NAMES += ['server_status_threshold_refresh']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
