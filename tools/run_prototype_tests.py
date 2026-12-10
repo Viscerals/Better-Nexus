@@ -596,6 +596,9 @@ NAMES += ['journal_stale_unassign']
 # A full role-choice history (128 records, none removed) no longer stops a designed Save & assign after its upload: the save assigns
 # with its locked target and says the history is full; any other refusal of the history still stops the save.
 NAMES += ['wishlist_role_history_full_save']
+# A requested build reaches a peer with a short (native) sender name after the addon handshake: every chunk keeps the channel instead of
+# its short final chunk moving to a whisper; qualified names, summaries and claims keep their routes. Uses the pair bridge's short-sender mode.
+NAMES += ['sync_build_bare_requester_route']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']

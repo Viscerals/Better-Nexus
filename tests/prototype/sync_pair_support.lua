@@ -3,6 +3,11 @@
 -- only packets captured from real SendChatMessage/SendAddonMessage calls into
 -- the other peer's real receive events. It models no loss or throttling, and
 -- no latency unless a test sets P.hold. It is not native evidence.
+-- Sender form: a peer's packets reach the other peer's events under
+-- "Name-Ebonhold" unless the test boots with opts.bareSenders, which delivers
+-- the short "Name" (the form the 3.3.5a client gives channel and addon
+-- events, docs/SYNC_NATIVE_CHANNEL_OWNER.md). Owner admission depends on the
+-- form, so a paired test of a transfer should run in both.
 local P={}
 -- A released peer runs the released test.9049 product files: verbatim copies
 -- in the fixture, or unchanged current files. Every product file it loads is
@@ -118,7 +123,7 @@ NewPeer=function(i,name,rows,configure,opts)
    or {[102]={name='NEXUS-TEST-'..name,verified=false,echoes={{spellId=200001,quality=1,stacks=3}}}}
   T.Load();H.Fire('ADDON_LOADED','Nexus');H.Fire('PLAYER_ENTERING_WORLD')
   T.Until(H,function()return e.Nexus.StartupStatus().state=='ready' and e.Nexus.BuildCatalog.ManualPreparationStatus().ready end)
-  return {e=e,H=H,T=T,name=name..'-Ebonhold',cursor=#H.sent}
+  return {e=e,H=H,T=T,name=opts.bareSenders and name or name..'-Ebonhold',cursor=#H.sent}
  end
 end
 function P.Channel(q,text,sender)
