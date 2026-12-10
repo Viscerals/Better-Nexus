@@ -2190,8 +2190,19 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
         row.emptySlot = emptySlot
         row:ClearAllPoints(); row:SetPoint("TOPLEFT",6,-24-count*rowH); row:SetPoint("RIGHT",-6,0)
+        -- Unassign removes the assignment this chooser showed. An assignment
+        -- action on the same destination since it opened (another Wishlist
+        -- assigned there, a restore) is the newer choice: its token differs,
+        -- nothing is removed, and the chooser closes on the current state
+        -- with the reason it already gives for a Wishlist that changed.
+        local numbered = tonumber(active) and tonumber(active) > 0
+        local destination = numbered and active or "first"
+        local shownToken = A.AssignmentActionToken and A.AssignmentActionToken(destination) or nil
         row:SetScript("OnClick", function()
-            if tonumber(active) and tonumber(active) > 0 then A.ClearLoadoutWishlist(active)
+            if shownToken ~= nil and A.AssignmentActionToken(destination) ~= shownToken then
+                print("|cffff6060Nexus:|r "
+                    .. tostring(Nexus.UserText.Recognized("wishlist changed; refresh and try again")))
+            elseif numbered then A.ClearLoadoutWishlist(active)
             elseif A.ClearFirstRunWishlist then A.ClearFirstRunWishlist() end
             HideWishlistPicker(); M.RefreshAssociations()
         end)
