@@ -618,6 +618,8 @@ NAMES += ['orb_restored_receipt_exit']
 NAMES += ['support_report_startup_extended']
 # The Orb window's instruction and refusals name Start, the control it shows; the empty Run history says what it does not list.
 NAMES += ['orb_start_surface_wording']
+# The Locked Echoes log page lists an entry that asks for more copies than the room left under the 79 cap.
+NAMES += ['diagnostics_locked_overflow']
 # Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
 NAMES += ['community_edit_stale_draft']
 # An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.

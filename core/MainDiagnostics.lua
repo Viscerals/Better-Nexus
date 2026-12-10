@@ -551,16 +551,18 @@ local function LogText_Locked()
 
     -- Mirrors WishlistEditor.LoadPendingEchoes: already-locked matches don't
     -- consume the 79 cap, so overflow is whatever's left over after those.
+    -- An entry that asks for more copies than the room left does not fit
+    -- whole, and is listed.
     local remaining, overflow = 79, {}
     for _, e in ipairs(entries) do
         local id = tonumber(e and e.spellId)
         if id then
             if (tonumber(lockedBySpell[id]) or 0) > 0 then
                 -- already locked; does not consume the cap
-            elseif remaining <= 0 then
-                overflow[#overflow + 1] = id
             else
-                remaining = remaining - math.min(math.max(1, tonumber(e.stacks) or 1), remaining)
+                local demand = math.max(1, tonumber(e.stacks) or 1)
+                if demand > remaining then overflow[#overflow + 1] = id end
+                remaining = math.max(0, remaining - demand)
             end
         end
     end
