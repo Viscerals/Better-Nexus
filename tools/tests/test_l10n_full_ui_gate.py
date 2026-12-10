@@ -16,6 +16,7 @@ stays inside the whole-process limit; each mutant must fail for its intended rea
 offline evidence only: no translation quality, rights, native glyph, layout or reload claim.
 """
 import hashlib, importlib.util, io, json, pathlib, re, sys, tempfile, unittest, zipfile
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -715,6 +716,22 @@ class ReceiverControls(unittest.TestCase):
         own = {row['result'] for row in report['runtime']['probes'] if row['probe'] in ORPHAN_IDS} - {'PASS'}
         self.assertEqual(sorted(own), ['receiver-error', 'receiver-not-localized', 'receiver-wrong-key'])
         self.assertLessEqual(set(own), set(codes(report)))
+
+    def test_a_run_that_prints_no_receiver_rows_fails_the_gate(self):
+        # The driver with its receiver line removed still ends cleanly. Before, that passed
+        # with no receiver observed (Codex audit, worker-l10n-real-receiver-omission.txt).
+        line = "    out('X', run.id, probe.id, ok and 'ok' or 'error', hex(shown))\n"
+        self.assertEqual(G.DRIVER.count(line), 1)
+        with mock.patch.object(G, 'DRIVER', G.DRIVER.replace(line, '')):
+            problems, evidence = G.runtime_check(ROOT, MODEL)
+        self.assertEqual(evidence['status'], 'RAN')
+        self.assertEqual(evidence['probes'], [])
+        self.assertEqual({p['code'] for p in problems}, {'receiver-not-run'})
+        self.assertEqual(len(problems), len(evidence['runs']) * len(G.RECEIVER_PROBES))
+        # Control: the unchanged driver reports every receiver and no such problem.
+        problems, evidence = G.runtime_check(ROOT, MODEL)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(evidence['probes']), len(evidence['runs']) * len(G.RECEIVER_PROBES))
 
     def test_missing_runtime_fails_the_gate(self):
         problems, evidence = G.runtime_check(ROOT, MODEL, luajit=str(ROOT / 'no-such-luajit'))

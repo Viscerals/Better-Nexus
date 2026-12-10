@@ -40,7 +40,8 @@ of real receivers (RECEIVER_PROBES, each naming the production function or prope
 driven; each must show the predicted candidate, and the exact English when its entry is removed or
 invalid. One of them reads a whole Help page and must hold a lines = true template's rendering as a
 contiguous segment. A probe that shows English while a valid candidate exists is
-receiver-not-localized; one that shows another key's text is receiver-wrong-key. This proves those
+receiver-not-localized; one that shows another key's text is receiver-wrong-key; one that prints
+no row in a run is receiver-not-run. This proves those
 receivers only: it is not general reachability of every key or family, and a raw key in a comment,
 list or unused value is not a receiver. The report keeps catalog validity, every-key seam checks
 and the listed display receivers apart (coverage).
@@ -1096,6 +1097,14 @@ def runtime_check(root, model, paths=None, probes=RECEIVER_PROBES, luajit=None, 
                 problems.append(_problem('runtime-explicit-mismatch', rid, key, detail=repr(got)))
         for row in rows.get(('P', rid), []):
             problems.append(_problem('runtime-resolve-not-pure', rid, row[0]))
+        # Every probe answers once in every run. A run that printed no row for a probe observed
+        # no receiver, which is a failure and not a pass with nothing to compare.
+        answers = [row[0] for row in rows.get(('X', rid), [])]
+        for probe in probes:
+            if answers.count(probe['id']) != 1:
+                problems.append(_problem('receiver-not-run', rid, probe['key'],
+                                         detail='probe %s printed %d rows, expected 1'
+                                         % (probe['id'], answers.count(probe['id']))))
         texts = None    # _shown_texts of this run, built when a whole-text probe first needs it
         for probe_id, status, shown in rows.get(('X', rid), []):
             probe = next(probe for probe in probes if probe['id'] == probe_id)
