@@ -808,6 +808,8 @@ function Lifecycle.New(options)
         if initFailure then return false end
         -- B-12: the authority factory already failed: terminal as well.
         if factoryFailure then return false end
+        -- The shared catalog already gave its final refusal: terminal too.
+        if startupTiming.rootRefused then return false end
         dependencies = BindDependencies()
         if not dependencies then return false end
 
@@ -840,6 +842,10 @@ function Lifecycle.New(options)
             -- against the same refused root), the failure and its reason stay
             -- reported, and nothing is written, evicted or migrated.
             if not CAPACITY_REFUSALS[startupTiming.coreFailure] then
+                -- Any other refusal is a verdict on the saved data too, and
+                -- asking again cannot change it. Only a root that is still
+                -- being admitted is asked again on a later frame.
+                startupTiming.rootRefused=not tostring(root.state):find("_PENDING$")
                 return false
             end
         end
@@ -1586,7 +1592,8 @@ function Lifecycle.New(options)
                             startupTiming.readySeconds = startupTiming.readyAt
                                 - startupTiming.worldEnteredAt
                         end
-                    elseif failed or initFailure or factoryFailure then
+                    elseif failed or initFailure or factoryFailure
+                        or startupTiming.rootRefused then
                         -- Terminal authority failure, a required
                         -- initialization owner failed, or (B-12) the authority
                         -- factory raised an error. The attributed reason was

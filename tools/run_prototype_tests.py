@@ -604,6 +604,8 @@ NAMES += ['sync_build_bare_requester_route']
 NAMES += ['sync_session_followup_and_grant']
 # The server HUD summary is published again when only the Intensity thresholds change (they were missing from its signature).
 NAMES += ['server_status_threshold_refresh']
+# A shared-catalog root refusal that is not a capacity refusal is final: start-up stops asking instead of binding the Store every frame.
+NAMES += ['startup_root_refusal_latched']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
