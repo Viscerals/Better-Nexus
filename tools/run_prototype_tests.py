@@ -682,6 +682,8 @@ NAMES += ['panel_header_label_widths', 'panel_empty_build_cells']
 NAMES += ['first_player_reading_cuts']
 # The texts the Orb window shows name neither Recheck nor Resume, the two controls it hides.
 NAMES += ['orb_hidden_control_wording']
+# A chat line the seam worded shows a Wishlist or Saved Build name as given; raw lines keep the legacy rewrite.
+NAMES += ['chat_keyed_literal_names']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

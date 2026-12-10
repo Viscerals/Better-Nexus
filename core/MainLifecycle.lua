@@ -32,8 +32,8 @@ function Lifecycle.New(options)
         "MainLifecycle requires automation binding")
     local Print = assert(options.print, "MainLifecycle requires print")
     -- Full-UI localization, chat family: options.printText(text, source)
-    -- shows a translated (candidate) line without the English-only
-    -- UserText rewrite and English exactly as Print does; without it, Print.
+    -- shows a line the seam worded (candidate or base) as it is, without
+    -- the UserText rewrite of raw English; without it, Print.
     local PrintText = type(options.printText) == "function" and options.printText
         or function(text) return Print(text) end
     -- The seam's text and source for a reviewed key, looked up at call time
@@ -888,7 +888,7 @@ function Lifecycle.New(options)
                     -- without rewriting, quarantining or removing it.
                     persist=not CAPACITY_REFUSALS[startupTiming.coreFailure],
                     -- Updates words the notice through the seam and passes
-                    -- its source, so a translation skips the English rewrite.
+                    -- its source, so the notice is shown as worded.
                     notify=function(version, _, message, source)
                         if type(message) == "string" then
                             PrintText(message, source)

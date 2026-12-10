@@ -4,8 +4,10 @@
 -- TOC boot and their chat lines are read where the client shows them
 -- (DEFAULT_CHAT_FRAME via H.chat). Sections:
 --  1. English: exact bytes of representative lines; every reviewed English
---     chat sentence is a fixed point of UserText.Message, so the English path
---     (which still runs that rewrite) shows exactly the catalog English.
+--     chat sentence is a fixed point of UserText.Message, the rewrite of raw
+--     English these lines took before they were shown as the seam words them
+--     (tests/prototype/chat_keyed_literal_names.lua), so leaving it changed
+--     no reviewed sentence.
 --  2. Pseudo pack: every chat line of this family is marked, the code-owned
 --     "Nexus:" prefix and colour codes stay outside the translation, slash
 --     command words and data stay literal; the known unadopted lines are
@@ -130,9 +132,8 @@ check(#update==2 and update[1]==PREFIX..'Installed: '..Nexus.Updates.Status().in
  and update[2]==PREFIX..'Releases page: https://github.com/Viscerals/Better-Nexus/releases','update detail exact: '..Joined(update))
 check(Nexus.Updates.Status().detailSource=='base' and Nexus.Updates.Status().menu=='Version and updates: no verified update info','English status: base source, exact menu row')
 -- Every reviewed English chat sentence of this family is a fixed point of
--- UserText.Message: the English path keeps running that rewrite, so the
--- English shown is exactly the catalog English (placeholders filled with
--- neutral sample values).
+-- UserText.Message (placeholders filled with neutral sample values): the
+-- rewrite these lines no longer take never changed one of them.
 local catalog=S.English()
 local familyKeys=0
 for key,text in pairs(catalog) do

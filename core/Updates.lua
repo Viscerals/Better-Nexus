@@ -97,7 +97,7 @@ end
 -- enter only through text slots. Without the seam (this module also runs
 -- alone) and for a value a template cannot carry, each keeps its exact
 -- English. The second result is the seam's source: "candidate" means a
--- translation, which callers show without the English-only chat rewrite.
+-- translation.
 local function UiText(key, english)
     local localization = Nexus.Localization
     if type(localization) ~= "table" or type(localization.Text) ~= "function" then
@@ -705,8 +705,8 @@ function Updates.Status()
         or (stableOnly and "update.body.notices_off_stable_only" or "update.body.notices_off_all")
     status.detail = status.detail .. LINE .. Shown(UiText(noticesKey, "Update notices: "
         .. (enabled and ("on, " .. announce .. ".") or ("off (when on: " .. announce .. ")."))))
-    -- "candidate" when a translated line is in the detail: chat shows it
-    -- without the English-only rewrite; "base" keeps the former path.
+    -- "candidate" when a translated line is in the detail, else "base";
+    -- chat shows the detail as worded either way.
     status.detailSource = translated and "candidate" or "base"
     return status
 end

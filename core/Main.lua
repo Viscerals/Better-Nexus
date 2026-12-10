@@ -394,15 +394,16 @@ if Nexus.UserText and type(Nexus.UserText.AddPhraseSource) == "function" then
 end
 
 -- Full-UI localization, chat family. A reviewed chat line resolves through
--- the Nexus.Localization seam, looked up at call time. Its English (base)
--- text takes Print's path exactly as the former literal did, the
--- UserText.Message rewrite included, so English output keeps its bytes. A
--- translated (candidate) text follows the same code-owned prefix and never
--- runs through that English-only rewrite. Slash command words, setting
+-- the Nexus.Localization seam, looked up at call time. The text the seam
+-- worded, a translation (candidate) or the English (base) alike, follows the
+-- code-owned prefix as it is. It does not take Print's path:
+-- UserText.Message rewrites a producer's raw English, and would rewrite its
+-- phrases inside a slot value such as a player's Wishlist name. Any other
+-- source is a raw line and takes Print's path. Slash command words, setting
 -- values, codes, versions and names enter only through text slots or as
 -- literal command text and are never translated.
 local function PrintText(text, source)
-    if source == "candidate" then
+    if source == "candidate" or source == "base" then
         DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. tostring(text))
     else
         Print(text)
@@ -436,10 +437,11 @@ local function Say(key) PrintText(UiText(key)) end
 
 -- `legacy`, when given, is the exact English line for a slot value the
 -- template cannot carry (a name above the text-slot bound): it keeps the
--- line instead of the seam's unavailable status.
+-- line instead of the seam's unavailable status, and is shown as the
+-- English (base) text of the key is.
 local function SayFormat(key, arguments, legacy)
     local text, source = UiFormat(key, arguments)
-    if source == "unavailable" and legacy ~= nil then return Print(legacy) end
+    if source == "unavailable" and legacy ~= nil then text, source = legacy, "base" end
     PrintText(text, source)
 end
 
@@ -492,12 +494,13 @@ local function SayPack(text, english)
 end
 
 -- "candidate" while a translation is active, for data lines (names) that
--- may hold translated labels; "base" (Print's path) in English.
+-- may hold translated labels; nil in English, where such a line is a raw
+-- line as before (Print's path).
 local function ActiveSource()
     local localization = Nexus.Localization
     local active = type(localization) == "table" and type(localization.ActiveLanguage) == "function"
         and localization.ActiveLanguage() or nil
-    return (active ~= nil and active ~= localization.DEFAULT_LANGUAGE) and "candidate" or "base"
+    return (active ~= nil and active ~= localization.DEFAULT_LANGUAGE) and "candidate" or nil
 end
 
 local function DisplayUntrusted(value, maxBytes, allowEmpty, allowLineBreaks)
