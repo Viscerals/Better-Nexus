@@ -4151,10 +4151,6 @@ local function IsBetterPublicRecord(candidate, existing)
     return BetterRow(candidate, existing)
 end
 
-local function ShortIdentity(value)
-    return Identity.PlayerKey(value) or ""
-end
-
 function DPS.SyncBucket(category, player)
     if category ~= "dummy" and category ~= "lk" then return nil end
     local value = DpsBucket(category, player)

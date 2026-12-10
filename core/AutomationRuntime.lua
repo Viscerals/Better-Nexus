@@ -1167,14 +1167,6 @@ local function WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist
         lockedOwned, designTargets, wishlist)
 end
 
-local function LockTargetCopies(value, expectedSpellId)
-    return options.wishlistModel.TargetCopies(value, expectedSpellId)
-end
-
-local function LockTargetReplacement(value, expectedSpellId)
-    return options.wishlistModel.TargetReplacement(value, expectedSpellId)
-end
-
 local function FamilyCountsFromEchoes(echoes, catalog)
     local out = {}
     for i = 1, #(echoes or {}) do

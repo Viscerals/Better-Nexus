@@ -8273,12 +8273,6 @@ local function PlaceCallboardBox(box, layout)
     if frame._callboardDivider then frame._callboardDivider:Hide() end
 end
 
-local function RenderCallboard(summary, top)
-    if FillCallboard(summary) then
-        PlaceCallboardManual(top)
-    end
-end
-
 -- The DPS RECORDS section's words, visibility and hover facts for this
 -- render (M.FillPerformance): only the rows of records that exist are
 -- shown, and none while the section is off.

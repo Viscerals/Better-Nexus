@@ -2234,7 +2234,6 @@ function RC.check(s,p,rc,a)
     if rc.binding and not sameValue(rc.binding,binding(a)) then return "receipt_changed" end
     return nil
 end
-local function refusalOf(reason) return reason end
 -- One step of the check. Called by the passive recovery pass; never sends anything but the
 -- read-only refresh.
 local function advanceStep(s,p,a)

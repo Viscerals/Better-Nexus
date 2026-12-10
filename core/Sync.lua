@@ -661,12 +661,6 @@ local function LocalOwnsStoredBuild(record)
         and Identity.LocalOwnsBuild(record, localOwner)
 end
 
-local function OwnerKeyIsLocal(ownerKey)
-    local localOwner = CurrentOwnerKey()
-    return localOwner ~= nil
-        and Identity.CanonicalOwnerKey(ownerKey) == localOwner
-end
-
 -- Exact owner traffic may replace evidence that was retained without durable
 -- authority. The claimed key is evidence only: it can constrain a later
 -- promotion, but never grants relay, edit, or delete authority by itself.
@@ -972,9 +966,6 @@ Compatibility = CompatibilityFactory.New({
 local BuildBucket = Compatibility.BuildBucket
 local TombStamp = Compatibility.TombStamp
 local TombAuthor = Compatibility.TombAuthor
-local function TombOwnerKey(value)
-    return Identity.VerifiedOwnerKey(value)
-end
 local function LocalOwnsTomb(value)
     return LocalOwnsVerifiedTomb(value)
 end
