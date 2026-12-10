@@ -329,7 +329,7 @@ do
   check(known==true and S.LooksUntranslated(shown)==nil,'pseudo: a composed producer text is said whole: '..tostring(shown):sub(1,80))
  end
  -- The Orb block sentence other windows show (UserText): its subject too.
- local block='A new Orb run is blocked: the observed gain cannot be attributed to this action. Open /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts.'
+ local block='A new Orb run is blocked: the observed gain cannot be attributed to this action. Open /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block. Nexus starts no run by itself.'
  local shown=Nexus.UserText.Message(block)
  check(S.LooksUntranslated(shown)==nil and shown:find(S.OPEN..'A new Orb run'..S.CLOSE,1,true)~=nil
   and shown:find(S.OPEN..'Open'..S.CLOSE,1,true)~=nil,'pseudo: an Orb block sentence in another window is said with its subject and step: '..shown)

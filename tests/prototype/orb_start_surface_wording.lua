@@ -178,6 +178,9 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   paused=L.Text('orb.status.headline_paused_continue'),
   exit=L.Text('orb.runtime.no_exit'),
   exits=L.Text('orb.recovery.offer_open_proposed_exits'),
+  attribution=L.Text('orb.recovery.attribution'),
+  unattributed=L.Format('orb.runtime.blocked_unattributable_next',{subject='X',next_step='Y'}),
+  unobserved=L.Text('orb.runtime.unobserved'),
  }
  -- Texts that name no control: the record is not told to Start by them.
  local quiet={
@@ -190,6 +193,10 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   ENGLISH=texts;ENGLISH_QUIET=quiet
   check(texts.action==ACTION and texts.history==EMPTY_HISTORY,'English: the catalog holds the sentences the window shows')
   check(texts.headline==HEADLINE_START and quiet.headline==HEADLINE,'English: the catalog holds the first lines the window shows')
+  for _,name in ipairs({'attribution','unattributed','unobserved'}) do
+   check(texts[name]:find('new run started with Start',1,true)~=nil and texts[name]:find('Continue',1,true)==nil,
+    'English '..name..': names Start, the control the window shows, and no Continue: '..texts[name])
+  end
   for name,text in pairs(quiet) do
    check(text:find('Continue',1,true)==nil and text:find('Start',1,true)==nil,'English '..name..': names no control: '..text)
   end
@@ -285,6 +292,59 @@ do
  check(all:find('Why blocked',1,true)==nil and all:find('Continue',1,true)==nil and all:find('Start',1,true)==nil,
   'owed result: no line names a hidden control, and the record is not told to Start: '..all)
  check(R.BlocksOrdinaryChange()==true,'owed result: guard: the record still holds a change')
+end
+
+-- 8. The two records whose texts named the hidden Continue. A Start can
+-- start with either in place, so the details and the refusal name Start, and
+-- a Start does what they say: the record is history, its saved copy is
+-- unchanged, and the change goes through.
+local function Flat(v)
+ if type(v)~='table' then return tostring(v) end
+ local keys={};for k in pairs(v) do keys[#keys+1]=tostring(k) end;table.sort(keys)
+ local out={};for _,k in ipairs(keys) do local raw=v[k];if raw==nil then raw=v[tonumber(k)] end;out[#out+1]=k..'='..Flat(raw) end
+ return '{'..table.concat(out,',')..'}'
+end
+local function StartIsTheExit(label,RS,H,R,A,details,refusal)
+ local W=RS.S
+ local lines,all=Window(H)
+ check(all:find('Continue',1,true)==nil,label..': no line of the window names Continue: '..all)
+ check(all:find(details,1,true)~=nil,label..': the details name Start: '..all)
+ local locks=H.Count('lock')
+ local ok,why=A.LockPerk(500002)
+ check(ok==false and H.Count('lock')==locks,label..': setup: the record holds a lock')
+ check(tostring(why):find('Continue',1,true)==nil and tostring(why):find(refusal,1,true)~=nil,
+  label..': the refusal names Start and no Continue: '..tostring(why))
+ A.SetFirstLoadoutWishlistIdentity('Wording',{{spellId=500009,quality=3,stacks=1}});W.Pass(H,R,A,1)
+ check(Nexus.OrbAuto.CanStart()==true,label..': a Start can start')
+ local saved=Flat(RS.Saved())
+ ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
+ assert(Nexus.OrbAuto.Start());H.Advance(.3);Nexus.OrbAuto.Stop();H.Advance(.5)
+ check(R.BlocksOrdinary()==false and Flat(RS.Saved())==saved,
+  label..': after that Start the record is history and its saved copy is unchanged')
+ H.playerLevel=80;H.Advance(4)
+ check(A.LockPerk(500002)==true and H.Count('lock')==locks+1,label..': and the lock is sent')
+end
+do
+ local RS=dofile('tests/prototype/orb_recovery_support.lua');local W=RS.S
+ local key='500001:1'
+ local H,R,A=W.World(W.Shape(),{slot=101,known=true,latch=false,charges=49,open=false,gain=key,choice=key})
+ R=RS.Reload(H,function(row,state)
+  for _,r in ipairs({row,state}) do r.attributionAmbiguous=true;r.selectionStamp=0;r.beforeStamp=0 end
+ end)
+ W.Pass(H,R,A,1);H.granted=H.Clone(H.granted);H.Notify();A.Poll();H.Advance(.5)
+ StartIsTheExit('unattributed gain',RS,H,R,A,
+  'After a reload, a new run started with Start keeps this record as history. Nexus starts no run by itself.',
+  'Open /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block.')
+end
+do
+ local RS=dofile('tests/prototype/orb_recovery_support.lua');local W=RS.S
+ local H,R,A=RS.Class({latch=false,edit=function(row,state)row.spendConfirmed=false;state.spendConfirmed=false end})
+ W.Pass(H,R,A,1)
+ H.granted[H.names[500001]]={{spellId=500001,quality=1}};H.Notify();A.Poll();R.Pump()
+ check(R.RecoveryView().recovery=='UNOBSERVABLE' and RS.Saved().spendConfirmed~=true,'unobserved spend: setup: no link to a result and no observed spend')
+ StartIsTheExit('unobserved spend',RS,H,R,A,
+  'A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history',
+  'a new run started with Start in /nexus orbs keeps the record as history and ends this block')
 end
 
 print('PASS orb_start_surface_wording: '..checks..' checks')

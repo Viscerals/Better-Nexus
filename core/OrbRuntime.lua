@@ -39,7 +39,7 @@ local WORLD_SETTLING="The world just loaded. Wait a moment before Orb spending."
 -- Continue is a bounded class, not an exit for every unresolved receipt.
 local KEPT=" The record and its spending exposure are kept."
 local NO_EXIT=" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself."
-local UNOBSERVED=" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. Continue does not apply to this record. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."
+local UNOBSERVED=" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."
 -- The game's lifecycle as this owner's frame saw it (local facts only; they say
 -- nothing about the server). epoch counts every loading transition (leave or
 -- enter). phase: "l" between leaving and entering a world, "r" from entering (and
@@ -2963,7 +2963,7 @@ local RECOVERY_TEXT={
 -- meet (run.settleGate), so the text does not promise that a fresh ownership
 -- response settles an action that something else holds.
 local WAIT_RESULT_GATE={
-    attribution="Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. Stop, then open Orbs for the explicit checked Continue exit, or use that exit during passive recovery after reload. No spending restarts.",
+    attribution="Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. After a reload, a new run started with Start keeps this record as history. Nexus starts no run by itself.",
     ownership="A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Recheck requests one. Nothing will be sent.",
     -- %s: the recorded Echo. Only that Echo can confirm the action, so the
     -- text names it while the recorded offer is open (for example after the
@@ -3040,7 +3040,7 @@ function M.BlockReason(subject)
                 ..refusal..KEPT
         end
         local nextStep=run.running and "Stop this Orb run first, then open" or "Open"
-        return subject.." is blocked: the observed gain cannot be attributed to this action. "..nextStep.." /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts."
+        return subject.." is blocked: the observed gain cannot be attributed to this action. "..nextStep.." /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block. Nexus starts no run by itself."
     end
     if p and p.restored and not run.running then
         local r=run.recovery or {}

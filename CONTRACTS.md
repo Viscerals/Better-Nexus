@@ -148,19 +148,21 @@ This file has two parts.
       the same for every restored receipt (one of two sentences, by whether
       its action may still be confirmed): it names Start under the class's
       conditions, as it named Continue before. A record whose observed gain
-      cannot be attributed has its own refusal, which still names Continue.
+      cannot be attributed has its own refusal, which names Start too.
       While a run started with Start is ON, the refusal for any restored
       receipt is the run's own sentence. The headline names what the record
       can hold (Saved Build, lock and Wishlist upload changes), not a refused
       Orb run or ordinary roll, and where the "What you can do" line names
       Start it names that run too. The detail sentences under `Details:`
       name Start under the same conditions, and where the window hides
-      `Why blocked...` the action line points to the details instead. Other
-      sentences still name Continue and are unchanged: the one for an action
-      whose spend this client did not observe (it says Continue does not
-      apply), the attribution refusal above and its sentence under
-      `Details:`, and the pause and refusal texts of an action submitted in
-      this session.
+      `Why blocked...` the action line points to the details instead. The
+      sentence for an action whose spend this client did not observe, and
+      the attribution refusal and its sentence under `Details:`, name a new
+      run started with Start: a Start can start with such a record in place
+      and keeps it as history. Other sentences still name Continue and are
+      unchanged: the two attribution sentences shown when the archive is
+      unusable (they say Continue is unavailable), and the pause and refusal
+      texts of an action submitted in this session.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

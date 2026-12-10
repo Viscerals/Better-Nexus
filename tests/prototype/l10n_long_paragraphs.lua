@@ -336,8 +336,8 @@ do
   ['orb.runtime.blocked_submitted_unresolved']=O..'Ordinary rolling'..C..' is blocked: a submitted Orb action is unresolved. Finish its offer in the game;'
    ..' Nexus confirms it only from the matching result. If it cannot be confirmed, reload the game: Continue in /nexus orbs may then apply.',
   ['orb.runtime.blocked_unattributable_next']=O..'A new Orb run'..C..' is blocked: the observed gain cannot be attributed to this action. '
-   ..O..'Stop this Orb run first, then open'..C..' /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes'
-   ..' and you confirm; no spending restarts.',
+   ..O..'Stop this Orb run first, then open'..C..' /nexus orbs: after a reload, a new run started with Start keeps the record as history'
+   ..' and ends this block. Nexus starts no run by itself.',
  }
  local function Whole(key,raw)
   if WHOLE[key] then return WHOLE[key] end

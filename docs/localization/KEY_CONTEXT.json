@@ -38470,7 +38470,7 @@
     {
       "key": "orb.recovery.attribution",
       "kind": "block",
-      "english": "Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. Stop, then open Orbs for the explicit checked Continue exit, or use that exit during passive recovery after reload. No spending restarts.",
+      "english": "Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. After a reload, a new run started with Start keeps this record as history. Nexus starts no run by itself.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -38821,7 +38821,7 @@
     {
       "key": "orb.runtime.blocked_unattributable_next",
       "kind": "template",
-      "english": "{subject} is blocked: the observed gain cannot be attributed to this action. {next_step} /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts.",
+      "english": "{subject} is blocked: the observed gain cannot be attributed to this action. {next_step} /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block. Nexus starts no run by itself.",
       "placeholders": [
         {
           "name": "subject",
@@ -39457,7 +39457,7 @@
       "english": "Open",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Start of the step 'Open /nexus orbs for its explicit checked Continue exit'; continues with the slash command.",
+      "meaning": "Start of the step 'Open /nexus orbs: after a reload, a new run started with Start keeps the record as history'; continues with the slash command.",
       "consumer": "ui/OrbPanel.lua truthful (Orb phrasebook nested subject/next step)",
       "familySurface": "remainder_orb: Orb block reasons (status); family coverage PENDING review",
       "cohort": "fullui:remainder_orb"
@@ -40036,7 +40036,7 @@
     {
       "key": "orb.runtime.unobserved",
       "kind": "block",
-      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. Continue does not apply to this record. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure.",
+      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. Starts with a space: it follows another sentence; keep the leading space.",
