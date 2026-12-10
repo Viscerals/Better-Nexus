@@ -614,6 +614,8 @@ NAMES += ['wishlist_promotion_lock_evidence']
 NAMES += ['share_preview_wheel_scroll']
 # A restored Orb receipt no longer holds loadout, lock and upload changes when a Start has nothing to do.
 NAMES += ['orb_restored_receipt_exit']
+# The default prepared report file carries the start-up facts of the summary, not the extended-only lines.
+NAMES += ['support_report_startup_extended']
 # Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
 NAMES += ['community_edit_stale_draft']
 # An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
