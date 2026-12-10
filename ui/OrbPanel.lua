@@ -1689,6 +1689,9 @@ function UI.Refresh()
     local ok,err=pcall(refresh)
     if not ok then
         inactiveControls()
+        -- The Start/Stop run's Stop is its own exit, not part of the read that
+        -- failed: it stays offered while that run is ON.
+        if page=="run" and Nexus.OrbAuto and Nexus.OrbAuto.Active() then enable(frame.stop,true) end
         setFull(frame.status,T("orb.status.refresh_failed"))
         -- Keep controls unavailable on every failed read, but report only the
         -- first error in an episode. A successful read permits a new report.

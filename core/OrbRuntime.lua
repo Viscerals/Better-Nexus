@@ -4195,6 +4195,12 @@ local function responded(f)
     end
     return not rawequal(choiceRef(),f.ref)
 end
+-- Whether the request a stopped run left behind (carried) was answered. Not
+-- decided while the game is loading or settling after it (loadingUntil, the
+-- window the running pass waits for): the published choice is cleared for a
+-- moment there, and that is not the request's answer. Reading it as one made
+-- a later Start send a second request instead of rejoining this one.
+local function carriedAnswered() return now()>=loadingUntil and responded(carried) end
 function M.Active() return run.on==true end
 -- Read-only: a run is ON and none of its requests awaits the game's answer, so
 -- the ordinary path may act on a free draw (GameAdapter.OrdinaryBoardAllowed).
@@ -4287,7 +4293,7 @@ local function ensureFrame()
             -- already sent is still observed on the same pass cadence, so a
             -- later Start does not rejoin a request that was answered (and
             -- perhaps resolved) while the run was stopped.
-            if carried then lastPass=t;if responded(carried) then timingAnswered(carried);carried=nil end end
+            if carried then lastPass=t;if carriedAnswered() then timingAnswered(carried);carried=nil end end
             return
         end
         lastPass=t;M.Pump()
@@ -4314,7 +4320,7 @@ local function nothingToDo(list,s)
     end
     -- A request an earlier run of this session sent and the game has not yet
     -- answered: Start rejoins it (its answer is the next pass's work).
-    if carried and not responded(carried) then return nil end
+    if carried and not carriedAnswered() then return nil end
     if s.hostPending or s.selectInFlight~=nil then return "Resolve the current Echo action first." end
     local complete=P.Progress(list,s).rolledMissing==0 and "All rolled targets are already complete. No Orbs are needed." or nil
     if s.offerPending and #s.board==3 then return complete end
@@ -4369,7 +4375,7 @@ function M.Start()
     local saved=savedDataRefusal();if saved then return nil,saved end
     local list,why=targets();if not list then return nil,why end
     local s,err=b.Read();if not s then return nil,err end
-    if carried and responded(carried) then timingAnswered(carried);carried=nil end
+    if carried and carriedAnswered() then timingAnswered(carried);carried=nil end
     local done=nothingToDo(list,s);if done then return nil,done end
     local token,e=b.AcquireRun();if not token then return nil,e end
     -- Ordinary Auto and its settings are left as they are: the ordinary flow

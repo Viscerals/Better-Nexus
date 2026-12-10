@@ -584,6 +584,9 @@ NAMES += ['orb_auto_surfaces']
 # A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
 # offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.
 NAMES += ['orb_complete_wishlist_no_drain']
+# The Orb window's Stop stays offered while the Start/Stop run is ON when the earlier runtime's status read fails; a stopped run's
+# pending request is not read as answered during a loading screen, so a later Start rejoins it instead of paying a second redraw.
+NAMES += ['orb_stop_exit_and_loading']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
