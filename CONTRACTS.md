@@ -75,7 +75,12 @@ This file has two parts.
     - an Orb action of this session is unresolved;
     - a game action is pending, or a non-Orb choice without a needed Echo is
       open;
-    - there is nothing to do (unless an Orb offer is open).
+    - there is nothing to do. An open Orb offer is work without Orbs or a
+      source (a needed Echo may be on it), but not for a complete Wishlist:
+      Start is then refused as complete, and a run whose Wishlist becomes
+      complete while an Orb offer is open ends normally. No redraw, and no
+      retry of an overdue redraw, is paid for a complete Wishlist; the offer
+      is left to the player.
   - **Session-only.** The run writes no receipt. After a reload, Start is a
     fresh run on the current game state.
   - **Stop and an immediate Start.** Stop ends every further action of the

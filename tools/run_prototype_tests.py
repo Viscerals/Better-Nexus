@@ -581,6 +581,9 @@ NAMES += ['orb_restored_ordinary_release']
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
 NAMES += ['orb_auto_surfaces']
+# A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
+# offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.
+NAMES += ['orb_complete_wishlist_no_drain']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']

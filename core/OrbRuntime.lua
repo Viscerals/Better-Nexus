@@ -4301,7 +4301,9 @@ local function ensureFrame()
 end
 -- What a run on this state would do at once: nil when it has work, or the
 -- normal end (no Orbs, a complete Wishlist, no eligible source). An open Orb
--- offer is work even without Orbs (a needed Echo may be on it).
+-- offer is work even without Orbs (a needed Echo may be on it), but not for
+-- a complete Wishlist: no card on it can be needed, and the only action left
+-- would be a paid redraw.
 local function nothingToDo(list,s)
     -- A current-state safeguard, not a history rule: Start waits for a clear
     -- table, and for an Orb action of this session that is still unresolved.
@@ -4314,7 +4316,8 @@ local function nothingToDo(list,s)
     -- answered: Start rejoins it (its answer is the next pass's work).
     if carried and not responded(carried) then return nil end
     if s.hostPending or s.selectInFlight~=nil then return "Resolve the current Echo action first." end
-    if s.offerPending and #s.board==3 then return nil end
+    local complete=P.Progress(list,s).rolledMissing==0 and "All rolled targets are already complete. No Orbs are needed." or nil
+    if s.offerPending and #s.board==3 then return complete end
     -- A free (ordinary) draw is work only when it holds a needed Echo (taken
     -- through the ordinary Take); otherwise it is left to the ordinary flow.
     if #s.board>0 then
@@ -4323,7 +4326,7 @@ local function nothingToDo(list,s)
         end
         return nil
     end
-    if P.Progress(list,s).rolledMissing==0 then return "All rolled targets are already complete. No Orbs are needed." end
+    if complete then return complete end
     if s.charges<1 then return "No confirmed Orbs are available." end
     if #P.Sources(list,s,nil)==0 then return "No safe surplus copies are available. Required and locked copies remain protected." end
     return nil
@@ -4499,8 +4502,14 @@ function M.Pump()
             -- eligible pick, an overdue redraw may be sent once more
             -- (retryRedraw).
             if not (f.kind=="redraw" and s.offerPending and #s.board==3) then return end
-            local list=targets()
-            local decision=list and P.Decide(s.board,P.Progress(list,s),s,false,nil)
+            -- The retry is a paid redraw: it is sent only for a readable
+            -- Wishlist that still needs a rolled Echo. Otherwise the run ends
+            -- as on its ordinary pass; the redraw stays the pending request.
+            local list,why=targets()
+            if not list then return finish("STOPPED",why) end
+            local progress=P.Progress(list,s)
+            if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+            local decision=P.Decide(s.board,progress,s,false,nil)
             if not decision then return retryRedraw(f,s) end
             if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
             run.sentRef=choiceRef();run.sentState=s
@@ -4541,6 +4550,8 @@ function M.Pump()
             if ok and run.inflight then run.inflight.boardKey=s.boardKey end
             return
         end
+        -- A complete Wishlist pays for no redraw: the offer is left to the player.
+        if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
         if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
         local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
         if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
