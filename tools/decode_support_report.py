@@ -226,7 +226,20 @@ def checksum(chunks: list[str]) -> str:
     return f'{b:04x}{a:04x}'
 
 
+def field(value) -> str:
+    """A header value on one line. The header is text from the saved file: a
+    control character in it is shown as its escape, so it cannot start a line
+    of its own under the verification."""
+    return ''.join(ch if ch.isprintable() else ch.encode('unicode_escape').decode('ascii')
+                   for ch in str(value))
+
+
 def main() -> int:
+    # A header from any realm can hold text the console cannot encode. That
+    # must not stop the tool before the verdict and --out.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(errors='backslashreplace')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('path', help='the NexusSupport.lua file WoW wrote under WTF/Account/<ACCOUNT>/SavedVariables')
     ap.add_argument('--out', help='write the decoded report text here instead of standard output')
@@ -261,17 +274,17 @@ def main() -> int:
     actual_bytes = sum(len(c.encode('utf-8', 'surrogateescape')) for c in chunks)
     recomputed = checksum(chunks)
 
-    print(f'file          : {path}')
-    print(f'report id     : {meta.get("id")}')
-    print(f'format        : {meta.get("format")}')
-    print(f'build         : {meta.get("build")}')
-    print(f'topic         : {meta.get("topic")}')
-    print(f'extended      : {meta.get("extended")}  partial: {meta.get("partial")}')
-    print(f'omissions     : {meta.get("omissions")}')
-    print(f'captured      : {meta.get("captureStart")} -> {meta.get("captureEnd")}')
-    print(f'chunks        : {len(chunks)} (header says {declared_count})')
-    print(f'bytes         : {actual_bytes} (header says {declared_bytes})')
-    print(f'checksum      : {recomputed} (header says {declared_sum})')
+    print(f'file          : {field(path)}')
+    print(f'report id     : {field(meta.get("id"))}')
+    print(f'format        : {field(meta.get("format"))}')
+    print(f'build         : {field(meta.get("build"))}')
+    print(f'topic         : {field(meta.get("topic"))}')
+    print(f'extended      : {field(meta.get("extended"))}  partial: {field(meta.get("partial"))}')
+    print(f'omissions     : {field(meta.get("omissions"))}')
+    print(f'captured      : {field(meta.get("captureStart"))} -> {field(meta.get("captureEnd"))}')
+    print(f'chunks        : {len(chunks)} (header says {field(declared_count)})')
+    print(f'bytes         : {actual_bytes} (header says {field(declared_bytes)})')
+    print(f'checksum      : {recomputed} (header says {field(declared_sum)})')
     problems = []
     if missing:
         # Nothing to verify against is not the same as verified.
@@ -294,7 +307,7 @@ def main() -> int:
             pathlib.Path(ns.out).write_bytes(body.encode('utf-8', 'surrogateescape'))
         except OSError as error:
             raise SystemExit(f'{ns.out}: cannot be written: {error}')
-        print(f'written       : {ns.out}')
+        print(f'written       : {field(ns.out)}')
     else:
         print('-' * 70)
         # A report from any realm can contain text the console encoding cannot
