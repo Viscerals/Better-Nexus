@@ -44,9 +44,6 @@ local BUNDLE_PAYLOAD_FIELDS = {
     "communityRetentionEvictions", "loadoutEvidence", "dpsCapture",
     "dpsAuthority", "storeData", "dataRetention", "dataCompaction",
 }
-local BUNDLE_CATALOG_MAPS = {
-    communityBuilds=true, syncTombstones=true, communityRetentionEvictions=true,
-}
 local BUNDLE_MUTATION_OVERRIDES = {
     dpsCapture=true, dataRetention=true, dataCompaction=true,
 }
