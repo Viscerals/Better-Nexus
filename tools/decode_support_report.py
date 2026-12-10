@@ -22,6 +22,7 @@ import argparse, pathlib, re, sys
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_DEPTH = 64          # a report is three levels deep; anything deeper is not one
+SUPPORTED_FORMATS = (1,)  # core/SupportReport.lua FORMAT: the layouts this tool reads
 ASSIGNMENT = re.compile(r'^[ \t]*(?:local[ \t]+)?NexusSupportDB[ \t]*=', re.M)
 
 
@@ -276,7 +277,9 @@ def main() -> int:
 
     print(f'file          : {field(path)}')
     print(f'report id     : {field(meta.get("id"))}')
-    print(f'format        : {field(meta.get("format"))}')
+    declared_format = meta.get('format')
+    format_known = type(declared_format) is int and declared_format in SUPPORTED_FORMATS
+    print(f'format        : {field(declared_format)} ({"supported" if format_known else "NOT supported"})')
     print(f'build         : {field(meta.get("build"))}')
     print(f'topic         : {field(meta.get("topic"))}')
     print(f'extended      : {field(meta.get("extended"))}  partial: {field(meta.get("partial"))}')
@@ -299,6 +302,13 @@ def main() -> int:
     for problem in problems:
         print('PROBLEM:', problem)
     print('integrity     :', 'consistent' if not problems else 'NOT consistent')
+    if not format_known:
+        # The byte check above does not depend on the format; what the header
+        # fields and the text mean does.
+        print('PROBLEM: the report format is '
+              + ('not declared' if declared_format is None else 'not one this tool reads')
+              + '; it reads format ' + ', '.join(str(f) for f in SUPPORTED_FORMATS)
+              + ', so the header and the text may be misread')
     print('note          : a checksum match shows the text arrived whole. It is not')
     print('                authenticity, not proof of the producer, and not server evidence.')
     if ns.out:
@@ -326,7 +336,7 @@ def main() -> int:
             buffer.flush()
         else:
             print(shown.encode(encoding, 'replace').decode(encoding, 'replace'))
-    return 1 if problems else 0
+    return 1 if problems or not format_known else 0
 
 
 if __name__ == '__main__':

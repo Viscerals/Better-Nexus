@@ -106,6 +106,36 @@ def decoder_bytes_checks() -> list:
             problems.append('a report id the console cannot encode stops the decoder: exit %d' % code)
         elif not decoded.exists() or decoded.read_bytes() != body:
             problems.append('a report id the console cannot encode leaves --out unwritten')
+
+        # The format field says how to read every other field. A file that
+        # declares another format, or none, is not reported as a clean read,
+        # whatever its byte counts and checksum say.
+        def format_case(name, format_literal):
+            saved = tmp / ('NexusSupport-%s.lua' % name)
+            line = '' if format_literal is None else '\t\t\t["format"] = %s,\n' % format_literal
+            saved.write_bytes((
+                'NexusSupportDB = {\n\t["report"] = {\n\t\t["meta"] = {\n'
+                + line +
+                '\t\t\t["id"] = "selftest",\n'
+                '\t\t\t["chunkCount"] = 1,\n'
+                '\t\t\t["bytes"] = %d,\n\t\t\t["checksum"] = "%s",\n\t\t},\n'
+                '\t\t["chunks"] = {\n\t\t\t[1] = "%s",\n\t\t},\n\t},\n}\n'
+                % (declared_bytes, declared_sum, lua_literal(True))
+            ).encode('utf-8', 'surrogateescape'))
+            done = subprocess.run([PY, str(path), str(saved), '--out', str(tmp / ('report-%s.txt' % name))],
+                                  cwd=ROOT, capture_output=True, text=True)
+            return done.returncode, done.stdout + done.stderr
+
+        code, report = format_case('format-known', '1')
+        if code != 0 or 'format        : 1 (supported)' not in report:
+            problems.append('the decoder does not say format 1 is the one it reads: exit %d' % code)
+        for name, literal in (('format-other', '"unsupported-test-format"'), ('format-newer', '2'),
+                              ('format-absent', None)):
+            code, report = format_case(name, literal)
+            if code == 0 or 'PROBLEM: the report format' not in report:
+                problems.append('the decoder reports a clean read of %s: exit %d' % (name, code))
+            elif 'integrity     : consistent' not in report:
+                problems.append('the decoder mixes the format of %s into the byte check' % name)
     return problems
 
 
