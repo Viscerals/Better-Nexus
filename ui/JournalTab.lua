@@ -2183,9 +2183,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         -- with the reason it already gives for a Wishlist that changed.
         local numbered = tonumber(active) and tonumber(active) > 0
         local destination = numbered and active or "first"
-        local shownToken = A.AssignmentActionToken and A.AssignmentActionToken(destination) or nil
+        local shownToken = A.AssignmentActionToken(destination)
         row:SetScript("OnClick", function()
-            if shownToken ~= nil and A.AssignmentActionToken(destination) ~= shownToken then
+            if A.AssignmentActionToken(destination) ~= shownToken then
                 print("|cffff6060Nexus:|r "
                     .. tostring(Nexus.UserText.Recognized("wishlist changed; refresh and try again")))
             elseif numbered then A.ClearLoadoutWishlist(active)
