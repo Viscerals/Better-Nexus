@@ -150,9 +150,16 @@ This file has two parts.
       conditions, as it named Continue before. A record whose observed gain
       cannot be attributed has its own refusal, which still names Continue.
       While a run started with Start is ON, the refusal for any restored
-      receipt is the run's own sentence. The detail sentences under
-      `Details:` and the headline are unchanged and still describe the
-      earlier Continue exit.
+      receipt is the run's own sentence. The headline names what the record
+      can hold (Saved Build, lock and Wishlist upload changes), not a refused
+      Orb run or ordinary roll, and where the "What you can do" line names
+      Start it names that run too. The detail sentences under `Details:`
+      name Start under the same conditions, and where the window hides
+      `Why blocked...` the action line points to the details instead. Other
+      sentences still name Continue and are unchanged: the one for an action
+      whose spend this client did not observe (it says Continue does not
+      apply), the attribution refusal above, and the pause and refusal texts
+      of an action submitted in this session.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

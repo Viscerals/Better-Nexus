@@ -156,8 +156,8 @@ local ENGLISH={
     ["orb.note.history_session"]="History clears on reload or logout.",
     ["orb.note.mini_close_keeps_run"]="Closing this panel does not stop the run.",
     ["orb.recovery.offer_open_proposed"]="The earlier Orb offer is still open. Before the reload Nexus proposed {echo} for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept.",
-    ["orb.recovery.offer_open_proposed_exits"]="For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation.",
-    ["orb.recovery.offer_open_proposed_route"]="Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself. Nexus will not choose or spend.",
+    ["orb.recovery.offer_open_proposed_exits"]="If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block.",
+    ["orb.recovery.offer_open_proposed_route"]="Nexus does not clear it by itself. Nexus will not choose or spend.",
     ["orb.status.action_continue"]="What you can do: start a new run with Start when it is available. The new run keeps this record as history.",
     ["orb.status.action_finish_check"]="What you can do: finish or cancel the check in the Continue window.",
     ["orb.status.action_follow_details"]="What you can do: follow the details below.",
@@ -197,10 +197,10 @@ local ENGLISH={
     ["orb.status.fact_not_settled"]="last Orb not settled",
     ["orb.status.fact_pending_many"]="{count} Orbs pending",
     ["orb.status.fact_pending_one"]="{count} Orb pending",
-    ["orb.status.headline_paused"]="Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles.",
-    ["orb.status.headline_paused_continue"]="Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.",
-    ["orb.status.headline_recovery"]="Previous result is unresolved: no new Orb run or ordinary roll until it settles.",
-    ["orb.status.headline_recovery_continue"]="Previous result is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.",
+    ["orb.status.headline_paused"]="Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.",
+    ["orb.status.headline_paused_continue"]="Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.",
+    ["orb.status.headline_recovery"]="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.",
+    ["orb.status.headline_recovery_continue"]="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.",
     ["orb.status.history_max_increased"]="(maximum was increased)",
     ["orb.status.history_new_operations"]="{count} new operation(s) recorded. Use Next to read them.",
     ["orb.status.history_none_started"]="No run is listed here for this session. A run started with Start is not recorded on this page.",
@@ -890,7 +890,7 @@ local ORB_REMAINDER={exact={
     ["An Orb offer is open, but the Orb balance or rolled Echoes do not match the saved record of the earlier action. Nexus cannot confirm the earlier action from this offer. Resolve the offer in the game."]="orb.recovery.offer_unmatched",
     ["A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Recheck requests one. Nothing will be sent."]="orb.recovery.ownership",
     ["Locked Echoes changed since the earlier Orb action. Nexus cannot confirm that action."]="orb.recovery.permanent_changed",
-    ["The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record, its spending exposure, and the block on new Orb runs and ordinary rolling are kept. Nothing is retried, refunded or deleted."]="orb.recovery.unobservable",
+    ["The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record and its spending exposure are kept. Nothing is retried, refunded or deleted."]="orb.recovery.unobservable",
     ["A choice for the earlier Orb action is recorded, and Echo ownership already shows the chosen Echo. Nexus needs an ownership response newer than its first read after the reload, and asked the game once for one. Recheck requests one more. No Orb and no choice will be sent."]="orb.recovery.wait_fresh_asked",
     ["The earlier Orb action is unresolved and no Orb offer is open. If the game opens an offer that matches the saved record and you choose in the game's offer window, Nexus records that choice at the moment you make it, unless another game action is in flight at that moment. Nexus cannot tell whether the game refused the spend."]="orb.recovery.wait_offer",
     ["The earlier Orb action is unresolved and no Orb offer is open. This client cannot observe a manual choice, so Nexus cannot confirm the earlier action if its offer opens later."]="orb.recovery.wait_offer_blind",
@@ -931,7 +931,7 @@ local ORB_REMAINDER={exact={
     ["Stop this Orb run first, then open"]="orb.runtime.next_step_stop_open",
     ["No assigned Wishlist"]="orb.runtime.no_assigned_wishlist",
     ["No authoritative result arrived. Spending is paused; no action will be repeated."]="orb.runtime.no_authoritative_result",
-    [" For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation. Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself."]="orb.runtime.no_exit",
+    [" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself."]="orb.runtime.no_exit",
     ["No Wishlist selected"]="orb.runtime.no_wishlist_selected",
     ["Nothing was changed."]="orb.runtime.nothing_changed",
     ["An Orb offer is shown."]="orb.runtime.orb_offer_shown",
@@ -1117,7 +1117,7 @@ end
 -- its whole English). Shown joined by one space only when every paragraph
 -- has a valid candidate; otherwise the whole exact English.
 local SEGMENTED={
-    {head="The earlier Orb offer is still open. Before the reload Nexus proposed ", tail=" for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept. For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation. Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself. Nexus will not choose or spend.", slot="echo",
+    {head="The earlier Orb offer is still open. Before the reload Nexus proposed ", tail=" for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself. Nexus will not choose or spend.", slot="echo",
         keys={"orb.recovery.offer_open_proposed","orb.recovery.offer_open_proposed_exits","orb.recovery.offer_open_proposed_route"}},
 }
 local function segmentedShown(value)
@@ -1365,10 +1365,10 @@ end
 -- restored after a reload that keeps the run paused reads in the same layers,
 -- under its own label; it stays PAUSED and every gate is unchanged. Where an
 -- explicit Continue is offered, settling is not the only way on.
-local RECOVERY_HEADLINE="Previous result is unresolved: no new Orb run or ordinary roll until it settles."
-local RECOVERY_HEADLINE_CONTINUE="Previous result is unresolved: no new Orb run or ordinary roll until it settles or you continue past it."
-local PAUSED_HEADLINE="Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles."
-local PAUSED_HEADLINE_CONTINUE="Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it."
+local RECOVERY_HEADLINE="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles."
+local RECOVERY_HEADLINE_CONTINUE="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history."
+local PAUSED_HEADLINE="Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles."
+local PAUSED_HEADLINE_CONTINUE="Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history."
 local function continueOffered(cv)
     return type(cv)=="table" and (cv.eligible==true or cv.stage=="checking" or cv.stage=="ready")
 end
@@ -1386,7 +1386,8 @@ local function recoveryActions(cv)
         return T("orb.status.action_finish_check")
     elseif cv.stage=="refused" then return T("orb.status.action_review_check")
     elseif cv.eligible==true then return T("orb.status.action_continue")
-    elseif cv.explanation==true then return T("orb.status.action_why_blocked") end
+    -- The Start/Stop window hides Why blocked...; the details below say it.
+    elseif cv.explanation==true and not Nexus.OrbAuto then return T("orb.status.action_why_blocked") end
     return T("orb.status.action_follow_details")
 end
 

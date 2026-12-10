@@ -309,8 +309,9 @@ then. The mini panel and the strip never resume a new target; they point to
 this window.
 
 An unresolved earlier result reads in layers in the window's status: first
-what it blocks ("Previous result is unresolved: no new Orb run or ordinary roll
-until it settles."), then what you can do now, by the Continue state actually
+what it can hold ("Previous result is unresolved: Saved Build, lock and
+Wishlist upload changes can wait until it settles."; it does not hold a new
+Orb run or ordinary rolling), then what you can do now, by the Continue state actually
 shown (**Continue...**, **Why blocked...**, **Review check...**, or finishing or
 cancelling a check in the Continue window), then `Details:` with the runtime's
 own reason, unshortened, so recorded Echo names and earlier facts stay exact.
@@ -471,9 +472,9 @@ guessed for such a record. A run paused in this session without such a record
 keeps its phase line, such as "Paused", with its reason.
 
 Paused, restored, already selected and settling records do not all have an
-eligible Continue. The headline says "until it settles or you continue past it"
-only where an explicit Continue is offered, meaning the record is eligible or
-its check is running or ready. Otherwise it says "until it settles". A record
+eligible Continue. The headline says "until it settles or a new run started
+with Start keeps it as history" only where the record is eligible or its
+check is running or ready. Otherwise it says "until it settles". A record
 with only an explanation offers **Why blocked...**, which starts no check. An
 eligible Continue first makes its read-only check and asks the player to
 confirm. It then archives the original receipt unchanged as unconfirmed

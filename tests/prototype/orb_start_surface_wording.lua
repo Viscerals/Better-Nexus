@@ -25,6 +25,9 @@ local function Restored(R)local v=R.ReasonView();return type(v)=='table' and v.p
 
 local ACTION='What you can do: start a new run with Start when it is available. The new run keeps this record as history.'
 local EMPTY_HISTORY='No run is listed here for this session. A run started with Start is not recorded on this page.'
+local HOLD='Saved Build, lock and Wishlist upload changes can wait until it settles'
+local HEADLINE='Previous result is unresolved: '..HOLD..'.'
+local HEADLINE_START='Previous result is unresolved: '..HOLD..' or a new run started with Start keeps it as history.'
 
 -- A restored record: its spend observed with its offer, no recorded choice,
 -- and no Orb offer open after the reload.
@@ -156,7 +159,7 @@ do
 end
 
 -- 5. Each language: its own Start label, not its Continue label, and not the English.
-local ENGLISH={}
+local ENGLISH,ENGLISH_QUIET={},{}
 for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  if NexusOrbRuntime then NexusOrbRuntime:SetScript('OnUpdate',nil);NexusOrbRuntime:SetScript('OnEvent',nil);NexusOrbRuntime:Hide() end
  if NexusOrbAuto then NexusOrbAuto:SetScript('OnUpdate',nil);NexusOrbAuto:SetScript('OnEvent',nil);NexusOrbAuto:Hide() end
@@ -171,11 +174,30 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   observes=L.Format('orb.runtime.blocked_observes_after_reload',{subject='X'}),
   cannot=L.Format('orb.runtime.blocked_cannot_confirm',{subject='X'}),
   history=L.Text('orb.status.history_none_started'),
+  headline=L.Text('orb.status.headline_recovery_continue'),
+  paused=L.Text('orb.status.headline_paused_continue'),
+  exit=L.Text('orb.runtime.no_exit'),
+  exits=L.Text('orb.recovery.offer_open_proposed_exits'),
+ }
+ -- Texts that name no control: the record is not told to Start by them.
+ local quiet={
+  headline=L.Text('orb.status.headline_recovery'),
+  paused=L.Text('orb.status.headline_paused'),
+  unobservable=L.Text('orb.recovery.unobservable'),
+  route=L.Text('orb.recovery.offer_open_proposed_route'),
  }
  if not language then
-  ENGLISH=texts
+  ENGLISH=texts;ENGLISH_QUIET=quiet
   check(texts.action==ACTION and texts.history==EMPTY_HISTORY,'English: the catalog holds the sentences the window shows')
+  check(texts.headline==HEADLINE_START and quiet.headline==HEADLINE,'English: the catalog holds the first lines the window shows')
+  for name,text in pairs(quiet) do
+   check(text:find('Continue',1,true)==nil and text:find('Start',1,true)==nil,'English '..name..': names no control: '..text)
+  end
  else
+  for name,text in pairs(quiet) do
+   check(type(text)=='string' and text~='' and text~=ENGLISH_QUIET[name],language..' '..name..': the pack has its own text')
+   check(text:find(continue,1,true)==nil and text:find(start,1,true)==nil,language..' '..name..': names no control: '..text)
+  end
   check(L.ActiveLanguage()==language,language..': the session language is active')
   for name,text in pairs(texts) do
    check(type(text)=='string' and text~='' and text~=ENGLISH[name],language..' '..name..': the pack has its own text')
@@ -213,6 +235,52 @@ do
   'unattributed gain: with the run ON the refusal is the sentence of the run: '..tostring(why))
  check(tostring(why):find('Continue',1,true)==nil,'unattributed gain: the refusal does not name Continue')
  M.Stop()
+end
+
+-- 7. The first line says what the record can hold and nothing else: with the
+-- record in place a Start can start, so the line does not say a new Orb run
+-- or ordinary rolling waits; and no line names a control the window hides.
+local function Window(H)
+ SlashCmdList.NEXUS('orbs');H.Advance(.3)
+ local f=NexusOrbPanel;local lines=StatusLines(f);f:Hide()
+ return lines,table.concat(lines,' ')
+end
+do
+ local H,R,A,O=Setup()
+ local spends,requests=H.Count('orb-spend'),O.requests
+ local lines,all=Window(H)
+ check(lines[1]==HEADLINE_START,'class record: the first line: '..tostring(lines[1]))
+ check(Nexus.OrbAuto.CanStart()==true and R.BlocksOrdinary()==true,
+  'class record: what the first line says is so: a Start can start and a change waits')
+ check(all:find('no new Orb run',1,true)==nil and all:find('ordinary roll',1,true)==nil,
+  'class record: no line says a new Orb run or ordinary rolling waits: '..all)
+ check(all:find('Continue',1,true)==nil,'class record: no line names Continue: '..all)
+ -- No Orbs: nothing links the record to a result.
+ O.charges=0;S.Pass(H,R,A)
+ lines,all=Window(H)
+ check(R.RecoveryView().recovery=='UNOBSERVABLE','no result: setup: the record cannot be linked to a result')
+ check(all:find('The record and its spending exposure are kept. Nothing is retried, refunded or deleted.',1,true)~=nil
+  and all:find('block on new Orb runs',1,true)==nil,'no result: the details claim no block on new Orb runs: '..all)
+ check(all:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself.',1,true)~=nil,
+  'no result: the details name the Start exit under its condition: '..all)
+ check(all:find('Continue',1,true)==nil,'no result: no line names Continue: '..all)
+ check(H.Count('orb-spend')==spends and O.requests==requests and R.BlocksOrdinary()==true,
+  'guard: reading the window spends, sends and releases nothing')
+end
+-- A record whose choice was sent and whose result is owed.
+do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));H.Offer();H.Advance(.5)
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A)
+ assert(Restored(R) and R.RecoveryView().recovery=='WAIT_RESULT','setup: restored record waiting for its result')
+ local lines,all=Window(H)
+ check(lines[1]==HEADLINE,'owed result: the first line: '..tostring(lines[1]))
+ check(lines[2]=='What you can do: follow the details below.','owed result: the action line names no hidden control: '..tostring(lines[2]))
+ check(all:find('Why blocked',1,true)==nil and all:find('Continue',1,true)==nil and all:find('Start',1,true)==nil,
+  'owed result: no line names a hidden control, and the record is not told to Start: '..all)
+ check(R.BlocksOrdinaryChange()==true,'owed result: guard: the record still holds a change')
 end
 
 print('PASS orb_start_surface_wording: '..checks..' checks')

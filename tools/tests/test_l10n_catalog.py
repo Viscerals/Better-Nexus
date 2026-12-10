@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("5dd3b702d218b7b77afaf1a72c43f5205f26c977847b7591814fa6dbb4a69d32", 3464167),
-        "blob": "6e428322320ff9748c9885155e2af8cc29678f4c",
+        "canonical": ("a3d545e82b192052a64502d79c3238f164a54ac111db7db6281ac4b434fe2601", 3460671),
+        "blob": "02b7ac73ba66daa1dae6c7292a1d20d4d2cb0728",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -372,8 +372,17 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "run control the Orb window shows, in every pack: orb.status.action_continue, "
                        "orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm no longer "
                        "name the hidden Continue, and orb.status.history_none_started says a run started with "
-                       "Start is not recorded on the Run history page",
-        "physical": ("6f41e50dfe1e835daf58d37067eb34063cc7ce96955c34517a0b460815022e4f", 3489868)},
+                       "Start is not recorded on the Run history page; then "
+                       "(was blob 6e428322..., canonical 5dd3b702..., 3464167 bytes) the Orb window's "
+                       "first line and its Details follow the Start/Stop window in every pack: the four "
+                       "orb.status.headline_* texts name what an unresolved record can hold (Saved Build, "
+                       "lock and Wishlist upload changes), not a refused Orb run or ordinary roll, and "
+                       "where they named continuing past it they name a new run started with Start; "
+                       "orb.runtime.no_exit and orb.recovery.offer_open_proposed_exits name that run in "
+                       "place of the hidden Continue, orb.recovery.offer_open_proposed_route no longer "
+                       "sends the player to a hidden explanation, and orb.recovery.unobservable no "
+                       "longer claims a block on new Orb runs and ordinary rolling",
+        "physical": ("e5f71fc38c9558640c432f13c4806e8074cca9d82d182ba2bc55a3958f0ac5ec", 3486372)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -484,12 +493,12 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # instead of the hidden Continue, and orb.status.history_none_started says a run started with
 # Start is not recorded on the Run history page.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "a0a7ab8c429a1d0099080ad74e23e8d9e6ffde0ce38e7128122049e045571b17",
-    "deDE": "2a30d920e8d2e72a447c0282603c43e195a6b4c04b64d34c908be72c26a5e4fe",
-    "esES": "50bc2daf92b87762c630cdb7f2ef0ce2c8ec5f4c7c90e7e526a65fbb383c832e",
-    "plPL": "be1fbe5d8818216d5da47bb54b680ca3b255ab72775f1519ceb50fdf42723eeb",
-    "ptBR": "0c2127aa0ca9686396d24c59e9e8e216e06ca346267314fe16b159a7cf052b2e",
-    "ruRU": "b25d96c9177593aea6621c0c9a3a7baac1ed45fc966b387e1f43e00cd1277a9d",
+    "frFR": "b734b222094a4e45470c320c7f9114544db74d83c6dab83a5ca093cf928a855f",
+    "deDE": "a0f7505e2ef286d5ff1f92511ba6c15cefba873985ac33fde5f1130af28349fa",
+    "esES": "4afca33aabeffdc1e371d273e254f1ebfd289bdacadda278ceeb2d326bf93166",
+    "plPL": "e9e0189a366c4cef0b32e5f09f70ed2792c5df9f99f5dcb93fc395cf0cd00199",
+    "ptBR": "e9eee5333837aa46976145c52a727f93de5e0e4bf88351f1041029400e71128a",
+    "ruRU": "fc5a42f1de6238acebe96e163c413993b33f8cf21331ba18aef747cc0b313827",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

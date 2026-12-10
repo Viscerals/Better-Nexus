@@ -233,8 +233,9 @@ again. A loading event is only a reason to start over: it is never readiness.
   "Paused - a result restored after a reload is unresolved…". It stays PAUSED: no state, history,
   gate, settlement, Continue, limit, authorization or spend rule changes. A run paused in this
   session keeps "Paused" with its reason.
-* Where Continue is offered (eligible, checking or ready), the headline says the result blocks
-  "until it settles or you continue past it"; otherwise it keeps "until it settles".
+* Where the record is eligible (or its check is running or ready), the headline says changes can
+  wait on the result "until it settles or a new run started with Start keeps it as history";
+  otherwise it keeps "until it settles".
 * A receipt saved by an older version without its approved maximum keeps the configured fallback
   as its gate, but the Orb windows say "maximum not recorded" instead of naming a number
   (display-only `limitUnrecorded`).

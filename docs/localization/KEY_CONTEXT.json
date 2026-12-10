@@ -22771,10 +22771,10 @@
     {
       "key": "orb.status.headline_paused",
       "kind": "text",
-      "english": "Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles.",
+      "english": "Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Headline of a paused run whose unresolved result was restored after a reload.",
+      "meaning": "Headline of a paused run whose unresolved result was restored after a reload. Says what the record can hold: Saved Build (a product term, kept in English), lock and Wishlist upload changes, until it settles. It does not hold a new Orb run or ordinary rolling.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -22782,10 +22782,10 @@
     {
       "key": "orb.status.headline_paused_continue",
       "kind": "block",
-      "english": "Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.",
+      "english": "Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "As orb.status.headline_paused, when an explicit Continue is offered. v6 contract: a block (up to 1024 bytes); translate completely, keeping every fact. Add no line break (the receiver wraps). Keep: paused; a result restored after a reload is unresolved; neither a new Orb run nor an ordinary roll until it settles (its outcome becomes determined) OR the player explicitly continues PAST it.",
+      "meaning": "As orb.status.headline_paused, for a record a new run can keep as history. v6 contract: a block (up to 1024 bytes); translate completely, keeping every fact. Add no line break (the receiver wraps). Keep: paused; a result restored after a reload is unresolved; Saved Build, lock and Wishlist upload changes can wait until it settles (its outcome becomes determined) OR a new run started with Start keeps it as history. Start is the window's button: use its label.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -22793,10 +22793,10 @@
     {
       "key": "orb.status.headline_recovery",
       "kind": "text",
-      "english": "Previous result is unresolved: no new Orb run or ordinary roll until it settles.",
+      "english": "Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "First line of the status box while an earlier Orb result is unresolved. Blocks both new Orb runs and ordinary rolling.",
+      "meaning": "First line of the status box while an earlier Orb result is unresolved. Says what the record can hold: Saved Build, lock and Wishlist upload changes, until it settles. It does not hold a new Orb run or ordinary rolling.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -22804,10 +22804,10 @@
     {
       "key": "orb.status.headline_recovery_continue",
       "kind": "text",
-      "english": "Previous result is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.",
+      "english": "Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "As orb.status.headline_recovery, when an explicit Continue is offered.",
+      "meaning": "As orb.status.headline_recovery, for a record a new run started with Start can keep as history. Start is the window's button: use its label.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -38617,7 +38617,7 @@
       "resultLimitBytes": 2048,
       "lines": true,
       "group": "orb",
-      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the two exit classes (orb.recovery.offer_open_proposed_exits), 3 where to look and what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 1: keep that the earlier offer is still open, that Nexus proposed {echo} before the reload and the call was refused before it reached the game, that ONLY choosing that SAME Echo in the game's offer window can confirm (a different Echo cannot), and that the record and its spending exposure are kept.",
+      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 1: keep that the earlier offer is still open, that Nexus proposed {echo} before the reload and the call was refused before it reached the game, that ONLY choosing that SAME Echo in the game's offer window can confirm (a different Echo cannot), and that the record and its spending exposure are kept.",
       "consumer": "ui/OrbPanel.lua truthful / Continue body (Orb phrasebook format)",
       "familySurface": "remainder_orb: Orb window (Orbs / Lost Memories), Continue window, history and mini panel (status); family coverage PENDING review",
       "cohort": "fullui:remainder_orb"
@@ -38658,7 +38658,7 @@
     {
       "key": "orb.recovery.unobservable",
       "kind": "block",
-      "english": "The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record, its spending exposure, and the block on new Orb runs and ordinary rolling are kept. Nothing is retried, refunded or deleted.",
+      "english": "The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record and its spending exposure are kept. Nothing is retried, refunded or deleted.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -39498,7 +39498,7 @@
     {
       "key": "orb.runtime.no_exit",
       "kind": "block",
-      "english": " For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation. Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself.",
+      "english": " If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. Starts with a space: it follows another sentence; keep the leading space. Slash commands (/nexus orbs, /reload) are literal.",
@@ -47270,10 +47270,10 @@
     {
       "key": "orb.recovery.offer_open_proposed_exits",
       "kind": "block",
-      "english": "For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation.",
+      "english": "If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the two exit classes (orb.recovery.offer_open_proposed_exits), 3 where to look and what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 2: keep both exit classes apart. The original no-choice class: only after a reload, a client-observed spend, no USABLE recorded choice, no open offer, and after a read-only check. Separately, a stopped attribution-ambiguous action: its fresh distinct chosen gain is actually owned. BOTH exits need a quiet read-only check AND the player's confirmation.",
+      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 2: one conditional sentence. IF the record retains an observation of this spend, has no USABLE recorded choice and no offer is open, THEN a new run started with Start in /nexus orbs keeps the record as history and ends this block. /nexus orbs is a command (verbatim); Start is the window's button: use its label.",
       "consumer": "Orb window (Orbs / Lost Memories), Continue window, history and mini panel status",
       "familySurface": "v6_source16_supplemental: Orb window (Orbs / Lost Memories), Continue window, history and mini panel (status); family coverage PENDING review",
       "cohort": "fullui:v6_source16_supplemental"
@@ -47281,10 +47281,10 @@
     {
       "key": "orb.recovery.offer_open_proposed_route",
       "kind": "block",
-      "english": "Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself. Nexus will not choose or spend.",
+      "english": "Nexus does not clear it by itself. Nexus will not choose or spend.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the two exit classes (orb.recovery.offer_open_proposed_exits), 3 where to look and what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 3: /nexus orbs is a command (verbatim) and explains THIS record's eligibility; Nexus never continues by itself, and will not choose or spend.",
+      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 3: Nexus does not clear the block by itself, and will not choose or spend.",
       "consumer": "Orb window (Orbs / Lost Memories), Continue window, history and mini panel status",
       "familySurface": "v6_source16_supplemental: Orb window (Orbs / Lost Memories), Continue window, history and mini panel (status); family coverage PENDING review",
       "cohort": "fullui:v6_source16_supplemental"

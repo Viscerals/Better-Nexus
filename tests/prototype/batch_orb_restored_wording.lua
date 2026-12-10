@@ -113,7 +113,8 @@ C.scenario('N restored class whose locked Echoes changed',function()
  print('OBSERVED','N recovery='..printable(Kind(M)),'reason='..printable(reason))
  C.setup(Kind(M)=='PERMANENT_CHANGED','N: the changed locked Echoes are recognised (PERMANENT_CHANGED)',Kind(M))
  C.expect(not ClaimsConfirmed(reason),'N: the recovery instruction with the no-exit sentence does not call the spend confirmed',reason)
- C.guard(tostring(reason):find('Continue',1,true)~=nil,'N: the instruction still names the player\'s Continue as the exit',reason)
+ C.guard(tostring(reason):find('a new run started with Start in /nexus orbs keeps the record as history and ends this block',1,true)~=nil and tostring(reason):find('Continue',1,true)==nil,
+  'N: the instruction names Start, the control the window shows, as the conditional exit, and no Continue',reason)
  C.guard(M.BlocksOrdinary()==true and R.Saved()~=nil and M.Status().spent==170,'N: the receipt, its counted spend and the block are kept')
 end)
 
