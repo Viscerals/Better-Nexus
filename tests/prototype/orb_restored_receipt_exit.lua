@@ -481,5 +481,21 @@ for label,field in pairs({['offered keys missing']='offeredKeys',['selection fla
  check(OrbRefused(A.LockPerk(410003)) and H.Count('lock')==0,label..': lock is refused and nothing is sent')
  check(R.BlocksOrdinary()==true,label..': the receipt is not history')
 end
+-- Each choice flag holds on its own.
+for label,other in pairs({['only "the choice may have been sent"']='choiceObserved',
+ ['only "the choice was observed"']='choiceMayHaveBeenSent'}) do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));H.Offer();H.Advance(.5)
+ assert(S.Receipt().choiceMayHaveBeenSent==true and S.Receipt().choiceObserved==true,'setup: both flags are recorded')
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H,function(row,state)
+  row.selectedKey=nil;state.selectedKey=nil;row[other]=nil;state[other]=nil
+ end);S.Pass(H,R,A);S.Rechecks(H,R,2);H.Advance(4)
+ assert(Restored(R) and S.Receipt()[other]==nil and S.Receipt().selectedKey==nil,'setup: restored receipt ('..label..')')
+ check(R.BlocksOrdinaryChange()==true,label..': the gate holds')
+ check(OrbRefused(A.LockPerk(410003)) and H.Count('lock')==0,label..': lock is refused and nothing is sent')
+ check(R.BlocksOrdinary()==true,label..': the receipt is not history')
+end
 
 print('PASS orb_restored_receipt_exit: '..checks..' checks')

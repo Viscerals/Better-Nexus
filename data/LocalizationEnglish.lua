@@ -3152,7 +3152,7 @@ Nexus.LocalizationEnglish = {
     ["orb.runtime.next_step_stop_open"] = "Stop this Orb run first, then open",
     ["orb.runtime.no_assigned_wishlist"] = "No assigned Wishlist",
     ["orb.runtime.no_authoritative_result"] = "No authoritative result arrived. Spending is paused; no action will be repeated.",
-    ["orb.runtime.no_exit"] = " If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself.",
+    ["orb.runtime.no_exit"] = " If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself.",
     ["orb.runtime.no_wishlist_selected"] = "No Wishlist selected",
     ["orb.runtime.nothing_changed"] = "Nothing was changed.",
     ["orb.runtime.orb_offer_shown"] = "An Orb offer is shown.",
@@ -3742,7 +3742,7 @@ Nexus.LocalizationEnglish = {
     ["orb.assignment.identity_found_reason"] = "{reason}.",
     ["orb.assignment.identity_found_reason_open_editor"] = "{reason}. Open the Wishlist Editor to choose and confirm its locked targets.",
     ["orb.recovery.offer_open_proposed_exits"] = "If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block.",
-    ["orb.recovery.offer_open_proposed_route"] = "Nexus does not clear it by itself. Nexus will not choose or spend.",
+    ["orb.recovery.offer_open_proposed_route"] = "Nexus starts no run by itself. Nexus will not choose or spend.",
     -- v8_source16_journal_names (2)
     ["journal.provider.generated_echo_name"] = "Echo name unavailable (#{id})",
     ["journal.provider.generated_tome_name"] = "Tome name unavailable: {echoes}",

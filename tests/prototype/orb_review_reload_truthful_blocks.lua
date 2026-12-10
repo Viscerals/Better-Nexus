@@ -29,7 +29,8 @@ check(s.reason:find('Desired A',1,true)~=nil,'the instruction names the proposed
 check(s.reason:find('only if you choose that same Echo',1,true)~=nil,'the instruction limits what can be confirmed')
 check(s.reason:find('different Echo',1,true)~=nil and s.reason:find('retains an observation of this spend and has no usable recorded choice, and no offer is open',1,true)~=nil
  and s.reason:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block',1,true)~=nil
- and s.reason:find('Nexus does not clear it by itself',1,true)~=nil and not s.reason:find('only exit',1,true),
+ and s.reason:find('Nexus starts no run by itself',1,true)~=nil and not s.reason:find('does not clear it',1,true)
+ and not s.reason:find('only exit',1,true),
  'the instruction states the different-choice consequence and the conditional Start exit')
 check(not s.reason:find('Continue',1,true),'the instruction names no Continue, a control the Orb window does not show: '..s.reason)
 check(s.recovery.kind=='OFFER_OPEN' and s.recovery.proposed==true,'open offer with a proposed key')

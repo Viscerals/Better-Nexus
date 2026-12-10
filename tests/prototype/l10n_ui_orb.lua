@@ -627,7 +627,7 @@ end
 -- paragraphs joined by one space at the receiver.
 local SEG1="The earlier Orb offer is still open. Before the reload Nexus proposed %s for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept."
 local SEG2="If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block."
-local SEG3="Nexus does not clear it by itself. Nexus will not choose or spend."
+local SEG3="Nexus starts no run by itself. Nexus will not choose or spend."
 -- The producer's own composition (core/OrbRuntime.lua RECOVERY_TEXT):
 -- its literal head, then the shared KEPT and NO_EXIT constants, then the tail.
 local ORB_SRC=S.readFile('core/OrbRuntime.lua')

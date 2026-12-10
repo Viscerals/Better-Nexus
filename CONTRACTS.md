@@ -158,8 +158,9 @@ This file has two parts.
       `Why blocked...` the action line points to the details instead. Other
       sentences still name Continue and are unchanged: the one for an action
       whose spend this client did not observe (it says Continue does not
-      apply), the attribution refusal above, and the pause and refusal texts
-      of an action submitted in this session.
+      apply), the attribution refusal above and its sentence under
+      `Details:`, and the pause and refusal texts of an action submitted in
+      this session.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

@@ -2292,7 +2292,7 @@ local function EnsureDetailPanel(parent)
         local selected = ShownSelected()
         if not selected then return end
         local projection = EnsureCommunityProjection()
-        local detail = selected and projection
+        local detail = projection
             and projection.Detail(selected, ProjectionContext()) or nil
         local b = detail and detail.build or nil
         if not b then
@@ -2734,7 +2734,8 @@ local function RefreshDetailPanel(buildId, listPending)
     if detailPanel._nexusShownId ~= buildId and detailPanel.bodyScroll then
         detailPanel.bodyScroll:SetVerticalScroll(0)
     end
-    detailPanel._nexusShownId = buildId
+    -- Shown only once drawn: set again at the end of this function.
+    detailPanel._nexusShownId = nil
 
     local c = CLASS_COLOR[(build.class or ""):upper()] or {1,1,1}
     detailPanel.title:SetTextColor(c[1],c[2],c[3])
@@ -3023,6 +3024,7 @@ local function RefreshDetailPanel(buildId, listPending)
 
     LayoutDetailPanel(detailPanel)
     detailPanel:Show()
+    detailPanel._nexusShownId = buildId
 end
 
 ------------------------------------------------------------------------

@@ -157,7 +157,7 @@ local ENGLISH={
     ["orb.note.mini_close_keeps_run"]="Closing this panel does not stop the run.",
     ["orb.recovery.offer_open_proposed"]="The earlier Orb offer is still open. Before the reload Nexus proposed {echo} for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept.",
     ["orb.recovery.offer_open_proposed_exits"]="If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block.",
-    ["orb.recovery.offer_open_proposed_route"]="Nexus does not clear it by itself. Nexus will not choose or spend.",
+    ["orb.recovery.offer_open_proposed_route"]="Nexus starts no run by itself. Nexus will not choose or spend.",
     ["orb.status.action_continue"]="What you can do: start a new run with Start when it is available. The new run keeps this record as history.",
     ["orb.status.action_finish_check"]="What you can do: finish or cancel the check in the Continue window.",
     ["orb.status.action_follow_details"]="What you can do: follow the details below.",
@@ -931,7 +931,7 @@ local ORB_REMAINDER={exact={
     ["Stop this Orb run first, then open"]="orb.runtime.next_step_stop_open",
     ["No assigned Wishlist"]="orb.runtime.no_assigned_wishlist",
     ["No authoritative result arrived. Spending is paused; no action will be repeated."]="orb.runtime.no_authoritative_result",
-    [" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself."]="orb.runtime.no_exit",
+    [" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself."]="orb.runtime.no_exit",
     ["No Wishlist selected"]="orb.runtime.no_wishlist_selected",
     ["Nothing was changed."]="orb.runtime.nothing_changed",
     ["An Orb offer is shown."]="orb.runtime.orb_offer_shown",
@@ -1117,7 +1117,7 @@ end
 -- its whole English). Shown joined by one space only when every paragraph
 -- has a valid candidate; otherwise the whole exact English.
 local SEGMENTED={
-    {head="The earlier Orb offer is still open. Before the reload Nexus proposed ", tail=" for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself. Nexus will not choose or spend.", slot="echo",
+    {head="The earlier Orb offer is still open. Before the reload Nexus proposed ", tail=" for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself. Nexus will not choose or spend.", slot="echo",
         keys={"orb.recovery.offer_open_proposed","orb.recovery.offer_open_proposed_exits","orb.recovery.offer_open_proposed_route"}},
 }
 local function segmentedShown(value)
@@ -1359,12 +1359,12 @@ local function compactTarget(t)
     elseif lostApproval(t) then return nil,T("orb.status.compact_paused_lost") end
     return nil
 end
--- An unresolved earlier result, in layers: what it blocks, what the player can
--- do now (by the actual Continue state), then the runtime's own reason,
--- unshortened, so recorded Echo names and earlier facts stay exact. A record
--- restored after a reload that keeps the run paused reads in the same layers,
--- under its own label; it stays PAUSED and every gate is unchanged. Where an
--- explicit Continue is offered, settling is not the only way on.
+-- An unresolved earlier result, in layers: what it can hold, what the player
+-- can do now, then the runtime's own reason, unshortened, so recorded Echo
+-- names and earlier facts stay exact. A record restored after a reload that
+-- keeps the run paused reads in the same layers, under its own label; it
+-- stays PAUSED and every gate is unchanged. Where a new run started with
+-- Start can keep the record as history, settling is not the only way on.
 local RECOVERY_HEADLINE="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles."
 local RECOVERY_HEADLINE_CONTINUE="Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history."
 local PAUSED_HEADLINE="Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles."

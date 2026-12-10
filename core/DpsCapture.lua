@@ -810,7 +810,7 @@ end
 -- The supported envelope is the only objective test available at this
 -- boundary. An ordinary pool above it is not a possible current loadout: it
 -- can only come from two sources that describe different moments, so the
--- capture is not recorded, with its counts retained, instead of writing a record
+-- capture is not recorded, its counts retained, instead of writing a record
 -- the catalog must reject - and instead of replacing a valid earlier record
 -- with a derived one that cannot be true. Locked copies are held copies of
 -- occupied records, counted by the native journal's client lock gate against

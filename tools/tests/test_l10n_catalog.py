@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("a3d545e82b192052a64502d79c3238f164a54ac111db7db6281ac4b434fe2601", 3460671),
-        "blob": "02b7ac73ba66daa1dae6c7292a1d20d4d2cb0728",
+        "canonical": ("4d93a3374d4f979b3dc4a68d0b05fae109c5949725370d56f8871fb77d09ef8e", 3460805),
+        "blob": "9e8386237767aca86de342b57ad5af02f60ae70c",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -381,8 +381,13 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "orb.runtime.no_exit and orb.recovery.offer_open_proposed_exits name that run in "
                        "place of the hidden Continue, orb.recovery.offer_open_proposed_route no longer "
                        "sends the player to a hidden explanation, and orb.recovery.unobservable no "
-                       "longer claims a block on new Orb runs and ordinary rolling",
-        "physical": ("e5f71fc38c9558640c432f13c4806e8074cca9d82d182ba2bc55a3958f0ac5ec", 3486372)},
+                       "longer claims a block on new Orb runs and ordinary rolling; then "
+                       "(was blob 02b7ac73..., canonical a3d545e8..., 3460671 bytes) orb.runtime.no_exit and "
+                       "orb.recovery.offer_open_proposed_route end \"Nexus starts no run by itself\" in every "
+                       "pack (a change can itself keep such a record as history, so \"does not clear it\" "
+                       "was untrue there), and the four ruRU orb.status.headline_* texts say the changes "
+                       "can wait, as the other packs do",
+        "physical": ("7b4fb05a0a826cbacd0061b979b3bf9051efb1a76d8eac2ed18115079df68dc4", 3486506)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -493,12 +498,12 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # instead of the hidden Continue, and orb.status.history_none_started says a run started with
 # Start is not recorded on the Run history page.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "b734b222094a4e45470c320c7f9114544db74d83c6dab83a5ca093cf928a855f",
-    "deDE": "a0f7505e2ef286d5ff1f92511ba6c15cefba873985ac33fde5f1130af28349fa",
-    "esES": "4afca33aabeffdc1e371d273e254f1ebfd289bdacadda278ceeb2d326bf93166",
-    "plPL": "e9e0189a366c4cef0b32e5f09f70ed2792c5df9f99f5dcb93fc395cf0cd00199",
-    "ptBR": "e9eee5333837aa46976145c52a727f93de5e0e4bf88351f1041029400e71128a",
-    "ruRU": "fc5a42f1de6238acebe96e163c413993b33f8cf21331ba18aef747cc0b313827",
+    "frFR": "60f634b1119e4dbb717439acb7a84288a4a091ec3213498b82c5dffb48e22e12",
+    "deDE": "7ff4880ec7ac37331ce536e66cc1192c99faad66dc64c4c2afdfa1c99b681ea9",
+    "esES": "ee3b624a5f0bc1d67065993538a896282b5bdf416577af3152f825f28e5d6b60",
+    "plPL": "a57e1785a07844281f895cd89c8399b8e403eec9eea8c3705ed2c033881cd899",
+    "ptBR": "fa121ab607ebe5daefcea613a6868e51e2d8fdcb27306296cf7aeed043e8652d",
+    "ruRU": "d089b07b8dc9fd299d1593aa202a5c30975aac875a68fb38580bf59a8c19c129",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

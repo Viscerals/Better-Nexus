@@ -227,8 +227,9 @@ again. A loading event is only a reason to start over: it is never readiness.
 
 ### How the Orb window states an unresolved record (M7, display only)
 
-* A restored receipt reads in layers: what it blocks, what the player can do now (by the actual
-  Continue state), then the runtime's reason, unshortened. M7 applies the same layers to a
+* A restored receipt reads in layers: what it can hold, what the player can do now (a new run
+  with Start where one can keep the record as history, otherwise the details), then the runtime's
+  reason, unshortened. M7 applies the same layers to a
   restored receipt the runtime keeps PAUSED (for example the loadout hold), under its own label
   "Paused - a result restored after a reload is unresolved…". It stays PAUSED: no state, history,
   gate, settlement, Continue, limit, authorization or spend rule changes. A run paused in this

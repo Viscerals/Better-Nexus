@@ -39498,7 +39498,7 @@
     {
       "key": "orb.runtime.no_exit",
       "kind": "block",
-      "english": " If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself.",
+      "english": " If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. Starts with a space: it follows another sentence; keep the leading space. Slash commands (/nexus orbs, /reload) are literal.",
@@ -47281,7 +47281,7 @@
     {
       "key": "orb.recovery.offer_open_proposed_route",
       "kind": "block",
-      "english": "Nexus does not clear it by itself. Nexus will not choose or spend.",
+      "english": "Nexus starts no run by itself. Nexus will not choose or spend.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 3: Nexus does not clear the block by itself, and will not choose or spend.",

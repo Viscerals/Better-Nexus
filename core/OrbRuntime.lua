@@ -38,7 +38,7 @@ local WORLD_LOADING="A loading screen is in progress. Wait until the world is re
 local WORLD_SETTLING="The world just loaded. Wait a moment before Orb spending."
 -- Continue is a bounded class, not an exit for every unresolved receipt.
 local KEPT=" The record and its spending exposure are kept."
-local NO_EXIT=" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself."
+local NO_EXIT=" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself."
 local UNOBSERVED=" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. Continue does not apply to this record. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."
 -- The game's lifecycle as this owner's frame saw it (local facts only; they say
 -- nothing about the server). epoch counts every loading transition (leave or
@@ -3017,12 +3017,13 @@ local CAN_PROGRESS={CHECKING=true,UNREADABLE=true,WAIT_RESULT=true,LOADOUT_UNKNO
 local CAN_PROGRESS_OBSERVING={OFFER_OPEN=true,WAIT_OFFER=true}
 function M.BlockReason(subject)
     subject=type(subject)=="string" and subject or "This action"
+    local owned=subject.." is paused: Orb refinement owns the current action."
     -- A Start/Stop run's own request awaits the game's answer: that is the
     -- wait (the same sentence as the earlier runtime's own run), not an older
     -- receipt's state, which is history and does not cause it.
     local auto=Nexus.OrbAuto
     if auto and auto.Active() and auto.OrdinaryOpen and not auto.OrdinaryOpen() then
-        return subject.." is paused: Orb refinement owns the current action."
+        return owned
     end
     if not run then return nil end
     local p=run.pending
@@ -3030,7 +3031,7 @@ function M.BlockReason(subject)
     -- is history by then, and its sentences would name an exit (a new Start,
     -- or the hidden Continue) for what is under way.
     if p and p.restored and not run.running and auto and auto.Active() then
-        return subject.." is paused: Orb refinement owns the current action."
+        return owned
     end
     if p and run.snap and run.snap.attribution then
         local refusal=RC.archiveExitRefusal()
@@ -3048,7 +3049,7 @@ function M.BlockReason(subject)
         end
         return subject.." is blocked: an earlier Orb action cannot be confirmed. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block; Nexus does not clear it by itself. Open /nexus orbs for details."
     end
-    if run.running then return subject.." is paused: Orb refinement owns the current action." end
+    if run.running then return owned end
     if p then return subject.." is blocked: a submitted Orb action is unresolved. Finish its offer in the game; Nexus confirms it only from the matching result. If it cannot be confirmed, reload the game: Continue in /nexus orbs may then apply." end
     if run.state=="PAUSED" or run.state=="LIMIT" then return subject.." is blocked: an Orb run is paused. Press Stop in /nexus orbs to end that run." end
     return nil

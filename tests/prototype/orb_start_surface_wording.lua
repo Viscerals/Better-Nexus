@@ -261,8 +261,12 @@ do
  check(R.RecoveryView().recovery=='UNOBSERVABLE','no result: setup: the record cannot be linked to a result')
  check(all:find('The record and its spending exposure are kept. Nothing is retried, refunded or deleted.',1,true)~=nil
   and all:find('block on new Orb runs',1,true)==nil,'no result: the details claim no block on new Orb runs: '..all)
- check(all:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus does not clear it by itself.',1,true)~=nil,
+ check(all:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself.',1,true)~=nil,
   'no result: the details name the Start exit under its condition: '..all)
+ -- This record holds no change: the gate itself keeps it as history at the
+ -- next one. The details must not say that Nexus does not clear it.
+ check(R.BlocksOrdinaryChange()==false and all:find('does not clear it',1,true)==nil,
+  'no result: a record the gate itself keeps as history is not said to be cleared by nobody: '..all)
  check(all:find('Continue',1,true)==nil,'no result: no line names Continue: '..all)
  check(H.Count('orb-spend')==spends and O.requests==requests and R.BlocksOrdinary()==true,
   'guard: reading the window spends, sends and releases nothing')

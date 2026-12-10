@@ -311,9 +311,10 @@ this window.
 An unresolved earlier result reads in layers in the window's status: first
 what it can hold ("Previous result is unresolved: Saved Build, lock and
 Wishlist upload changes can wait until it settles."; it does not hold a new
-Orb run or ordinary rolling), then what you can do now, by the Continue state actually
-shown (**Continue...**, **Why blocked...**, **Review check...**, or finishing or
-cancelling a check in the Continue window), then `Details:` with the runtime's
+Orb run or ordinary rolling), then what you can do now (a new run with Start
+where one can keep the record as history, otherwise the details below; the
+window hides **Continue...**, **Why blocked...** and **Review check...**),
+then `Details:` with the runtime's
 own reason, unshortened, so recorded Echo names and earlier facts stay exact.
 The Start/Stop window hides **Continue...**, so for an eligible record that
 line names **Start**, which keeps the record as history. A
@@ -458,9 +459,10 @@ assignment it reads at that moment.
 ### Unresolved records
 
 In the full window, an unresolved earlier result reads in layers. First comes
-what it blocks. Next comes what the player can do now, from the actual Continue
-state: **Continue...**, **Why blocked...**, **Review check...** or the open
-check. Last come the details: the runtime reason, unshortened. This layout
+what it can hold. Next comes what the player can do now: a new run with Start
+where one can keep the record as history, otherwise the details below (the
+window hides **Continue...**, **Why blocked...** and **Review check...**).
+Last come the details: the runtime reason, unshortened. This layout
 applies in `RECOVERY`. It also applies to a receipt restored after a reload that
 the runtime keeps `PAUSED` (for example by the loadout hold), and to another
 pending, nonrunning record whose Continue view offers its explanation. Only the
@@ -474,8 +476,8 @@ keeps its phase line, such as "Paused", with its reason.
 Paused, restored, already selected and settling records do not all have an
 eligible Continue. The headline says "until it settles or a new run started
 with Start keeps it as history" only where the record is eligible or its
-check is running or ready. Otherwise it says "until it settles". A record
-with only an explanation offers **Why blocked...**, which starts no check. An
+check is running or ready. Otherwise it says "until it settles". For a record
+with only an explanation the action line points to the details below. An
 eligible Continue first makes its read-only check and asks the player to
 confirm. It then archives the original receipt unchanged as unconfirmed
 (`ORB_RECOVERY_CONTINUE.md`). That is not settlement, retry, refund or deletion.
