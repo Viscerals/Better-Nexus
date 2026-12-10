@@ -25,12 +25,14 @@ shapes only; its claimed prior version and lineage stay NOT_VERIFIED (see check_
 Each optional product must ship a complete pack: every active key holds a valid entry of its
 kind. Entries are classified separately (CATEGORIES). English fallback never counts: missing,
 invalid, unknown, orphan, obsolete, blank and english_placeholder fail. english_placeholder is
-the English text itself without a matching legitimately_identical entryReview declaration, or
-the English text with only a difference that _shown sets aside (whitespace and Unicode format
-characters), which no declaration covers. blank is a valid entry of which _shown leaves
-nothing. draft (valid and not English by that comparison; no entry review declared) and the two
-declared categories are reported, not failed. Letter case is not folded and no wording is
-judged: a complete pack is not a reviewed translation. An
+the English text itself without a matching legitimately_identical entryReview declaration, or a
+text that differs from its English only in what _shown sets aside (Unicode format characters
+are dropped; each run of whitespace counts as one space, and none at either end). No
+declaration covers the second case: an entry meant to equal its English must hold the English
+bytes and be declared. blank is any other valid entry of which _shown leaves nothing. draft
+(valid and not English by that comparison; no entry review declared) and the two declared
+categories are reported, not failed. Letter case is not folded and no wording is judged: a
+complete pack is not a reviewed translation, and the summary says so on each pack line. An
 entryReview declaration counts only after the existing complete record contract of
 tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a documented claim
 and grants no review, rights or native acceptance.
@@ -721,10 +723,11 @@ def classify_pack(product, pack, release_row, declarations, active, retired, rev
         if review and (review[0] == 'legitimately_identical') != identical:
             problems.append(_problem('entry-review-contradiction', INPUT_PATHS['release'], key, product))
             review = None
-        shown = _shown(text)
         if identical:
             categories['legitimately_identical' if review else 'english_placeholder'].append(key)
-        elif shown == _shown(active[key]):
+            continue
+        shown = _shown(text)
+        if shown == _shown(active[key]):
             categories['english_placeholder'].append(key)
         elif not shown:
             categories['blank'].append(key)
@@ -1360,8 +1363,9 @@ def summary_lines(report, limit=12):
         catalog.get('lines')))
     for product in report.get('products', []):
         counts = ', '.join('%s %d' % (name, count) for name, count in product['counts'].items())
-        lines.append('pack %s: %s; %s' % (product['productId'],
-                                          'complete' if product['complete'] else 'INCOMPLETE', counts))
+        lines.append('pack %s: %s; %s' % (
+            product['productId'], 'complete (a valid entry for each key; no wording reviewed)'
+            if product['complete'] else 'INCOMPLETE', counts))
     runtime = report.get('runtime', {})
     probes = runtime.get('probes', [])
     lines.append('runtime: %s; %d runs; receiver probes %d PASS of %d (%s)' % (

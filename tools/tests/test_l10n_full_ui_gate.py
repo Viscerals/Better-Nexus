@@ -473,6 +473,8 @@ class PackCoverageMutants(unittest.TestCase):
             ('zero width space appended', text_key, words + '\u200b'),
             ('soft hyphen inside', text_key, 'My Bu\u00adilds'),
             ('byte order mark first', text_key, '\ufeff' + words),
+            ('word joiner appended', text_key, words + '\u2060'),
+            ('left-to-right mark first', text_key, '\u200e' + words),
             ('template with a trailing space', template_key, english[template_key] + ' '),
             ('block with a line feed for a space', block_key, english[block_key].replace(' ', '\n', 1)),
         ]
@@ -518,12 +520,14 @@ class PackCoverageMutants(unittest.TestCase):
                 self.assertEqual(codes(report), expected)
                 self.assertEqual(self.product(report, 'plPL')['categories']['english_placeholder'], [key])
 
-    def test_an_entry_that_shows_nothing_fails_as_blank(self):
-        key = 'panel.button.my_builds'
-        for text in ('\u00a0', '\u3000', '\u200b', '\u00a0 \u200b\ufeff'):
-            with self.subTest(text=ascii(text)):
+    def test_an_entry_of_only_whitespace_and_format_characters_is_blank(self):
+        text_key = 'panel.button.my_builds'
+        block_key = next(key for key, d in REDUCED_MODEL['declarations'].items() if d['kind'] == 'block')
+        for key, text in ((text_key, '\u00a0'), (text_key, '\u3000'), (text_key, '\u200b'),
+                          (text_key, '\u00a0 \u200b\ufeff'), (block_key, '\u00a0\n\u3000')):
+            with self.subTest(key=key, text=ascii(text)):
                 # The runtime contract still admits it (only ASCII whitespace alone is refused
-                # there), so it is not `invalid`; it is a pack entry with nothing to read.
+                # there), so it is not `invalid`.
                 self.assertIsNone(G.entry_problem(REDUCED_MODEL['declarations'][key], text))
                 def mutate(packs):
                     packs['deDE'][1][key] = text
@@ -535,20 +539,65 @@ class PackCoverageMutants(unittest.TestCase):
                 self.assertFalse(row['complete'])
                 self.assertTrue(self.product(report, 'frFR')['complete'])
 
+    def test_no_declaration_covers_a_blank_entry(self):
+        key, text = 'panel.button.my_builds', '\u00a0'
+        packs = synthetic_packs()
+        packs['plPL'][1][key] = text
+        release = json.loads(synthetic_release(packs))
+        release['entryReview']['declarations'].append({
+            'productId': 'plPL', 'key': key,
+            'translatedTextSha256': hashlib.sha256(text.encode()).hexdigest(),
+            'reviewer': 'x', 'decision': 'translated', 'evidenceReference': 'https://e.invalid',
+            'status': 'declared'})
+        report = G.evaluate(dict(REDUCED, packs=packs_source(packs),
+                                 release=json.dumps(release).encode('utf-8')))
+        self.assertEqual(codes(report), ['entry-blank'])
+        row = self.product(report, 'plPL')
+        self.assertEqual(row['categories']['blank'], [key])
+        self.assertNotIn(key, row['categories']['declared_translated'])
+
     def test_a_different_text_stays_a_draft_whatever_its_spacing(self):
         key = 'panel.button.my_builds'
         other = synthetic_packs()['esES'][1][key]
         self.assertNotEqual(other.casefold(), REDUCED_MODEL['active'][key].casefold())
-        # Letter case is not folded: `MY BUILDS` is reported as a draft, like any other text
-        # that reads differently from the English.
+        # The last two are the English with its space removed and with a combining accent
+        # added: neither is a difference _shown sets aside.
         for text in (other + ' ', ' ' + other, other.replace(' ', '\u00a0'), other + '\u200b',
-                     REDUCED_MODEL['active'][key].upper()):
+                     'MyBuilds', 'My Builds\u0301'):
             with self.subTest(text=ascii(text)):
                 def mutate(packs):
                     packs['esES'][1][key] = text
                 report = G.evaluate(composed(mutate))
                 self.assertEqual(report['problems'], [])
                 self.assertIn(key, self.product(report, 'esES')['categories']['draft'])
+
+    def test_english_in_another_letter_case_is_reported_as_a_draft(self):
+        # What the gate does today, recorded and not decided: shipped packs hold entries that
+        # differ from their English by letter case only, and whether such an entry is a
+        # translation is an open owner question. This test changes with that decision.
+        key = 'panel.button.my_builds'
+        def mutate(packs):
+            packs['esES'][1][key] = 'MY BUILDS'
+        report = G.evaluate(composed(mutate))
+        self.assertEqual(report['problems'], [])
+        self.assertIn(key, self.product(report, 'esES')['categories']['draft'])
+
+    def test_the_summary_says_that_complete_is_not_a_review(self):
+        def pack_lines(sources):
+            report = G.evaluate(sources)
+            report.pop('model', None)
+            return [line for line in G.summary_lines(dict(
+                report, sourceIdentity={}, runtime={}, verdict='PASS', notEvidenceOf='',
+                archive={'status': 'NOT_SUPPLIED'})) if line.startswith('pack ')]
+        lines = pack_lines(composed())
+        self.assertEqual(len(lines), len(REDUCED_MODEL['products']))
+        for line in lines:
+            self.assertIn(': complete (a valid entry for each key; no wording reviewed); draft ', line)
+        def mutate(packs):
+            del packs['deDE'][1]['panel.button.my_builds']
+        line = next(line for line in pack_lines(composed(mutate)) if line.startswith('pack deDE:'))
+        self.assertIn(': INCOMPLETE; draft ', line)
+        self.assertNotIn('reviewed', line)
 
     def test_stale_or_contradicting_declaration_is_refused(self):
         packs = synthetic_packs()
