@@ -618,6 +618,8 @@ NAMES += ['orb_restored_receipt_exit']
 NAMES += ['community_edit_stale_draft']
 # An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
 NAMES += ['autosave_spacing_retry']
+# Roll recorder: Reset clears the last error, and the export reads the saved history once.
+NAMES += ['roll_recorder_reset_export']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
