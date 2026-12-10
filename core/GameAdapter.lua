@@ -6416,46 +6416,34 @@ end
 -- than competing with wishlist saves for the same window.
 ------------------------------------------------------------------------
 
-local lastLockOpAt = -10
+-- Both directions go through one sender, so each refusal is stated once and
+-- a lock and an unlock share one spacing window. `action` is the Perk
+-- service's own name for the request.
+do
+    local lastLockOpAt = -10
 
-function A.LockPerk(spellId)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
-    if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
-    if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
-    spellId = tonumber(spellId)
-    if not spellId then return false, "invalid spellId" end
-    if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
-    local svc = PS()
-    local ok = svc and SafeCall(svc.LockPerk, spellId)
-    if ok then
-        lastLockOpAt = GetTime()
-        lockedProjectionRevision = lockedProjectionRevision + 1
-        -- A synchronous callback may have paused the session: the accepted
-        -- action stands, only this new ownership read is not sent.
-        if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
-        return true
+    local function ChangeLock(action, spellId)
+        if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+        if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
+        if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
+        spellId = tonumber(spellId)
+        if not spellId then return false, "invalid spellId" end
+        if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
+        local svc = PS()
+        local ok = svc and SafeCall(svc[action], spellId)
+        if ok then
+            lastLockOpAt = GetTime()
+            lockedProjectionRevision = lockedProjectionRevision + 1
+            -- A synchronous callback may have paused the session: the accepted
+            -- action stands, only this new ownership read is not sent.
+            if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
+            return true
+        end
+        return false, "refused"
     end
-    return false, "refused"
-end
 
-function A.UnlockPerk(spellId)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
-    if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
-    if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
-    spellId = tonumber(spellId)
-    if not spellId then return false, "invalid spellId" end
-    if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
-    local svc = PS()
-    local ok = svc and SafeCall(svc.UnlockPerk, spellId)
-    if ok then
-        lastLockOpAt = GetTime()
-        lockedProjectionRevision = lockedProjectionRevision + 1
-        -- A synchronous callback may have paused the session: the accepted
-        -- action stands, only this new ownership read is not sent.
-        if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
-        return true
-    end
-    return false, "refused"
+    function A.LockPerk(spellId) return ChangeLock("LockPerk", spellId) end
+    function A.UnlockPerk(spellId) return ChangeLock("UnlockPerk", spellId) end
 end
 
 ------------------------------------------------------------------------
