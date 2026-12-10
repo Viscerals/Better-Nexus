@@ -406,6 +406,41 @@ local function SyncTooltipFace(tip)
     end
 end
 
+-- Rows Nexus adds to a tooltip another frame owns: the badge and rank rows
+-- ui/Nameplate.lua appends to another player's unit tooltip. That tooltip is
+-- not Nexus's, so the rule above leaves its lines alone, and in a session
+-- with its own face those rows showed "?". Each added row (the left string
+-- of line `first` and below) keeps its size and flags and takes the session's
+-- face on itself. What it had is recorded and given back when the tooltip's
+-- lines are cleared (OnTooltipCleared, a ClearLines call, a new owner, a
+-- hide) and before the rows of the next fill take the face. A later Show
+-- does not give it back. No other row is read or changed, nor any row of
+-- another tooltip, and nothing in a session without a face.
+local addedRows = {}
+
+local function RestoreAddedRows()
+    for line, held in pairs(addedRows) do
+        addedRows[line] = nil
+        HandBack(line, held)
+    end
+end
+
+function M.FaceAddedTooltipRows(tip, first)
+    local face = M.SessionFace()
+    if not face or tip ~= GameTooltip or not M.EnsureTooltipFace() then return end
+    -- A fill no hook saw may have left the rows of the last one faced.
+    RestoreAddedRows()
+    for index = first, tonumber(tip:NumLines()) or 0 do
+        local line = _G["GameTooltipTextLeft" .. index]
+        local file, size, flags
+        if line then file, size, flags = line:GetFont() end
+        if size and file ~= face then
+            addedRows[line] = {file = file, size = size, flags = flags, object = line:GetFontObject()}
+            line:SetFont(face, size, flags or "")
+        end
+    end
+end
+
 -- Menus. A Nexus menu (Options and its submenus, the hubs, Appearance) is
 -- shown by the client in its shared DropDownList<n> frames, whose rows hold
 -- the client's own font objects, so a Russian session showed "?" for their
@@ -500,12 +535,19 @@ function M.EnsureTooltipFace()
         and type(hooksecurefunc) == "function") then return false end
     tooltipHooked = true
     local function Sync(self) pcall(SyncTooltipFace, self) end
+    local function Cleared() pcall(RestoreAddedRows) end
+    local function Released() pcall(RestoreTooltip); Cleared() end
     -- Post-hooks: a new owner first gives every line its own font back (the
     -- lines are then filled anew); each Show faces the lines of a Nexus owner.
-    hooksecurefunc(tip, "SetOwner", function() pcall(RestoreTooltip) end)
+    hooksecurefunc(tip, "SetOwner", Released)
     hooksecurefunc(tip, "Show", Sync)
     tip:HookScript("OnShow", Sync)
-    tip:HookScript("OnHide", function() pcall(RestoreTooltip) end)
+    tip:HookScript("OnHide", Released)
+    -- The rows of M.FaceAddedTooltipRows go back when the lines are cleared.
+    -- The client's tooltip template declares OnTooltipCleared; no client was
+    -- run here, so a refusal of that script must not cost the hooks above.
+    hooksecurefunc(tip, "ClearLines", Cleared)
+    pcall(tip.HookScript, tip, "OnTooltipCleared", Cleared)
     return true
 end
 

@@ -113,7 +113,8 @@ local function AugmentUnitTooltip(tooltip)
     -- unit: only the tooltip's current lines count, and only the badge marks
     -- them, so a cleared and reused tooltip keeps nothing from its last unit.
     local BADGE = Badge()
-    for i = 1, (tooltip.NumLines and tooltip:NumLines() or 0) do
+    local shown = tooltip.NumLines and tooltip:NumLines() or 0
+    for i = 1, shown do
         local fs = _G[(tooltip:GetName() or "GameTooltip") .. "TextLeft" .. i]
         local text = fs and tostring(fs:GetText() or "") or ""
         if text:sub(1, #BADGE) == BADGE then return end
@@ -157,6 +158,13 @@ local function AugmentUnitTooltip(tooltip)
     elseif peerInfo then
         tooltip:AddLine("|cff888888" .. Say("unit_tooltip.label.network_peer",
             "Nexus user seen on the build-sharing network") .. "|r", 1, 1, 1)
+    end
+
+    -- In a session with its own face the rows added above take it; the
+    -- client's own rows do not (LayoutMetrics.FaceAddedTooltipRows).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and metrics.FaceAddedTooltipRows then
+        metrics.FaceAddedTooltipRows(tooltip, shown + 1)
     end
 
     -- Required: AddLine alone doesn't resize the tooltip on 3.3.5

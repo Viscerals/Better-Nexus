@@ -684,6 +684,8 @@ NAMES += ['first_player_reading_cuts']
 NAMES += ['orb_hidden_control_wording']
 # A chat line the seam worded shows a Wishlist or Saved Build name as given; raw lines keep the legacy rewrite.
 NAMES += ['chat_keyed_literal_names']
+# The rows Nexus adds to another player's tooltip take the bundled face in a Russian or Polish session and are given back when the lines are cleared.
+NAMES += ['unit_tooltip_row_faces']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

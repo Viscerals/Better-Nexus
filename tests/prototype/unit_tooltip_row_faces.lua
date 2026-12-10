@@ -1,0 +1,433 @@
+-- Nexus: tests/prototype/unit_tooltip_row_faces.lua
+-- Field report (Fresh Realm test; build, line and UI addons unconfirmed):
+-- question marks in the Nexus text of another player's hover tooltip, in a
+-- Russian session.
+--
+-- TRACE. ui/Nameplate.lua adds its badge and rank rows to the client's shared
+-- GameTooltip from the OnTooltipSetUnit script and shows the tooltip again.
+-- That tooltip belongs to another frame (the world, a unit frame), so
+-- ui/LayoutMetrics.lua, which gives the bundled face only to the tooltip of a
+-- Nexus frame, leaves every line in the client's own font object. On a client
+-- whose tooltip face has no Cyrillic the two Russian rows are then "?".
+--
+-- SETUP: real TOC boots (format5_support, the leaderboard fixture) over a
+-- synthetic tooltip. Its rows are font strings the client creates once and
+-- reuses, the header object on row 1 and the text object below. A fill by
+-- the client (ClientSetUnit, ClientSetItem) clears the lines, writes the
+-- client's own, runs the unit script as the client does, and shows the
+-- tooltip without calling its Show method. In this model a font set on a row
+-- stays until it is set again, as ui/LayoutMetrics.lua already assumes.
+-- Two answers are not in any file read offline, so both are driven. `quiet`
+-- is the client that gives nothing of its own: a clear does not run the
+-- OnTooltipCleared script (the client's tooltip template declares it, but
+-- when the client runs it is its own code) and a new owner does not hide
+-- the tooltip. The other sessions run the script on every clear and hide
+-- the tooltip for a new owner.
+--
+-- EXPECT (fails before the correction): in a Russian and in a Polish session
+-- exactly the rows Nexus added are in the bundled face at the size and flags
+-- they had, and stay so through every later Show of the tooltip, their own
+-- and another addon's. Each such row holds the client's font object again,
+-- with no font of its own, as soon as the lines are cleared: by a new owner,
+-- a hide, a ClearLines call under the same owner with no hide, and (where
+-- the client runs OnTooltipCleared) an item the client fills under the same
+-- owner with no hide. Another player filled under the same owner with no
+-- hide gives the last player's rows back on every client, the quiet one too.
+-- GUARD: every other row (the client's, another addon's) keeps the object it
+-- had, in every session; a row that had a font of its own, with no font
+-- object, gets that font back; another UI's tooltip font (face, size, flags)
+-- comes back as it was; a tooltip that is not GameTooltip is not touched; a
+-- player Nexus does not know gets no row; an English and a French session
+-- read and change nothing and do not hook the tooltip for a face; no client
+-- font object is ever set.
+-- Synthetic; no game client. Not shown here: which glyphs the client draws,
+-- that it keeps a font set on a tooltip row, that it sizes the tooltip on the
+-- second Show, when it runs OnTooltipCleared, and what ElvUI itself does (the
+-- "other UI" below is a stand-in with another face, size and outline).
+local F=dofile('tests/prototype/format5_support.lua')
+local G=dofile('tests/prototype/layout_geometry_support.lua')
+local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local checks=0
+local function check(v,m)assert(v,m);checks=checks+1 end
+
+local CLIENT_FACE='Fonts\\FRIZQT__.TTF'
+local BUNDLED='Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf'
+local OTHER_FACE='Interface\\AddOns\\OtherUI\\Media\\Fonts\\Narrow.ttf'
+local THEIR_FACE='Interface\\AddOns\\Third\\Their.ttf'
+local OBJECTS={GameTooltipHeaderText=14,GameTooltipText=12}
+local KNOWN={Alicia=true,Bravo=true}
+local model
+
+local function Install(H,options)
+ model={nativeSets=0,native={},clears=0,hides=0,unit=nil,shows={}}
+ local stale={}
+ for name in pairs(_G) do
+  if type(name)=='string' and (name:find('^NexusFont') or name:find('^NexusFace') or name:find('^GameTooltipText')
+   or name:find('^OtherTooltipText')) then stale[#stale+1]=name end
+ end
+ for _,name in ipairs(stale) do _G[name]=nil end
+ STANDARD_TEXT_FONT=CLIENT_FACE
+ local m=G.RegionMethods()
+ m.SetFont=function(self,path,size,flags)
+  if rawget(self,'_native') then model.nativeSets=model.nativeSets+1 end
+  self._fontPath,self._fontSize,self._fontFlags=path,tonumber(size),flags or ''
+  -- As the client: a font set on a font string leaves its font object.
+  if self.kind~='Font' then self._fontObject=nil end
+ end
+ m.SetFontObject=function(self,font)
+  if rawget(self,'_native') then model.nativeSets=model.nativeSets+1 end
+  if type(font)=='string' then font=_G[font] end
+  self._fontObject=font
+  if self.kind~='Font' then self._fontPath,self._fontSize,self._fontFlags=nil,nil,nil end
+ end
+ m.GetFontObject=function(self) return rawget(self,'_fontObject') end
+ m.GetFont=function(self)
+  local o,guard=self,0
+  while type(o)=='table' and guard<8 do
+   if rawget(o,'_fontSize') then return rawget(o,'_fontPath'),rawget(o,'_fontSize'),rawget(o,'_fontFlags') or '' end
+   o=rawget(o,'_fontObject');guard=guard+1
+  end
+  return CLIENT_FACE,12,''
+ end
+ local createFrame=CreateFrame
+ CreateFont=function(name) return createFrame('Font',name) end
+ for name,size in pairs(OBJECTS) do
+  local font=createFrame('Font',name)
+  font._fontPath,font._fontSize,font._fontFlags=CLIENT_FACE,size,''
+  -- Another UI set the client's tooltip font objects before Nexus loaded.
+  if options.otherUi then font._fontPath,font._fontSize,font._fontFlags=OTHER_FACE,size+1,'OUTLINE' end
+  font._native=true
+  model.native[name]=font
+ end
+ local unitName,isPlayer=UnitName,UnitIsPlayer
+ UnitName=function(unit,...)
+  if unit=='mouseover' then return model.unit and model.unit.name end
+  return unitName(unit,...)
+ end
+ UnitIsPlayer=function(unit,...)
+  if unit=='mouseover' then return model.unit~=nil and model.unit.player end
+  return isPlayer(unit,...)
+ end
+
+ local function Tooltip(tip,prefix)
+  tip._count=0
+  local function Row(side,index)
+   local name=prefix..side..index
+   local row=_G[name]
+   if not row then
+    row=m.CreateFontString(tip,name)
+    m.SetFontObject(row,index==1 and 'GameTooltipHeaderText' or 'GameTooltipText')
+   end
+   return row
+  end
+  local function Add(self,left,right)
+   self._count=self._count+1
+   Row('Left',self._count):SetText(left)
+   Row('Right',self._count):SetText(right or '')
+  end
+  -- The client's clear: no lines; the rows keep their text and their font.
+  local function Clear(self)
+   self._count,self._unit=0,nil
+   local cleared=not options.quiet and self:GetScript('OnTooltipCleared')
+   if cleared then cleared(self) end
+  end
+  local function ClientShow(self)
+   if not self:IsShown() then m.Show(self) end
+  end
+  tip.GetOwner=function(self) return self._owner end
+  tip.NumLines=function(self) return self._count end
+  tip.GetUnit=function(self) if self._unit then return model.unit.name,self._unit end end
+  tip.AddLine=function(self,text) Add(self,text) end
+  tip.AddDoubleLine=function(self,left,right) Add(self,left,right) end
+  tip.ClearLines=function(self) Clear(self) end
+  tip.SetOwner=function(self,owner)
+   self._owner=owner;Clear(self)
+   if not options.quiet then m.Hide(self) end
+  end
+  tip.Show=function(self)
+   local faces={}
+   for index=1,self._count do faces[index]=(Row('Left',index):GetFont()) end
+   model.shows[#model.shows+1]=faces
+   m.Show(self)
+  end
+  tip.Hide=function(self) m.Hide(self) end
+  tip.ClientSetUnit=function(self,lines)
+   Clear(self)
+   self._unit='mouseover'
+   for _,line in ipairs(lines) do Add(self,line) end
+   local script=self:GetScript('OnTooltipSetUnit')
+   if script then script(self) end
+   ClientShow(self)
+  end
+  tip.ClientSetItem=function(self,lines)
+   Clear(self)
+   for _,line in ipairs(lines) do Add(self,line) end
+   ClientShow(self)
+  end
+  -- The client's own handlers of the tooltip template.
+  tip:SetScript('OnTooltipCleared',function() model.clears=model.clears+1 end)
+  tip:SetScript('OnHide',function() model.hides=model.hides+1 end)
+  tip.shown=false
+ end
+ Tooltip(GameTooltip,'GameTooltipText')
+ model.setOwner,model.clearLines=GameTooltip.SetOwner,GameTooltip.ClearLines
+ model.cleared=GameTooltip:GetScript('OnTooltipCleared')
+ model.Tooltip=Tooltip
+ -- Another UI's unit hook that was installed before Nexus's.
+ if options.otherUi then
+  GameTooltip:HookScript('OnTooltipSetUnit',function(self)
+   self:AddLine('Targeting: nobody')
+   self:Show()
+  end)
+ end
+end
+
+local function Boot(language,options)
+ local fx=L.New({players={
+  {name='Alicia',class='MAGE',dps={dummy=40000},locked=0},
+  {name='Bravo',class='PRIEST',dps={dummy=20000},locked=0},
+ }})
+ local db=fx:Install(F.Database({version=2}))
+ db.settings.uiLanguage=language
+ local H=F.Boot(db,function(harness) Install(harness,options or {}) end)
+ for _=1,400 do H.Advance(.05,.05) end
+ check(Nexus.Localization.ActiveLanguage()==language,'SETUP the session language is '..language)
+ local info=Nexus.DpsCapture.GetPlayerInfo('Alicia')
+ check(type(info)=='table' and info.rank==1,'SETUP the real DPS reader ranks Alicia first')
+ check(GameTooltip:GetScript('OnTooltipSetUnit')~=nil,'SETUP the real start-up hooked the unit tooltip')
+ return H
+end
+
+local function Row(index,side,prefix)
+ local row=_G[(prefix or 'GameTooltipText')..(side or 'Left')..index]
+ local face,size,flags=row:GetFont()
+ return {face=face,size=size,flags=flags,object=row:GetFontObject(),own=rawget(row,'_fontPath'),text=row:GetText(),row=row}
+end
+-- The row holds the client's font object and no font of its own.
+local function Client(index,side)
+ local state=Row(index,side)
+ return state.object==model.native[index==1 and 'GameTooltipHeaderText' or 'GameTooltipText'] and state.own==nil
+end
+local function Bundled(index,size,flags)
+ local state=Row(index)
+ return state.face==BUNDLED and state.size==size and state.flags==flags and state.object==nil
+end
+local function Describe()
+ local out={}
+ for index=1,40 do
+  if not _G['GameTooltipTextLeft'..index] then break end
+  local state=Row(index)
+  out[#out+1]=index..':'..(Client(index) and 'client' or tostring(state.face)..'@'..tostring(state.size)..tostring(state.flags))
+ end
+ return table.concat(out,' ')
+end
+-- Every row the client ever made, left and right, is the client's again.
+local function AllClient()
+ for index=1,40 do
+  if not _G['GameTooltipTextLeft'..index] then break end
+  if not (Client(index) and Client(index,'Right')) then return false end
+ end
+ return true
+end
+-- Rows first..last are the client's.
+local function ClientRows(first,last)
+ for index=first,last do if not Client(index) then return false end end
+ return true
+end
+
+local ALICIA={'Alicia','<Simple Guild>','Level 80 Mage'}
+local BRAVO={'Bravo','Level 80 Priest'}
+local ITEM={'Worn Blade','Binds when equipped','Main Hand','12 - 20 Damage','Durability 20 / 20','Sell Price: 1'}
+local world,bag
+local function Unit(name) model.unit={name=name,player=name~='A wolf'} end
+-- A world mouseover as the client does it: the default anchor (a new owner),
+-- then the fill and the unit script.
+local function Hover(name,lines)
+ Unit(name)
+ GameTooltip:SetOwner(world,'ANCHOR_NONE')
+ GameTooltip:ClientSetUnit(lines)
+end
+-- The same unit filled again with no new owner and no hide.
+local function Refill(name,lines)
+ Unit(name)
+ GameTooltip:ClientSetUnit(lines)
+end
+
+-- A session whose language has its own face. size and flags are what the
+-- client's (or the other UI's) text object gives a row; extra is the number
+-- of rows another UI's earlier hook adds before Nexus's.
+local function Faced(tag,size,flags,extra,cleared)
+ world,bag=UIParent,CreateFrame('Button','OtherAddonBagButton',UIParent)
+ local Text=Nexus.Localization.Text
+ local first=#ALICIA+extra+1
+ local function AliciaShown(what)
+  check(GameTooltip:NumLines()==first+1 and Bundled(first,size,flags) and Bundled(first+1,size,flags)
+   and ClientRows(1,first-1),tag..': '..what..': the two Nexus rows are in the bundled face at their own size and flags, the rows above are the client\'s ['..Describe()..']')
+ end
+
+ Hover('Alicia',ALICIA)
+ AliciaShown('a known player')
+ check(Row(first).text=='|cff7fd5ff'..Text('unit_tooltip.label.nexus_user')..'|r'
+  and tostring(Row(first+1).text):find(Text('unit_tooltip.value.category_dummy'),1,true),
+  tag..': the two rows are the badge and the rank line: '..tostring(Row(first+1).text))
+ local last=model.shows[#model.shows]
+ check(GameTooltip:IsShown() and last and last[first]==BUNDLED and last[first+1]==BUNDLED,
+  tag..': the tooltip was shown again after the rows took the face')
+ check(Client(first,'Right') and Client(first+1,'Right'),tag..': the right strings of the two rows are the client\'s')
+
+ -- Another addon adds a row afterwards and shows the tooltip again.
+ GameTooltip:AddLine(' ')
+ GameTooltip:Show()
+ check(Bundled(first,size,flags) and Bundled(first+1,size,flags) and Client(first+2),
+  tag..': another addon\'s later Show keeps the two rows faced and its own row the client\'s ['..Describe()..']')
+
+ -- An item in a bag: a new owner, then the client's fill.
+ GameTooltip:SetOwner(bag,'ANCHOR_RIGHT')
+ GameTooltip:ClientSetItem(ITEM)
+ check(GameTooltip:NumLines()==#ITEM and AllClient(),tag..': an item under a new owner: every row is the client\'s ['..Describe()..']')
+ local state=Row(first)
+ check(state.face==model.native.GameTooltipText._fontPath and state.size==size and state.flags==flags,
+  tag..': the reused row has the face, size and flags it had: '..tostring(state.face)..' '..tostring(state.size)..' '..tostring(state.flags))
+
+ -- ClearLines under the same owner with no hide, then another addon's lines.
+ Hover('Alicia',ALICIA)
+ AliciaShown('a known player again')
+ local hides=model.hides
+ GameTooltip:ClearLines()
+ for index=1,5 do GameTooltip:AddLine('Other line '..index) end
+ GameTooltip:Show()
+ check(model.hides==hides and GameTooltip:GetOwner()==world and AllClient(),
+  tag..': ClearLines under the same owner, no hide: every row is the client\'s ['..Describe()..']')
+
+ -- A hide.
+ Hover('Alicia',ALICIA)
+ GameTooltip:Hide()
+ check(AllClient(),tag..': a hide: every row is the client\'s ['..Describe()..']')
+
+ -- The owner's periodic update: the same unit under a new owner each time.
+ for _=1,40 do
+  Hover('Alicia',ALICIA)
+  if not (GameTooltip:NumLines()==first+1 and Bundled(first,size,flags) and Bundled(first+1,size,flags)) then break end
+ end
+ AliciaShown('after 40 updates of the same unit')
+
+ if cleared then
+  -- A refill by the client under the same owner with no hide.
+  hides=model.hides
+  local clears=model.clears
+  GameTooltip:ClientSetItem(ITEM)
+  check(model.hides==hides and GameTooltip:GetOwner()==world and model.clears==clears+1 and AllClient(),
+   tag..': an item filled by the client under the same owner, no hide: every row is the client\'s ['..Describe()..']')
+ end
+
+ -- Another player under the same owner with no hide, one client row fewer:
+ -- the rows move up by one. On the quiet client nothing announces the fill.
+ Hover('Alicia',ALICIA)
+ hides=model.hides
+ Refill('Bravo',BRAVO)
+ local moved=#BRAVO+extra+1
+ check(GameTooltip:NumLines()==moved+1 and Bundled(moved,size,flags) and Bundled(moved+1,size,flags)
+  and ClientRows(1,moved-1) and Client(moved+2),
+  tag..': another player with no new owner: his two rows are faced and the row below is the client\'s ['..Describe()..']')
+ check(model.hides==hides and GameTooltip:GetOwner()==world,tag..': no hide and no new owner in between')
+
+ -- A row another addon gave a font of its own, with no font object.
+ GameTooltip:Hide()
+ Row(first).row:SetFont(THEIR_FACE,11,'THICKOUTLINE')
+ Hover('Alicia',ALICIA)
+ check(Bundled(first,11,'THICKOUTLINE') and Bundled(first+1,size,flags),
+  tag..': a row with a font of its own takes the face at that size and flags ['..Describe()..']')
+ GameTooltip:ClearLines()
+ state=Row(first)
+ check(state.own==THEIR_FACE and state.size==11 and state.flags=='THICKOUTLINE' and state.object==nil and Client(first+1),
+  tag..': that row has its own font again, the other row is the client\'s ['..Describe()..']')
+ state.row:SetFontObject('GameTooltipText')
+
+ -- Players Nexus does not know, and a creature, get no row and no face.
+ for _,name in ipairs({'Stranger','A wolf'}) do
+  Hover(name,{name,'Level 80'})
+  check(GameTooltip:NumLines()==2+extra and AllClient(),tag..': '..name..' gets no Nexus row and no face ['..Describe()..']')
+ end
+ GameTooltip:Hide()
+
+ -- Nexus's own tooltip (the minimap button) before and after a player's:
+ -- every line of its own is faced as before, and given back when it leaves.
+ local minimap=assert(NexusMinimapButton,'the minimap button')
+ minimap:GetScript('OnEnter')(minimap)
+ check(GameTooltip:NumLines()>=2 and Row(1).face==BUNDLED and Row(2).face==BUNDLED,
+  tag..': a tooltip of a Nexus frame has its lines in the bundled face ['..Describe()..']')
+ Hover('Alicia',ALICIA)
+ AliciaShown('a known player right after a Nexus tooltip')
+ minimap:GetScript('OnEnter')(minimap)
+ check(Row(1).face==BUNDLED and Row(2).face==BUNDLED,tag..': the Nexus tooltip again, right after the player\'s')
+ minimap:GetScript('OnLeave')(minimap)
+ check(AllClient(),tag..': after the Nexus tooltip leaves every row is the client\'s ['..Describe()..']')
+
+ -- A tooltip that is not GameTooltip has no hook to give a row back: untouched.
+ local other=CreateFrame('GameTooltip','OtherTooltip',UIParent)
+ model.Tooltip(other,'OtherTooltipText')
+ other:AddLine('One');other:AddLine('Two')
+ local face=Nexus.LayoutMetrics.FaceAddedTooltipRows
+ if face then face(other,1) end
+ check(face and Row(1,'Left','OtherTooltipText').own==nil and Row(2,'Left','OtherTooltipText').own==nil and AllClient(),
+  tag..': another tooltip is not touched, nor GameTooltip through it ['..Describe()..']')
+
+ check(AllClient(),tag..': at the end every row is the client\'s ['..Describe()..']')
+ check(model.nativeSets==0,tag..': no client font object was set ('..model.nativeSets..')')
+ for name,font in pairs(model.native) do
+  check(_G[name]==font and font._fontObject==nil and font._fontSize==size+(name=='GameTooltipHeaderText' and 2 or 0),
+   tag..': the client font object '..name..' is as it was')
+ end
+ check(STANDARD_TEXT_FONT==CLIENT_FACE,tag..': STANDARD_TEXT_FONT is as it was')
+ check(cleared and model.clears>0 or not cleared and model.clears==0,
+  tag..': the client\'s own OnTooltipCleared handler ran '..model.clears..' times')
+ check(model.hides>0,tag..': the client\'s own OnHide handler still runs')
+end
+
+-- A session in the client's own face: nothing is read, changed or hooked.
+local function Plain(tag)
+ world=UIParent
+ Hover('Alicia',ALICIA)
+ check(GameTooltip:NumLines()==#ALICIA+2 and AllClient(),tag..': the two rows are added and every row is the client\'s ['..Describe()..']')
+ check(Row(#ALICIA+1).text=='|cff7fd5ff'..Nexus.Localization.Text('unit_tooltip.label.nexus_user')..'|r',
+  tag..': the badge row is there: '..tostring(Row(#ALICIA+1).text))
+ GameTooltip:AddLine(' ')
+ GameTooltip:Show()
+ GameTooltip:Hide()
+ check(AllClient() and model.nativeSets==0,tag..': after another Show and a hide every row is the client\'s')
+ -- Other Nexus modules hook Show and OnHide in every session; these three
+ -- are hooked for the face alone.
+ check(GameTooltip.SetOwner==model.setOwner and GameTooltip.ClearLines==model.clearLines
+  and GameTooltip:GetScript('OnTooltipCleared')==model.cleared,
+  tag..': the shared tooltip is not hooked for a face')
+end
+
+-- 1. Russian, the stock tooltip: size 12, no flags.
+Boot('ruRU')
+check(Nexus.Localization.Text('unit_tooltip.label.nexus_user'):find('[\208\209]'),'SETUP the Russian badge is Cyrillic')
+Faced('russian',12,'',0,true)
+
+-- 2. Russian, the quiet client: a new owner, a hide and a ClearLines call
+-- still give the rows back, each through the call Lua can see, and another
+-- player's fill gives the last player's rows back itself. An item the client
+-- fills under the same owner is not driven here: without OnTooltipCleared
+-- nothing tells Nexus of it. That is the native gate.
+Boot('ruRU',{quiet=true})
+Faced('russian, quiet client',12,'',0,false)
+
+-- 3. Russian beside another UI: its face, size and outline on the client's
+-- tooltip objects, and its own unit hook before Nexus's.
+Boot('ruRU',{otherUi=true})
+Faced('russian, other UI',13,'OUTLINE',1,true)
+
+-- 4. Polish has the bundled face too.
+Boot('plPL')
+Faced('polish',12,'',0,true)
+
+-- 5. English and French: the client's face, nothing hooked.
+Boot('enUS')
+Plain('english')
+Boot('frFR')
+Plain('french')
+
+print('PASS unit_tooltip_row_faces: '..checks..' checks')
