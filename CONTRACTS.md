@@ -135,6 +135,12 @@ This file has two parts.
       change as before, with or without Orbs. So do an Orb offer, an unknown
       Orb state, a check under way, a run that is ON, and a receipt a Start
       can take on.
+    - The words name the control the window shows. For that class the
+      window's "What you can do" line and the refusal of a held change name
+      Start, which keeps the record as history, and not Continue, which the
+      window hides. A record outside the class is not told to Start. The
+      detail sentences under `Details:` and the headline are unchanged and
+      still describe the earlier Continue exit.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

@@ -49,7 +49,7 @@ C.scenario('W1 a restored record kept PAUSED reads in layers under its own label
  local text=f.status:GetText() or '';local lines=Lines(text)
  print('OBSERVED','W1 status='..text)
  C.expect(lines[1]==PAUSED_CONTINUE,'W1: the headline says Paused, what is blocked and that Continue is a way on',lines[1])
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.','W1: what the player can do comes second',lines[2])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.','W1: what the player can do comes second',lines[2])
  C.expect(text==lines[1]..'\n'..lines[2]..'\nDetails: '..s.reason,'W1: the runtime reason follows whole as the details',text)
  C.guard(not Has(text,'Resume would use') and not Has(text,'Resume uses'),'W1: no Resume target is guessed',text)
  C.guard(M.Status().state=='PAUSED' and M.Status().recovery and M.Status().recovery.kind=='PAUSED','W1: it stays PAUSED; it is not turned into RECOVERY')

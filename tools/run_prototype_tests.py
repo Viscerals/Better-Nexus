@@ -616,6 +616,8 @@ NAMES += ['share_preview_wheel_scroll']
 NAMES += ['orb_restored_receipt_exit']
 # The default prepared report file carries the start-up facts of the summary, not the extended-only lines.
 NAMES += ['support_report_startup_extended']
+# The Orb window's instruction and refusals name Start, the control it shows; the empty Run history says what it does not list.
+NAMES += ['orb_start_surface_wording']
 # Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
 NAMES += ['community_edit_stale_draft']
 # An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.

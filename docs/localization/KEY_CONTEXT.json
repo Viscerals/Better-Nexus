@@ -21146,7 +21146,7 @@
       "english": "Continue...",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Opens the Continue window for a previous unresolved Orb outcome; the ellipsis means a window opens. Named again in orb.status.action_continue (\"Continue... below\"); keep the same word.",
+      "meaning": "Opens the Continue window for a previous unresolved Orb outcome; the ellipsis means a window opens.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page button",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (button); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -22246,10 +22246,10 @@
     {
       "key": "orb.status.action_continue",
       "kind": "text",
-      "english": "What you can do: Continue... below checks the game, then asks you to confirm.",
+      "english": "What you can do: start a new run with Start when it is available. The new run keeps this record as history.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Names the button orb.button.continue_open. Continue first checks read-only and only then asks for confirmation.",
+      "meaning": "Names the button orb.button.start, the run control the window shows (Continue is hidden there). A new Start/Stop run keeps the restored record as history; nothing is sent for the record.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page status",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -22844,10 +22844,10 @@
     {
       "key": "orb.status.history_none_started",
       "kind": "text",
-      "english": "No run has been started in this session.",
+      "english": "No run is listed here for this session. A run started with Start is not recorded on this page.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Header when no run exists in this session.",
+      "meaning": "Header of the empty Run history page. The page lists no run of this session; a run started with the Start button (orb.button.start) is not recorded on it.",
       "consumer": "Orb window, Run history page status",
       "familySurface": "orb: Orb window, Run history page (status); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -38746,7 +38746,7 @@
     {
       "key": "orb.runtime.blocked_cannot_confirm",
       "kind": "template",
-      "english": "{subject} is blocked: an earlier Orb action cannot be confirmed. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, Continue in /nexus orbs ends this block after its read-only check passes and your confirmation; Nexus does not clear it by itself. Open /nexus orbs for details.",
+      "english": "{subject} is blocked: an earlier Orb action cannot be confirmed. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block; Nexus does not clear it by itself. Open /nexus orbs for details.",
       "placeholders": [
         {
           "name": "subject",
@@ -38765,7 +38765,7 @@
     {
       "key": "orb.runtime.blocked_observes_after_reload",
       "kind": "template",
-      "english": "{subject} is blocked: an earlier Orb action is unresolved after a reload. Nexus only observes it and sends nothing. The block ends when that action is confirmed or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when Continue's read-only check passes and you confirm it. Open /nexus orbs for the current instruction.",
+      "english": "{subject} is blocked: an earlier Orb action is unresolved after a reload. Nexus only observes it and sends nothing. The block ends when that action is confirmed or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when you start a new run with Start in /nexus orbs, which keeps the record as history. Open /nexus orbs for the current instruction.",
       "placeholders": [
         {
           "name": "subject",

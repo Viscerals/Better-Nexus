@@ -1,0 +1,164 @@
+-- The Orb window has two run controls, Start and Stop. Three texts still told
+-- the player to use Continue, which that window hides, and the Run history
+-- page said "No run has been started in this session." after a Start/Stop
+-- run that spent an Orb and chose an Echo.
+--
+-- EXPECT: for a restored record whose spend was observed and that has no
+--   recorded choice and no open offer, the window's "What you can do" line
+--   and the refusal of a loadout or lock change name Start, the control that
+--   is shown, and not Continue; a Start does what they say (the record is
+--   kept as history and holds no change after the run); the empty Run history
+--   page says that runs started with Start are not listed there. In each of
+--   the six languages those texts name that language's own Start label and
+--   not its Continue label.
+-- GUARD: the wording releases nothing: the record holds the change until the
+--   Start, a record still waiting for its result holds and is not told to
+--   Start, no control is added, and nothing is spent or sent by reading.
+-- Synthetic services only; no game client. Wording quality, fit and glyphs in
+-- the 3.3.5a client are native and human evidence this does not give.
+local S=dofile('tests/prototype/orb_loadout_hold_support.lua')
+local checks=0
+local function check(v,m)assert(v,m);checks=checks+1 end
+local function Lines(text) local out={};for l in (tostring(text)..'\n'):gmatch('(.-)\n') do out[#out+1]=l end;return out end
+local function StatusLines(f) return Lines(f.status._nexusFullText or f.status:GetText()) end
+local function Restored(R)local v=R.ReasonView();return type(v)=='table' and v.pending and v.restored end
+
+local ACTION='What you can do: start a new run with Start when it is available. The new run keeps this record as history.'
+local EMPTY_HISTORY='No run is listed here for this session. A run started with Start is not recorded on this page.'
+
+-- A restored record: its spend observed with its offer, no recorded choice,
+-- and no Orb offer open after the reload.
+local function Setup()
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ assert(R.Start(3));assert(R.Stop());H.Offer()
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A);S.Rechecks(H,R,2)
+ assert(Restored(R),'setup: restored record')
+ return H,R,A,O
+end
+
+-- 1. The window and the refusal name the control that is shown.
+do
+ local H,R,A,O=Setup()
+ local M=Nexus.OrbAuto
+ local spends,requests=H.Count('orb-spend'),O.requests
+ check(R.ContinueView().eligible==true,'setup: the record is in the class the instruction is for')
+ check(R.BlocksOrdinary()==true,'guard: the record holds loadout, lock and upload changes')
+ for name,call in pairs({lock=function()return A.LockPerk(410002)end,activate=function()return A.Activate(1)end}) do
+  local ok,why=call()
+  check(ok==false and type(why)=='string' and why:find('This change is blocked',1,true)==1,name..': refused by the record: '..tostring(why))
+  check(why:find('Continue',1,true)==nil,name..': the refusal does not name Continue: '..why)
+  check(why:find('with Start in /nexus orbs',1,true)~=nil and why:find('keeps the record as history',1,true)~=nil,
+   name..': the refusal names Start and what it does: '..why)
+  check(why:find('if this record retains an observation of this spend and has no usable recorded choice, and no offer is open',1,true)~=nil
+   or why:find('If this record retains an observation of this spend and has no usable recorded choice, and no offer is open',1,true)~=nil,
+   name..': the refusal keeps its condition: '..why)
+ end
+ SlashCmdList.NEXUS('orbs');H.Advance(.3)
+ local f=NexusOrbPanel
+ check(f.cont:IsShown()==false and f.start:IsShown() and f.start:IsEnabled()==true and f.stop:IsShown(),
+  'guard: the window shows Start and Stop, and no Continue')
+ local lines=StatusLines(f)
+ check(lines[2]==ACTION,'the action line names Start: '..tostring(lines[2]))
+ check(tostring(lines[2]):find('Continue',1,true)==nil,'the action line does not name Continue: '..tostring(lines[2]))
+ check(H.Count('orb-spend')==spends and O.requests==requests and R.BlocksOrdinary()==true,
+  'guard: reading the refusal and the window spends, sends and releases nothing')
+ -- The instruction is true: a Start keeps the record, and after the run it holds no change.
+ ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
+ ProjectEbonhold.OrbService.RerollOffer=function() return true end
+ check(M.Start()==true,'Start begins a new run with the record in place')
+ H.Advance(.5);M.Stop()
+ O.offer=false;H.perks.currentChoice=nil;H.Notify();A.Poll();H.Advance(.5)
+ check(S.Receipt()~=nil,'the record is kept')
+ check(R.BlocksOrdinary()==false,'after the run the record holds no change')
+end
+
+-- 2. No Orbs: Start is not available, and the line does not claim it is.
+do
+ local H,R,A,O=Setup()
+ O.charges=0;S.Pass(H,R,A)
+ SlashCmdList.NEXUS('orbs');H.Advance(.3)
+ local f=NexusOrbPanel
+ check(f.start:IsEnabled()==false and f.cont:IsShown()==false,'no Orbs: Start is disabled and Continue is not shown')
+ local line=StatusLines(f)[2]
+ check(line==ACTION and line:find('when it is available',1,true)~=nil,'no Orbs: the action line is conditional on Start: '..tostring(line))
+end
+
+-- 3. A record whose choice was sent and whose result is outstanding is not
+-- told to Start, and holds as before.
+do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));H.Offer();H.Advance(.5)
+ assert(S.Receipt().choiceMayHaveBeenSent==true,'setup: the choice was sent')
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H);S.Pass(H,R,A)
+ assert(Restored(R),'setup: restored record')
+ check(R.ContinueView().eligible~=true and R.BlocksOrdinaryChange()==true,'owed result: the record holds and is outside the class')
+ SlashCmdList.NEXUS('orbs');H.Advance(.3)
+ local line=StatusLines(NexusOrbPanel)[2]
+ check(tostring(line):find('What you can do:',1,true)==1 and tostring(line):find('Start',1,true)==nil,
+  'owed result: the action line does not send the player to Start: '..tostring(line))
+ check(R.BlocksOrdinary()==true and S.Receipt()~=nil,'owed result: opening the window releases nothing')
+end
+
+-- 4. Run history after a Start/Stop run that spent an Orb and chose an Echo.
+do
+ local HIT={{spellId=410004,quality=3},{spellId=410002,quality=2},{spellId=410005,quality=0}}
+ if NexusOrbRuntime then NexusOrbRuntime:SetScript('OnUpdate',nil);NexusOrbRuntime:SetScript('OnEvent',nil);NexusOrbRuntime:Hide() end
+ if NexusOrbAuto then NexusOrbAuto:SetScript('OnUpdate',nil);NexusOrbAuto:SetScript('OnEvent',nil);NexusOrbAuto:Hide() end
+ Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;ProjectEbonhold=nil;NexusPanel=nil;NexusOrbPanel=nil
+ NexusOrbMini=nil;NexusOrbContinue=nil;NexusOrbRunLog=nil;NexusOrbHistoryCopy=nil
+ local H=dofile('tests/prototype/orbs_support.lua')
+ local O,A=H.O,H.A
+ H.OrbPlan({{spellId=410002,quality=2,stacks=1}})
+ local M=Nexus.OrbAuto
+ assert(M.Start());H.Advance(.5)
+ O.offer=true;H.Board(HIT);H.Advance(.5)
+ check(H.Count('orb-spend')==1 and H.Count('take')==1,'setup: the run spent one Orb and chose one Echo')
+ local header=Nexus.OrbHistory.Header(Nexus.OrbRuntime.RunLog('current',1,8))
+ check(header.empty==true,'setup: the history page has no run to list')
+ check(header.status==EMPTY_HISTORY,'the empty history states what the page does not list: '..tostring(header.status))
+ SlashCmdList.NEXUS('orbs');H.Advance(.3)
+ NexusOrbPanel.historyTab:Click();H.Advance(.6)
+ local shown
+ for name,frame in pairs(_G) do
+  if type(name)=='string' and name:find('^NexusOrb') and type(frame)=='table' and type(frame.header)=='table' and frame.header.GetText then
+   shown=frame.header._nexusFullText or frame.header:GetText()
+  end
+ end
+ check(shown==EMPTY_HISTORY,'the history page shows that sentence: '..tostring(shown))
+ check(tostring(shown):find('No run has been started',1,true)==nil,'and no longer says no run was started')
+end
+
+-- 5. Each language: its own Start label, not its Continue label, and not the English.
+local ENGLISH={}
+for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
+ if NexusOrbRuntime then NexusOrbRuntime:SetScript('OnUpdate',nil);NexusOrbRuntime:SetScript('OnEvent',nil);NexusOrbRuntime:Hide() end
+ if NexusOrbAuto then NexusOrbAuto:SetScript('OnUpdate',nil);NexusOrbAuto:SetScript('OnEvent',nil);NexusOrbAuto:Hide() end
+ Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;ProjectEbonhold=nil;NexusPanel=nil;NexusOrbPanel=nil
+ NexusOrbMini=nil;NexusOrbContinue=nil;NexusOrbRunLog=nil;NexusOrbHistoryCopy=nil
+ if language then NexusDB={settings={uiLanguage=language}} end
+ dofile('tests/prototype/orbs_support.lua')
+ local L=Nexus.Localization
+ local start,continue=L.Text('orb.button.start'),L.Text('orb.button.continue_confirm')
+ local texts={
+  action=L.Text('orb.status.action_continue'),
+  observes=L.Format('orb.runtime.blocked_observes_after_reload',{subject='X'}),
+  cannot=L.Format('orb.runtime.blocked_cannot_confirm',{subject='X'}),
+  history=L.Text('orb.status.history_none_started'),
+ }
+ if not language then
+  ENGLISH=texts
+  check(texts.action==ACTION and texts.history==EMPTY_HISTORY,'English: the catalog holds the sentences the window shows')
+ else
+  check(L.ActiveLanguage()==language,language..': the session language is active')
+  for name,text in pairs(texts) do
+   check(type(text)=='string' and text~='' and text~=ENGLISH[name],language..' '..name..': the pack has its own text')
+   check(text:find(start,1,true)~=nil,language..' '..name..': names this language\'s Start ('..start..'): '..text)
+   check(text:find(continue,1,true)==nil,language..' '..name..': does not name this language\'s Continue ('..continue..'): '..text)
+  end
+ end
+end
+
+print('PASS orb_start_surface_wording: '..checks..' checks')

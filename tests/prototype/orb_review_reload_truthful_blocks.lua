@@ -78,7 +78,7 @@ for name,why in pairs(reasons())do
  if rolling[name] then
   check(why==nil or (type(why)=='string' and not why:find('cannot be confirmed',1,true) and not why:find('Orb',1,true)),name..': not blocked by the receipt: '..tostring(why))
  else
-  check(type(why)=='string' and why:find('cannot be confirmed',1,true)~=nil and why:find('Continue in /nexus orbs',1,true)~=nil
+  check(type(why)=='string' and why:find('cannot be confirmed',1,true)~=nil and why:find('Start in /nexus orbs',1,true)~=nil and why:find('Continue',1,true)==nil
    and why:find('does not clear it by itself',1,true)~=nil and not why:find('only a proposal',1,true),name..': block reason names the exit: '..tostring(why))
   check(not why:find('owns the current action',1,true) and not why:find('Stop and settle',1,true),name..': no false instruction')
  end
@@ -91,7 +91,7 @@ check(same and M.Status().pending,'the receipt is kept unchanged: nothing is att
 check(M.BlocksOrdinary() and not M.Resume() and not M.Prepare(),'the loadout, lock and upload block and the Resume and Start refusals are unchanged')
 for name,call in pairs({Prepare=function()return M.Prepare()end,UseAssignedWishlist=function()return M.UseAssignedWishlist()end,SuggestSources=function()return M.SuggestSources()end})do
  local ok,refusal=call()
- check(not ok and type(refusal)=='string' and refusal:find('Continue in /nexus orbs',1,true)~=nil
+ check(not ok and type(refusal)=='string' and refusal:find('Start in /nexus orbs',1,true)~=nil and refusal:find('Continue',1,true)==nil
   and not refusal:find('settle it',1,true) and not refusal:find('Stop and settle',1,true),name..': refusal names the only exit: '..tostring(refusal))
 end
 local allowed,why=A.Activate(1)
@@ -119,8 +119,8 @@ for name,call in pairs({lock=function()return AU.LockPerk(410001)end,
  upload=function()return AU.UploadWishlist(0,'x',{{spellId=410002,quality=2,stacks=1}})end})do
  local ok,refusal=call();check(not ok and type(refusal)=='string',name..': missing history still blocks mutation')
  check(refusal:find('this record retains an observation',1,true) and refusal:find('no offer is open',1,true)
-  and refusal:find('check passes',1,true) and not refusal:find('if this client observed',1,true)
-  and not refusal:find('only exit',1,true),name..': refusal conditions Continue on retained evidence and a passing check')
+  and refusal:find('Start in /nexus orbs',1,true) and not refusal:find('Continue',1,true) and not refusal:find('if this client observed',1,true)
+  and not refusal:find('only exit',1,true),name..': refusal conditions the Start exit on retained evidence and no open offer')
 end
 check(#HU.actions==actions and #HU.sent==sends and OU.requests==reqs and R.Same(R.Saved(),base),
  'explanation and refused mutators make no action/request/receipt changes')

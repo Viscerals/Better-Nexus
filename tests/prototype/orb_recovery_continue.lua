@@ -196,11 +196,11 @@ section('7 trace on and off',function()
  check(R.Same(Scenario(true),Scenario(false)),'the same archive entry with the roll record on and off')
 end)
 
--- 8. The status text names Continue where it applies, and says nothing that is not true.
+-- 8. The block text names the exit the window shows (Start), and says nothing that is not true.
 section('8 block texts',function()
  local H,M,A,O,server=World()
  local why=M.BlockReason('Ordinary rolling')
- check(why:find('Continue',1,true) and not why:find('not built',1,true) and not why:find('only a proposal',1,true),'the block text names the exit: '..why)
+ check(why:find('Start in /nexus orbs',1,true) and not why:find('Continue',1,true) and not why:find('not built',1,true) and not why:find('only a proposal',1,true),'the block text names the exit: '..why)
  local r=M.Status().reason
  check(not r:find('settlement path is only a proposal',1,true),'the recovery text no longer claims there is no exit: '..r)
 end)

@@ -313,7 +313,9 @@ what it blocks ("Previous result is unresolved: no new Orb run or ordinary roll
 until it settles."), then what you can do now, by the Continue state actually
 shown (**Continue...**, **Why blocked...**, **Review check...**, or finishing or
 cancelling a check in the Continue window), then `Details:` with the runtime's
-own reason, unshortened, so recorded Echo names and earlier facts stay exact. A
+own reason, unshortened, so recorded Echo names and earlier facts stay exact.
+The Start/Stop window hides **Continue...**, so for an eligible record that
+line names **Start**, which keeps the record as history. A
 status longer than its box is complete on hover. The layers are shown in
 RECOVERY and also while a record restored after a reload is held in another
 state, for example paused by its saved loadout hold. Such a paused record names

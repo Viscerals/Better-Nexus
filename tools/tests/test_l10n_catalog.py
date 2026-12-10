@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("ef54bf5c6b17b6e2df577f94dbe5b8348db154890e3f468c3f84e5647353e06a", 3463235),
-        "blob": "178f0a94d8da3fc79864a487a8f9a550f331e842",
+        "canonical": ("5dd3b702d218b7b77afaf1a72c43f5205f26c977847b7591814fa6dbb4a69d32", 3464167),
+        "blob": "6e428322320ff9748c9885155e2af8cc29678f4c",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -367,8 +367,13 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "no longer says \"a single\" redraw in esES, plPL, ptBR and ruRU (each unanswered redraw "
                        "may be sent once more, not one per run), and deDE writes its Orb as masculine there; then 2d4634e5 renames Random Roll in six packs, "
                        "and its successor removes six unused Changelog keys; then e698f790 restores "
-                       "the two German Journal estimate variants; the French Wishlist header is then shortened to fit",
-        "physical": ("57f1c2cefc5ddd81ac6c5aae4590e5e33415075e78813dd1e444c2e4a4707023", 3488936)},
+                       "the two German Journal estimate variants; the French Wishlist header is then shortened to fit; then "
+                       "(was blob 178f0a94..., canonical ef54bf5c..., 3463235 bytes) four Orb texts name Start, the "
+                       "run control the Orb window shows, in every pack: orb.status.action_continue, "
+                       "orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm no longer "
+                       "name the hidden Continue, and orb.status.history_none_started says a run started with "
+                       "Start is not recorded on the Run history page",
+        "physical": ("6f41e50dfe1e835daf58d37067eb34063cc7ce96955c34517a0b460815022e4f", 3489868)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -473,13 +478,18 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # b0502026, 54a9fecd, 7a63c807, 22081f5b; frFR unchanged): orb.status.run_until_goal says "an
 # unanswered redraw", not "a single" one, in esES, plPL, ptBR and ruRU, and "einen weiteren
 # Orb" in deDE.
+# 2026-12-10 (the Orb window names the control it shows): all six maps changed (were 8f6456fd,
+# ddc65a79, b1e1c997, 8b6fc5d5, 8a40885b, c817226c): orb.status.action_continue,
+# orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm name Start
+# instead of the hidden Continue, and orb.status.history_none_started says a run started with
+# Start is not recorded on the Run history page.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "8f6456fdd9fb61afd67950b993139437f7ac83e0721d57381debadd096c1a521",
-    "deDE": "ddc65a7921a2fd0516b3b08cd54497c94c3ae80e392566e3a5c46f4d574db420",
-    "esES": "b1e1c9979d3966842626f03e00b79c6f6d680b354702b64a81732182b584b817",
-    "plPL": "8b6fc5d51ffdc2780571623f01af2473573e6e7b6b5d8dd769c4bc30f7c9c53f",
-    "ptBR": "8a40885baa2a108f35f4555a33d8ec3f8808f62326c0afca4333e1c4545d7a4a",
-    "ruRU": "c817226c484ac457efd7e8cf5777a6f16498d102b4b3ecf51817c232c52883e3",
+    "frFR": "a0a7ab8c429a1d0099080ad74e23e8d9e6ffde0ce38e7128122049e045571b17",
+    "deDE": "2a30d920e8d2e72a447c0282603c43e195a6b4c04b64d34c908be72c26a5e4fe",
+    "esES": "50bc2daf92b87762c630cdb7f2ef0ce2c8ec5f4c7c90e7e526a65fbb383c832e",
+    "plPL": "be1fbe5d8818216d5da47bb54b680ca3b255ab72775f1519ceb50fdf42723eeb",
+    "ptBR": "0c2127aa0ca9686396d24c59e9e8e216e06ca346267314fe16b159a7cf052b2e",
+    "ruRU": "b25d96c9177593aea6621c0c9a3a7baac1ed45fc966b387e1f43e00cd1277a9d",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

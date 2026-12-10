@@ -97,7 +97,7 @@ C.scenario('L1 eligible restored record: layered status; Continue stays explicit
  local saved=H.Clone(R.Saved());local sent=#H.sent
  SlashCmdList.NEXUS('orbs');local f=assert(NexusOrbPanel);H.Advance(.5)
  local lines=Layered(f,M,'L1',HEADLINE_CONTINUE)
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.','L1: the action names the eligible Continue',lines[2])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.','L1: the action names Start, the control the window shows',lines[2])
  C.guard(not f.cont:IsShown(),'L1: no Continue opener (Start/Stop rework: no recovery buttons)')
  C.guard(M.BlocksOrdinary(),'L1: ordinary rolling is blocked, as the headline says')
  f.cont:Click();local w=assert(NexusOrbContinue);H.Advance(.5)
@@ -131,11 +131,11 @@ C.scenario('L1b loadout-uncertain restored record: paused, no guessed target, no
  local text=f.status:GetText()
  C.guard(text:sub(-#s.reason)==s.reason and not text:find('Resume would use',1,true) and not text:find('Resume uses',1,true),
   'L1b: the window shows the runtime reason whole, with no guessed Resume target',text)
- C.expect(text==PAUSED_HEADLINE_CONTINUE..'\nWhat you can do: Continue... below checks the game, then asks you to confirm.\nDetails: '..s.reason,
-  'L1b: the restored paused record reads in layers under its own label, Continue named',text)
+ C.expect(text==PAUSED_HEADLINE_CONTINUE..'\nWhat you can do: start a new run with Start when it is available. The new run keeps this record as history.\nDetails: '..s.reason,
+  'L1b: the restored paused record reads in layers under its own label, Start named',text)
  local lines=Layered(f,M,'L1b',PAUSED_HEADLINE_CONTINUE)
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.',
-  'L1b: the paused restored record names its actual explicit Continue action',lines[2])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.',
+  'L1b: the paused restored record names Start, the control the window shows',lines[2])
  C.guard(cv.explanation==true and not s.running and not s.canResume and not c.canResume,
   'L1b: restored explanation is independent of the blocked Resume target')
  C.guard(not f.cont:IsShown() and not f.resume:IsShown() and M.BlocksOrdinary(),
