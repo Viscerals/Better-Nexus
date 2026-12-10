@@ -141,18 +141,18 @@ end
 -- display says; the text and everything that compares, records, logs or
 -- sends it are unchanged. At most 16 texts; a text noted again with other
 -- values has no facts (ambiguous).
+local function sameValue(a,b)
+    if type(a)~=type(b) then return false end
+    if type(a)~="table" then return a==b end
+    for k,v in pairs(a) do if not sameValue(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
 local displayFacts={order={},byText={}}
 local function noteDisplayFacts(text,facts)
-    local function same(a,b)
-        if type(a)~=type(b) then return false end
-        if type(a)~="table" then return a==b end
-        for k,v in pairs(a) do if not same(v,b[k]) then return false end end
-        for k in pairs(b) do if a[k]==nil then return false end end
-        return true
-    end
     local known=displayFacts.byText[text]
     if known~=nil then
-        if known~=false and not same(known,facts) then displayFacts.byText[text]=false end
+        if known~=false and not sameValue(known,facts) then displayFacts.byText[text]=false end
         return
     end
     displayFacts.order[#displayFacts.order+1]=text
@@ -201,13 +201,6 @@ local function writeRefusal(status)
     end
     if status.mode=="loading" and key=="lifecycle" then key="lifecycle_loading" end
     return "Local character data is not ready: "..(WRITE_REASON[key] or WRITE_REASON.lifecycle).." No Orb action will be sent."
-end
-local function sameValue(a,b)
-    if type(a)~=type(b) then return false end
-    if type(a)~="table" then return a==b end
-    for k,v in pairs(a) do if not sameValue(v,b[k]) then return false end end
-    for k in pairs(b) do if a[k]==nil then return false end end
-    return true
 end
 local function write(data,admission)
     local status=writeStatus()
