@@ -15,8 +15,11 @@
 -- reuses, the header object on row 1 and the text object below. A fill by
 -- the client (ClientSetUnit, ClientSetItem) clears the lines, writes the
 -- client's own, runs the unit script as the client does, and shows the
--- tooltip without calling its Show method. In this model a font set on a row
--- stays until it is set again, as ui/LayoutMetrics.lua already assumes.
+-- tooltip without calling its Show method. Assumed of the client, as
+-- ui/LayoutMetrics.lua already assumes for the tooltips of Nexus frames: a
+-- font set on a row stays until it is set again and takes the row off its
+-- font object; setting that object again brings its face, size and flags
+-- back, with the object's colour; GetFont gives the path as it was set.
 -- Two answers are not in any file read offline, so both are driven. `quiet`
 -- is the client that gives nothing of its own: a clear does not run the
 -- OnTooltipCleared script (the client's tooltip template declares it, but
@@ -31,8 +34,13 @@
 -- with no font of its own, as soon as the lines are cleared: by a new owner,
 -- a hide, a ClearLines call under the same owner with no hide, and (where
 -- the client runs OnTooltipCleared) an item the client fills under the same
--- owner with no hide. Another player filled under the same owner with no
--- hide gives the last player's rows back on every client, the quiet one too.
+-- owner with no hide. A unit the client fills under the same owner with no
+-- hide, with Nexus rows or with none, gives the last unit's rows back on
+-- every client, the quiet one too, and a row the client has written by then
+-- keeps the colour the client gave it. The same holds for the three kinds of
+-- row (leaderboard rank, network peer, build author); the unit script run
+-- twice for one fill adds nothing and keeps the face; an error while the
+-- rows take the face does not cost the Show.
 -- GUARD: every other row (the client's, another addon's) keeps the object it
 -- had, in every session; a row that had a font of its own, with no font
 -- object, gets that font back; another UI's tooltip font (face, size, flags)
@@ -41,9 +49,11 @@
 -- read and change nothing and do not hook the tooltip for a face; no client
 -- font object is ever set.
 -- Synthetic; no game client. Not shown here: which glyphs the client draws,
--- that it keeps a font set on a tooltip row, that it sizes the tooltip on the
--- second Show, when it runs OnTooltipCleared, and what ElvUI itself does (the
--- "other UI" below is a stand-in with another face, size and outline).
+-- that it keeps a font set on a tooltip row, that setting the font object a
+-- row had brings that object's face back, what path GetFont returns, that it
+-- sizes the tooltip on the second Show, when it runs OnTooltipCleared, and
+-- what ElvUI itself does (the "other UI" below is a stand-in with another
+-- face, size and outline).
 local F=dofile('tests/prototype/format5_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
@@ -54,6 +64,8 @@ local CLIENT_FACE='Fonts\\FRIZQT__.TTF'
 local BUNDLED='Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf'
 local OTHER_FACE='Interface\\AddOns\\OtherUI\\Media\\Fonts\\Narrow.ttf'
 local THEIR_FACE='Interface\\AddOns\\Third\\Their.ttf'
+-- The colour the model's client gives each row it writes.
+local CLIENT_COLOUR='0.5 0.5 1'
 local OBJECTS={GameTooltipHeaderText=14,GameTooltipText=12}
 local KNOWN={Alicia=true,Bravo=true}
 local model
@@ -71,14 +83,20 @@ local function Install(H,options)
  m.SetFont=function(self,path,size,flags)
   if rawget(self,'_native') then model.nativeSets=model.nativeSets+1 end
   self._fontPath,self._fontSize,self._fontFlags=path,tonumber(size),flags or ''
-  -- As the client: a font set on a font string leaves its font object.
+  -- Assumed of the client: a font set on a font string leaves its font object.
   if self.kind~='Font' then self._fontObject=nil end
+ end
+ m.SetTextColor=function(self,r,g,b) self._colour=r..' '..g..' '..b end
+ m.GetTextColor=function(self)
+  local r,g,b=tostring(rawget(self,'_colour') or '1 1 1'):match('^(%S+) (%S+) (%S+)$')
+  return tonumber(r),tonumber(g),tonumber(b),1
  end
  m.SetFontObject=function(self,font)
   if rawget(self,'_native') then model.nativeSets=model.nativeSets+1 end
   if type(font)=='string' then font=_G[font] end
   self._fontObject=font
-  if self.kind~='Font' then self._fontPath,self._fontSize,self._fontFlags=nil,nil,nil end
+  -- Assumed of the client: the string takes the object's font and its colour.
+  if self.kind~='Font' then self._fontPath,self._fontSize,self._fontFlags,self._colour=nil,nil,nil,nil end
  end
  m.GetFontObject=function(self) return rawget(self,'_fontObject') end
  m.GetFont=function(self)
@@ -120,11 +138,13 @@ local function Install(H,options)
    end
    return row
   end
-  local function Add(self,left,right)
+  local function Add(self,left,right,r,g,b)
    self._count=self._count+1
-   Row('Left',self._count):SetText(left)
+   local row=Row('Left',self._count)
+   row:SetText(left);row:SetTextColor(r or 1,g or .82,b or 0)
    Row('Right',self._count):SetText(right or '')
   end
+  local function ClientAdd(self,left) Add(self,left,nil,.5,.5,1) end
   -- The client's clear: no lines; the rows keep their text and their font.
   local function Clear(self)
    self._count,self._unit=0,nil
@@ -137,7 +157,7 @@ local function Install(H,options)
   tip.GetOwner=function(self) return self._owner end
   tip.NumLines=function(self) return self._count end
   tip.GetUnit=function(self) if self._unit then return model.unit.name,self._unit end end
-  tip.AddLine=function(self,text) Add(self,text) end
+  tip.AddLine=function(self,text,r,g,b) Add(self,text,nil,r,g,b) end
   tip.AddDoubleLine=function(self,left,right) Add(self,left,right) end
   tip.ClearLines=function(self) Clear(self) end
   tip.SetOwner=function(self,owner)
@@ -154,14 +174,14 @@ local function Install(H,options)
   tip.ClientSetUnit=function(self,lines)
    Clear(self)
    self._unit='mouseover'
-   for _,line in ipairs(lines) do Add(self,line) end
+   for _,line in ipairs(lines) do ClientAdd(self,line) end
    local script=self:GetScript('OnTooltipSetUnit')
    if script then script(self) end
    ClientShow(self)
   end
   tip.ClientSetItem=function(self,lines)
    Clear(self)
-   for _,line in ipairs(lines) do Add(self,line) end
+   for _,line in ipairs(lines) do ClientAdd(self,line) end
    ClientShow(self)
   end
   -- The client's own handlers of the tooltip template.
@@ -201,7 +221,8 @@ end
 local function Row(index,side,prefix)
  local row=_G[(prefix or 'GameTooltipText')..(side or 'Left')..index]
  local face,size,flags=row:GetFont()
- return {face=face,size=size,flags=flags,object=row:GetFontObject(),own=rawget(row,'_fontPath'),text=row:GetText(),row=row}
+ return {face=face,size=size,flags=flags,object=row:GetFontObject(),own=rawget(row,'_fontPath'),text=row:GetText(),
+  colour=tostring(rawget(row,'_colour')),row=row}
 end
 -- The row holds the client's font object and no font of its own.
 local function Client(index,side)
@@ -237,6 +258,7 @@ end
 
 local ALICIA={'Alicia','<Simple Guild>','Level 80 Mage'}
 local BRAVO={'Bravo','Level 80 Priest'}
+local ALICIA_LONG={'Alicia','<Simple Guild>','Level 80 Mage','PvP','Alliance'}
 local ITEM={'Worn Blade','Binds when equipped','Main Hand','12 - 20 Damage','Durability 20 / 20','Sell Price: 1'}
 local world,bag
 local function Unit(name) model.unit={name=name,player=name~='A wolf'} end
@@ -331,6 +353,64 @@ local function Faced(tag,size,flags,extra,cleared)
   tag..': another player with no new owner: his two rows are faced and the row below is the client\'s ['..Describe()..']')
  check(model.hides==hides and GameTooltip:GetOwner()==world,tag..': no hide and no new owner in between')
 
+ -- The same player again with two client rows more: the client has written
+ -- the two rows of the last fill by the time they are given back.
+ Hover('Alicia',ALICIA)
+ Refill('Alicia',ALICIA_LONG)
+ check(GameTooltip:NumLines()==first+3 and Bundled(first+2,size,flags) and Bundled(first+3,size,flags)
+  and ClientRows(1,first+1),
+  tag..': the same player with two rows more, no new owner: the rows moved down are faced, the two above are the client\'s ['..Describe()..']')
+ check(Row(first).colour==CLIENT_COLOUR,tag..': the row the client wrote there keeps its colour: '..Row(first).colour)
+
+ -- A unit with no Nexus row under the same owner with no hide: a player
+ -- Nexus does not know, a creature, yourself.
+ local me=UnitName('player')
+ check(type(me)=='string' and me~='' and not KNOWN[me],'SETUP the player has a name: '..tostring(me))
+ for _,name in ipairs({'Stranger','A wolf',me}) do
+  Hover('Alicia',ALICIA)
+  hides=model.hides
+  Refill(name,{name,'Level 80','PvP','Alliance','Tauren'})
+  check(model.hides==hides and GameTooltip:GetOwner()==world and GameTooltip:NumLines()==5+extra and AllClient(),
+   tag..': '..name..' under the same owner, no hide: every row is the client\'s ['..Describe()..']')
+  check(Row(first).colour==CLIENT_COLOUR,tag..': '..name..': the row the client wrote keeps its colour: '..Row(first).colour)
+ end
+
+ -- The unit script run twice for one fill adds no row and keeps the face.
+ Hover('Alicia',ALICIA)
+ local lines=GameTooltip:NumLines()
+ GameTooltip:GetScript('OnTooltipSetUnit')(GameTooltip)
+ check(GameTooltip:NumLines()==lines+extra and Bundled(first,size,flags) and Bundled(first+1,size,flags)
+  and ClientRows(1,first-1),
+  tag..': the unit script run twice for one fill: no Nexus row is added and the two keep the face ['..Describe()..']')
+
+ -- The other two kinds of row: a peer seen on the network (the badge with
+ -- its version) and a community build author. Both readers are stand-ins.
+ local sync,catalog=Nexus.Sync,Nexus.BuildCatalog
+ local peerOf,authorOf=sync.GetPeerInfo,catalog.IsAuthor
+ sync.GetPeerInfo=function(name) if name=='Carol' then return {version='9.9.9'} end return peerOf(name) end
+ catalog.IsAuthor=function(name) if name=='Dora' then return true end return authorOf(name) end
+ Hover('Carol',{'Carol','<Simple Guild>','Level 80 Rogue'})
+ check(GameTooltip:NumLines()==first+1 and Bundled(first,size,flags) and Bundled(first+1,size,flags) and ClientRows(1,first-1)
+  and tostring(Row(first).text):find('v9.9.9',1,true) and tostring(Row(first+1).text):find(Text('unit_tooltip.label.network_peer'),1,true),
+  tag..': a network peer: the badge with its version and the peer row are faced ['..Describe()..']')
+ Hover('Dora',{'Dora','<Simple Guild>','Level 80 Druid'})
+ check(GameTooltip:NumLines()==first+1 and Bundled(first,size,flags) and Bundled(first+1,size,flags) and ClientRows(1,first-1)
+  and tostring(Row(first+1).text):find(Text('unit_tooltip.label.build_author'),1,true),
+  tag..': a build author: the badge and the author row are faced ['..Describe()..']')
+ sync.GetPeerInfo,catalog.IsAuthor=peerOf,authorOf
+
+ -- An error while the second row takes the face: the tooltip is still shown
+ -- again by Nexus, as it was before the rows took a face at all.
+ GameTooltip:Hide()
+ local broken=Row(first+1).row
+ broken.GetFontObject=function() error('no font object') end
+ local shows=#model.shows
+ Hover('Alicia',ALICIA)
+ check(#model.shows==shows+1+extra,tag..': an error in the face step does not cost the Show ('..(#model.shows-shows)..' shows)')
+ broken.GetFontObject=nil
+ GameTooltip:Hide()
+ check(AllClient(),tag..': after that error and a hide every row is the client\'s ['..Describe()..']')
+
  -- A row another addon gave a font of its own, with no font object.
  GameTooltip:Hide()
  Row(first).row:SetFont(THEIR_FACE,11,'THICKOUTLINE')
@@ -362,6 +442,19 @@ local function Faced(tag,size,flags,extra,cleared)
  check(Row(1).face==BUNDLED and Row(2).face==BUNDLED,tag..': the Nexus tooltip again, right after the player\'s')
  minimap:GetScript('OnLeave')(minimap)
  check(AllClient(),tag..': after the Nexus tooltip leaves every row is the client\'s ['..Describe()..']')
+
+ -- A unit filled into a shown tooltip of a Nexus frame: its lines have the
+ -- face by the owner's rule already, and the hide gives every row back.
+ minimap:GetScript('OnEnter')(minimap)
+ for index=1,6 do GameTooltip:AddLine('Nexus line '..index) end
+ GameTooltip:Show()
+ Unit('Alicia')
+ GameTooltip:ClientSetUnit(ALICIA)
+ local faced=GameTooltip:NumLines()==first+1
+ for index=1,GameTooltip:NumLines() do faced=faced and Row(index).face==BUNDLED end
+ check(faced,tag..': a unit under a Nexus owner: every line is in the bundled face ['..Describe()..']')
+ GameTooltip:Hide()
+ check(AllClient(),tag..': after that tooltip hides every row is the client\'s ['..Describe()..']')
 
  -- A tooltip that is not GameTooltip has no hook to give a row back: untouched.
  local other=CreateFrame('GameTooltip','OtherTooltip',UIParent)
@@ -408,8 +501,8 @@ check(Nexus.Localization.Text('unit_tooltip.label.nexus_user'):find('[\208\209]'
 Faced('russian',12,'',0,true)
 
 -- 2. Russian, the quiet client: a new owner, a hide and a ClearLines call
--- still give the rows back, each through the call Lua can see, and another
--- player's fill gives the last player's rows back itself. An item the client
+-- still give the rows back, each through the call Lua can see, and the next
+-- unit's fill gives the last unit's rows back itself. An item the client
 -- fills under the same owner is not driven here: without OnTooltipCleared
 -- nothing tells Nexus of it. That is the native gate.
 Boot('ruRU',{quiet=true})

@@ -408,14 +408,16 @@ end
 
 -- Rows Nexus adds to a tooltip another frame owns: the badge and rank rows
 -- ui/Nameplate.lua appends to another player's unit tooltip. That tooltip is
--- not Nexus's, so the rule above leaves its lines alone, and in a session
--- with its own face those rows showed "?". Each added row (the left string
--- of line `first` and below) keeps its size and flags and takes the session's
--- face on itself. What it had is recorded and given back when the tooltip's
--- lines are cleared (OnTooltipCleared, a ClearLines call, a new owner, a
--- hide) and before the rows of the next fill take the face. A later Show
--- does not give it back. No other row is read or changed, nor any row of
--- another tooltip, and nothing in a session without a face.
+-- not Nexus's, so the rule above leaves its lines alone, and those rows were
+-- drawn in the client's own font object ("?" for Cyrillic on a client whose
+-- face has none). Each added row (the left string of line `first` and below)
+-- keeps its size and flags and takes the session's face on itself. What it
+-- had is recorded and given back when the tooltip's lines are cleared
+-- (OnTooltipCleared, a ClearLines call, a new owner, a hide) and at the next
+-- unit the tooltip is filled with: before that unit's rows take the face, or,
+-- called without `first`, when it gets no Nexus row. A later Show does not
+-- give it back. No other row is read or changed, nor any row of another
+-- tooltip, and nothing in a session without a face.
 local addedRows = {}
 
 local function RestoreAddedRows()
@@ -430,6 +432,7 @@ function M.FaceAddedTooltipRows(tip, first)
     if not face or tip ~= GameTooltip or not M.EnsureTooltipFace() then return end
     -- A fill no hook saw may have left the rows of the last one faced.
     RestoreAddedRows()
+    if not first then return end
     for index = first, tonumber(tip:NumLines()) or 0 do
         local line = _G["GameTooltipTextLeft" .. index]
         local file, size, flags
@@ -545,7 +548,8 @@ function M.EnsureTooltipFace()
     tip:HookScript("OnHide", Released)
     -- The rows of M.FaceAddedTooltipRows go back when the lines are cleared.
     -- The client's tooltip template declares OnTooltipCleared; no client was
-    -- run here, so a refusal of that script must not cost the hooks above.
+    -- run here, so the hook is under pcall: a refusal of that script must not
+    -- fail the caller, which sets up the session's fonts.
     hooksecurefunc(tip, "ClearLines", Cleared)
     pcall(tip.HookScript, tip, "OnTooltipCleared", Cleared)
     return true
