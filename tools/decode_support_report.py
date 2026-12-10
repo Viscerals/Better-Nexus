@@ -22,7 +22,9 @@ import argparse, pathlib, re, sys
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_DEPTH = 64          # a report is three levels deep; anything deeper is not one
-SUPPORTED_FORMATS = (1,)  # core/SupportReport.lua FORMAT: the layouts this tool reads
+# The meta format the storage component stamps on a stored report
+# (companion/NexusSupport/Storage.lua); the layouts this tool reads.
+SUPPORTED_FORMATS = (1,)
 ASSIGNMENT = re.compile(r'^[ \t]*(?:local[ \t]+)?NexusSupportDB[ \t]*=', re.M)
 
 

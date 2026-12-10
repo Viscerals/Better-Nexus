@@ -332,9 +332,92 @@ do
  ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
  assert(Nexus.OrbAuto.Start());H.Advance(.3)
  check(Nexus.OrbAuto.Active()==true,'running: the run is ON')
- local ok=A.LockPerk(410002)
+ local ok,why=A.LockPerk(410002)
  check(ok==false,'running: lock is refused while the run is ON')
+ check(why=='This change is paused: Orb refinement owns the current action.','running: the refusal is the sentence of the run itself: '..tostring(why))
+ check(R.BlocksOrdinaryChange()==true and H.Count('lock')==0,'running: the gate holds and nothing is sent')
  Nexus.OrbAuto.Stop()
+end
+
+-- 17. A receipt this build cannot bind to this character, or cannot read (a
+-- newer receipt format), is not judged by its fields: it holds as before,
+-- with no Orbs too.
+for label,edit in pairs({
+ ['another character']=function(row,state) row.guid='0xOTHER';state.guid='0xOTHER' end,
+ ['unread format']=function(row,state) row.attributionFormat=2;state.attributionFormat=2 end}) do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ assert(R.Start(3));assert(R.Stop());H.Offer()
+ O.offer=false;H.perks.currentChoice=nil;O.charges=0
+ R=S.Reload(H,edit);S.Pass(H,R,A);S.Rechecks(H,R,2);H.Advance(4)
+ assert(Restored(R),'setup: restored receipt ('..label..')')
+ local can,why=Nexus.OrbAuto.CanStart()
+ check(can==false and why=='No confirmed Orbs are available.',label..': Start is refused for lack of Orbs')
+ check(R.BlocksOrdinaryChange()==true,label..': the gate holds')
+ check(OrbRefused(A.LockPerk(410002)) and H.Count('lock')==0,label..': lock is refused and nothing is sent')
+ check(R.BlocksOrdinary()==true,label..': the receipt is not history')
+end
+
+-- 18. The read fails exactly at the send, after the entry ask passed: nothing
+-- is sent and the receipt is not history.
+do
+ local H,R,A,O=NoExit();H.Advance(4)
+ local real,calls=Nexus.OrbAuto.CanStart,0
+ Nexus.OrbAuto.CanStart=function()
+  calls=calls+1
+  if calls==1 then return real() end
+  error('synthetic failure at the send')
+ end
+ local ok=pcall(A.LockPerk,410002)
+ Nexus.OrbAuto.CanStart=real
+ check(ok==false and calls==2 and H.Count('lock')==0,'failure at the send: nothing is sent')
+ check(R.BlocksOrdinary()==true,'failure at the send: the receipt is not history')
+end
+
+-- 19. The game has no such request to make: nothing can be sent, so the
+-- receipt is not kept as history for it.
+for name,case in pairs({
+ lock={field='LockPerk',call=function(A)return A.LockPerk(410002)end},
+ unlock={field='UnlockPerk',call=function(A)return A.UnlockPerk(410002)end},
+ activate={field='ActivateServerBuildSlot',level=80,call=function(A)return A.Activate(1)end}}) do
+ local H,R,A,O=NoExit();H.Advance(4)
+ if case.level then H.playerLevel=case.level end
+ H.service[case.field]=nil
+ local ok,why=case.call(A)
+ check(ok==false and why=='refused',name..' absent in the game: reported refused: '..tostring(why))
+ check(R.BlocksOrdinary()==true,name..' absent in the game: the receipt is not history')
+end
+
+-- 20. Start refused for a reason that is not its normal end (the game's
+-- automatic Echo acceptance is on): the receipt holds, with no Orbs too.
+do
+ local H,R,A,O=NoExit();H.Advance(4)
+ local real=Nexus.OrbAuto.CanStart
+ Nexus.OrbAuto.CanStart=function() return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
+ check(R.BlocksOrdinaryChange()==true and OrbRefused(A.LockPerk(410002)) and H.Count('lock')==0,
+  'another Start refusal: the receipt holds and nothing is sent')
+ -- An answer that is not a plain refusal does not release either.
+ Nexus.OrbAuto.CanStart=function() return nil,'unexpected',true end
+ check(R.BlocksOrdinaryChange()==true,'an answer that is not a refusal: the receipt holds')
+ Nexus.OrbAuto.CanStart=real
+ check(R.BlocksOrdinary()==true,'another Start refusal: the receipt is not history')
+end
+
+-- 21. The ask at the send reads the game. A session pause raised inside that
+-- read still stops the send.
+for _,c in ipairs({
+ {'lock',function(A)return A.LockPerk(410002)end},
+ {'upload',function(A)return A.UploadWishlist(0,'Free',{{spellId=410002,quality=2,stacks=1}})end},
+}) do
+ local H,R,A,O=NoExit();H.Advance(4)
+ local real,asks,armed=Nexus.OrbAuto.CanStart,0,false
+ Nexus.OrbAuto.CanStart=function(...) asks=asks+1;armed=asks==2;local a,b,d=real(...);armed=false;return a,b,d end
+ local orb=ProjectEbonhold.OrbService;local get=orb.GetCharges
+ orb.GetCharges=function(...) if armed then armed=false;Nexus.SessionPause.Pause() end;return get(...) end
+ local before=H.Count(c[1])
+ local ok,why=c[2](A)
+ check(Nexus.SessionPause.IsPaused()==true and asks==2,c[1]..': setup: the pause was raised inside the ask at the send')
+ check(ok==false and why=='Nexus paused for this session' and H.Count(c[1])==before,c[1]..': a pause during the ask stops the send: '..tostring(why))
+ Nexus.SessionPause.Resume();Nexus.OrbAuto.CanStart=real;orb.GetCharges=get
 end
 
 print('PASS orb_restored_receipt_exit: '..checks..' checks')

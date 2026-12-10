@@ -3036,6 +3036,9 @@ function M.BlockReason(subject)
         return subject.." is blocked: the observed gain cannot be attributed to this action. "..nextStep.." /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts."
     end
     if p and p.restored and not run.running then
+        -- A Start/Stop run that is ON holds the change itself; the receipt is
+        -- history by then, and "start a new run" would name what is under way.
+        if auto and auto.Active() then return subject.." is paused: Orb refinement owns the current action." end
         local r=run.recovery or {}
         if CAN_PROGRESS[r.kind] or (CAN_PROGRESS_OBSERVING[r.kind] and r.observing) then
             return subject.." is blocked: an earlier Orb action is unresolved after a reload. Nexus only observes it and sends nothing. The block ends when that action is confirmed or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when you start a new run with Start in /nexus orbs, which keeps the record as history. Open /nexus orbs for the current instruction."
@@ -3729,19 +3732,24 @@ end
 -- Neither can happen for the class Continue was made for, decided by what the
 -- receipt itself records and not by the last recovery kind (a kind changes
 -- with later reads; these facts do not): its spend was observed with its
--- offer, no choice was sent or observed for it, and that offer is gone
--- (restoredQuiet) -- while a Start has nothing it could do (no Orbs, a
--- complete Wishlist, no safe source). The hold then returned in every session.
--- A receipt whose offer was never seen may still be owed one, and a receipt
--- with a recorded choice is owed its result: both hold, as do an Orb offer,
--- an unknown state, a check under way and a run that is ON.
+-- offer, it has no usable recorded choice (hasChoiceEvidence), and that
+-- offer is gone (restoredQuiet) -- while a Start has nothing it could do (no
+-- Orbs, a complete Wishlist, no safe source). The hold then returned in every
+-- session. A receipt whose offer was never seen may still be owed one, and a
+-- receipt with a recorded choice is owed its result: both hold, as do an Orb
+-- offer, an unknown state, a check under way and a run that is ON. A receipt
+-- this build cannot bind to the character of the last read (another
+-- character's, or a receipt format it does not read) is not judged by its
+-- fields at all: it holds.
 local function restoredNoExit()
     if not restoredQuiet() then return false end
-    local p=run.pending
+    local p,snap=run.pending,run.snap
+    local owner=receiptGuid(p)
+    if owner==nil or type(snap)~="table" or owner~=snap.guid then return false end
     if p.spendConfirmed~=true or hasChoiceEvidence(p) then return false end
     -- Start's own admission on a display read: refused, and by its normal end alone.
     local can,_,ended=Nexus.OrbAuto.CanStart()
-    return not can and ended==true
+    return can==false and ended==true
 end
 -- The gate of a loadout, lock or upload change (GameAdapter). It changes
 -- nothing: no receipt state, nothing saved, nothing sent.

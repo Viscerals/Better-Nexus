@@ -100,6 +100,30 @@ do
  check(tostring(line):find('What you can do:',1,true)==1 and tostring(line):find('Start',1,true)==nil,
   'owed result: the action line does not send the player to Start: '..tostring(line))
  check(R.BlocksOrdinary()==true and S.Receipt()~=nil,'owed result: opening the window releases nothing')
+ -- The refusal is one sentence for every restored record: it names Start only
+ -- under the condition this record does not meet.
+ local ok,why=A.LockPerk(410003)
+ check(ok==false and type(why)=='string'
+  and why:find('or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when you start a new run with Start',1,true)~=nil,
+  'owed result: the refusal names Start only under its condition: '..tostring(why))
+end
+
+-- 3b. A run started with Start is ON with none of its requests in flight: the
+-- change waits on the run, and the refusal does not say to start a run.
+do
+ local H,R,A,O=Setup()
+ local M=Nexus.OrbAuto
+ ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
+ assert(M.Start());H.Advance(.3)
+ H.perks.currentChoice={};H.perks.pendingBanishIndex=1
+ H.Advance(.5)
+ check(M.Status().on==true and M.Status().inflight==nil,'run ON: setup: the run is ON with nothing of its own in flight')
+ H.Advance(4)
+ local ok,why=A.LockPerk(410002)
+ check(ok==false and why=='This change is paused: Orb refinement owns the current action.',
+  'run ON: the refusal is the sentence of the run: '..tostring(why))
+ check(tostring(why):find('start a new run',1,true)==nil,'run ON: the refusal does not say to start a run')
+ M.Stop()
 end
 
 -- 4. Run history after a Start/Stop run that spent an Orb and chose an Echo.

@@ -5254,6 +5254,8 @@ end
 -- First on entry, where nothing changes. Then with `sending`, when it has
 -- passed every other refusal and is about to be sent: a restored Orb receipt
 -- with no exit is then kept as history (OrbRuntime.AdmitOrdinaryChange).
+-- That ask reads the game, which can run other code: a session pause raised
+-- meanwhile still stops the send.
 function A.OrbChangeRefusal(sending)
     local orb = Nexus.OrbRuntime
     if not orb then return nil end
@@ -5262,6 +5264,7 @@ function A.OrbChangeRefusal(sending)
     if held then
         return A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked"
     end
+    if sending and Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return "Nexus paused for this session" end
     return nil
 end
 
@@ -6255,9 +6258,11 @@ function A.Activate(slot)
     if level ~= 1 and level ~= 80 then return false, "not level 1/80" end
     if (GetTime() - lastBuildOpAt) < 3 then return false, "spacing" end
     local svc = PS()
+    local activate = svc and svc.ActivateServerBuildSlot
+    if type(activate) ~= "function" then return false, "refused" end
     orbHeld = A.OrbChangeRefusal(true)
     if orbHeld then return false, orbHeld end
-    local ok = svc and SafeCall(svc.ActivateServerBuildSlot, slot)
+    local ok = SafeCall(activate, slot)
     if ok then
         lastBuildOpAt = GetTime()
         A.RequestSlots()
@@ -6411,11 +6416,11 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- list are treated as after a send. (Only this call; SafeCall is unchanged.)
     local upload = svc and svc.UploadServerBuildSlot
     if type(upload) ~= "function" then return false, "refused" end
-    -- Final boundary: the catalog and slot reads above can run other code.
-    if Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
-        or Nexus.SessionPause.Status().epoch ~= pauseMark) then return false, "Nexus paused for this session" end
     orbHeld = A.OrbChangeRefusal(true)
     if orbHeld then return false, orbHeld end
+    -- Final boundary: the catalog, slot and Orb reads above can run other code.
+    if Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
+        or Nexus.SessionPause.Status().epoch ~= pauseMark) then return false, "Nexus paused for this session" end
     local called, ok = pcall(upload, tonumber(slot) or 0, tostring(name or "Nexus"), clean)
     if not called then
         lastBuildOpAt = GetTime()
@@ -6456,9 +6461,11 @@ do
         if not spellId then return false, "invalid spellId" end
         if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
         local svc = PS()
+        local change = svc and svc[action]
+        if type(change) ~= "function" then return false, "refused" end
         orbHeld = A.OrbChangeRefusal(true)
         if orbHeld then return false, orbHeld end
-        local ok = svc and SafeCall(svc[action], spellId)
+        local ok = SafeCall(change, spellId)
         if ok then
             lastLockOpAt = GetTime()
             lockedProjectionRevision = lockedProjectionRevision + 1
