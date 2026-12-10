@@ -1329,14 +1329,12 @@ local function SaveChangeSummary(owned, incumbentEchoes, plan, catalog, diag)
     local wished = (plan and plan.wishedFamilies) or {}
     local targets = (plan and plan.targets) or {}
     local gained, shed = {}, {}
-    local beforeProgress, afterProgress, gainedCopies, fewerCopies = 0, 0, 0, 0
+    local gainedCopies, fewerCopies = 0, 0
 
     for fam in pairs(wished) do
         local famExact = Ratchet.TargetExact(targets[fam])
         local b = Ratchet.ExactCoverage(famExact, before)
         local a = Ratchet.ExactCoverage(famExact, after)
-        beforeProgress = beforeProgress + b
-        afterProgress = afterProgress + a
         local d = a - b
         local name = catalog and catalog.familyName and catalog.familyName[fam] or tostring(fam)
         if d > 0 then
@@ -1350,7 +1348,6 @@ local function SaveChangeSummary(owned, incumbentEchoes, plan, catalog, diag)
     end
 
     table.sort(gained); table.sort(shed)
-    local net = afterProgress - beforeProgress
     local lead = "Matching Wishlist copies: +"..gainedCopies.." / -"..fewerCopies.." compared with the previous saved build"
     local out
     if #gained > 0 and #shed > 0 then
@@ -4014,7 +4011,6 @@ local function StepSave(level, plan, slots, owned, static, locked)
                 incumbentSlot = incumbent.slot,
             }
             if not save.noChangeReportedVisit then
-                local incumbentOwned = { byFamily = FamilyCountsFromEchoes(incumbent.echoes, catalog) }
                 Print(string.format("No improvement run — not saving. Still needed: %s.",
                     MissingEchoSummary(plan, owned, catalog)))
                 save.noChangeReportedVisit = true

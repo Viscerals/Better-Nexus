@@ -199,7 +199,6 @@ function AUTO.Phrase(text)
     if shown then return shown, true end
     return text, false
 end
-Nexus.MainAutoPhrase = AUTO.Phrase
 function Nexus.MainAutoBook() return AUTO end
 
 -- Full-UI localization (v3): the /nexus status lines below that Print
@@ -254,7 +253,6 @@ local function StatusPhrase(text)
     end
     return L.Phrase(text, statusBook)
 end
-Nexus.MainStatusPhrase = StatusPhrase
 -- The chat lines core/AutomationRuntime.lua and core/GameAdapter.lua print
 -- through Print (options.print / OnStatus), after an optional coloured
 -- "Nexus:" tag of their own that stays code-owned. An Auto hold reason is
@@ -318,7 +316,6 @@ local function RuntimePhrase(text)
     if known then return tag .. shown, true end
     return text, false
 end
-Nexus.MainRuntimePhrase = RuntimePhrase
 function Nexus.MainRuntimeBook()
     RuntimePhrase("")
     return runtimeBook
@@ -383,7 +380,6 @@ local function RuntimeStatusPhrase(text)
     end
     return L.Phrase(text, runtimeStatusBook)
 end
-Nexus.MainRuntimeStatusPhrase = RuntimeStatusPhrase
 function Nexus.MainRuntimeStatusBook()
     RuntimeStatusPhrase("")
     return runtimeStatusBook
@@ -664,12 +660,6 @@ local function WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist
     local runtime = Automation()
     if not runtime then return 0, 0, {}, {} end
     return runtime.WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist)
-end
-
-local function LoadoutCoverage(activeRow, plan, catalog)
-    local viewModel = EnsureMainViewModel and EnsureMainViewModel()
-    if not viewModel then return {}, nil, {} end
-    return viewModel.LoadoutCoverage(activeRow, plan, catalog)
 end
 
 -- Builds the one progress table every render site feeds to the panel:

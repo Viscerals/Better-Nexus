@@ -5270,8 +5270,6 @@ ledger.SpecDrawOf = function(perks)
     end
     return "choosing"
 end
-ledger.SpecDraw = function() return (ledger.SpecDrawOf(PerksTbl())) end
-ledger.SPEC_REASON = "the specialization choice is left to the player"
 ledger.MEMORY_GIVEN_UP = "the memory card would be given up"
 ledger.MEMORY_UNKNOWN = "the memory card state is not known; the choice is left to the player"
 -- The updated provider: flag 3 (isGuaranteed) is the MEMORY card, an Echo of
@@ -6241,8 +6239,6 @@ function A.Activate(slot)
     local ok = svc and SafeCall(svc.ActivateServerBuildSlot, slot)
     if ok then
         lastBuildOpAt = GetTime()
-        A._pendingWishlistSlot = tonumber(slot) or slot
-        A._pendingWishlistAt = GetTime()
         A.RequestSlots()
         return true
     end

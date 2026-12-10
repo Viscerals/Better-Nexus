@@ -824,12 +824,6 @@ function G.SimPick(i)
     s.manualPick, s.manualAck, s.skipped.manual = i, true, nil
     Changed(); return true
 end
-function G.SimAck()
-    local s = G.State()
-    if not s.manualPick then return false end
-    s.manualAck = true
-    Changed(); return true
-end
 
 -- Read only. The guide never changes Auto.
 function G.AutoState()
