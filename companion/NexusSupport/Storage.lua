@@ -2,7 +2,7 @@
 --
 -- This companion exists for ONE reason: WoW writes a SavedVariables file per
 -- addon, so a report that a player can attach as a single small file needs its
--- own addon name. It has no gameplay logic, no frames, no events beyond its own
+-- own addon name. It has no gameplay logic, no window, no events beyond its own
 -- ADDON_LOADED, no dependency on Nexus, and it never reads or writes NexusDB.
 -- Nexus runs normally when this component is missing or disabled; the copy
 -- route stays available.
@@ -124,35 +124,37 @@ local function validate(report)
     return out
 end
 
+-- The stored report, or nil when this component is not ready or holds none.
+local function stored()
+    if not loaded or incompatible then return nil end
+    local saved = db()
+    local report = type(saved) == "table" and saved.report or nil
+    return type(report) == "table" and report or nil
+end
+
 function Storage.Status()
     return {
         loaded = loaded,
         ready = loaded and incompatible == nil,
         incompatible = incompatible,
         format = FORMAT,
-        hasReport = loaded and incompatible == nil
-            and type(db()) == "table" and type(db().report) == "table" or false,
+        hasReport = stored() ~= nil,
     }
 end
 
 -- The header only: enough to say which report is stored and how big it is,
 -- without building its text again.
 function Storage.Latest()
-    if not loaded or incompatible then return nil end
-    local saved = db()
-    local report = type(saved) == "table" and saved.report or nil
-    if type(report) ~= "table" or type(report.meta) ~= "table" then return nil end
+    local report = stored()
+    if not report or type(report.meta) ~= "table" then return nil end
     local header = {}
-    if type(report.meta) ~= "table" then return nil end
     for key, value in pairs(report.meta) do header[key] = value end
     return header
 end
 
 function Storage.Read()
-    if not loaded or incompatible then return nil end
-    local saved = db()
-    local report = type(saved) == "table" and saved.report or nil
-    if type(report) ~= "table" then return nil end
+    local report = stored()
+    if not report then return nil end
     local copy = {meta = {}, chunks = {}}
     if type(report.meta) == "table" then
         for key, value in pairs(report.meta) do copy.meta[key] = value end
