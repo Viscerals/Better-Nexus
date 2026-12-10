@@ -3736,7 +3736,10 @@ local NO_SETTLEMENT={UNOBSERVABLE=true,PERMANENT_CHANGED=true,LOADOUT=true}
 local function restoredNoExit()
     if not restoredQuiet() then return false end
     local kind=run.recovery and run.recovery.kind
-    return NO_SETTLEMENT[kind]==true and not Nexus.OrbAuto.Active() and Nexus.OrbAuto.StartHasNoWork()
+    if not NO_SETTLEMENT[kind] then return false end
+    -- Start's own read-only admission: refused, and by its normal end alone.
+    local can,_,ended=Nexus.OrbAuto.CanStart()
+    return not can and ended==true
 end
 -- The gate of a loadout, lock or upload change (GameAdapter). Read-only.
 function M.BlocksOrdinaryChange()
@@ -4147,18 +4150,18 @@ local loadingUntil=0
 local function now() return (GetTime and GetTime()) or 0 end
 local function sessionPaused() return Nexus.SessionPause and Nexus.SessionPause.IsPaused()==true end
 local function setState(state,reason) run.state=state;run.reason=reason end
-local function choiceRef()
+-- One raw field of the game's Perks table, or nil when there is no such table.
+local function perkField(key)
     local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
-    return type(perks)=="table" and rawget(perks,"currentChoice") or nil
+    if type(perks)~="table" then return nil end
+    return rawget(perks,key)
 end
+local function choiceRef() return perkField("currentChoice") or nil end
 -- The game's own pending-pick flag (Perks.pendingSelectSpellId). The client
 -- sets it when it sends a pick and clears it only when the pick's result
 -- arrives; a refused result leaves the same published choice table (and an
 -- Orb offer) standing (client reference perks_service.lua). Memory only.
-local function pickPending()
-    local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
-    return type(perks)=="table" and rawget(perks,"pendingSelectSpellId")~=nil
-end
+local function pickPending() return perkField("pendingSelectSpellId")~=nil end
 -- A request this session already sent whose answer was not seen when its run
 -- ended (Stop, a slot switch, a game refusal of another request). Ending a run
 -- ends every future action; it does not erase this knowledge: a new Start
@@ -4256,9 +4259,8 @@ end
 -- What the client showed for an Orb request of the run: at its send (sent)
 -- and at the run's last read (seen). Memory only; never saved or sent.
 local function clientFacts(s)
-    local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
     return {offer=s and s.offerPending==true or false,charges=s and s.charges or nil,cards=s and s.boardKey or nil,
-        redrawFlag=type(perks)=="table" and rawget(perks,"pendingOrbReroll")~=nil or false}
+        redrawFlag=perkField("pendingOrbReroll")~=nil}
 end
 -- Read-only diagnostic for a stalled wait (9107 field report): the request in
 -- flight (or carried by Stop) compared between its send and the last read.
@@ -4372,7 +4374,8 @@ local function savedDataRefusal()
     return nil
 end
 -- Read-only: whether Start would start now, and why not. The same checks as
--- Start, on a display read; Start reads again itself.
+-- Start, on a display read; Start reads again itself. The third result is
+-- true when the only refusal is the normal end (nothingToDo).
 function M.CanStart()
     if run.on then return false,"Orb automation is running." end
     if sessionPaused() then return false,"Nexus is paused for this session. Resume Nexus first." end
@@ -4391,13 +4394,6 @@ function M.CanStart()
     local A=Nexus.GameAdapter
     if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
     return true
-end
--- Read-only: Start is refused by the normal end alone (no Orbs, a complete
--- Wishlist, no safe source), so nothing a player can do in the Orb window
--- starts a run (OrbRuntime.BlocksOrdinaryChange).
-function M.StartHasNoWork()
-    local can,_,ended=M.CanStart()
-    return not can and ended==true
 end
 function M.Start()
     if run.on then return true end
