@@ -3712,6 +3712,34 @@ function M.BlocksOrdinary()
     end
     return receiptBlocks()
 end
+-- A restored receipt with no check of this session under way, a current state
+-- that was readable, and the live Orb service in a known state with no Orb
+-- offer (IDLE, or no Orb service).
+local function restoredQuiet()
+    local p=run and run.pending
+    if not (p and p.restored==true) or run.running then return false end
+    if run.recovery and run.recovery.kind=="UNREADABLE" then return false end
+    local stage=run.rc and run.rc.stage
+    if stage=="checking" or stage=="ready" then return false end
+    local okS,_,status=pcall(B.ServiceState)
+    return okS and (status=="IDLE" or status=="ABSENT")
+end
+-- The gate of an explicit loadout, lock or upload change (GameAdapter). The
+-- exit of a restored receipt is a Start, which keeps it as history. When a
+-- Start has nothing it could do on this state (no Orbs, a complete Wishlist,
+-- no safe source) there was no exit, in this session or any later one: the
+-- change keeps the quiet receipt as history first, as that Start would.
+-- Memory only; nothing is saved or sent. An Orb offer, an unknown state, a
+-- check under way and a run that is ON hold the change as before.
+function M.BlocksOrdinaryChange()
+    if not M.BlocksOrdinary() then return false end
+    local auto=Nexus.OrbAuto
+    if auto and not auto.Active() and restoredQuiet() and not run.historical and auto.StartHasNoWork() then
+        M.MarkHistorical()
+        return M.BlocksOrdinary()
+    end
+    return true
+end
 -- Ordinary rolling only (the Auto toggles and the ordinary-board gate). Every
 -- BlocksOrdinary case blocks it too except one: a receipt restored after a
 -- reload, whose spend this client observed with its offer, or whose first Orb
@@ -3744,13 +3772,7 @@ function M.BlocksOrdinaryRolling()
     -- offer, an unknown state or a current read that failed (UNREADABLE) still
     -- blocks here and at the ordinary gate. The loadout, lock and upload blocks
     -- (BlocksOrdinary) are unchanged.
-    if not run.running and not (run.recovery and run.recovery.kind=="UNREADABLE") then
-        local stage=run.rc and run.rc.stage
-        if stage~="checking" and stage~="ready" then
-            local okS,_,status=pcall(B.ServiceState)
-            if okS and (status=="IDLE" or status=="ABSENT") then return false end
-        end
-    end
+    if restoredQuiet() then return false end
     -- Its spend observed with its offer, or the first Orb offer seen after its
     -- request recorded as its own before the balance showed the spend (not proof
     -- that it was this action's reply: a later Orb offer blocks again below and at
@@ -4301,7 +4323,8 @@ end
 -- normal end (no Orbs, a complete Wishlist, no eligible source). An open Orb
 -- offer is work even without Orbs (a needed Echo may be on it), but not for
 -- a complete Wishlist: no card on it can be needed, and the only action left
--- would be a paid redraw.
+-- would be a paid redraw. The second result is true for the normal end on a
+-- clear table: nothing is in flight and a Start has no work.
 local function nothingToDo(list,s)
     -- A current-state safeguard, not a history rule: Start waits for a clear
     -- table, and for an Orb action of this session that is still unresolved.
@@ -4324,9 +4347,9 @@ local function nothingToDo(list,s)
         end
         return nil
     end
-    if complete then return complete end
-    if s.charges<1 then return "No confirmed Orbs are available." end
-    if #P.Sources(list,s,nil)==0 then return "No safe surplus copies are available. Required and locked copies remain protected." end
+    if complete then return complete,true end
+    if s.charges<1 then return "No confirmed Orbs are available.",true end
+    if #P.Sources(list,s,nil)==0 then return "No safe surplus copies are available. Required and locked copies remain protected.",true end
     return nil
 end
 -- The existing saved-data safeguard of Orb mode: local character data that
@@ -4354,11 +4377,18 @@ function M.CanStart()
     if not s then return false,err end
     if b.IsOwned() then return false,"Orb mode already owns an operation." end
     if s.autoAccept then return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
-    local done=nothingToDo(list,s);if done then return false,done end
+    local done,ended=nothingToDo(list,s);if done then return false,done,ended end
     -- Start's last refusal (the adapter's AcquireRun), said before the click.
     local A=Nexus.GameAdapter
     if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
     return true
+end
+-- Read-only: Start is refused by the normal end alone (no Orbs, a complete
+-- Wishlist, no safe source), so nothing a player can do in the Orb window
+-- starts a run. The exit of a restored receipt (OrbRuntime.BlocksOrdinaryChange).
+function M.StartHasNoWork()
+    local can,_,ended=M.CanStart()
+    return not can and ended==true
 end
 function M.Start()
     if run.on then return true end

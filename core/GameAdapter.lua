@@ -5249,6 +5249,15 @@ function A.OrbBlockReason(subject)
     return nil
 end
 
+-- The Orb gate of an explicit loadout, lock or upload change: nil, or the
+-- refusal to return.
+function A.OrbChangeRefusal()
+    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinaryChange() then
+        return A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked"
+    end
+    return nil
+end
+
 -- Updated client (wow.export 0.2.19 capture, 3.3.5 / 12340). Every read
 -- below is memory only (rawget on the client's own Perks table and its rows;
 -- no metamethod, service or client callout), so the same reads can be made
@@ -6231,7 +6240,8 @@ end
 ------------------------------------------------------------------------
 
 function A.Activate(slot)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     local level = UnitLevel("player") or 0
@@ -6248,7 +6258,8 @@ function A.Activate(slot)
 end
 
 function A.Save(slot, name)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     if (UnitLevel("player") or 0) ~= 80 then return false, "not level 80" end
@@ -6321,7 +6332,8 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- Session pause transitions at admission (issue #171): a Pause, or a Pause
     -- and Resume, inside a later callback is seen even when it is over.
     local pauseMark = Nexus.SessionPause and Nexus.SessionPause.Status().epoch or 0
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     if type(echoes) ~= "table" or #echoes == 0 then return false, "no echoes" end
@@ -6423,7 +6435,8 @@ do
     local lastLockOpAt = -10
 
     local function ChangeLock(action, spellId)
-        if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+        local orbHeld = A.OrbChangeRefusal()
+        if orbHeld then return false, orbHeld end
         if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
         if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
         spellId = tonumber(spellId)

@@ -612,6 +612,8 @@ NAMES += ['owned_request_after_paused_boundary']
 NAMES += ['wishlist_promotion_lock_evidence']
 # The Share Build form's Echo preview scrolls with the mouse wheel when its rows do not fit (it had the wheel enabled and no handler).
 NAMES += ['share_preview_wheel_scroll']
+# A restored Orb receipt no longer holds loadout, lock and upload changes when a Start has nothing to do.
+NAMES += ['orb_restored_receipt_exit']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']

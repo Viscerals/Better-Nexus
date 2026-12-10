@@ -111,6 +111,13 @@ This file has two parts.
     - Its loadout, lock and upload block (`BlocksOrdinary`) is unchanged until
       a Start, which keeps it as history: kept unchanged, its passive recovery
       stops, and it blocks nothing while the Orb service shows no offer.
+    - When a Start has nothing it could do (no Orbs, a complete Wishlist, no
+      safe source), that exit did not exist and the block returned in every
+      session. A loadout, lock or upload change made in that state keeps the
+      receipt as history first, as that Start would
+      (`OrbRuntime.BlocksOrdinaryChange`). Nothing is saved or sent. An Orb
+      offer, an unknown Orb state, a check under way and a run that is ON
+      hold the change as before, and so does a receipt a Start can take on.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.
