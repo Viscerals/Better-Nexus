@@ -610,6 +610,8 @@ NAMES += ['startup_root_refusal_latched']
 NAMES += ['owned_request_after_paused_boundary']
 # The hand-off of a first-run Wishlist to a populated Saved Build applies the lock-evidence gate its two sibling reads apply.
 NAMES += ['wishlist_promotion_lock_evidence']
+# The Share Build form's Echo preview scrolls with the mouse wheel when its rows do not fit (it had the wheel enabled and no handler).
+NAMES += ['share_preview_wheel_scroll']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']

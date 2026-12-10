@@ -1730,6 +1730,12 @@ local function EnsurePostPopup()
     local previewClip=CreateFrame("Frame",nil,p); previewClip:SetPoint("TOPLEFT",374,-112); previewClip:SetSize(370,390); pcall(function() previewClip:SetClipsChildren(true) end); p._previewClip=previewClip
     local previewScroll=CreateFrame("ScrollFrame",nil,previewClip); previewScroll:SetAllPoints(previewClip); previewScroll:EnableMouseWheel(true); p._previewScroll=previewScroll
     local previewChild=CreateFrame("Frame",nil,previewScroll); previewChild:SetWidth(360); previewChild:SetHeight(1); previewScroll:SetScrollChild(previewChild); p._previewChild=previewChild
+    -- One row a notch, between the first and the last row of the preview.
+    previewScroll:SetScript("OnMouseWheel", function(self, delta)
+        local range = math.max(0, previewChild:GetHeight() - previewClip:GetHeight())
+        local offset = (tonumber(self:GetVerticalScroll()) or 0) - (tonumber(delta) or 0) * 22
+        self:SetVerticalScroll(math.max(0, math.min(range, offset)))
+    end)
     p._previewRows={}
     for i=1,100 do
         local row=CreateFrame("Frame",nil,previewChild); row:SetSize(355,22)
