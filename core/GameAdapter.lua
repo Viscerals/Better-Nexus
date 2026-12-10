@@ -3856,6 +3856,12 @@ function A.Wishlist(slots, context)
     local starter = not kept and IsPopulatedLoadout(activeSlot, slots)
         and ResolveFirstRunWishlist(slots, context) or nil
     if starter then
+        -- The same gate as the first-run read above: a record that still
+        -- needs its locked targets confirmed is no target here either.
+        if WishlistRequiresLockEvidence(starter) then
+            A._wishlistNote = "Wishlist needs locked targets. Open the Wishlist Editor to choose and confirm them."
+            return nil
+        end
         local record = StoredWishlistRecord(starter)
         if record then
             UpdateStoreState(function(state)
