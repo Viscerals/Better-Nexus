@@ -394,14 +394,14 @@ if Nexus.UserText and type(Nexus.UserText.AddPhraseSource) == "function" then
 end
 
 -- Full-UI localization, chat family. A reviewed chat line resolves through
--- the Nexus.Localization seam, looked up at call time. The text the seam
--- worded, a translation (candidate) or the English (base) alike, follows the
--- code-owned prefix as it is. It does not take Print's path:
--- UserText.Message rewrites a producer's raw English, and would rewrite its
--- phrases inside a slot value such as a player's Wishlist name. Any other
--- source is a raw line and takes Print's path. Slash command words, setting
--- values, codes, versions and names enter only through text slots or as
--- literal command text and are never translated.
+-- the Nexus.Localization seam, looked up at call time. A line whose source
+-- is a translation (candidate) or the English (base) follows the code-owned
+-- prefix as it is. It does not take Print's path: UserText.Message rewrites
+-- a producer's raw English, and would rewrite its phrases inside a slot
+-- value such as a player's Wishlist name. Any other source (none, or the
+-- seam's unavailable status) takes Print's path. Slash command words,
+-- setting values, codes, versions and names enter only through text slots
+-- or as literal command text and are never translated.
 local function PrintText(text, source)
     if source == "candidate" or source == "base" then
         DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. tostring(text))
@@ -495,7 +495,7 @@ end
 
 -- "candidate" while a translation is active, for data lines (names) that
 -- may hold translated labels; nil in English, where such a line is a raw
--- line as before (Print's path).
+-- line (Print's path).
 local function ActiveSource()
     local localization = Nexus.Localization
     local active = type(localization) == "table" and type(localization.ActiveLanguage) == "function"

@@ -9,8 +9,9 @@
 --
 -- EXPECT: a line the seam worded is shown as the seam worded it, in English
 --   as in a translation, so the name keeps the player's own bytes. The same
---   holds for the exact English line kept when a slot value is above the
---   seam's bound.
+--   holds, in either session, for the exact English line kept when a slot
+--   value is above the seam's bound (that line took the rewrite in a
+--   translation too).
 -- GUARD: a line with no key keeps its rewrite in English: a producer's raw
 --   line (TARGET: becomes WISHLIST:, the owned line becomes "Rolled Echoes
 --   this run") and the two lines of Echo names (/nexus wishlist, /nexus
@@ -42,6 +43,16 @@ local function Run(cmd)
  local out={}
  for i=first,#H.chat do out[#out+1]=H.chat[i] end
  return out
+end
+-- The command's chat lines, and every text UserText.Message was given while
+-- it ran (Print looks the function up at call time).
+local function Rewritten(cmd)
+ local T=Nexus.UserText
+ local Message,seen=T.Message,{}
+ T.Message=function(value) seen[#seen+1]=tostring(value);return Message(value) end
+ local out=Run(cmd)
+ T.Message=Message
+ return out,seen
 end
 local function Has(lines,want) for _,l in ipairs(lines) do if l==want then return true end end return false end
 local function Joined(lines) return table.concat(lines,'\n') end
@@ -100,21 +111,24 @@ check(Has(status,PREFIX..'Rolled Echoes this run: 0 echoes (server confirmed).')
  'the raw owned line still reads Rolled Echoes this run: '..Joined(status))
 -- GUARD: the lines with no key still pass through UserText.Message in
 -- English; the lines the seam worded do not.
+local seen
+wishlist,seen=Rewritten('wishlist')
+check(#wishlist==2 and #seen==1 and seen[1]:sub(1,2)=='  ' and wishlist[2]==PREFIX..seen[1],
+ 'of /nexus wishlist the Echo-name line takes the rewrite and the reading line does not: '..Joined(wishlist))
+local missing
+missing,seen=Rewritten('missing')
+check(#missing==2 and #seen==1 and seen[1]:sub(1,2)=='  ' and missing[2]==PREFIX..seen[1],
+ 'of /nexus missing the Echo-name line takes the rewrite and the progress line does not: '..Joined(missing))
+status,seen=Rewritten('status')
+check(Has(seen,"TARGET: |cff7fff7f'Plain name'|r (your wishlist) -- 1 echoes"),'the raw TARGET: line still takes the rewrite')
+check(not Has(seen,"ACTIVE slot 1 'Plain name': Saved Build with confirmed saved-run behavior, 2 echoes"),
+ 'the ACTIVE line the seam worded does not take it')
+for _,cmd in ipairs{'dps','update'} do
+ local out
+ out,seen=Rewritten(cmd)
+ check(#out>0 and #seen==0,'no line of /nexus '..cmd..' takes the rewrite: '..Joined(seen))
+end
 local T=Nexus.UserText
-local Message,rewritten=T.Message,{}
-T.Message=function(value) rewritten[tostring(value)]=true;return Message(value) end
-wishlist=Run('wishlist')
-status=Run('status')
-local missing=Run('missing')
-T.Message=Message
-check(#wishlist==2 and wishlist[2]:sub(1,#PREFIX+2)==PREFIX..'  ' and rewritten[wishlist[2]:sub(#PREFIX+1)],
- 'the Echo-name line of /nexus wishlist still takes the rewrite: '..Joined(wishlist))
-check(#missing==2 and missing[2]:sub(1,#PREFIX+2)==PREFIX..'  ' and rewritten[missing[2]:sub(#PREFIX+1)],
- 'the Echo-name line of /nexus missing still takes the rewrite: '..Joined(missing))
-check(rewritten["TARGET: |cff7fff7f'Plain name'|r (your wishlist) -- 1 echoes"],'the raw TARGET: line still takes the rewrite')
-check(not rewritten[wishlist[1]:sub(#PREFIX+1)] and not rewritten[missing[1]:sub(#PREFIX+1)]
- and not rewritten["ACTIVE slot 1 'Plain name': Saved Build with confirmed saved-run behavior, 2 echoes"],
- 'the lines the seam worded do not take it')
 check(T.Message('save refused: no net gain over the saved build')=='Not saved: no additional matching Wishlist copies were confirmed.',
  'UserText.Message still says a raw refusal in its sentence')
 check(T.Message('state UNARMED now')=='state No guaranteed offer observed now' and T.Message('tome lever 3')=='Echo-availability control #3',
@@ -127,5 +141,7 @@ local reading,source=Reading('UNARMED monk')
 check(source=='candidate' and S.IsPseudo(reading) and reading:find("'UNARMED monk'",1,true),'the translated line is marked and holds the name: '..reading)
 check(Run('wishlist')[1]==PREFIX..reading,'translated: /nexus wishlist shows the Wishlist name as given')
 check(Has(Run('status'),PREFIX..Active('no net gain',true)),'translated: /nexus status shows the Saved Build name as given')
+Nexus.lastDpsNote=long
+check(Has(Run('dps'),PREFIX..'Last session: '..long),'translated, above the bound: the exact English line, with the title as given')
 
 print('PASS chat_keyed_literal_names: '..checks..' checks')
