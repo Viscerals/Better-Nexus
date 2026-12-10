@@ -1434,19 +1434,6 @@ function M.Invalidate()
 end
 
 
-local function MenuOpen(items, anchor)
-    if type(EasyMenu) ~= "function" then return end
-    M._menuFrame = M._menuFrame or CreateFrame("Frame", "NexusJournalAssociationMenu", UIParent, "UIDropDownMenuTemplate")
-    -- Theme.OpenMenu: the same EasyMenu call, with the shared list opaque
-    -- while it shows this Nexus menu.
-    local theme = Nexus.Theme
-    if theme and type(theme.OpenMenu) == "function" then
-        theme.OpenMenu(items, M._menuFrame, anchor, 0, 0)
-    else
-        EasyMenu(items, M._menuFrame, anchor, 0, 0, "MENU")
-    end
-end
-
 local function FrameText(frame)
     local out = {}
     local function Walk(f, depth)
@@ -1854,7 +1841,6 @@ local function EnsureAssociationPanel(journal)
 
         associationPanel:SetScript("OnHide", function()
             HideWishlistPicker()
-            if M._menuFrame then M._menuFrame:Hide() end
         end)
         SessionFace(associationPanel)
     end

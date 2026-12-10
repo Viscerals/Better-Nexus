@@ -177,7 +177,7 @@ function M.Init()
     -- populated. This is the same approach EbonBuilds uses and is
     -- confirmed working on this 3.3.5 core.
     if GameTooltip.HookScript then
-        local ok, err = pcall(
+        local ok = pcall(
             GameTooltip.HookScript, GameTooltip,
             "OnTooltipSetUnit",
             function(self)

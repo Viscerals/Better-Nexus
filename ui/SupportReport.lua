@@ -13,7 +13,6 @@ Nexus.SupportReportUI = UI
 
 local frame = nil
 local selectedIncident = nil
-local preparing = nil
 local lastPrepared = nil
 
 -- Full UI localization (issues #143-#148): this page's labels, buttons and

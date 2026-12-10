@@ -17,8 +17,6 @@ local WishlistRendererFactory = assert(Nexus.WishlistInternals
     and Nexus.WishlistInternals.Renderer,
     "WishlistRenderer must load before WishlistEditor")
 
-local MAX_WISHLIST_ECHOES = 79
-local EchoListTotal = DraftModel.EchoListTotal
 local TrimWishlistName = DraftModel.TrimName
 
 -- Visible editor copy comes from the reviewed seam (core/Localization.lua,

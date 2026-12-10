@@ -56,7 +56,6 @@ local activeTab = "state"
 local repaintPending = false
 local clearResetButton, clearResetGeneration = nil, 0
 local peerRefreshElapsed, peerRefreshActive = 0, false
-local MAX_TEXT_CHARS = 60000
 local COPY_PAGE_BYTES = 16000
 local copyText, copyPage, copyPages = "", 1, 1
 local copyRanges={{1,0}}

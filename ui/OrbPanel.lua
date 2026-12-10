@@ -1081,7 +1081,6 @@ local ORB_REMAINDER={exact={
         key="orb.runtime.blocked_run_paused", fields={"subject"}, nested={subject={["A change of Orb targets"]="orb.runtime.subject_target_change", ["A change of Orb sources"]="orb.runtime.subject_source_change", ["A new Orb run"]="orb.runtime.subject_new_run", ["This action"]="orb.runtime.subject_this_action", ["Ordinary rolling"]="orb.runtime.subject_ordinary_rolling", ["This change"]="orb.runtime.subject_this_change"}}},
 }}
 -- ORB-REMAINDER END
-UI.RUNTIME_TEXT_KEYS=RUNTIME_TEXT
 -- A raw Orb text as this window shows it, and whether it was recognized: an
 -- exact text, a producer format, or a text made only of exact sentences
 -- (segments), through the seam's display phrasebook. Anything else (player or

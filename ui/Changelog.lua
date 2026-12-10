@@ -4,7 +4,6 @@ Nexus = Nexus or {}
 local M = {}
 Nexus.Changelog = M
 
-local VERSION = "1.20.0-beta.1"
 -- Full UI localization (issues #143-#148): every visible word of this note
 -- comes from Nexus.Localization, looked up when the note is built. The
 -- colour codes, bullets and line breaks stay here, around the text, so a

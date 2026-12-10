@@ -1035,7 +1035,6 @@ end
 local COIN_GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t"
 local COIN_SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t"
 local COIN_COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t"
-local ASH_ICON = "|TInterface\\Icons\\Spell_Frost_Stun:12:12:2:0|t"
 
 local function FormatCopper(copper)
     copper = tonumber(copper) or 0
@@ -1430,11 +1429,6 @@ function M.GetSummary()
         end
     end
     return cachedSummary
-end
-
-function M.IsObserved()
-    local summary = M.GetSummary()
-    return summary and summary.observed == true
 end
 
 function M.IconTexture()

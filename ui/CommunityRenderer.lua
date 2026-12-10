@@ -725,11 +725,6 @@ function Renderer.New(options)
         return ok and publishedId or nil
     end
 
-    local function IsBuildFullyLoaded(build)
-        return build and type(build.echoes) == "table"
-            and #build.echoes > 0
-    end
-
     local function DeleteBuild(id, onComplete)
         return ControllerInstance().DeleteBuild(id, onComplete)
     end
@@ -1449,7 +1444,6 @@ function Renderer.New(options)
 
 local postPopup, editPopup
 local postTitleBox, postDescBox, editTitleBox, editDescBox
-local postPreviewIcons = {}
 local postWishlistBtn, postClassBtn, postWishlistMenu, postClassMenu
 local RefreshPostPopupPreview
 
@@ -4444,9 +4438,6 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         return false, "pending"
     end
 
-    -- Build browser contains builds only. DPS rankings are rendered in the
-    -- dedicated Leaderboard window.
-    local boardRows = nil
     local pendingBuildRevision, pendingDpsRevision = viewDiagnostic.pump.Revisions()
     local builds, projectionSummary, projectionError =
         Measure("community.projection", SortedBuilds)

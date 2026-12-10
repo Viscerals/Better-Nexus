@@ -14,7 +14,7 @@ local menuTransition = false
 local attachedMenuFrames = {}
 local missingNamesCache, shedNamesCache, unknownTomesCache, toLockNamesCache = {}, {}, {}, {}
 
-local buildHeaderText, switchBtn, wishlistMenu
+local buildHeaderText, switchBtn
 local rollArea, statusText, cardTexts, recText, rollDivider = nil, nil, {}, nil, nil
 local progressLabel, progressValue, needLabel, needText, needHit
 local tomesLabel, tomesValue, tomesHit

@@ -303,14 +303,6 @@ local function ExactRecordKey(row)
     return player .. "|string:" .. row.fingerprint
 end
 
-local function CombinedRecordKey(row)
-    if type(row) ~= "table" or type(row.fingerprint) ~= "string"
-        or row.fingerprint == "" then return nil end
-    local ownerKey = Identity.VerifiedOwnerKey(row)
-    if not ownerKey then return nil end
-    return ownerKey .. "|string:" .. row.fingerprint
-end
-
 local function DeepCopy(value, seen)
     if type(value) ~= "table" then return value end
     seen = seen or {}

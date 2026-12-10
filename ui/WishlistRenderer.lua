@@ -1013,7 +1013,6 @@ local function ShowLoadoutSwitchMenu(anchor)
                 or ("  |cff666666" .. T("editor.menu.loadout_no_wishlist") .. "|r")
             row._label:SetText((c.active and "|cffffd200" or "|cffffffff") .. label .. "|r" .. suffix)
             local targetSlot = tonumber(c.slot)
-            local alreadyActive = c.active == true
             if c.available then
                 row:Enable()
                 local function SelectLoadoutRow()
