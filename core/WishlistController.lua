@@ -1580,6 +1580,9 @@ function Controller.New(options)
         state.candidateContext = nil
         state.candidateApplyToken = nil
         state.applyRetry = nil
+        -- Locked-slot assign mode arms the next catalogue click of the draft
+        -- it was started in; it does not carry into another draft.
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         TouchPresentation()
     end
 
@@ -1690,6 +1693,7 @@ function Controller.New(options)
         state.createTargetContext = nil
         state.awaitingWishlist = nil
         state.pendingSeeded = true
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         -- The Saved Build this editor is opened for: its identity and its
         -- name are taken from ONE read of its slot, made here. The caller's
         -- name can be older than that read (a Journal chooser left open over
@@ -1867,7 +1871,6 @@ function Controller.New(options)
             state.pending = ready.pending
             state.pendingLock = ready.pendingLock
             state.fulfilledDraftTargets = ready.fulfilledTargets
-            state.assigningLockSlot, state.replacingSpellId = false, nil
             consumed = true
             return true
         end}

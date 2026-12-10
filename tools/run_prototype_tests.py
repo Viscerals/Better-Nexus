@@ -587,6 +587,9 @@ NAMES += ['orb_complete_wishlist_no_drain']
 # The Orb window's Stop stays offered while the Start/Stop run is ON when the earlier runtime's status read fails; a stopped run's
 # pending request is not read as answered during a loading screen, so a later Start rejoins it instead of paying a second redraw.
 NAMES += ['orb_stop_exit_and_loading']
+# Locked-slot assign mode ends with its draft: after New Wishlist or opening another Wishlist the first catalogue click adds an
+# ordinary Echo, not a locked target or the old draft's replacement; a refused open keeps the draft and its mode.
+NAMES += ['wishlist_assign_mode_reset']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
