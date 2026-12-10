@@ -2588,29 +2588,32 @@ local function EnsureLifecycleHooks()
     hooked = any
 end
 
+-- A clickable frame under `frame` whose name contains the Echoes menu-bar
+-- button's name, at most six levels down, or nil. Reads names only.
+local function FindEchoesButtonUnder(frame, depth)
+    if not frame or depth > 6 then return nil end
+    local name = frame.GetName and frame:GetName() or nil
+    if type(name) == "string" then
+        local lower = string.lower(name)
+        if string.find(lower, "echojournalmicrobutton", 1, true)
+            and type(frame.Click) == "function" then
+            return frame
+        end
+    end
+    local children = { frame.GetChildren and frame:GetChildren() }
+    for i = 1, #children do
+        local found = FindEchoesButtonUnder(children[i], depth + 1)
+        if found then return found end
+    end
+    return nil
+end
+
 -- The live menu-bar button that opens Character Progression -> Echoes, or nil.
 -- Read-only: it finds the button and clicks nothing.
 local function FindEchoesMicroButton()
     local button = _G["EchoJournalMicroButton"]
     if button and type(button.Click) == "function" then return button end
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-    return walk(_G["UIParent"], 0)
+    return FindEchoesButtonUnder(_G["UIParent"], 0)
 end
 
 -- Whether the Echoes page can be opened now (read-only). Callers check this
@@ -2665,25 +2668,7 @@ local function ClickCurrentEchoesMicroButton()
 
     -- Be tolerant of a renamed/reparented button while still refusing to open
     -- the obsolete standalone frame. Search only actual clickable buttons.
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-
-    local found = walk(_G["UIParent"], 0)
+    local found = FindEchoesButtonUnder(_G["UIParent"], 0)
     if found and type(found.Click) == "function" then
         local ok = pcall(found.Click, found)
         if ok then return true end
