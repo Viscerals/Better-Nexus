@@ -620,6 +620,8 @@ NAMES += ['community_edit_stale_draft']
 NAMES += ['autosave_spacing_retry']
 # Roll recorder: Reset clears the last error, and the export reads the saved history once.
 NAMES += ['roll_recorder_reset_export']
+# Guided setup: a listed Wishlist set aside for the paste field is not reported as chosen by the step's result box.
+NAMES += ['guided_setup_set_aside_status']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
