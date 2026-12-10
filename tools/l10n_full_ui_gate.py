@@ -32,10 +32,10 @@ declaration covers the second case: an entry meant to equal its English must hol
 bytes and be declared. blank is any other valid entry of which _shown leaves nothing. draft
 (valid and not English by that comparison; no entry review declared) and the two declared
 categories are reported, not failed. Letter case is not folded and no wording is judged: a
-complete pack is not a reviewed translation, and the summary says so on each pack line. An
-entryReview declaration counts only after the existing complete record contract of
-tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a documented claim
-and grants no review, rights or native acceptance.
+complete pack is not a reviewed translation, and the summary says so on the line of each
+complete pack. An entryReview declaration counts only after the existing complete record
+contract of tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a
+documented claim and grants no review, rights or native acceptance.
 
 Runtime cross-check (runtime_check). The same files are loaded by the real Nexus.toc boot of
 the offline harness (tests/prototype/format5_support.lua) under LuaJIT, once per optional
@@ -1364,7 +1364,7 @@ def summary_lines(report, limit=12):
     for product in report.get('products', []):
         counts = ', '.join('%s %d' % (name, count) for name, count in product['counts'].items())
         lines.append('pack %s: %s; %s' % (
-            product['productId'], 'complete (a valid entry for each key; no wording reviewed)'
+            product['productId'], 'complete (no entry in a failing category; no wording reviewed)'
             if product['complete'] else 'INCOMPLETE', counts))
     runtime = report.get('runtime', {})
     probes = runtime.get('probes', [])

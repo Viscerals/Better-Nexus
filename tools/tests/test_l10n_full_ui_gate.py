@@ -559,7 +559,8 @@ class PackCoverageMutants(unittest.TestCase):
     def test_a_different_text_stays_a_draft_whatever_its_spacing(self):
         key = 'panel.button.my_builds'
         other = synthetic_packs()['esES'][1][key]
-        self.assertNotEqual(other.casefold(), REDUCED_MODEL['active'][key].casefold())
+        self.assertEqual(REDUCED_MODEL['active'][key], 'My Builds')
+        self.assertNotEqual(other.casefold(), 'my builds')
         # The last two are the English with its space removed and with a combining accent
         # added: neither is a difference _shown sets aside.
         for text in (other + ' ', ' ' + other, other.replace(' ', '\u00a0'), other + '\u200b',
@@ -576,6 +577,7 @@ class PackCoverageMutants(unittest.TestCase):
         # differ from their English by letter case only, and whether such an entry is a
         # translation is an open owner question. This test changes with that decision.
         key = 'panel.button.my_builds'
+        self.assertEqual(REDUCED_MODEL['active'][key], 'My Builds')
         def mutate(packs):
             packs['esES'][1][key] = 'MY BUILDS'
         report = G.evaluate(composed(mutate))
@@ -592,7 +594,7 @@ class PackCoverageMutants(unittest.TestCase):
         lines = pack_lines(composed())
         self.assertEqual(len(lines), len(REDUCED_MODEL['products']))
         for line in lines:
-            self.assertIn(': complete (a valid entry for each key; no wording reviewed); draft ', line)
+            self.assertIn(': complete (no entry in a failing category; no wording reviewed); draft ', line)
         def mutate(packs):
             del packs['deDE'][1]['panel.button.my_builds']
         line = next(line for line in pack_lines(composed(mutate)) if line.startswith('pack deDE:'))
