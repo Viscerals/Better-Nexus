@@ -22,7 +22,6 @@ Nexus.DpsCapture = DPS
 
 local SAMPLE_INTERVAL  = 5
 local MIN_SESSION_SECS = {dummy=30,lk=20}
-local MAX_LB_ENTRIES   = 1
 local PROTOCOL_VERSION = 7
 local VALID_CLASS = {
     WARRIOR=true, PALADIN=true, HUNTER=true, ROGUE=true, PRIEST=true,

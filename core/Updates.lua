@@ -238,14 +238,6 @@ local function TargetKey(series, test)
     return series .. "#" .. tostring(test or 0)
 end
 
--- Higher release series first, then higher test number.
-local function Better(a, b)
-    if not b then return true end
-    local order = Nexus.Version.Compare(a.version, b.version)
-    if order ~= 0 then return order == 1 end
-    return (a.test or 0) > (b.test or 0)
-end
-
 local function Candidate(parsed, test, authority, observedAt, anyChannel)
     local series = Series(parsed)
     if not series then return nil end
