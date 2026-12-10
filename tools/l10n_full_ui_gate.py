@@ -24,9 +24,13 @@ followed. A supplied composition receipt is checked against the current bytes an
 shapes only; its claimed prior version and lineage stay NOT_VERIFIED (see check_receipt).
 Each optional product must ship a complete pack: every active key holds a valid entry of its
 kind. Entries are classified separately (CATEGORIES). English fallback never counts: missing,
-invalid, unknown, orphan, obsolete and english_placeholder (byte-identical to English without a
-matching legitimately_identical entryReview declaration) fail. draft (valid and different from
-English; no entry review declared) and the two declared categories are reported, not failed. An
+invalid, unknown, orphan, obsolete, blank and english_placeholder fail. english_placeholder is
+the English text itself without a matching legitimately_identical entryReview declaration, or
+the English text with only a difference that _shown sets aside (whitespace and Unicode format
+characters), which no declaration covers. blank is a valid entry of which _shown leaves
+nothing. draft (valid and not English by that comparison; no entry review declared) and the two
+declared categories are reported, not failed. Letter case is not folded and no wording is
+judged: a complete pack is not a reviewed translation. An
 entryReview declaration counts only after the existing complete record contract of
 tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a documented claim
 and grants no review, rights or native acceptance.
@@ -63,7 +67,8 @@ at 64 keys and know only text/format, so this module adds its own checks instead
 reserved file. A later change of those private helpers is a compatibility dependency of this gate.
 """
 from __future__ import annotations
-import argparse, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, time, types, zipfile
+import argparse, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, time, types
+import unicodedata, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GATE_SCHEMA = 'nexus.l10n.full_ui_gate'
@@ -100,8 +105,9 @@ ENGLISH_ID = 'enUS'
 UNAVAILABLE = 'This status cannot be shown right now.'
 
 CATEGORIES = ('draft', 'declared_translated', 'legitimately_identical', 'english_placeholder',
-              'missing', 'invalid', 'unknown', 'orphan', 'obsolete')
-FAILING = frozenset(('english_placeholder', 'missing', 'invalid', 'unknown', 'orphan', 'obsolete'))
+              'blank', 'missing', 'invalid', 'unknown', 'orphan', 'obsolete')
+FAILING = frozenset(('english_placeholder', 'blank', 'missing', 'invalid', 'unknown', 'orphan',
+                     'obsolete'))
 
 # Real receivers driven by the runtime cross-check. `slots` gives the value each placeholder
 # must show: a literal, or {'key': k} for the text another key resolves to in the same run.
@@ -292,6 +298,13 @@ def entry_problem(declaration, text):
     if kind in ('format', 'template') and entry_valid(declaration, text) is False:
         return 'template-grammar'
     return None
+
+
+def _shown(text: str) -> str:
+    """text without Unicode format characters (category Cf: zero width space, soft hyphen, byte
+    order mark and the like) and with each run of whitespace as one space, none at either end.
+    It only compares a pack entry with its English; what a font draws is not known here."""
+    return ' '.join(''.join(char for char in text if unicodedata.category(char) != 'Cf').split())
 
 
 # ---------------------------------------------------------------------------------------------
@@ -708,8 +721,13 @@ def classify_pack(product, pack, release_row, declarations, active, retired, rev
         if review and (review[0] == 'legitimately_identical') != identical:
             problems.append(_problem('entry-review-contradiction', INPUT_PATHS['release'], key, product))
             review = None
+        shown = _shown(text)
         if identical:
             categories['legitimately_identical' if review else 'english_placeholder'].append(key)
+        elif shown == _shown(active[key]):
+            categories['english_placeholder'].append(key)
+        elif not shown:
+            categories['blank'].append(key)
         else:
             categories['declared_translated' if review else 'draft'].append(key)
     for key in entries:
