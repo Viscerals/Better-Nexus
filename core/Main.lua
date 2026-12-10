@@ -944,9 +944,9 @@ local function HudPhaseFinish(name, startedAt)
     if performance and performance.Finish then performance.Finish(name, startedAt) end
 end
 
--- Main owns every service read used by the adaptive HUD. Panel receives only
--- this defensive display snapshot and never reaches back into data services
--- while rendering it.
+-- Main gathers the adapter and Wishlist reads of the adaptive HUD into this
+-- defensive display snapshot. The panel still reads the Callboard summary,
+-- the session pause and its own settings itself while rendering.
 -- `base` is always lastPanelInput: Main's private copy of the panel input,
 -- which nothing mutates, so it is read here without another copy. The view
 -- model takes its own snapshot of the complete input.

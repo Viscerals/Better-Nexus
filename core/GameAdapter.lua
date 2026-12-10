@@ -1,8 +1,9 @@
 -- Nexus: core/GameAdapter.lua
--- THE ONLY module that reads or writes ProjectEbonhold.* or
--- _G["ProjectEbonholdOptionsService"]. Every getter deep-copies (the client
--- returns live internal tables by reference -- GetActiveEchoLoadout hands out
--- the persisted SavedVariables wishlist itself). Owns the availability
+-- The adapter for the Echo services of ProjectEbonhold.* and for
+-- _G["ProjectEbonholdOptionsService"]. The Orb adapter and runtime and the
+-- Callboard, Journal, server status and panel windows read their own parts
+-- of ProjectEbonhold directly. Every getter here deep-copies (the client
+-- returns live internal tables by reference). Owns the availability
 -- predicates, the charge ledger, the whole-loop in-flight gate (released by
 -- polling the client's private pending* latches -- freeze success emits no
 -- signal at all, banish lands via PerkUI.UpdateSinglePerk), the per-LEVER
@@ -1056,7 +1057,7 @@ function A.Charges()
 end
 
 ------------------------------------------------------------------------
--- Owned (current-run granted ∪ recorded picks; trust model)
+-- Owned (the current run's granted Echoes; trust model)
 ------------------------------------------------------------------------
 
 -- Diagnostics only (A.LockedShapeView): the anonymous structure of the last
@@ -1510,8 +1511,9 @@ function A.Owned()
              generation = ownedGeneration }
 end
 
--- Run boundary (each visit to level 1): the previous run's recorded picks
--- are void, and we re-request granted so the fresh run's owned set loads.
+-- Run boundary (a level below 80 seen after level 80): the previous run's
+-- recorded picks are void, and we re-request granted so the fresh run's
+-- owned set loads.
 -- Sync trust is handled per-level in A.Owned (no fragile snapshot compare).
 function A.RunBoundaryReset()
     -- The dead run's own Select is void, not granted: its wait ends with its
@@ -4764,7 +4766,7 @@ end
 
 -- called from the poll: clear pending entries the client mirror has confirmed
 -- or that expired with no match. Confirmation is NOT an aura or spell buff
--- check: it re-reads ProjectEbonholdOptionsService:IsTomeEchoDisabled for
+-- check: it re-reads the Perk service's IsTomeEchoDisabled for
 -- each lever member (the same client catalog mirror DisabledLevers uses).
 -- Expiry is not proof that resubmission is safe: ToggleTomeEcho is a
 -- non-idempotent toggle, so a late first effect can be undone by a second
@@ -7290,7 +7292,7 @@ end
 -- Nexus's automatic ToggleTomeEcho traffic while that confirmation is visible
 -- and for a settling window after it closes. The popup remains stock-owned;
 -- inspection below is read-only. Carried bag copies are NOT a pause reason:
--- lever arming uses ProjectEbonholdOptionsService:ToggleTomeEcho (a service
+-- lever arming uses the Perk service's ToggleTomeEcho (a service
 -- call), so an inventory "Tome of Echo" would otherwise block level-1 wishlist
 -- enable/disable forever whenever one sits in bags.
 --
