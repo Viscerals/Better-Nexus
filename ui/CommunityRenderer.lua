@@ -2023,6 +2023,14 @@ end
 local function EnsureDetailPanel(parent)
     if detailPanel then return detailPanel end
     local p = CreateFrame("Frame", nil, parent)
+    -- The selected build, when it is the one this panel shows. After a
+    -- refresh that failed the panel still shows the earlier build: its
+    -- buttons then act on nothing, as Save Link does.
+    local function ShownSelected()
+        local selected = SelectedId()
+        if selected ~= nil and p._nexusShownId == selected then return selected end
+        return nil
+    end
     p:SetSize(500, 570)
     p:SetPoint("TOPLEFT", parent, "TOPLEFT", 520, -60)
     p:SetFrameLevel(parent:GetFrameLevel() + 2)
@@ -2281,7 +2289,8 @@ local function EnsureDetailPanel(parent)
     p.lockBtn:SetPoint("BOTTOMLEFT",8,8)
     p.lockBtn:SetText(T("library.button.copy_into_editor"))
     p.lockBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
+        if not selected then return end
         local projection = EnsureCommunityProjection()
         local detail = selected and projection
             and projection.Detail(selected, ProjectionContext()) or nil
@@ -2331,7 +2340,7 @@ local function EnsureDetailPanel(parent)
     p.editBtn:SetPoint("LEFT",p.lockBtn,"RIGHT",6,0)
     p.editBtn:SetText(T("library.button.edit_build"))
     p.editBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if selected then M.ToggleEditPopup(selected) end
     end)
 
@@ -2342,7 +2351,7 @@ local function EnsureDetailPanel(parent)
     p.retryShareBtn:Hide()
     p.retryShareBtn:SetScript("OnClick", function(self)
         if self._nexusRetryConsumed then return end
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if not selected then return end
         self._nexusRetryConsumed = true
         self:Disable()
@@ -2393,7 +2402,7 @@ local function EnsureDetailPanel(parent)
     p.deleteBtn:SetPoint("BOTTOMRIGHT",-8,8)
     p.deleteBtn:SetText(T("library.button.delete"))
     p.deleteBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         local build = selected and LoadBuild(selected)
         if build and IsOwnBuild(build) then
             local displayTitle = build.displayTitle or DisplayRemoteText(
@@ -2566,7 +2575,7 @@ local function EnsureDetailPanel(parent)
     p.shareBtn:SetText(T("library.button.share_saved_build"))
     p.shareBtn:Hide()
     p.shareBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if selected == nil or pendingUploads[selected] then return end
         local build = LoadBuild(selected)
         local identity = ShareIdentity(build)

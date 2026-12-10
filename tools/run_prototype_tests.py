@@ -620,6 +620,8 @@ NAMES += ['support_report_startup_extended']
 NAMES += ['orb_start_surface_wording']
 # The Locked Echoes log page lists an entry that asks for more copies than the room left under the 79 cap.
 NAMES += ['diagnostics_locked_overflow']
+# The Community detail panel's buttons act only on the build the panel shows (after a failed refresh it is not the selection).
+NAMES += ['community_detail_actions_shown_build']
 # Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
 NAMES += ['community_edit_stale_draft']
 # An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
