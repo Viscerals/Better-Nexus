@@ -406,9 +406,12 @@ end
 -- read still stops the send.
 for _,c in ipairs({
  {'lock',function(A)return A.LockPerk(410002)end},
+ {'unlock',function(A)return A.UnlockPerk(410002)end},
+ {'activate',function(A)return A.Activate(1)end},
+ {'save',function(A)return A.Save(1,'Free')end},
  {'upload',function(A)return A.UploadWishlist(0,'Free',{{spellId=410002,quality=2,stacks=1}})end},
 }) do
- local H,R,A,O=NoExit();H.Advance(4)
+ local H,R,A,O=NoExit();H.playerLevel=80;H.Advance(4)
  local real,asks,armed=Nexus.OrbAuto.CanStart,0,false
  Nexus.OrbAuto.CanStart=function(...) asks=asks+1;armed=asks==2;local a,b,d=real(...);armed=false;return a,b,d end
  local orb=ProjectEbonhold.OrbService;local get=orb.GetCharges
@@ -418,6 +421,65 @@ for _,c in ipairs({
  check(Nexus.SessionPause.IsPaused()==true and asks==2,c[1]..': setup: the pause was raised inside the ask at the send')
  check(ok==false and why=='Nexus paused for this session' and H.Count(c[1])==before,c[1]..': a pause during the ask stops the send: '..tostring(why))
  Nexus.SessionPause.Resume();Nexus.OrbAuto.CanStart=real;orb.GetCharges=get
+end
+
+-- 22. A pause seen before the ask at the send is the refusal, and the receipt
+-- is left as it was: here the upload's own catalog read raises it after the
+-- entry ask, and it counts when it is already over too.
+for _,mode in ipairs({'pause','pause and resume'}) do
+ local H,R,A,O=NoExit();H.Advance(4)
+ local real,asks,inAsk=Nexus.OrbAuto.CanStart,0,false
+ Nexus.OrbAuto.CanStart=function(...) inAsk=true;local a,b,d=real(...);inAsk=false;asks=asks+1;return a,b,d end
+ local catalog,fired=A.Catalog,false
+ A.Catalog=function(...)
+  if not fired and not inAsk and asks>=1 then
+   fired=true;Nexus.SessionPause.Pause()
+   if mode~='pause' then Nexus.SessionPause.Resume() end
+  end
+  return catalog(...)
+ end
+ local before=H.Count('upload')
+ local ok,why=A.UploadWishlist(0,'Free',{{spellId=410002,quality=2,stacks=1}})
+ A.Catalog=catalog;Nexus.OrbAuto.CanStart=real;Nexus.SessionPause.Resume()
+ check(fired and asks==1,mode..' before the ask: setup: raised after the entry ask; the ask at the send is not reached')
+ check(ok==false and why=='Nexus paused for this session' and H.Count('upload')==before,
+  mode..' before the ask: the upload is refused for the pause: '..tostring(why))
+ check(R.BlocksOrdinary()==true,mode..' before the ask: the receipt is not history')
+end
+
+-- 23. The upload sees a pause raised inside the ask at the send when it is
+-- already over, as it does for its other reads.
+do
+ local H,R,A,O=NoExit();H.Advance(4)
+ local real,asks,armed=Nexus.OrbAuto.CanStart,0,false
+ Nexus.OrbAuto.CanStart=function(...) asks=asks+1;armed=asks==2;local a,b,d=real(...);armed=false;return a,b,d end
+ local orb=ProjectEbonhold.OrbService;local get=orb.GetCharges
+ orb.GetCharges=function(...) if armed then armed=false;Nexus.SessionPause.Pause();Nexus.SessionPause.Resume() end;return get(...) end
+ local before=H.Count('upload')
+ local ok,why=A.UploadWishlist(0,'Free',{{spellId=410002,quality=2,stacks=1}})
+ Nexus.OrbAuto.CanStart=real;orb.GetCharges=get
+ check(asks==2 and Nexus.SessionPause.IsPaused()==false,'pause and resume inside the ask: setup: raised and over inside the ask at the send')
+ check(ok==false and why=='Nexus paused for this session' and H.Count('upload')==before,
+  'pause and resume inside the ask: the upload is not sent: '..tostring(why))
+end
+
+-- 24. A record that says its choice was sent holds even when the rest of
+-- that record is incomplete: an incomplete record of a sent choice is not a
+-- record of none.
+for label,field in pairs({['offered keys missing']='offeredKeys',['selection flag missing']='selectionAttempted',
+ ['selected key missing']='selectedKey'}) do
+ local H,R,A,O=S.Fresh();H.OrbPlan()
+ O.charges=1
+ assert(R.Start(1));H.Offer();H.Advance(.5)
+ assert(S.Receipt().choiceMayHaveBeenSent==true,'setup: the choice was sent')
+ O.offer=false;H.perks.currentChoice=nil
+ R=S.Reload(H,function(row,state) row[field]=nil;state[field]=nil end);S.Pass(H,R,A);S.Rechecks(H,R,2);H.Advance(4)
+ assert(Restored(R) and S.Receipt()[field]==nil,'setup: restored receipt ('..label..')')
+ local can,why=Nexus.OrbAuto.CanStart()
+ check(can==false and why=='No confirmed Orbs are available.',label..': Start is refused for lack of Orbs')
+ check(R.BlocksOrdinaryChange()==true,label..': the gate holds')
+ check(OrbRefused(A.LockPerk(410003)) and H.Count('lock')==0,label..': lock is refused and nothing is sent')
+ check(R.BlocksOrdinary()==true,label..': the receipt is not history')
 end
 
 print('PASS orb_restored_receipt_exit: '..checks..' checks')

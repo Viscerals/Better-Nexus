@@ -185,4 +185,34 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  end
 end
 
+-- 6. A restored record whose observed gain cannot be attributed, with a run
+-- started with Start ON and nothing of its own in flight: the change waits on
+-- the run, and the refusal does not send the player to the hidden Continue.
+do
+ local RS=dofile('tests/prototype/orb_recovery_support.lua');local W=RS.S
+ local key='500001:1'
+ local H,R,A=W.World(W.Shape(),{slot=101,known=true,latch=false,charges=49,open=false,gain=key,choice=key})
+ R=RS.Reload(H,function(row,state)
+  for _,r in ipairs({row,state}) do r.attributionAmbiguous=true;r.selectionStamp=0;r.beforeStamp=0 end
+ end)
+ W.Pass(H,R,A,1);H.granted=H.Clone(H.granted);H.Notify();A.Poll();H.Advance(.5)
+ local idle=tostring(R.BlockReason('This change'))
+ check(R.ReasonView().restored and idle:find('cannot be attributed to this action',1,true)~=nil,
+  'unattributed gain: setup: with no run the refusal is the record sentence: '..idle)
+ A.SetFirstLoadoutWishlistIdentity('Wording',{{spellId=500009,quality=3,stacks=1}});W.Pass(H,R,A,1)
+ local M=Nexus.OrbAuto
+ ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
+ assert(M.Start());H.Advance(.3)
+ H.perks.currentChoice={};H.perks.pendingBanishIndex=1
+ H.Advance(.5)
+ check(M.Status().on==true and M.Status().inflight==nil,'unattributed gain: setup: the run is ON with nothing of its own in flight')
+ H.playerLevel=80;H.Advance(4)
+ local locks=H.Count('lock')
+ local ok,why=A.LockPerk(500002)
+ check(ok==false and H.Count('lock')==locks and why=='This change is paused: Orb refinement owns the current action.',
+  'unattributed gain: with the run ON the refusal is the sentence of the run: '..tostring(why))
+ check(tostring(why):find('Continue',1,true)==nil,'unattributed gain: the refusal does not name Continue')
+ M.Stop()
+end
+
 print('PASS orb_start_surface_wording: '..checks..' checks')

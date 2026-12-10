@@ -6416,11 +6416,17 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- list are treated as after a send. (Only this call; SafeCall is unchanged.)
     local upload = svc and svc.UploadServerBuildSlot
     if type(upload) ~= "function" then return false, "refused" end
+    -- Final boundary: the catalog and slot reads above can run other code, and
+    -- so can the Orb ask, so it is checked on both sides of that ask. A pause
+    -- seen before it leaves a restored Orb receipt as it was.
+    local function paused()
+        return Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
+            or Nexus.SessionPause.Status().epoch ~= pauseMark)
+    end
+    if paused() then return false, "Nexus paused for this session" end
     orbHeld = A.OrbChangeRefusal(true)
     if orbHeld then return false, orbHeld end
-    -- Final boundary: the catalog, slot and Orb reads above can run other code.
-    if Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
-        or Nexus.SessionPause.Status().epoch ~= pauseMark) then return false, "Nexus paused for this session" end
+    if paused() then return false, "Nexus paused for this session" end
     local called, ok = pcall(upload, tonumber(slot) or 0, tostring(name or "Nexus"), clean)
     if not called then
         lastBuildOpAt = GetTime()
