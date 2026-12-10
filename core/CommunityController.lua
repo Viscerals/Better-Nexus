@@ -1213,13 +1213,6 @@ function Controller.New(options)
         return postDraft.wishlist, postDraft.class
     end
 
-    -- The seeds are what the dialog was opened with. A field that still
-    -- equals its seed at Save was shown, not edited (CommitEditDraft).
-    function M.BeginEditDraft(id, title, description, link)
-        editDraft = {id=id,title=title,description=description,link=link,
-            seedTitle=title,seedDescription=description}
-    end
-
     function M.UpdateEditDraft(title, description, link)
         if not editDraft then return false end
         editDraft.title, editDraft.description, editDraft.link =
@@ -3605,12 +3598,18 @@ function Controller.New(options)
         end
         editName = (editName and editName ~= "")
             and editName or "Untitled Build"
-        M.BeginEditDraft(
-            id, editName, build.description or "", build.link)
-        -- A shown name the build does not store is submitted as before.
-        if editName ~= build.title then editDraft.seedTitle = nil end
+        local description = build.description or ""
+        -- The seeds are the stored text the dialog was opened with. A field
+        -- that still equals its seed at Save was shown, not edited
+        -- (CommitEditDraft). A shown name the build does not store has no
+        -- seed and is submitted as before.
+        editDraft = {
+            id=id,title=editName,description=description,link=build.link,
+            seedTitle=editName == build.title and editName or nil,
+            seedDescription=description,
+        }
         return {
-            id=id,title=editName,description=build.description or "",
+            id=id,title=editName,description=description,
             link=build.link,locked=HasLeaderboardRecord(build),
         }
     end
