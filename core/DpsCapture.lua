@@ -3950,13 +3950,15 @@ local function CommitSession(category)
             -- permanent list had not arrived. Those marks may be from an
             -- earlier loadout, and a record built on them is filed under a
             -- fingerprint that may be missing a copy - which nothing can match
-            -- later and nothing would show as wrong. The capture waits for the
-            -- permanent list instead, and clears itself when it arrives.
+            -- later and nothing would show as wrong. This combat is not
+            -- recorded and nothing of it is held to replay; a combat fought
+            -- after the permanent list arrives records as usual.
             coherent = false
             captureReason = "PERMANENT_ROLES_UNVERIFIED"
             captureWhy = "this character's current locked Echo list has not "
                 .. "arrived yet (" .. tostring(permanentSource)
-                .. " was used to read the roles); the capture is kept until it does"
+                .. " was used to read the roles); this combat is not recorded, and "
+                .. "a combat fought after the list arrives can be recorded"
         end
         if coherent and contested > 0 then
             -- The counts fit, but the two sources disagree about the role of

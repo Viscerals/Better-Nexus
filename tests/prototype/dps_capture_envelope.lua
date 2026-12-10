@@ -150,8 +150,10 @@ check(lateSnapshot==79,
 -- A pool derived from the saved loadout's own role marks is not RECORDED:
 -- those marks may be from an earlier loadout, and a record built on them
 -- would be filed under a fingerprint that may be missing a copy. The
--- capture waits, and says what it is waiting for.
+-- combat is not recorded, and the note says what the next one needs.
 support.Clear()
+local function bestDps() local row=D.GetCurrentPersonalBest('dummy');return row and row.dps or nil end
+local dpsBeforeDeferred=bestDps()
 combat.total=200000
 capture()
 check((Nexus.lastDpsNote or ''):find('PERMANENT_ROLES_UNVERIFIED',1,true)~=nil
@@ -160,11 +162,19 @@ check((Nexus.lastDpsNote or ''):find('PERMANENT_ROLES_UNVERIFIED',1,true)~=nil
  ..tostring(Nexus.lastDpsNote))
 check(support.Latest() and support.Latest().reason=='PERMANENT_ROLES_UNVERIFIED',
  'and the incident names that reason: '..tostring(support.Latest() and support.Latest().reason))
-check((Nexus.lastDpsNote or ''):find('kept until it does',1,true)~=nil,
- 'and says it clears itself: '..tostring(Nexus.lastDpsNote))
--- As soon as the permanent list arrives, the same loadout records.
+check((Nexus.lastDpsNote or ''):find('this combat is not recorded',1,true)~=nil
+ and (Nexus.lastDpsNote or ''):find('a combat fought after the list arrives can be recorded',1,true)~=nil,
+ 'and says this combat is not recorded and what the next one needs: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('kept until',1,true)==nil,
+ 'and does not say the combat is kept: '..tostring(Nexus.lastDpsNote))
+-- The list arriving records nothing from that combat: no capture is held.
+local deferredNote=Nexus.lastDpsNote
 applyOwned(ordinary,permanent)
 applySlot(ordinary,permanent)
+H.Advance(30)
+check(bestDps()==dpsBeforeDeferred and Nexus.lastDpsNote==deferredNote,
+ 'the list arriving does not record the earlier combat: '..tostring(bestDps())..' / '..tostring(Nexus.lastDpsNote))
+-- A combat fought once the permanent list is there records.
 combat.total=250000
 capture()
 check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
