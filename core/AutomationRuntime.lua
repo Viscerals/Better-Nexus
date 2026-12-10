@@ -848,8 +848,9 @@ local save = {
     -- 80 or a run boundary resets it. Never a success: savedThisVisit, the
     -- verification fields and lastSaveStatus are not touched. Memory only.
     unavailableVisit=false,
-    -- The reason of the last approved save the adapter did not send, so one
-    -- audit record is written per visit and reason (SaveNotSent). Memory only.
+    -- The reason of the last approved save the adapter did not send, so an
+    -- audit record is written when that reason changes, not on every retry
+    -- (SaveNotSent). Reset with unavailableVisit. Memory only.
     refusedReason=nil,
     unavailableStatus="Automatic saving is not available with this game client -- finished run not saved",
     unavailableNotice="Automatic saving is not available with this game client. "
@@ -3855,11 +3856,12 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
     end
 end
 
--- An approved save the adapter did not send. It is recorded once per level-80
--- visit and reason. "spacing" is the adapter's shared 3-second window of build
--- actions (the Wishlist Editor uploads and then assigns in one step): the save
--- is looked at again when that window has passed. Before, it waited for an
--- unrelated game event, and a quiet game left the finished run unsaved.
+-- An approved save the adapter did not send. It is recorded when its reason
+-- changes within a level-80 visit. "spacing" is the adapter's shared 3-second
+-- window of build actions (the Wishlist Editor uploads and then assigns in
+-- one step): the save is looked at again when that window has passed. Before,
+-- it waited for an unrelated game event, and a quiet game left the finished
+-- run unsaved.
 local function SaveNotSent(level, slot, reason)
     if save.refusedReason ~= reason then
         save.refusedReason = reason
@@ -4213,6 +4215,7 @@ local function HandleLevelTransition(level, boundaryGeneration)
         if level ~= 80 then
             save.savedThisVisit = false
             save.unavailableVisit = false
+            save.refusedReason = nil
         end
         save.lastLevelSeen = level
     end

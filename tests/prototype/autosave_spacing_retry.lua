@@ -107,7 +107,7 @@ do
  H.Advance(60,.1)
  check(calls.n==asked,'a refusal by the game arms no retry ('..calls.n..' after '..asked..')')
  local refused=Audit('SAVE_REFUSED')
- check(refused<=1,'a refusal by the game is recorded at most once per visit and reason ('..refused..')')
+ check(refused<=1,'a refusal by the game is recorded at most once while its reason stays the same ('..refused..')')
 end
 
 -- 4. Control: Auto OFF. The spacing refusal cannot occur and nothing is retried.
