@@ -162,9 +162,11 @@ check((Nexus.lastDpsNote or ''):find('PERMANENT_ROLES_UNVERIFIED',1,true)~=nil
  ..tostring(Nexus.lastDpsNote))
 check(support.Latest() and support.Latest().reason=='PERMANENT_ROLES_UNVERIFIED',
  'and the incident names that reason: '..tostring(support.Latest() and support.Latest().reason))
-check((Nexus.lastDpsNote or ''):find('this combat is not recorded',1,true)~=nil
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1
  and (Nexus.lastDpsNote or ''):find('a combat fought after the list arrives can be recorded',1,true)~=nil,
  'and says this combat is not recorded and what the next one needs: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+ 'and does not call it deferred: nothing of it is written later: '..tostring(Nexus.lastDpsNote))
 check((Nexus.lastDpsNote or ''):find('kept until',1,true)==nil,
  'and does not say the combat is kept: '..tostring(Nexus.lastDpsNote))
 -- The list arriving records nothing from that combat: no capture is held.
@@ -177,7 +179,7 @@ check(bestDps()==dpsBeforeDeferred and Nexus.lastDpsNote==deferredNote,
 -- A combat fought once the permanent list is there records.
 combat.total=250000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a correct 79 + 6 loadout records once the locked list is there: '
  ..tostring(Nexus.lastDpsNote))
 -- 1f. The three envelope sentences are prose the player reads in /nexus dps,
@@ -236,7 +238,7 @@ check(noneSnapshot==79,'the ordinary pool is the 79 copies held: '..noneSnapshot
 local bestBeforeNone=D.GetCurrentPersonalBest('dummy')
 combat.total=300000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a character with zero locked Echoes records normally: '..tostring(Nexus.lastDpsNote))
 check(support.Latest()==nil or support.Latest().reason~='PERMANENT_ROLES_UNVERIFIED',
  'and is never told to wait for a list that already arrived: '
@@ -258,8 +260,8 @@ applySlot(ordinary,stalePermanent)
 local bestBeforeContest=D.GetCurrentPersonalBest('dummy')
 combat.total=400000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)~=nil,
- 'a contested locked role defers the capture: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1,
+ 'a contested locked role is not recorded: '..tostring(Nexus.lastDpsNote))
 check((Nexus.lastDpsNote or ''):find('save the loadout again',1,true)~=nil,
  'and says how to resolve it: '..tostring(Nexus.lastDpsNote))
 local contestIncident=support.Latest()
@@ -277,7 +279,7 @@ support.Clear()
 applySlot(ordinary,permanent)
 combat.total=500000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'agreeing sources record normally: '..tostring(Nexus.lastDpsNote))
 local best=D.GetCurrentPersonalBest('dummy')
 check(best~=nil,'a coherent capture is recorded: '..tostring(Nexus.lastDpsNote))
@@ -307,8 +309,8 @@ applySlot(stale,permanent)
 combat.total=900000
 capture()
 local after=D.GetCurrentPersonalBest('dummy')
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)~=nil,
- 'an impossible ordinary pool defers the capture: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1,
+ 'an impossible ordinary pool is not recorded: '..tostring(Nexus.lastDpsNote))
 check((Nexus.lastDpsNote or ''):find('previous record is unchanged',1,true)~=nil,
  'and says the previous record stands: '..tostring(Nexus.lastDpsNote))
 check(after==nil or after.fingerprint==beforeKey,
@@ -353,7 +355,7 @@ check(support.History()[1].occurrences>=2,
 applySlot(ordinary,permanent)
 combat.total=1200000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a coherent capture is not deferred: '..tostring(Nexus.lastDpsNote))
 local recovered=D.GetCurrentPersonalBest('dummy')
 check(recovered and recovered.dps>(before and before.dps or 0),

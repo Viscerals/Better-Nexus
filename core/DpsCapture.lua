@@ -810,7 +810,7 @@ end
 -- The supported envelope is the only objective test available at this
 -- boundary. An ordinary pool above it is not a possible current loadout: it
 -- can only come from two sources that describe different moments, so the
--- capture is deferred with its counts retained instead of writing a record
+-- capture is not recorded, with its counts retained, instead of writing a record
 -- the catalog must reject - and instead of replacing a valid earlier record
 -- with a derived one that cannot be true. Locked copies are held copies of
 -- occupied records, counted by the native journal's client lock gate against
@@ -3957,8 +3957,8 @@ local function CommitSession(category)
             captureReason = "PERMANENT_ROLES_UNVERIFIED"
             captureWhy = "this character's current locked Echo list has not "
                 .. "arrived yet (" .. tostring(permanentSource)
-                .. " was used to read the roles); this combat is not recorded, and "
-                .. "a combat fought after the list arrives can be recorded"
+                .. " was used to read the roles); a combat fought after the "
+                .. "list arrives can be recorded"
         end
         if coherent and contested > 0 then
             -- The counts fit, but the two sources disagree about the role of
@@ -3990,7 +3990,9 @@ local function CommitSession(category)
                     scope = "no personal, public or catalog write was made for this capture",
                 })
             end
-            Nexus.lastDpsNote = "deferred: " .. tostring(captureWhy)
+            -- "not recorded", not "deferred": nothing of this combat is held
+            -- and none of it is written later.
+            Nexus.lastDpsNote = "not recorded: " .. tostring(captureWhy)
                 .. " (" .. tostring(captureCounts.ordinary) .. " ordinary, "
                 .. tostring(captureCounts.locked) .. " locked, "
                 .. tostring(captureCounts.total) .. " total); the previous record is unchanged"
