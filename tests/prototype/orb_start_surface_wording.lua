@@ -184,15 +184,27 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  }
  -- The two texts for a gain that cannot be attributed end with the sentence
  -- that closes the no-exit text, in every language.
+ local label=language or 'English'
  local own=texts.exit:match('%. ([^.]+%.)$')
- check(own~=nil,(language or 'English')..': setup: the no-exit text ends with its closing sentence')
+ check(own~=nil,label..': setup: the no-exit text ends with its closing sentence')
  for _,name in ipairs({'attribution','unattributed'}) do
-  check(texts[name]:sub(-#own)==own,(language or 'English')..' '..name..': ends "'..own..'": '..texts[name])
+  check(texts[name]:sub(-#own)==own,label..' '..name..': ends "'..own..'": '..texts[name])
  end
  -- The unobserved sentence names Start twice: the new run, and the list of
  -- what cannot reconstruct the missing history.
  local _,starts=texts.unobserved:gsub(start:gsub('%p','%%%0'),'')
- check(starts>=2,(language or 'English')..' unobserved: names Start for the new run and in the list: '..texts.unobserved)
+ check(starts==2,label..' unobserved: names Start for the new run and in the list: '..texts.unobserved)
+ -- Its sentence about the new run closes as the no-exit text does before
+ -- its own closing sentence ("... record as history and ends this block."),
+ -- in the words of the same language. Without the clause the two share
+ -- only the full stop.
+ local body,shared=texts.exit:sub(1,-#own-2),0
+ for sentence in texts.unobserved:gmatch('[^.]+%.') do
+  local n=0
+  while n<#sentence and n<#body and sentence:byte(-n-1)==body:byte(-n-1) do n=n+1 end
+  if n>shared then shared=n end
+ end
+ check(shared>=20,label..' unobserved: the new run ends the block in the words of the no-exit text ('..shared..' closing bytes shared): '..texts.unobserved)
  -- Texts that name no control: the record is not told to Start by them.
  local quiet={
   headline=L.Text('orb.status.headline_recovery'),
