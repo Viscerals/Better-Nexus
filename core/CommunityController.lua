@@ -1213,8 +1213,11 @@ function Controller.New(options)
         return postDraft.wishlist, postDraft.class
     end
 
+    -- The seeds are what the dialog was opened with. A field that still
+    -- equals its seed at Save was shown, not edited (CommitEditDraft).
     function M.BeginEditDraft(id, title, description, link)
-        editDraft = {id=id,title=title,description=description,link=link}
+        editDraft = {id=id,title=title,description=description,link=link,
+            seedTitle=title,seedDescription=description}
     end
 
     function M.UpdateEditDraft(title, description, link)
@@ -3604,6 +3607,8 @@ function Controller.New(options)
             and editName or "Untitled Build"
         M.BeginEditDraft(
             id, editName, build.description or "", build.link)
+        -- A shown name the build does not store is submitted as before.
+        if editName ~= build.title then editDraft.seedTitle = nil end
         return {
             id=id,title=editName,description=build.description or "",
             link=build.link,locked=HasLeaderboardRecord(build),
@@ -4298,8 +4303,16 @@ function Controller.New(options)
     function M.CommitEditDraft()
         if not editDraft then return false, "not found" end
         local draft = editDraft
+        -- The dialog outlives the Library window, and a Saved import can
+        -- rewrite the build's generated text while it is open. A field the
+        -- owner did not edit is submitted as unchanged (an empty title and no
+        -- description keep the stored ones), so the seeded text is not stored
+        -- over the current text as the owner's.
+        local title, description = draft.title, draft.description
+        if title == draft.seedTitle then title = "" end
+        if description == draft.seedDescription then description = nil end
         local ok, err, outcome = M.EditBuild(
-            draft.id, draft.title, draft.description, draft.link)
+            draft.id, title, description, draft.link)
         if ok then editDraft = nil end
         return ok, err, outcome
     end
