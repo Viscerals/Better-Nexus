@@ -7,7 +7,9 @@
 --   Recheck, and the sentence that stays is the one the catalog holds. In
 --   English and in each of the six languages the eight texts do not name
 --   that language's Recheck label, and the unobserved-spend text does not
---   name its Resume label.
+--   name its Resume label. The balance text says only that the game has not
+--   reported the balance: a running run shows it too, and spends again by
+--   itself once the balance arrives.
 -- GUARD: only words change. Each state keeps its recovery kind and gate, the
 --   record still holds ordinary changes, opening the window spends, chooses
 --   and requests nothing, and no control is added: Advanced, Recheck and
@@ -63,7 +65,7 @@ local function Window(label,H,O)
 end
 
 -- 1. No record; the game has not reported the Orb balance yet.
-local BALANCE="Waiting for the server's Orb balance. No Orb will be spent."
+local BALANCE="Waiting for the server's Orb balance. The game has not reported it yet."
 do
  local H,M,A,O=Fresh()
  H.OrbPlan();O.known=false;H.Notify();A.Poll();H.Advance(.5)
@@ -74,6 +76,29 @@ do
  check(all:find('Recheck',1,true)==nil,'balance: no line names the hidden Recheck: '..all)
  check(H.Count('orb-spend')==0,'balance: guard: no Orb was spent')
 end
+-- A run that is ON shows the same sentence between two of its spends, and
+-- spends again without any press once the balance is reported. The sentence
+-- therefore says nothing about what will be spent.
+do
+ local H,M,A,O=Fresh()
+ H.OrbPlan({{spellId=410002,quality=2,stacks=2}})
+ ProjectEbonhold.OrbService.CanRerollOffer=function() return false end
+ local Auto=Nexus.OrbAuto
+ assert(Auto.Start());H.Advance(.5)
+ O.charges=O.charges-1;O.offer=true
+ H.Board({{spellId=410002,quality=2},{spellId=410003,quality=0},{spellId=410004,quality=3}});H.Advance(.5)
+ O.known=false;H.Result(410002,2);H.Advance(1)
+ local spends=H.Count('orb-spend')
+ check(Auto.Status().on==true and Auto.Status().reason==BALANCE,
+  'running run: it waits with the same sentence: '..tostring(Auto.Status().reason))
+ H.Advance(3)
+ check(H.Count('orb-spend')==spends,'running run: guard: no Orb is spent while the balance is missing')
+ O.known=true;H.Notify();A.Poll();H.Advance(1)
+ check(Auto.Status().on==true and H.Count('orb-spend')==spends+1,
+  'running run: guard: the run spends again by itself once the balance is reported')
+ check(BALANCE:find('spen',1,true)==nil,'running run: so the sentence makes no statement about spending: '..BALANCE)
+ Auto.Stop()
+end
 
 -- 2. A choice is recorded; after the reload its result is not settled.
 for _,case in ipairs({
@@ -83,6 +108,10 @@ for _,case in ipairs({
   text='Nexus is waiting for an ownership response that shows it. Nothing will be sent.'},
  {name='an Echo choice is open',gate='board',arrived=true,board=true,
   text='Nexus checks the result only while no Echo choice is open. Taking an Echo from that choice changes your Echoes'},
+ -- Paused for the session, recovery asks the game for nothing, so the
+ -- status is the plain waiting text.
+ {name='fresh response owed, session paused',gate='fresh',hold=true,arrived=true,paused=true,
+  text='Nexus is waiting for a fresh ownership response that matches it exactly. Nothing will be sent.'},
 }) do
  local H,M,A,O=Fresh()
  H.OrbPlan();H.Approve(2,false);H.Offer()
@@ -90,6 +119,7 @@ for _,case in ipairs({
  Owned(H,O,case.arrived)
  if case.hold then H.holdGrantedResponse=true end
  M=Reload(H)
+ if case.paused then Nexus.SessionPause.Pause() end
  if case.board then H.Board({{spellId=410005,quality=0},{spellId=410006,quality=3},{spellId=410008,quality=1}}) end
  H.Notify();A.Poll();H.Advance(.5)
  local s=M.Status()
@@ -123,7 +153,32 @@ do
  check(M.BlocksOrdinary()==true and H.Count('orb-spend')==1,'stale balance: guard: the record still holds ordinary changes')
 end
 
--- 4. Each language: the eight texts name neither hidden control.
+-- 4. An action that cannot be linked to a result and whose spend this client
+-- did not observe: both of its sentences, through their producers.
+do
+ Quiet()
+ local RS=dofile('tests/prototype/orb_recovery_support.lua')
+ local H,R,A,O=RS.Class({latch=false,edit=function(row,state)row.spendConfirmed=false;state.spendConfirmed=false end})
+ RS.S.Pass(H,R,A,1)
+ H.granted[H.names[500001]]={{spellId=500001,quality=1}};H.Notify();A.Poll();R.Pump()
+ check(R.RecoveryView().recovery=='UNOBSERVABLE' and RS.Saved().spendConfirmed~=true,
+  'no link: guard: the record cannot be linked to a result and holds no observed spend')
+ local reason=R.Status().reason
+ for _,text in ipairs({
+  'so Nexus cannot confirm it. The record and its spending exposure are kept.',
+  'A new run started with Start keeps this record as history and ends this block. Start and reload cannot reconstruct the missing history. Preserve the record',
+ }) do
+  check(reason:find(text,1,true)~=nil,'no link: the reason keeps its sentence "'..text..'": '..reason)
+ end
+ check(reason:find('Recheck',1,true)==nil and reason:find('Resume',1,true)==nil,
+  'no link: the reason names neither hidden control: '..reason)
+ local all=Window('no link',H,O)
+ check(all:find('Start and reload cannot reconstruct the missing history.',1,true)~=nil,'no link: the window shows it: '..all)
+ check(all:find('Recheck',1,true)==nil and all:find('Resume',1,true)==nil,'no link: no line names a hidden control: '..all)
+ check(R.BlocksOrdinary()==true,'no link: guard: the record still holds ordinary changes')
+end
+
+-- 5. Each language: the eight texts name neither hidden control.
 local KEYS={'orb.error.balance_waiting_recheck','orb.recovery.unobservable','orb.recovery.wait_result','orb.runtime.unobserved',
  'orb.recovery.ownership','orb.recovery.charges','orb.recovery.board','orb.recovery.wait_fresh_asked'}
 local ENGLISH={

@@ -243,7 +243,7 @@ function O.Read(mode)
     if not okK or not okC or not okP or type(known)~="boolean" or type(pending)~="boolean" then
         return nil,"The game's Orb state could not be read. No Orb will be spent.","state"
     end
-    if not known then return nil,"Waiting for the server's Orb balance. No Orb will be spent.","balance_loading" end
+    if not known then return nil,"Waiting for the server's Orb balance. The game has not reported it yet.","balance_loading" end
     if not integer(charges,0) then return nil,"The server's Orb balance is invalid.","balance_invalid" end
     local cat=A.Catalog and A.Catalog();if not cat or type(cat.rows)~="table" then return nil,"The local Echo catalog is not ready.","catalog" end
     local trusted=A.Owned and A.Owned();local locked=A.LockedOwned and A.LockedOwned()

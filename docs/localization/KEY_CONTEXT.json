@@ -21572,10 +21572,10 @@
     {
       "key": "orb.error.balance_waiting_recheck",
       "kind": "text",
-      "english": "Waiting for the server's Orb balance. No Orb will be spent.",
+      "english": "Waiting for the server's Orb balance. The game has not reported it yet.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Start reason: waiting for the server's balance; no Orb is spent meanwhile.",
+      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Start reason, and the reason of a running run: waiting for the server's balance, which the game has not reported yet. It says nothing about spending.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line error",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line (error); family coverage PENDING review",
       "cohort": "fullui:orb"

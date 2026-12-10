@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("0dd427bfae1eaf6c3b735393120f3d8b5a9df43ed28688c7efb694a13db18f18", 3458430),
-        "blob": "e535e251d9710e0317652b925ec98335fccbbfca",
+        "canonical": ("e45317bbecc628a0caeaf3926ac2c3b27979401f62bd07d810eb74d769320a12", 3458464),
+        "blob": "a4c62a9e72bc6f6e070b60a428d85e6458df6f53",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -396,9 +396,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "orb.runtime.no_exit; then (was blob d48982ba..., canonical 2f2701d5..., "
                        "3460873 bytes) eight texts the Orb window shows stop naming Recheck and "
                        "Resume, which that window hides: seven lose the clause that named the "
-                       "control, and orb.error.balance_waiting_recheck closes with each pack's "
-                       "own second sentence of orb.error.orb_state_unreadable",
-        "physical": ("adfd0dcb1ae363520d6a9425cb955cc7e4ad15163f2f1dcc3d11a19d54400b22", 3484131)},
+                       "control, and orb.error.balance_waiting_recheck says instead that the game "
+                       "has not reported the balance yet, in each pack's own words for that from "
+                       "readout.tooltip.charges_legend_unknown",
+        "physical": ("1a562eeb628ab634f1a1112270fc68c9180bd9959ad2c940d8c3a35b462f0fcd", 3484165)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -509,12 +510,12 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # instead of the hidden Continue, and orb.status.history_none_started says a run started with
 # Start is not recorded on the Run history page.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "4c3117b8b4822420d326a59213ee5bf488a9e5d68e187d208704601e1ebe70ce",
-    "deDE": "0943a6470b0de931084d6f839e8fc607b1a44e79e4d1c288467e72c5636f22df",
-    "esES": "23bfd9291ebe5fa54e436c5caeabd7406ce5bcca290db48bc740e686b931a403",
-    "plPL": "e40410fd3f3ba63c7714e0fe7eeb7545a05facc8a8b5a957140edbf28ffd8d54",
-    "ptBR": "e948d4bd7f0551ff6a081b53573cac1dc74ab0db5e083118898e1109e6296b44",
-    "ruRU": "862509a99fb384476b9a625561968622fadc8c5b09789129ca93211dea520b90",
+    "frFR": "8cbf5902e8fac9b82a524eba17cf11d53ead823c3e3af4b79d73cb5ef1f55c4c",
+    "deDE": "eead4b96d1e15c47c70750aa3bb99f0122b20ca21e384b65b7c6224304295208",
+    "esES": "c4af11fb36982a908b696c56fa1d9e022cdbd173fbd6c3323038b5c41aadfd48",
+    "plPL": "12c9dc904a37892057344e9ef150cb22a0397ae4ceb4c86508ca88da5895a36c",
+    "ptBR": "ec996e5ef80a89feb01272b0d293037d79f8f7a2adfd0e025147ea59878f9354",
+    "ruRU": "bf77bdf4759f7ee1e34bd68be38110f213d5877df8a1502563bfef44ef43eedb",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

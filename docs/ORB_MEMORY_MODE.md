@@ -220,7 +220,7 @@ is not newer than the recovery baseline. When that is the only missing
 requirement, recovery asks the game once per load for a newer ownership
 response: the same read-only request as Recheck. It sends no Orb and no choice
 and changes no requirement. If no newer response arrives, the status says that
-the request was made. It does not name Recheck, which the Orb window hides.
+the request was made. It does not name Recheck, which the Start/Stop window hides.
 
 A loading screen holds a running Orb action in `WAIT_WORLD`, retaining only
 its existing session approval. Once the game is readable the owner reconciles
