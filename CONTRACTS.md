@@ -163,7 +163,11 @@ This file has two parts.
       unobserved spend says so. Other sentences still name Continue and are
       unchanged: the two attribution sentences shown when the archive is
       unusable (they say Continue is unavailable), and the pause and refusal
-      texts of an action submitted in this session.
+      texts of an action submitted in this session. The sentences this
+      window shows for a record still waiting for its result, for an
+      unobserved spend and for an Orb balance the game has not reported
+      name neither Recheck nor Resume, which the window hides. They state
+      what is missing and promise no way to obtain it.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

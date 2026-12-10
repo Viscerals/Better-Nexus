@@ -208,7 +208,7 @@ local CASES={
  {name='control'},
  {name='income',settles=true},
  {name='board',gate='board',text='an Echo choice is open in the game'},
- {name='noreply',gate='fresh',text='Recheck requests one'},
+ {name='noreply',gate='fresh',text='asked the game once for one. No Orb and no choice will be sent.'},
  {name='notyet',gate='ownership',text='does not show the chosen Echo yet'},
 }
 for _,case in ipairs(CASES)do
@@ -234,6 +234,7 @@ for _,case in ipairs(CASES)do
   check(s.recovery.gate and s.recovery.gate.gate==case.gate,
    'B '..case.name..': the status names the unmet requirement: '..tostring(s.recovery.gate and s.recovery.gate.gate))
   check(s.reason:find(case.text,1,true)~=nil,'B '..case.name..': the reason says it: '..s.reason)
+  check(s.reason:find('Recheck',1,true)==nil,'B '..case.name..': the reason does not name the hidden Recheck: '..s.reason)
   check(case.gate=='fresh' or s.reason:find('fresh ownership response',1,true)==nil,
    'B '..case.name..': it does not promise that a fresh response settles it')
   check(M.BlocksOrdinary()==true and s.spent+s.reserved==1,'B '..case.name..': block and exposure kept')
@@ -262,7 +263,8 @@ do
  H.Notify();A.Poll();H.Advance(.5)
  local s=M.Status()
  check(s.recovery.kind=='WAIT_RESULT' and s.recovery.gate.gate=='charges'
-  and s.reason:find('Recheck asks the game for the current balance',1,true)~=nil,'B2: a stale balance is named and Recheck is offered: '..s.reason)
+  and s.reason:find('(one Orb less than before the action). While the balance differs, Nexus cannot confirm the action.',1,true)~=nil
+  and s.reason:find('Recheck',1,true)==nil,'B2: a stale balance is named, and the hidden Recheck is not: '..s.reason)
  ProjectEbonhold.OrbService.RequestCharges=function()O.requests=O.requests+1;O.charges=real;return true end
  Rechecks(H,M,2)
  check(M.Status().state=='STOPPED' and not M.Status().pending and M.Status().spent==1,

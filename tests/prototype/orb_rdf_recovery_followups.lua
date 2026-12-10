@@ -112,8 +112,8 @@ do
  local s=M.Status()
  check(s.pending and s.recovery.kind=='WAIT_RESULT' and s.recovery.gate and s.recovery.gate.gate=='fresh','A2: waits for a fresh response: '..tostring(s.reason))
  check(O.requests-requests==1,'A2: the automatic refresh is requested once, not repeated (requests='..(O.requests-requests)..')')
- check(s.reason:find('asked the game once',1,true)~=nil and s.reason:find('Recheck requests one more',1,true)~=nil
-  and s.reason:find('No Orb and no choice',1,true)~=nil,'A2: the status says what was asked and what Recheck does: '..s.reason)
+ check(s.reason:find('asked the game once for one. No Orb and no choice will be sent.',1,true)~=nil
+  and s.reason:find('Recheck',1,true)==nil,'A2: the status says what was asked and does not name the hidden Recheck: '..s.reason)
  check(M.BlocksOrdinary() and not M.Resume() and not M.Prepare(),'A2: ordinary rolling blocked; no Resume, no new run')
  local line=OrbLine(Nexus.SupportReport.Summary())
  check(line and line:find('unresolved after a reload',1,true) and line:find('recovery=WAIT_RESULT',1,true)

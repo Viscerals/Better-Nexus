@@ -21572,10 +21572,10 @@
     {
       "key": "orb.error.balance_waiting_recheck",
       "kind": "text",
-      "english": "Waiting for the server's Orb balance. Use Recheck once it is available.",
+      "english": "Waiting for the server's Orb balance. No Orb will be spent.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Start reason: waiting for the server's balance; use Recheck once it is available.",
+      "meaning": "Runtime text shown in the Orb window status box, Start reason line, notice line, mini panel reason line or main-panel Orb line hover. The runtime keeps and compares its raw English; only the display translates it. Start reason: waiting for the server's balance; no Orb is spent meanwhile.",
       "consumer": "Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line error",
       "familySurface": "orb: Orb window (title \"Orbs / Lost Memories\"), Run controls page; also mini panel and main-panel Orb line (error); family coverage PENDING review",
       "cohort": "fullui:orb"
@@ -38481,7 +38481,7 @@
     {
       "key": "orb.recovery.board",
       "kind": "block",
-      "english": "A choice for the earlier Orb action is recorded, but an Echo choice is open in the game. Nexus checks the result only while no Echo choice is open; Recheck cannot close it. Taking an Echo from that choice changes your Echoes, and Nexus then cannot confirm the earlier action.",
+      "english": "A choice for the earlier Orb action is recorded, but an Echo choice is open in the game. Nexus checks the result only while no Echo choice is open. Taking an Echo from that choice changes your Echoes, and Nexus then cannot confirm the earlier action.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -38492,7 +38492,7 @@
     {
       "key": "orb.recovery.charges",
       "kind": "template",
-      "english": "A choice for the earlier Orb action is recorded, but the Orb balance shown is {observed} and the record requires {expected} (one Orb less than before the action). Recheck asks the game for the current balance. While the balance differs, Nexus cannot confirm the action. The record and its spending exposure are kept.",
+      "english": "A choice for the earlier Orb action is recorded, but the Orb balance shown is {observed} and the record requires {expected} (one Orb less than before the action). While the balance differs, Nexus cannot confirm the action. The record and its spending exposure are kept.",
       "placeholders": [
         {
           "name": "observed",
@@ -38636,7 +38636,7 @@
     {
       "key": "orb.recovery.ownership",
       "kind": "block",
-      "english": "A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Recheck requests one. Nothing will be sent.",
+      "english": "A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Nothing will be sent.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -38658,7 +38658,7 @@
     {
       "key": "orb.recovery.unobservable",
       "kind": "block",
-      "english": "The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record and its spending exposure are kept. Nothing is retried, refunded or deleted.",
+      "english": "The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it. The record and its spending exposure are kept. Nothing is retried, refunded or deleted.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -38669,7 +38669,7 @@
     {
       "key": "orb.recovery.wait_fresh_asked",
       "kind": "block",
-      "english": "A choice for the earlier Orb action is recorded, and Echo ownership already shows the chosen Echo. Nexus needs an ownership response newer than its first read after the reload, and asked the game once for one. Recheck requests one more. No Orb and no choice will be sent.",
+      "english": "A choice for the earlier Orb action is recorded, and Echo ownership already shows the chosen Echo. Nexus needs an ownership response newer than its first read after the reload, and asked the game once for one. No Orb and no choice will be sent.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -38702,7 +38702,7 @@
     {
       "key": "orb.recovery.wait_result",
       "kind": "block",
-      "english": "A choice for the earlier Orb action is recorded. Nexus is waiting for a fresh ownership response that matches it exactly. Recheck requests one. Nothing will be sent.",
+      "english": "A choice for the earlier Orb action is recorded. Nexus is waiting for a fresh ownership response that matches it exactly. Nothing will be sent.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel.",
@@ -40036,7 +40036,7 @@
     {
       "key": "orb.runtime.unobserved",
       "kind": "block",
-      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history and ends this block. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure.",
+      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history and ends this block. Start and reload cannot reconstruct the missing history. Preserve the record; do not repeat the spend or clear its exposure.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. Starts with a space: it follows another sentence; keep the leading space.",

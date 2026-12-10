@@ -160,7 +160,7 @@ one Orb less than the receipt, ownership equal to the receipt with or without
 the named source, unchanged permanent Echoes, and the original loadout. A manual
 choice observed in that offer, then the exact fresh ownership delta, settles the
 action. An action that ended while unobserved stays unresolved; the visible
-text says that it cannot be confirmed and that Recheck cannot settle it.
+text says that it cannot be confirmed.
 The offer and the choice are also recorded at the moment of a manual choice
 (event-driven, through the same read-only observer), so the observation does not
 depend on the timed reads. Besides the exact matching result, the player's explicit Continue has two narrow
@@ -220,7 +220,7 @@ is not newer than the recovery baseline. When that is the only missing
 requirement, recovery asks the game once per load for a newer ownership
 response: the same read-only request as Recheck. It sends no Orb and no choice
 and changes no requirement. If no newer response arrives, the status says that
-the request was made and that Recheck requests one more.
+the request was made. It does not name Recheck, which the Orb window hides.
 
 A loading screen holds a running Orb action in `WAIT_WORLD`, retaining only
 its existing session approval. Once the game is readable the owner reconciles

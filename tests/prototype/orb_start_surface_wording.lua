@@ -371,7 +371,7 @@ do
  H.granted[H.names[500001]]={{spellId=500001,quality=1}};H.Notify();A.Poll();R.Pump()
  check(R.RecoveryView().recovery=='UNOBSERVABLE' and RS.Saved().spendConfirmed~=true,'unobserved spend: setup: no link to a result and no observed spend')
  StartIsTheExit('unobserved spend',RS,H,R,A,
-  'A new run started with Start keeps this record as history and ends this block. Start, Resume and reload cannot reconstruct the missing history',
+  'A new run started with Start keeps this record as history and ends this block. Start and reload cannot reconstruct the missing history.',
   'a new run started with Start in /nexus orbs keeps the record as history and ends this block')
 end
 

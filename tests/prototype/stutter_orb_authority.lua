@@ -146,7 +146,7 @@ Ready('1f restored',Show())
 
 -- 1g. Loading: the game does not know the Orb state yet.
 O.known=false
-Refused('1g balance loading',Show(),"Waiting for the server's Orb balance. Use Recheck once it is available.")
+Refused('1g balance loading',Show(),"Waiting for the server's Orb balance. No Orb will be spent.")
 O.known=true
 Ready('1g restored',Show())
 

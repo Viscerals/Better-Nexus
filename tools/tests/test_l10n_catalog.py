@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("2f2701d5e8dfc746e5dcbb8e18e1104609ace50e7eddaeb60bea4f9549e6e4aa", 3460873),
-        "blob": "d48982ba9d29bf54c2ea86dcec3c6b5ffe29b413",
+        "canonical": ("0dd427bfae1eaf6c3b735393120f3d8b5a9df43ed28688c7efb694a13db18f18", 3458430),
+        "blob": "e535e251d9710e0317652b925ec98335fccbbfca",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -393,8 +393,12 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "orb.runtime.blocked_unattributable_next and orb.runtime.unobserved; then "
                        "(was blob 0d646355..., canonical 0e33dc25..., 3460705 bytes) orb.runtime.unobserved "
                        "says that the new run ends the block, with each pack's own clause from "
-                       "orb.runtime.no_exit",
-        "physical": ("5dd3de431a6438ec781bfa947edffc3b1f1d27ca264a3de57839b964ec20c231", 3486574)},
+                       "orb.runtime.no_exit; then (was blob d48982ba..., canonical 2f2701d5..., "
+                       "3460873 bytes) eight texts the Orb window shows stop naming Recheck and "
+                       "Resume, which that window hides: seven lose the clause that named the "
+                       "control, and orb.error.balance_waiting_recheck closes with each pack's "
+                       "own second sentence of orb.error.orb_state_unreadable",
+        "physical": ("adfd0dcb1ae363520d6a9425cb955cc7e4ad15163f2f1dcc3d11a19d54400b22", 3484131)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -505,12 +509,12 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # instead of the hidden Continue, and orb.status.history_none_started says a run started with
 # Start is not recorded on the Run history page.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "3855ec9b95a0e31b628fd424c626e5fe7db8a203c79e6a8ab5480a2a65fea4a3",
-    "deDE": "8764e6a0a8a032cf4e3a45ac30bd9af62efacc2bfe1c3937c3c8ebc0d5869e8b",
-    "esES": "87f6c573fa9ff0454e3cf220ae348b9f1b3b1ab9b123dfe3cec1f62e774d21bd",
-    "plPL": "041885b4403c9d96b7ddae92ee9732b1bc51d580332770affe3c33f0dbca43a0",
-    "ptBR": "7deba67c4115282eb5a5aaf1e2835444c5652ab49ec838d8f4bc66dc6e247a55",
-    "ruRU": "2a43301119ad44ba488bd5ddfbea7b9b671f1485d9722dbbac732458a520430d",
+    "frFR": "4c3117b8b4822420d326a59213ee5bf488a9e5d68e187d208704601e1ebe70ce",
+    "deDE": "0943a6470b0de931084d6f839e8fc607b1a44e79e4d1c288467e72c5636f22df",
+    "esES": "23bfd9291ebe5fa54e436c5caeabd7406ce5bcca290db48bc740e686b931a403",
+    "plPL": "e40410fd3f3ba63c7714e0fe7eeb7545a05facc8a8b5a957140edbf28ffd8d54",
+    "ptBR": "e948d4bd7f0551ff6a081b53573cac1dc74ab0db5e083118898e1109e6296b44",
+    "ruRU": "862509a99fb384476b9a625561968622fadc8c5b09789129ca93211dea520b90",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
