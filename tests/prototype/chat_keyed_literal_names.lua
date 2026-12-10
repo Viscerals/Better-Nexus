@@ -1,17 +1,18 @@
 -- /nexus status, /nexus wishlist and /nexus dps print lines the localization
 -- seam has already worded, with a player's Wishlist name, Saved Build name or
--- build title in a slot. In English each such line then went through
--- UserText.Message, the rewrite for a producer's raw English, which matched
--- its phrases inside the name: "UNARMED monk" was shown as "No guaranteed
--- offer observed monk", and a Wishlist named "no net gain" turned the whole
--- line into "Not saved: no additional matching Wishlist copies were
--- confirmed." A translated session printed the same line untouched.
+-- build title in a slot. Where the text was the English one (an English
+-- session, or a translated session whose pack has no entry for the key) the
+-- line then went through UserText.Message, the rewrite for a producer's raw
+-- English, which matched its phrases inside the name: "UNARMED monk" was
+-- shown as "No guaranteed offer observed monk", and a Wishlist named "no net
+-- gain" turned the whole line into "Not saved: no additional matching
+-- Wishlist copies were confirmed." A translated text was printed untouched.
 --
--- EXPECT: a line the seam worded is shown as the seam worded it, in English
---   as in a translation, so the name keeps the player's own bytes. The same
---   holds, in either session, for the exact English line kept when a slot
---   value is above the seam's bound (that line took the rewrite in a
---   translation too).
+-- EXPECT: a line the seam worded is shown as the seam worded it, the English
+--   text as the translated one, in an English session and in a translated
+--   one, so the name keeps the player's own bytes. The same holds, in either
+--   session, for the exact English line kept when a slot value is above the
+--   seam's bound (that line took the rewrite in a translation too).
 -- GUARD: a line with no key keeps its rewrite in English: a producer's raw
 --   line (TARGET: becomes WISHLIST:, the owned line becomes "Rolled Echoes
 --   this run") and the two lines of Echo names (/nexus wishlist, /nexus
@@ -25,9 +26,10 @@ local function check(v,m)assert(v,m);checks=checks+1 end
 local PREFIX='|cff7fd5ffNexus:|r '
 
 local H
+-- pseudo: true for the whole pseudo pack, or the pack entries to install.
 local function Boot(wishlistName,slotName,verified,pseudo)
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;EchoOptimizer=nil
- if pseudo then S.InstallBootHook() end
+ if pseudo then S.InstallBootHook(nil,pseudo~=true and pseudo or nil) end
  H=dofile('tests/prototype/harness.lua')
  H.perks.serverActiveSlot=1
  H.perks.serverBuildSlots={[1]={name=slotName,verified=verified,
@@ -134,14 +136,29 @@ check(T.Message('save refused: no net gain over the saved build')=='Not saved: n
 check(T.Message('state UNARMED now')=='state No guaranteed offer observed now' and T.Message('tome lever 3')=='Echo-availability control #3',
  'UserText.Message still rewrites raw producer words')
 
--- GUARD: a translated session showed the line untouched before and still does.
+-- GUARD: a translated text was shown untouched before and still is.
 Boot('UNARMED monk','no net gain',true,true)
 check(Nexus.Localization.ActiveLanguage()=='frFR','pseudo translation active')
 local reading,source=Reading('UNARMED monk')
 check(source=='candidate' and S.IsPseudo(reading) and reading:find("'UNARMED monk'",1,true),'the translated line is marked and holds the name: '..reading)
 check(Run('wishlist')[1]==PREFIX..reading,'translated: /nexus wishlist shows the Wishlist name as given')
 check(Has(Run('status'),PREFIX..Active('no net gain',true)),'translated: /nexus status shows the Saved Build name as given')
+-- EXPECT: above the bound, the exact English line is shown as given here too.
 Nexus.lastDpsNote=long
 check(Has(Run('dps'),PREFIX..'Last session: '..long),'translated, above the bound: the exact English line, with the title as given')
+
+-- EXPECT: where the pack has no entry for the key, the seam gives its English
+-- (base) text in the translated session, and the name is shown as given.
+local entries=S.PseudoEntries()
+check(entries['command.chat.wishlist_reading']~=nil and entries['command.chat.status_active_saved_build']~=nil,
+ 'SETUP the pseudo pack holds both entries')
+entries['command.chat.wishlist_reading']=nil
+entries['command.chat.status_active_saved_build']=nil
+Boot('UNARMED monk','no net gain',true,entries)
+check(Nexus.Localization.ActiveLanguage()=='frFR','pseudo translation active, two entries absent')
+reading,source=Reading('UNARMED monk')
+check(source=='base' and reading:find("'UNARMED monk'",1,true),'the seam gives the English reading line: '..reading)
+check(Run('wishlist')[1]==PREFIX..reading,'translated, no pack entry: /nexus wishlist shows the Wishlist name as given')
+check(Has(Run('status'),PREFIX..Active('no net gain',true)),'translated, no pack entry: /nexus status shows the Saved Build name as given')
 
 print('PASS chat_keyed_literal_names: '..checks..' checks')
