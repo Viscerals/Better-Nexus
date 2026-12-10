@@ -91,12 +91,13 @@ do
  local spends=H.Count('orb-spend')
  check(Auto.Status().on==true and Auto.Status().reason==BALANCE,
   'running run: it waits with the same sentence: '..tostring(Auto.Status().reason))
+ local all=Window('running run',H,O)
+ check(all:find(BALANCE,1,true)~=nil and all:find('Recheck',1,true)==nil,'running run: the window shows it: '..all)
  H.Advance(3)
  check(H.Count('orb-spend')==spends,'running run: guard: no Orb is spent while the balance is missing')
  O.known=true;H.Notify();A.Poll();H.Advance(1)
  check(Auto.Status().on==true and H.Count('orb-spend')==spends+1,
   'running run: guard: the run spends again by itself once the balance is reported')
- check(BALANCE:find('spen',1,true)==nil,'running run: so the sentence makes no statement about spending: '..BALANCE)
  Auto.Stop()
 end
 
@@ -216,6 +217,12 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   end
   check(text:find(recheck,1,true)==nil,label..' '..key..': does not name the hidden Recheck ('..recheck..'): '..text)
  end
+ -- The balance text does not close as the refusal next to it does ("No Orb
+ -- will be spent."): a running run spends again once the balance arrives.
+ local balance=L.Text('orb.error.balance_waiting_recheck')
+ local closing=L.Text('orb.error.orb_state_unreadable'):match('%. ([^.]+%.)$')
+ check(closing~=nil and balance:sub(-#closing)~=closing,
+  label..' orb.error.balance_waiting_recheck: does not say what will be spent ("'..tostring(closing)..'"): '..balance)
  local unobserved=L.Text('orb.runtime.unobserved')
  check(unobserved:find(resume,1,true)==nil,label..' orb.runtime.unobserved: does not name the hidden Resume ('..resume..'): '..unobserved)
 end

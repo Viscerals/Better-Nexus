@@ -396,9 +396,12 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "orb.runtime.no_exit; then (was blob d48982ba..., canonical 2f2701d5..., "
                        "3460873 bytes) eight texts the Orb window shows stop naming Recheck and "
                        "Resume, which that window hides: seven lose the clause that named the "
-                       "control, and orb.error.balance_waiting_recheck says instead that the game "
-                       "has not reported the balance yet, in each pack's own words for that from "
-                       "readout.tooltip.charges_legend_unknown",
+                       "control, and orb.error.balance_waiting_recheck closes with each pack's "
+                       "own second sentence of orb.error.orb_state_unreadable; then (was blob "
+                       "e535e251..., canonical 0dd427bf..., 3458430 bytes) that key says instead "
+                       "that the game has not reported the balance yet: frFR, deDE, plPL, ptBR and "
+                       "ruRU with their verb of readout.tooltip.charges_legend_unknown, esES with "
+                       "\"comunicar\" (its \"informar de\" there takes no object pronoun)",
         "physical": ("1a562eeb628ab634f1a1112270fc68c9180bd9959ad2c940d8c3a35b462f0fcd", 3484165)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
@@ -509,6 +512,13 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm name Start
 # instead of the hidden Continue, and orb.status.history_none_started says a run started with
 # Start is not recorded on the Run history page.
+# 2026-12-10 (the Orb window's texts name no hidden Recheck or Resume): all six maps changed
+# (were 3855ec9b, 8764e6a0, 87f6c573, 041885b4, 7deba67c, 2a433011, the maps after the later
+# Start wording that derivedFrom above records): orb.recovery.unobservable, .wait_result,
+# .ownership, .charges, .board and .wait_fresh_asked and orb.runtime.unobserved lose the clause
+# that named the control, and orb.error.balance_waiting_recheck says that the game has not
+# reported the balance yet (between the two, were 4c3117b8, 0943a647, 23bfd929, e40410fd,
+# e948d4bd, 862509a9, it closed as orb.error.orb_state_unreadable does).
 CURRENT_PACK_VALUE_MAPS = {
     "frFR": "8cbf5902e8fac9b82a524eba17cf11d53ead823c3e3af4b79d73cb5ef1f55c4c",
     "deDE": "eead4b96d1e15c47c70750aa3bb99f0122b20ca21e384b65b7c6224304295208",
