@@ -415,30 +415,37 @@ end
 -- had is recorded and given back when the tooltip's lines are cleared
 -- (OnTooltipCleared, a ClearLines call, a new owner, a hide) and at the next
 -- unit the tooltip is filled with: before that unit's rows take the face, or,
--- called without `first`, when it gets no Nexus row. A later Show does not
--- give it back. No other row is read or changed, nor any row of another
--- tooltip, and nothing in a session without a face.
+-- called without `first`, once the row is no longer among the lines or no
+-- longer shows what Nexus wrote. A later Show does not give it back. No
+-- other row is read or changed, nor any row of another tooltip, and nothing
+-- in a session without a face.
 local addedRows = {}
 
-local function RestoreAddedRows()
+-- With `shown`, the tooltip's line count, a row that is still among the
+-- lines and still shows what Nexus wrote keeps the face.
+local function RestoreAddedRows(shown)
     for line, held in pairs(addedRows) do
-        addedRows[line] = nil
-        HandBack(line, held)
+        if not (shown and held.index <= shown and line:GetText() == held.text) then
+            addedRows[line] = nil
+            HandBack(line, held)
+        end
     end
 end
 
 function M.FaceAddedTooltipRows(tip, first)
     local face = M.SessionFace()
     if not face or tip ~= GameTooltip or not M.EnsureTooltipFace() then return end
+    local shown = tonumber(tip:NumLines()) or 0
     -- A fill no hook saw may have left the rows of the last one faced.
+    if not first then return RestoreAddedRows(shown) end
     RestoreAddedRows()
-    if not first then return end
-    for index = first, tonumber(tip:NumLines()) or 0 do
+    for index = first, shown do
         local line = _G["GameTooltipTextLeft" .. index]
         local file, size, flags
         if line then file, size, flags = line:GetFont() end
         if size and file ~= face then
-            addedRows[line] = {file = file, size = size, flags = flags, object = line:GetFontObject()}
+            addedRows[line] = {file = file, size = size, flags = flags, object = line:GetFontObject(),
+                index = index, text = line:GetText()}
             line:SetFont(face, size, flags or "")
         end
     end

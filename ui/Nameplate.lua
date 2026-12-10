@@ -85,7 +85,6 @@ end
 -- Called by the HookScript handler with `tooltip` as self.
 -- We use tooltip:GetUnit() to get the unit — do NOT rely on any
 -- argument being passed as the unit (3.3.5 HookScript doesn't do that).
--- Returns true when the tooltip holds Nexus rows for this unit.
 ------------------------------------------------------------------------
 
 local function AugmentUnitTooltip(tooltip)
@@ -118,7 +117,7 @@ local function AugmentUnitTooltip(tooltip)
     for i = 1, shown do
         local fs = _G[(tooltip:GetName() or "GameTooltip") .. "TextLeft" .. i]
         local text = fs and tostring(fs:GetText() or "") or ""
-        if text:sub(1, #BADGE) == BADGE then return true end
+        if text:sub(1, #BADGE) == BADGE then return end
     end
 
     -- Badge line
@@ -171,16 +170,14 @@ local function AugmentUnitTooltip(tooltip)
 
     -- Required: AddLine alone doesn't resize the tooltip on 3.3.5
     tooltip:Show()
-    return true
 end
 
--- The unit script. A unit that gets no Nexus row gives back the face the
--- rows of the last unit took: the client may have filled the tooltip again
--- under the same owner with nothing in between that a hook sees
--- (LayoutMetrics.FaceAddedTooltipRows without a first row).
+-- The unit script. After it, a row that took the face for an earlier fill
+-- and no longer shows what Nexus wrote gives it back: the client may have
+-- filled the tooltip again under the same owner with nothing in between
+-- that a hook sees (LayoutMetrics.FaceAddedTooltipRows without a first row).
 local function OnUnitTooltip(tooltip)
-    local ok, rows = pcall(AugmentUnitTooltip, tooltip)
-    if ok and rows then return end
+    pcall(AugmentUnitTooltip, tooltip)
     local metrics = Nexus.LayoutMetrics
     if metrics and metrics.FaceAddedTooltipRows then pcall(metrics.FaceAddedTooltipRows, tooltip) end
 end
