@@ -848,6 +848,9 @@ local save = {
     -- 80 or a run boundary resets it. Never a success: savedThisVisit, the
     -- verification fields and lastSaveStatus are not touched. Memory only.
     unavailableVisit=false,
+    -- The reason of the last approved save the adapter did not send, so one
+    -- audit record is written per visit and reason (SaveNotSent). Memory only.
+    refusedReason=nil,
     unavailableStatus="Automatic saving is not available with this game client -- finished run not saved",
     unavailableNotice="Automatic saving is not available with this game client. "
         .. "This finished run was not saved and Nexus will not keep retrying; "
@@ -3852,6 +3855,19 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
     end
 end
 
+-- An approved save the adapter did not send. It is recorded once per level-80
+-- visit and reason. "spacing" is the adapter's shared 3-second window of build
+-- actions (the Wishlist Editor uploads and then assigns in one step): the save
+-- is looked at again when that window has passed. Before, it waited for an
+-- unrelated game event, and a quiet game left the finished run unsaved.
+local function SaveNotSent(level, slot, reason)
+    if save.refusedReason ~= reason then
+        save.refusedReason = reason
+        AppendAudit("SAVE_REFUSED", { level = level, targetSlot = slot, reason = tostring(reason) })
+    end
+    if reason == "spacing" then RequestStepAt(GetTime() + 3) end
+end
+
 local function StepSave(level, plan, slots, owned, static, locked)
     MeasurePhase("overlayRender", RenderIdlePanel,
         plan, owned, slots, static.catalog, static, locked)
@@ -3934,6 +3950,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
                 Print(save.unavailableNotice)
                 return
             end
+            if not saved then SaveNotSent(level, incumbent.slot, saveErr) end
             if saved then
                 -- send != success: SS-541 FAIL (combat/dead) is consumed
                 -- invisibly. Block re-save, but only CONFIRM after a fresh
@@ -4058,6 +4075,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
                     Print(save.unavailableNotice)
                     return
                 end
+                if not saved then SaveNotSent(level, target, saveErr) end
                 if saved then
                     save.savedThisVisit = true
                     local lockedNow = Adapter.LockedOwned and Adapter.LockedOwned() or nil
@@ -4152,6 +4170,7 @@ local function ResetRunBoundary()
     save.noChangeReportedVisit = false
     save.gateAuditedVisit = false
     save.unavailableVisit = false
+    save.refusedReason = nil
     fillerFishState.guaranteedId = nil
     fillerFishState.consecutive = 0
     fillerFishState.bracket = nil

@@ -616,6 +616,8 @@ NAMES += ['share_preview_wheel_scroll']
 NAMES += ['orb_restored_receipt_exit']
 # Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
 NAMES += ['community_edit_stale_draft']
+# An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
+NAMES += ['autosave_spacing_retry']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
