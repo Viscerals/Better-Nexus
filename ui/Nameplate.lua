@@ -172,14 +172,15 @@ local function AugmentUnitTooltip(tooltip)
     tooltip:Show()
 end
 
--- The unit script. After it, a row that took the face for an earlier fill
--- and no longer shows what Nexus wrote gives it back: the client may have
--- filled the tooltip again under the same owner with nothing in between
--- that a hook sees (LayoutMetrics.FaceAddedTooltipRows without a first row).
+-- The unit script. First, a row that took the face earlier and is no longer
+-- among the lines, or no longer shows what Nexus wrote, gives it back: the
+-- client may have filled the tooltip again under the same owner with nothing
+-- in between that a hook sees (LayoutMetrics.FaceAddedTooltipRows without a
+-- first row).
 local function OnUnitTooltip(tooltip)
-    pcall(AugmentUnitTooltip, tooltip)
     local metrics = Nexus.LayoutMetrics
     if metrics and metrics.FaceAddedTooltipRows then pcall(metrics.FaceAddedTooltipRows, tooltip) end
+    pcall(AugmentUnitTooltip, tooltip)
 end
 
 ------------------------------------------------------------------------

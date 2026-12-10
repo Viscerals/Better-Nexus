@@ -41,10 +41,11 @@
 -- gave it. The same holds for the three kinds of row (leaderboard rank,
 -- network peer, build author). A row that still shows what Nexus wrote keeps
 -- the face whatever the unit script does when it runs again for the same
--- fill: Nexus no longer knowing the player, no unit, an error. An error while
--- the rows take the face does not cost the Show. Where the client refuses
--- the unit script, the SetUnit wrap ui/Nameplate.lua falls back to does the
--- same for the fills Lua makes.
+-- fill: Nexus no longer knowing the player, no unit, a reader that raises, a
+-- Show that raises; and when another addon rewrites the row at Nexus's own
+-- Show. An error while the rows take the face does not cost the Show. Where
+-- the client refuses the unit script, the SetUnit wrap ui/Nameplate.lua
+-- falls back to does the same for the fills Lua makes.
 -- GUARD: every other row (the client's, another addon's) keeps the object it
 -- had, in every session; a row that had a font of its own, with no font
 -- object, gets that font back; another UI's tooltip font (face, size, flags)
@@ -53,12 +54,18 @@
 -- read and change nothing and do not hook the tooltip for a face, for a
 -- player Nexus knows and for one it does not; no client font object is ever
 -- set.
+-- STATED, not corrected: a font another addon sets on a row while the row
+-- holds the face is replaced by what the row had when the row is given back
+-- (the owner-scoped rule of ui/LayoutMetrics.lua does the same); a Nexus row
+-- whose text another addon has rewritten gives the face back at the next run
+-- of the unit script, while it may still be shown.
 -- Synthetic; no game client. Not shown here: which glyphs the client draws,
 -- that it keeps a font set on a tooltip row, that setting the font object a
--- row had brings that object's face back, what path GetFont returns, that it
--- sizes the tooltip on the second Show, when it runs OnTooltipCleared, and
--- what ElvUI itself does (the "other UI" below is a stand-in with another
--- face, size and outline).
+-- row had brings that object's face back, what path GetFont returns, that
+-- GetText gives a row's text back as it was set, that the client sizes the
+-- tooltip on the second Show, when it runs OnTooltipCleared, and what ElvUI
+-- itself does (the "other UI" below is a stand-in with another face, size
+-- and outline).
 local F=dofile('tests/prototype/format5_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
@@ -378,6 +385,18 @@ local function Faced(tag,size,flags,extra,cleared)
   tag..': another player with no new owner: his two rows are faced and the row below is the client\'s ['..Describe()..']')
  check(model.hides==hides and GameTooltip:GetOwner()==world,tag..': no hide and no new owner in between')
 
+ -- The annotation body called directly, as older tests call it, with no
+ -- unit script before it: the rows of the last unit still go back before
+ -- the new rows take the face.
+ Hover('Alicia',ALICIA)
+ Unit('Bravo',BRAVO)
+ GameTooltip:ClientSetItem(BRAVO)
+ GameTooltip._unit='mouseover'
+ Nexus.Nameplate._AugmentUnitTooltip(GameTooltip)
+ check(GameTooltip:NumLines()==#BRAVO+2 and Bundled(#BRAVO+1,size,flags) and Bundled(#BRAVO+2,size,flags)
+  and ClientRows(1,#BRAVO) and Client(#BRAVO+3),
+  tag..': the annotation called directly after another unit: its two rows are faced, the row below is the client\'s ['..Describe()..']')
+
  -- The same player again with two client rows more: the client has written
  -- the two rows of the last fill by the time they are given back.
  Hover('Alicia',ALICIA)
@@ -391,9 +410,10 @@ local function Faced(tag,size,flags,extra,cleared)
  -- Nexus does not know, a creature, yourself.
  local me=UnitName('player')
  check(type(me)=='string' and me~='' and not KNOWN[me],'SETUP the player has a name: '..tostring(me))
- -- The creature has fewer lines than the player had: the two rows are no
- -- longer among the lines and still hold what Nexus wrote.
- for _,unit in ipairs({{'Stranger',5},{'A wolf',2},{me,5}}) do
+ -- With fewer lines than the player had, a row that took the face is no
+ -- longer among the lines and still holds what Nexus wrote: every count
+ -- around the two rows is driven.
+ for _,unit in ipairs({{'Stranger',5},{'Stranger',4},{'Stranger',3},{'A wolf',5},{'A wolf',2},{me,5}}) do
   local name,count=unit[1],unit[2]
   local filled={name,'Level 80','PvP','Alliance','Tauren'}
   for index=#filled,count+1,-1 do filled[index]=nil end
@@ -429,6 +449,11 @@ local function Faced(tag,size,flags,extra,cleared)
  GameTooltip._unit='mouseover'
  check(Bundled(first,size,flags) and Bundled(first+1,size,flags) and ClientRows(1,first-1),
   tag..': the script again, no unit: the two rows still shown keep the face ['..Describe()..']')
+ Nexus.DpsCapture.GetPlayerInfo=function() error('no reader') end
+ GameTooltip:GetScript('OnTooltipSetUnit')(GameTooltip)
+ Nexus.DpsCapture.GetPlayerInfo=reader
+ check(Bundled(first,size,flags) and Bundled(first+1,size,flags) and ClientRows(1,first-1),
+  tag..': the script again, a reader that raises: the two rows still shown keep the face ['..Describe()..']')
 
  -- A Show that raises after the rows took the face (stock hooks only: the
  -- other UI's own hook calls Show first).
@@ -441,6 +466,22 @@ local function Faced(tag,size,flags,extra,cleared)
   check(GameTooltip:NumLines()==first+1 and Bundled(first,size,flags) and Bundled(first+1,size,flags),
    tag..': a Show that raises: the two rows keep the face ['..Describe()..']')
  end
+
+ -- Another addon that rewrites the last line at every Show, Nexus's own too.
+ GameTooltip:Hide()
+ local rewriting=true
+ hooksecurefunc(GameTooltip,'Show',function(self)
+  if not rewriting then return end
+  local row=_G['GameTooltipTextLeft'..self:NumLines()]
+  row:SetText(tostring(row:GetText())..' +')
+ end)
+ Hover('Alicia',ALICIA)
+ rewriting=false
+ check(GameTooltip:NumLines()==first+1 and tostring(Row(first+1).text):sub(-2)==' +'
+  and Bundled(first,size,flags) and Bundled(first+1,size,flags),
+  tag..': a row another addon rewrites at Nexus\'s Show keeps the face ['..Describe()..']')
+ GameTooltip:Hide()
+ check(AllClient(),tag..': after that and a hide every row is the client\'s ['..Describe()..']')
 
  -- The other two kinds of row: a peer seen on the network (the badge with
  -- its version) and a community build author. Both readers are stand-ins.
