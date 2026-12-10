@@ -182,6 +182,17 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
   unattributed=L.Format('orb.runtime.blocked_unattributable_next',{subject='X',next_step='Y'}),
   unobserved=L.Text('orb.runtime.unobserved'),
  }
+ -- The two texts for a gain that cannot be attributed end with the sentence
+ -- that closes the no-exit text, in every language.
+ local own=texts.exit:match('%. ([^.]+%.)$')
+ check(own~=nil,(language or 'English')..': setup: the no-exit text ends with its closing sentence')
+ for _,name in ipairs({'attribution','unattributed'}) do
+  check(texts[name]:sub(-#own)==own,(language or 'English')..' '..name..': ends "'..own..'": '..texts[name])
+ end
+ -- The unobserved sentence names Start twice: the new run, and the list of
+ -- what cannot reconstruct the missing history.
+ local _,starts=texts.unobserved:gsub(start:gsub('%p','%%%0'),'')
+ check(starts>=2,(language or 'English')..' unobserved: names Start for the new run and in the list: '..texts.unobserved)
  -- Texts that name no control: the record is not told to Start by them.
  local quiet={
   headline=L.Text('orb.status.headline_recovery'),
@@ -197,6 +208,11 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
    check(texts[name]:find('new run started with Start',1,true)~=nil and texts[name]:find('Continue',1,true)==nil,
     'English '..name..': names Start, the control the window shows, and no Continue: '..texts[name])
   end
+  check(own=='Nexus starts no run by itself.','English: the closing sentence: '..tostring(own))
+  check(texts.attribution:find(' After a reload, a new run started with Start keeps this record as history. '..own,1,true)~=nil,
+   'English attribution: the closing sentences: '..texts.attribution)
+  check(texts.unobserved:find('A new run started with Start keeps this record as history and ends this block.',1,true)~=nil,
+   'English unobserved: the new run ends the block: '..texts.unobserved)
   for name,text in pairs(quiet) do
    check(text:find('Continue',1,true)==nil and text:find('Start',1,true)==nil,'English '..name..': names no control: '..text)
   end
@@ -343,7 +359,7 @@ do
  H.granted[H.names[500001]]={{spellId=500001,quality=1}};H.Notify();A.Poll();R.Pump()
  check(R.RecoveryView().recovery=='UNOBSERVABLE' and RS.Saved().spendConfirmed~=true,'unobserved spend: setup: no link to a result and no observed spend')
  StartIsTheExit('unobserved spend',RS,H,R,A,
-  'A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history',
+  'A new run started with Start keeps this record as history and ends this block. Start, Resume and reload cannot reconstruct the missing history',
   'a new run started with Start in /nexus orbs keeps the record as history and ends this block')
 end
 

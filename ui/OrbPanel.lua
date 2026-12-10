@@ -975,7 +975,7 @@ local ORB_REMAINDER={exact={
     ["This action"]="orb.runtime.subject_this_action",
     ["This change"]="orb.runtime.subject_this_change",
     ["The submitted result is unresolved. Wait for its actual result or finish a native offer manually. Stop or reload for passive recovery and its explicit Continue eligibility; no repeat is allowed."]="orb.runtime.submitted_unresolved",
-    [" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."]="orb.runtime.unobserved",
+    [" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history and ends this block. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."]="orb.runtime.unobserved",
     ["Waiting for a fresh server response confirming the selected replacement."]="orb.runtime.waiting_fresh_confirmation",
     ["A loading screen is in progress. Wait until the world is ready before Orb spending."]="orb.runtime.world_loading",
     ["The world just loaded. Wait a moment before Orb spending."]="orb.runtime.world_settling",

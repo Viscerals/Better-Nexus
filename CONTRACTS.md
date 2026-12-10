@@ -159,7 +159,8 @@ This file has two parts.
       sentence for an action whose spend this client did not observe, and
       the attribution refusal and its sentence under `Details:`, name a new
       run started with Start: a Start can start with such a record in place
-      and keeps it as history. Other sentences still name Continue and are
+      and keeps it as history, which ends the block; the sentence for the
+      unobserved spend says so. Other sentences still name Continue and are
       unchanged: the two attribution sentences shown when the archive is
       unusable (they say Continue is unavailable), and the pause and refusal
       texts of an action submitted in this session.

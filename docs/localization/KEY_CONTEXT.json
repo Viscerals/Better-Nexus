@@ -40036,7 +40036,7 @@
     {
       "key": "orb.runtime.unobserved",
       "kind": "block",
-      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure.",
+      "english": " This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history and ends this block. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure.",
       "placeholders": [],
       "group": "orb",
       "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. Starts with a space: it follows another sentence; keep the leading space.",
@@ -47284,7 +47284,7 @@
       "english": "Nexus starts no run by itself. Nexus will not choose or spend.",
       "placeholders": [],
       "group": "orb",
-      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 3: Nexus does not clear the block by itself, and will not choose or spend.",
+      "meaning": "Orb run status text produced by core/OrbRuntime.lua; the runtime keeps and compares the raw English. Shown in the Orb window (status, Start reason, notice, Details), the history note lines and the mini panel. A whole sentence with code-filled slots. v6: one runtime paragraph is shown as three keyed paragraphs, in this order, joined by one space (code-owned): 1 the open offer and the refused proposal (orb.recovery.offer_open_proposed), 2 the exit a new run gives (orb.recovery.offer_open_proposed_exits), 3 what Nexus never does (orb.recovery.offer_open_proposed_route). Translate each completely (up to 1024 bytes each); do not move facts between them; add no line break. This is paragraph 3: Nexus starts no run by itself, and will not choose or spend.",
       "consumer": "Orb window (Orbs / Lost Memories), Continue window, history and mini panel status",
       "familySurface": "v6_source16_supplemental: Orb window (Orbs / Lost Memories), Continue window, history and mini panel (status); family coverage PENDING review",
       "cohort": "fullui:v6_source16_supplemental"
