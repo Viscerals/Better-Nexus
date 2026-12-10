@@ -170,6 +170,8 @@ def main() -> int:
     ap.add_argument('--only', help='comma-separated Lua test shard; no Python test runs; the result is labelled PARTIAL')
     ap.add_argument('--output', type=pathlib.Path, default=ROOT / 'build' / 'prototype-test-results.json')
     ns = ap.parse_args()
+    # The runner is started in the repository root; a relative path must still mean the caller's file.
+    ns.output = ns.output.resolve()
 
     runner = runner_module()
     names = list(runner.NAMES)
