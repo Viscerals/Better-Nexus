@@ -289,13 +289,20 @@ end
 -- colour and alignment, so the colour and alignment the string shows now (a
 -- Theme colour, a left-aligned row label) are read first and set again: only
 -- the face changes back.
+-- The font the string had is set on it first, also when it had a font
+-- object. On the 3.3.5 client a string with a font set on it still holds its
+-- font object, and setting the object it holds changes nothing (reported
+-- from a live client, 2026-12-11: tooltip rows kept the bundled face in
+-- every later tooltip). There the string keeps the exact file, size and
+-- flags it had; where setting the object does take effect, it follows its
+-- object again as before.
 local function HandBack(region, held)
     local r, g, b, a, horizontal, vertical
     if type(region.GetTextColor) == "function" then r, g, b, a = region:GetTextColor() end
     if type(region.GetJustifyH) == "function" then horizontal = region:GetJustifyH() end
     if type(region.GetJustifyV) == "function" then vertical = region:GetJustifyV() end
-    if held.object then region:SetFontObject(held.object)
-    else region:SetFont(held.file, held.size, held.flags or "") end
+    region:SetFont(held.file, held.size, held.flags or "")
+    if held.object then region:SetFontObject(held.object) end
     if type(r) == "number" and type(g) == "number" and type(b) == "number" then
         region:SetTextColor(r, g, b, type(a) == "number" and a or 1)
     end
