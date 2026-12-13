@@ -2321,7 +2321,7 @@ local function EnsureDetailPanel(parent)
                 return
             end
             local opened = Nexus.WishlistEditor.OpenForCandidate(validated)
-            if opened ~= false then parent:Hide() end
+            if opened ~= false then parent:Hide() else M.Refresh() end
         end
     end)
     p.lockBtn:SetScript("OnEnter", function(self)
@@ -2965,6 +2965,14 @@ local function RefreshDetailPanel(buildId, listPending)
         detailPanel.retryShareBtn._nexusRetryGeneration = nil
         detailPanel.retryShareBtn._nexusRetryConsumed = false
         detailPanel.retryShareBtn._nexusRetryContext = nil
+    end
+    -- Copy into Editor would replace an unsaved Plan draft, which the editor
+    -- refuses: the reason stands beside the button, not only in chat.
+    local editor = Nexus.WishlistEditor
+    if hasLoadout and detailPanel.lockBtn:IsShown() and editor and editor.SuspendedPlanDraft
+        and editor.SuspendedPlanDraft() then
+        detailPanel.editState:SetText("|cffffd200" .. T("editor.chat.plan_draft_suspended") .. "|r")
+        detailPanel.editState:Show()
     end
     if IsSavedMirror(build) then
         local pending = pendingUploads[SelectedId()] ~= nil
@@ -4857,6 +4865,12 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
             msg = T("library.status.list_unreadable")
         elseif total == 0 then
             msg = T("library.heading.list_empty") .. "\n\n" .. T("library.body.list_empty")
+        elseif projectionSummary and (tonumber(projectionSummary.filterMatchedCount) or 0) > 0 then
+            -- Scope, class and search matched builds; only the DPS-records
+            -- requirement left none. The empty list names that checkbox
+            -- with its own explanation instead of four possible filters.
+            msg = T("leaderboard.body.no_both_records") .. "\n\n|cffffd200"
+                .. T("library.label.require_both_records") .. "|r\n" .. T("library.tooltip.require_both_records")
         else
             msg = T("library.status.list_no_match")
         end

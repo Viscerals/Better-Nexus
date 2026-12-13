@@ -915,8 +915,10 @@ local function EnsureDetail(parent)
             SetDetailStatus(UnavailableText("copy",detail.copyReason))
             return
         end
-        local opened=Nexus.WishlistEditor.OpenForCandidate(validated)
-        if opened~=false then M.Hide() end
+        local opened,why=Nexus.WishlistEditor.OpenForCandidate(validated)
+        if opened~=false then M.Hide()
+        -- The editor keeps an unsaved Plan draft: say so here, not only in chat.
+        elseif why=="Plan draft suspended" then SetDetailStatus(T("editor.chat.plan_draft_suspended")) end
     end)
     detail.open=CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.open:SetSize(138,24); detail.open:SetPoint("LEFT",detail.copy,"RIGHT",8,0); detail.open:SetText(T("leaderboard.button.open_build"))
     detail.open:SetScript("OnClick",function()

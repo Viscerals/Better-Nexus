@@ -168,8 +168,16 @@ local flexiblePlanRequest
 -- A workspace tab change is navigation, not a new editor open. Keep this
 -- controller draft only for the same character and selected Saved Build.
 local workspaceResume
+-- A draft set aside is protected only while replacing it would lose work
+-- (WishlistController.HasUnsavedEdits). A blank draft, an unedited Wishlist
+-- and a draft as it was last saved are replaced like the draft of an open
+-- Plan; the open that replaces one ends the suspension.
+local function SuspendedDraftUnsaved()
+    return workspaceResume ~= nil and wishlistController.HasUnsavedEdits(
+        wishlistRenderer and wishlistRenderer.NameText() or "")
+end
 local function RefuseSuspendedDraftReplacement()
-    if not workspaceResume then return false end
+    if not SuspendedDraftUnsaved() then return false end
     print("|cffffd200Nexus:|r " .. T("editor.chat.plan_draft_suspended"))
     return true
 end
@@ -396,6 +404,7 @@ local function LoadImportedWishlist(parsed, chosenName)
         EndGuidedImport()
         return false
     end
+    workspaceResume = nil -- an accepted import replaces the old draft
     SyncFulfilledDraftTargets()
     HideServerEchoUI()
     local renderer = RendererInstance()
@@ -980,7 +989,7 @@ function M.CheckImportCode(text)
     local name = TrimWishlistName(parsed.name)
     return {state = "accepted", name = name ~= "" and name or nil, entries = #parsed.entries,
         rolled = rolled, locked = locked, needsRoles = parsed.needsRoleSelection == true,
-        suspended = workspaceResume ~= nil}
+        suspended = SuspendedDraftUnsaved()}
 end
 
 StaticPopupDialogs["NEXUS_EXPORT_WISHLIST"] = LocalizedDialog({
@@ -1382,7 +1391,7 @@ end
 -- (sameContext: ResumeWorkspaceDraft reopens it as it is; otherwise it asks
 -- before anything is discarded). It prints, shows, resumes and changes nothing.
 function M.SuspendedPlanDraft()
-    if not workspaceResume then return nil end
+    if not SuspendedDraftUnsaved() then return nil end
     return {sameContext = SameWorkspaceContext(workspaceResume, WorkspaceContext()) and true or false}
 end
 

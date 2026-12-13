@@ -234,7 +234,10 @@ do
   and has(s.unassignTip,'Does not change or restore the Saved Build.'),'Unassign tooltip says it does not remove the first-run Wishlist')
  check(not has(s.unassignTip,'stops using it for this loadout'),'Unassign tooltip no longer says it stops using this Wishlist for the loadout')
  -- HUD and Orb
- check(has(s.hud,'Assign a wishlist to this loadout') and has(s.hud,EMPTY_NOTE),'HUD shows its title and the empty-slot hint')
+ -- (9907 playtest: "Assign a wishlist to this loadout" stood over a chooser that
+ -- could only refuse. The title names the empty Saved Build instead.)
+ check(has(s.hud,'Empty Saved Build slot') and has(s.hud,EMPTY_NOTE),'HUD names the empty Saved Build and shows the empty-slot hint')
+ check(not has(s.hud,'Assign a wishlist to this loadout'),'HUD title no longer invites an assignment it would refuse')
  check(not has(s.hud,'Assign an existing wishlist to this loadout') and not has(s.hud,'Assigned Wishlist is unavailable'),
   'HUD no longer invites an assignment it would refuse')
  check(not has(s.hud,NAME),'HUD does not show the first-run plan')

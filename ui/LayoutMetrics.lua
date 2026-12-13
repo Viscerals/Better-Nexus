@@ -1806,6 +1806,12 @@ local function ControlWidth(name, label, scale, available)
         -- (7 px per character) text model so the fixed label always fits.
         estimated = 26 + #tostring(label or "") * 7 * scale
         maximum = 380
+    elseif name == "class" or name == "sort" then
+        -- The two selectors keep 9 px before their label and 22 px for the
+        -- arrow after it (StyleSelectorButton). Under the 6 px model with 22
+        -- px of padding "Current Class Only" and "Sort: Highest DPS" ended
+        -- under the arrow; the wider text model holds them.
+        estimated = 31 + #tostring(label or "") * 7 * scale
     end
     return math.min(available, math.max(base, math.min(maximum,estimated)))
 end
@@ -1915,8 +1921,10 @@ function M.Community(spec)
     end
     Add(layout,"list",20,bodyTop,listWidth,bodyHeight)
     Add(layout,"detail",20+listWidth+bodyGap,bodyTop,detailWidth,bodyHeight)
+    -- Eight lines: the empty list that names the DPS-records checkbox says
+    -- that checkbox's own explanation too (CommunityRenderer's empty state).
     Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,
-        math.min(bodyHeight-gap*2,small*5),false)
+        math.min(bodyHeight-gap*2,small*8),false)
     layout.height = height
     -- The window shown on screen (see COMMUNITY_VIEWPORT_MARGIN): the whole
     -- layout while it fits the UI height less the margin, otherwise that

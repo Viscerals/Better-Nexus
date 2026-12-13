@@ -119,6 +119,20 @@ check(c.ScrollOffset()==0,'search: catalog offset resets for the filtered result
 check(#catalogRows==19,'search: exactly 19 matches fill the catalog window')
 check(c.PickOffset()==1 and #pickRows==17,'search: filtered picks re-clamp and stay full')
 
+-- 9907 playtest: a search hid the selected Echo and left its list empty
+-- beside unchanged totals, which read as a lost selection. While the search
+-- hides selected entries the list's title counts shown of all.
+do
+ local function title()
+  return (NexusEditorFrame._pickTitle:GetText():gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''))
+ end
+ NexusEditorSearch:SetText('No such Echo')
+ check(#visibleRows(pickArea)==0 and title()=='Selected Echoes  0/18',
+  'search: a search that hides every selected Echo says 0 of 18 in the list title: '..title())
+ NexusEditorSearch:SetText('')
+ check(title()=='Selected Echoes','search cleared: the plain title is back: '..title())
+end
+
 NexusEditorSearch:SetText('Scroll')
 check(visibleRows(catalogArea)[1].data.spellId==310001,
  'class filter fixture: the incompatible Echo is visible before filtering')

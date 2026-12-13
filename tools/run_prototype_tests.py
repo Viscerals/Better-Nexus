@@ -686,6 +686,9 @@ NAMES += ['orb_hidden_control_wording']
 NAMES += ['chat_keyed_literal_names']
 # The rows Nexus adds to another player's tooltip take the bundled face in a Russian or Polish session and are given back when the lines are cleared.
 NAMES += ['unit_tooltip_row_faces']
+# Private 9907 playtest dead ends: a saved Plan draft no longer blocks another Wishlist (with the
+# genuine block said beside the control), the Auto words explain themselves, a one-copy Echo's count.
+NAMES += ['plan_draft_lock_clean', 'plan_draft_block_library', 'panel_auto_state_hover', 'editor_copy_count_of_max']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

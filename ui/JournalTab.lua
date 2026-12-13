@@ -97,6 +97,15 @@ local function EmptySlotSelector()
     return T("journal.tooltip.empty_slot_no_assign") .. " " .. T("journal.tooltip.empty_slot_name_first_run")
         .. " " .. AssignNote()
 end
+-- An Edit or New Wishlist that would replace an unsaved Plan draft is refused
+-- by the editor. The reason is the last line of the hover of the control that
+-- asks for it, so the refusal is not only a chat line.
+local function AddDraftBlockLine()
+    local editor = Nexus and Nexus.WishlistEditor
+    if editor and type(editor.SuspendedPlanDraft) == "function" and editor.SuspendedPlanDraft() then
+        GameTooltip:AddLine(T("editor.chat.plan_draft_suspended"), 1, .82, .25, true)
+    end
+end
 
 -- UX-05: an assignment to a numbered Saved Build while Auto is selected (ON,
 -- also while held) asks first, naming the Wishlist, the target captured when
@@ -1814,6 +1823,7 @@ local function EnsureAssociationPanel(journal)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(T("journal.button.new_wishlist"), 0.35, 0.8, 1)
             GameTooltip:AddLine(T("journal.tooltip.new_wishlist"), 0.82, 0.82, 0.82, true)
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.newWishlist:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1827,6 +1837,7 @@ local function EnsureAssociationPanel(journal)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned_heading"), 0.35, 0.8, 1)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned"), 0.82, 0.82, 0.82, true)
             end
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.design:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1990,7 +2001,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 row.gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
                 row.gear:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1); GameTooltip:Show()
+                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1)
+                    AddDraftBlockLine()
+                    GameTooltip:Show()
                 end)
                 row.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 wishlistPickerRows[i] = row
@@ -2109,10 +2122,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 if asked == nil then GuideAssign(numbered, active, false, why, cSnapshot, origin) end
             end
             local function OpenWishlistEditorOnly()
-                HideWishlistPicker()
                 local editor = Nexus and Nexus.WishlistEditor
                 if editor and type(editor.OpenForWishlist) == "function" then
-                    editor.OpenForWishlist({
+                    local opened, why = editor.OpenForWishlist({
                         slot = cSlot,
                         name = cName,
                         key = cKey,
@@ -2123,7 +2135,11 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                         assignmentId=c.assignmentId,designTargets=c.designTargets,
                         loadoutName = loadoutName,
                     }, (tonumber(active) and tonumber(active) > 0) and active or nil)
+                    -- A refused replacement of an unsaved Plan draft keeps this
+                    -- chooser open; the gear's hover says why (AddDraftBlockLine).
+                    if opened ~= false or why ~= "Plan draft suspended" then HideWishlistPicker() end
                 else
+                    HideWishlistPicker()
                     print("|cffff6060Nexus:|r " .. T("journal.chat.editor_unavailable"))
                 end
             end

@@ -2219,6 +2219,7 @@ local function EnsureFrame()
     local pickTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     pickTitle:SetPoint("TOPLEFT", 674, -158)
     pickTitle:SetText(Nexus.Localization.Text("editor.heading.selected"))
+    frame._pickTitle = pickTitle
 
     local pickArea = CreateFrame("Frame", nil, frame)
     pickArea:SetPoint("TOPLEFT", 674, -180)
@@ -3004,15 +3005,23 @@ local function RefreshView(catalogRevision)
     -- full, unfiltered pending/pendingLock) so the lock-budget checks and
     -- footer counts stay correct while a search is active.
     local searchTerm = Controller.FilterState().search:lower()
+    local shownEntries = realEntryCount
     if searchTerm ~= "" then
         local filtered = {}
+        shownEntries = 0
         for _, e in ipairs(list) do
             if tostring(e.name or ""):lower():find(searchTerm, 1, true) then
                 filtered[#filtered + 1] = e
+                if not e.ghost then shownEntries = shownEntries + 1 end
             end
         end
         list = filtered
     end
+    -- While the search hides selected entries the title counts shown of all,
+    -- so a selection that left this list is not taken for a lost one (the
+    -- footer's totals are of the whole plan).
+    frame._pickTitle:SetText(T("editor.heading.selected") .. (shownEntries < realEntryCount
+        and "  |cffffd200" .. shownEntries .. "/" .. realEntryCount .. "|r" or ""))
     -- M4 (UX-13): the editor counts a plan, so its rolled copies are planned.
     -- Displayed item 4 (#173): that total is what a player checks before
     -- saving, so it leads the first line (M.PackFooterText).
@@ -3080,7 +3089,11 @@ local function RefreshView(catalogRevision)
                 M.SetPickRowText(row, data.name, "|cffffd200x" .. tostring(data.stacks or 1)
                     .. "|r  |cff40c0ff" .. T("editor.value.pick_locked_slot") .. "|r")
             else
-                M.SetPickRowText(row, data.name, "|cffffd200x" .. tostring(data.stacks or 1) .. "|r")
+                -- Copies of the most this Echo holds ("x1/1"): the list's
+                -- header names + / -, which a one-copy Echo does not get
+                -- (below), and the count now says why.
+                M.SetPickRowText(row, data.name, "|cffffd200x" .. tostring(data.stacks or 1)
+                    .. "/" .. tostring(tonumber(data.maxStack) or 1) .. "|r")
             end
             -- An Echo that can only ever hold 1 stack has nothing to adjust --
             -- hiding +/- entirely for it instead of leaving inert-looking

@@ -80,6 +80,9 @@ do
   return t
  end
  RM.SetVertexColor=function(self,r,g,b,a) self._vertex={r,g,b,a==nil and 1 or a} end
+ -- The client's screen clamp, as its 1/nil answer (M11).
+ RM.SetClampedToScreen=function(self,on) self._clamped=on and true or false end
+ RM.IsClampedToScreen=function(self) return self._clamped and 1 or nil end
 end
 
 ------------------------------------------------------------------------
@@ -732,6 +735,40 @@ C.scenario('M10 under 1/nil widget answers a second Options click still closes i
  H.SetClientBooleans('lua')
  C.setup(ok,'M10: fixture: the scenario ran',err)
  C.guard(Effects()==before,'M10: the clicks changed no saved data, Auto, action or send',Effects())
+end)
+
+-- Private 9907 playtest: the Automation settings submenu opened to the left
+-- of its row and ran past the screen's left edge, the start of every row cut
+-- off. A list is kept on screen while it shows a Nexus menu, and only then.
+C.scenario('M11 a list is clamped to the screen while it shows a Nexus menu and gets its earlier answer back',function()
+ local before=Effects()
+ CloseDropDownMenus()
+ local other=_G.FixtureEarlyAddonMenu
+ List(2):SetClampedToScreen(true)
+ C.setup(List(1):IsClampedToScreen()==nil and List(2):IsClampedToScreen()==1,
+  'M11: fixture: the root list is not clamped by the client, the second level already is')
+ local btn=NexusPanel._menuBtn
+ btn:GetScript('OnClick')(btn)
+ if not C.setup(List(1):IsShown() and UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu,'M11: fixture: the Options menu shows') then return end
+ C.expect(List(1):IsClampedToScreen()==1,'M11: the root list is kept on screen while it shows the Options menu')
+ local automation
+ for i=1,D.maxButtons do
+  local row=_G['DropDownList1Button'..i]
+  if row and row:IsShown() and row.hasArrow and type(row.menuList)=='table' and #row.menuList>10 then automation=row;break end
+ end
+ if C.setup(automation~=nil,'M11: fixture: the Automation settings row opens the long list') then
+  automation:GetScript('OnEnter')(automation)
+  C.expect(List(2):IsShown() and List(2):IsClampedToScreen()==1,'M11: its submenu is kept on screen too')
+ end
+ CloseDropDownMenus()
+ C.expect(List(1):IsClampedToScreen()==nil,'M11: closed, the root list is not clamped again')
+ C.guard(List(2):IsClampedToScreen()==1,'M11: a list that was already clamped stays clamped')
+ btn:GetScript('OnClick')(btn)
+ EasyMenu({{text='Other one'},{text='Other two'}},other,'cursor',0,0)
+ C.setup(UIDROPDOWNMENU_OPEN_MENU==other and List(1):IsShown(),'M11: fixture: another addon\'s menu reused the root list')
+ C.expect(List(1):IsClampedToScreen()==nil,'M11: another owner\'s menu gets the list as the client left it')
+ CloseDropDownMenus()
+ C.guard(Effects()==before,'M11: nothing here changed saved data, Auto, an action or a send',Effects())
 end)
 
 Nexus.DisableOrdinaryAutomation()
