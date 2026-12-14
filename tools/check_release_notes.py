@@ -4,8 +4,8 @@ import hashlib
 from pathlib import Path
 
 BODY_SLOT = b"{{release_specific_body}}"
-# Exact normalized prefix retained from public release 9094, including disclaimer.
-PREFIX_SHA256 = "3319df3329eeffed9efb76fd6f5d8e90b03feee8a8dcbfa373b56281af249110"
+# Exact normalized public release branding prefix, including disclaimer.
+PREFIX_SHA256 = "fad354a5eeb48ac7c56a23fc8899d0762c9e34b2c75edf7de55354ea68e35577"
 DEFAULT_TEMPLATE = Path(__file__).resolve().parents[1] / "docs" / "RELEASE_NOTES_TEMPLATE.md"
 
 

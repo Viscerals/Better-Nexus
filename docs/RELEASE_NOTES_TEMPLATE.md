@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <strong>Project Ebonhold · WoW 3.3.5a · Experimental public beta</strong>
+  <strong>Project Ebonhold · WoW 3.3.5a</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?include_prereleases&amp;sort=date&amp;label=Public%20beta&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public beta release"></a>
+  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?sort=date&amp;label=Release&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public release"></a>
   <a href="https://github.com/Viscerals/Better-Nexus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/Viscerals/Better-Nexus/ci.yml?branch=main&amp;label=CI&amp;labelColor=151821&amp;logo=github&amp;logoColor=c4b5fd&amp;style=flat-square" alt="CI status on main"></a>
   <a href="https://github.com/Viscerals/Better-Nexus/blob/8eb6a3ae5e96e1a4ded8b75d944fd8147649e139/LICENSE.md"><img src="https://img.shields.io/badge/License-Source--Available-8b5cf6?labelColor=151821&amp;style=flat-square" alt="License: Source-Available"></a>
   <a href="https://viscerals.github.io/Better-Nexus/"><img src="https://img.shields.io/badge/WoW-3.3.5a-4f86c6?labelColor=151821&amp;style=flat-square" alt="WoW: 3.3.5a"></a>
@@ -24,6 +24,6 @@
   <a href="https://ko-fi.com/valentineb"><img src="https://img.shields.io/badge/Support_on_Ko--fi-8b5cf6?style=for-the-badge&amp;logo=kofi&amp;logoColor=white" alt="Support on Ko-fi"></a>
 </p>
 
-Project links and live badges reflect the latest public beta and current `main` CI status. Release-specific notes follow below.
+Project links and live badges reflect the latest public release and current `main` CI status. Release-specific notes follow below.
 
 {{release_specific_body}}
