@@ -61,7 +61,7 @@ local function NormalizeFilters(filters)
         scope=filters.scope == "mine" and "mine" or "all",
         sortMode=mode,
         currentClassOnly=filters.currentClassOnly ~= false,
-        qualifiedOnly=filters.qualifiedOnly ~= false,
+        qualifiedOnly=filters.qualifiedOnly == true,
         page=page,pageSize=20,
     }
 end

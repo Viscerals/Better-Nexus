@@ -117,7 +117,7 @@ local function NormalizeBuildFilters(filters)
         search=search, classFilter=classFilter, scope=scope,
         sortMode=sortMode, player=player, ownerKey=ownerKey,
         currentClassOnly=currentClassOnly,currentClass=currentClass,
-        qualifiedOnly=filters.qualifiedOnly ~= false,
+        qualifiedOnly=filters.qualifiedOnly == true,
         page=page,pageSize=20,
     }
 end

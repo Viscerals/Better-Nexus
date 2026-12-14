@@ -1011,14 +1011,12 @@ function Controller.New(options)
 
     -- An explicit filter choice also stores the defaults and the legacy
     -- fields older readers expect, in place, so legacy and future preference
-    -- fields keep their table identity: current-class and qualification
-    -- restrictions stay on unless explicitly false, the page size is 20 and
-    -- the legacy class field is current. The view derives the same values
-    -- without writing them (M.Filters).
+    -- fields keep their table identity. Current Class defaults on; the DPS
+    -- requirement defaults off. Existing saved choices are unchanged.
     local function SaveFilterDefaults(settings)
         local currentClass = CurrentClass()
         if settings.currentClassOnly == nil then settings.currentClassOnly = true end
-        if settings.qualifiedOnly == nil then settings.qualifiedOnly = true end
+        if settings.qualifiedOnly == nil then settings.qualifiedOnly = false end
         settings.pageSize = 20
         if currentClass and settings.classFilter ~= currentClass then
             settings.classFilter = currentClass
@@ -1026,8 +1024,7 @@ function Controller.New(options)
     end
 
     -- The view's filters: a copy of the saved choices with the defaults
-    -- derived (page at least 1, page size 20, current-class and
-    -- qualification restrictions on unless explicitly false). Issue #144
+    -- derived (page at least 1, page size 20). Issue #144
     -- passivity: reading them never creates, normalizes or writes the saved
     -- filters; only SetFilter does.
     function M.Filters()
@@ -1039,7 +1036,7 @@ function Controller.New(options)
         out.page = page and page >= 1 and math.floor(page) or 1
         out.pageSize = 20
         out.currentClassOnly = settings.currentClassOnly ~= false
-        out.qualifiedOnly = settings.qualifiedOnly ~= false
+        out.qualifiedOnly = settings.qualifiedOnly == true
         if out.currentClassOnly then out.classFilter = currentClass
         else out.classFilter = "ALL" end
         return out
@@ -2057,7 +2054,7 @@ function Controller.New(options)
             filterScope=settings.scope == "mine" and "mine" or "all",
             filterClass=filterClass,
             filterCurrentClassOnly=currentClassOnly,
-            filterQualifiedOnly=settings.qualifiedOnly ~= false,
+            filterQualifiedOnly=settings.qualifiedOnly == true,
             filterSearchActive=type(settings.search) == "string"
                 and settings.search:find("%S") ~= nil or false,
             filterSort=sortMode,

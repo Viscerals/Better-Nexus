@@ -1,6 +1,5 @@
 -- Mine in the Build Library lists the player's own Saved Builds and listings
--- whatever "Require both DPS records" says. The requirement (ticked by
--- default) narrows other players' builds; applied to Mine it left the view
+-- whatever "Require both DPS records" says. The optional requirement narrows other players' builds; applied to Mine it left the view
 -- empty until the character had both a Training Dummy and a Lich King record,
 -- which is what a new player sees first. Its box is not shown under Mine and
 -- keeps its saved value for All Shared, where the rule is unchanged.
@@ -36,10 +35,11 @@ C.setup(Settle(),'fixture: the Library has published')
 local function Scope(button) if button:IsEnabled() then button:Click() end;Settle() end
 
 C.scenario('M1 Mine lists the own Saved Build with the requirement ticked',function()
+ frame._qualifiedBtn:Click();Settle()
  Scope(frame._myBuildsBtn)
  local d=Diag()
  print('OBSERVED','M1 mine: qualifiedOnly='..tostring(d.filterQualifiedOnly)..' results='..tostring(d.resultCount)..' box shown='..tostring(frame._qualifiedBox:IsVisible()))
- C.setup(d.filterScope=='mine' and d.filterQualifiedOnly==true,'M1: fixture: Mine, with "Require both DPS records" at its ticked default',tostring(d.filterScope))
+ C.setup(d.filterScope=='mine' and d.filterQualifiedOnly==true,'M1: fixture: Mine, with "Require both DPS records" enabled',tostring(d.filterScope))
  C.expect((tonumber(d.resultCount) or 0)>=1,'M1: the own Saved Build, which has no DPS record, is listed',d.resultCount)
  C.expect(not frame._qualifiedBox:IsVisible(),'M1: the DPS-records box is not shown under Mine')
 end)

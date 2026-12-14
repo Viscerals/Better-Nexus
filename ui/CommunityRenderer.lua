@@ -3872,7 +3872,7 @@ local function EnsureFrame()
     local function ToggleQualified()
         local filters = FilterSettings()
         ControllerInstance().SetFilter("qualifiedOnly",
-            filters.qualifiedOnly == false)
+            not filters.qualifiedOnly)
         ControllerInstance().ClearSelection()
         CloseDropdowns()
         pump.RefreshContext()
@@ -4328,7 +4328,7 @@ function M.DiagnosticSnapshot()
         filterScope=base.filterScope or "all",
         filterClass=base.filterClass or "UNAVAILABLE",
         filterCurrentClassOnly=base.filterCurrentClassOnly ~= false,
-        filterQualifiedOnly=base.filterQualifiedOnly ~= false,
+        filterQualifiedOnly=base.filterQualifiedOnly == true,
         filterSearchActive=base.filterSearchActive == true,
         filterSort=base.filterSort or "dps",filterCategory="builds",
         projectionError=viewDiagnostic.projectionError == true,
@@ -4390,7 +4390,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         end
     end
     if qualifiedBtn then
-        qualifiedBtn:SetChecked(fs.qualifiedOnly ~= false)
+        qualifiedBtn:SetChecked(fs.qualifiedOnly == true)
         -- Mine does not apply the requirement, so its control is not shown
         -- there; the saved choice is kept for All Shared.
         local box = frame and frame._qualifiedBox
