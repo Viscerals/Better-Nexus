@@ -30,7 +30,7 @@ Set the qualities and copies you want, assign your Wishlist to a Saved Build, an
 
 ## Download & status
 
-The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. Every public build is an experimental prerelease; GitHub marks a release as “Latest” only when it is not a prerelease, so use the Releases list rather than that shortcut.
+The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. The GitHub release label is separate from the in-game update channel: a `test.<number>` build still uses the public-test notification channel.
 
 Check [Releases](https://github.com/Viscerals/Better-Nexus/releases) for newer public tests and their specific limitations. The `main` branch is the maintained development line and may differ from a published package; a source checkout is not a player release. Download the packaged ZIP rather than GitHub's automatic source archives.
 
