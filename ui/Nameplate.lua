@@ -2,7 +2,7 @@
 -- Adds a non-intrusive Nexus badge and leaderboard rank to the unit
 -- tooltip (GameTooltip) when you mouse over another player.
 --
--- Based on the confirmed-working EbonBuilds pattern for 3.3.5:
+-- Based on the confirmed-working pattern in Vook's Addon for 3.3.5:
 --   • GameTooltip:HookScript("OnTooltipSetUnit", fn) — fn receives only
 --     the tooltip frame as self, NOT the unit token
 --   • tooltip:GetUnit() returns name, unitToken — that's how we get the unit
@@ -194,7 +194,7 @@ function M.Init()
     if not GameTooltip then return end
 
     -- Primary hook: OnTooltipSetUnit fires whenever a unit tooltip is
-    -- populated. This is the same approach EbonBuilds uses and is
+    -- populated. This is the same approach Vook's Addon uses and is
     -- confirmed working on this 3.3.5 core.
     if GameTooltip.HookScript then
         local ok = pcall(

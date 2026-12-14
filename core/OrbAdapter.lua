@@ -859,7 +859,7 @@ end
 -- the protocol carries no correlation, a local epoch rejects only local work, and an
 -- older server reply that arrives later cannot be told from a newer one.
 -- Native server sender and channel are NOT TESTED; that the convention (a whisper
--- from the player's own name, as EbonAPI's strict bridge requires) matches the real
+-- from the player's own name) matches the real
 -- server is a source-backed expectation, not proof. A mismatch rejects every reply
 -- and the counters say so (rejects.sender, rejects.channel, rejects.identity).
 local TRANSPORT_PREFIX="AAM0x9"

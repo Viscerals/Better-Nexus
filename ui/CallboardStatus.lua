@@ -1,6 +1,6 @@
 -- Nexus: ui/CallboardStatus.lua
 -- Read-only mirror of the accepted Callboard objective and its difficulty
--- rewards. Sources: EbonAPI.Ebonhold.Objectives and the objectiveData of the
+-- rewards. Sources: the native objectives service and the objectiveData of the
 -- tracker reward bag. EbonholdQuestTracker text (the PE tracker shown in
 -- fstack) never names an objective: it only selects or adds progress to one
 -- those sources established. Two different known positive quest IDs are two

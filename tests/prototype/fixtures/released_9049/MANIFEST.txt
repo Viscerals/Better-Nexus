@@ -35,7 +35,7 @@ core/DiagnosticLogs.lua|17755|1cc78943|copy
 core/PeerDebug.lua|26643|daf81b86|copy
 core/ViewRefresh.lua|7176|f547a94f|copy
 core/Updates.lua|29849|85f2a35d|copy
-core/Codec.lua|21638|d1cd6415|tree
+core/Codec.lua|21638|d1cd6415|copy
 core/WishlistModel.lua|46250|4824fb91|copy
 core/WishlistController.lua|68182|57cbee08|copy
 core/SyncProtocol.lua|25702|d079bbc3|copy

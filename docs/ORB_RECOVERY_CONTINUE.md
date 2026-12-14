@@ -154,7 +154,7 @@ parsed numbers and enumerated codes, never a sender, a name or a payload.
 * Class Q (qualifying, opcode 1220 only): exact prefix, the whisper channel, a sender equal to
   the player's own exact name (a known identity; no cross-realm or short-name alias), a tab and a
   non-empty body, no segmentation, exactly three fields, canonical integers of at most six
-  digits. The whisper/self-name convention follows EbonAPI 2.1.1's strict bridge,
+  digits. The whisper/self-name convention comes from inspection of the bridge source,
   a distinct source reference from the v37 client cache/request facts. This is a
   source-backed expectation, not proof of the real server's sender or channel.
 * Class A: admitted (sender and channel pass) but not qualifying, or an opcode that is followed

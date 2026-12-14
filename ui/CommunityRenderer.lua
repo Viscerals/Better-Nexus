@@ -2103,7 +2103,7 @@ local function EnsureDetailPanel(parent)
     p.desc:SetJustifyV("TOP")
 
     -- "Build Link" — a copyable URL field. The admin (or original author)
-    -- can paste a URL (EbonBuilds page, video, sim link, etc.) and viewers
+    -- can paste a URL (a page for Vook's Addon, video, sim link, etc.) and viewers
     -- get a box they can copy out in one click. Field is hidden when empty.
     local linkLabel = body:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
     linkLabel:SetText("|cff888888"..T("library.label.discord_link").."|r")
