@@ -72,7 +72,7 @@ jobs:
         # full visible-UI composition gate (tools/tests/test_l10n_full_ui_gate.py),
         # which fails while a shipped optional pack is incomplete.
         shell: bash   # explicit bash runs with pipefail, so a failed suite fails this step
-        run: python3 tools/ci_check.py | tee ci-summary.txt
+        run: python3 -u tools/ci_check.py --progress | tee ci-summary.txt
       - name: Summary
         if: always()
         run: |

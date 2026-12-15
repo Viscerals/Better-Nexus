@@ -125,13 +125,15 @@ def as_text(value) -> str:
     return str(value)
 
 
-def run_python_tests(paths: list[str], default_timeout, overrides=None) -> list[dict]:
+def run_python_tests(paths: list[str], default_timeout, overrides=None, *, progress=False) -> list[dict]:
     """Start each registered Python test file as its own process with this interpreter (-B, no shell,
     the repository root as working directory) and return one result row per file, in order:
     PASS, FAIL (nonzero exit), TIMEOUT (the limit expired) or LAUNCH_FAILED (it could not start).
     A file named in overrides gets its own limit; every other one gets default_timeout."""
     results = []
     for path in paths:
+        if progress:
+            print(f'CI Python start: {path}', file=sys.stderr, flush=True)
         timeout = (overrides or {}).get(path, default_timeout)
         command = [sys.executable, '-B', str(ROOT / path)]
         start = time.monotonic()
@@ -169,6 +171,7 @@ def main() -> int:
     ap.add_argument('--inventory-only', action='store_true')
     ap.add_argument('--only', help='comma-separated Lua test shard; no Python test runs; the result is labelled PARTIAL')
     ap.add_argument('--output', type=pathlib.Path, default=ROOT / 'build' / 'prototype-test-results.json')
+    ap.add_argument('--progress', action='store_true', help='Write current test to stderr as it starts')
     ns = ap.parse_args()
     # The runner is started in the repository root; a relative path must still mean the caller's file.
     ns.output = ns.output.resolve()
@@ -198,14 +201,17 @@ def main() -> int:
     ns.output.parent.mkdir(parents=True, exist_ok=True)
     if ns.output.exists():
         ns.output.unlink()
-    run = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if ns.progress:
+        command.append('--progress')
+    capture = {'stdout': subprocess.PIPE} if ns.progress else {'capture_output': True}
+    run = subprocess.run(command, cwd=ROOT, text=True, encoding='utf-8', errors='replace', **capture)
     # The runner's own exit status is kept apart from its report: a nonzero exit fails the check even when
     # every report row is a PASS, and exit 0 alone proves nothing without a complete report.
     runner_exit = run.returncode
     runner_failed = (f'LUA RUNNER FAILED: tools/run_prototype_tests.py exited {runner_exit};'
                      ' the run is not accepted, whatever its report shows') if runner_exit != 0 else None
     if not ns.output.is_file():
-        print(run.stdout[-4000:]); print(run.stderr[-4000:])
+        print(run.stdout[-4000:]); print((run.stderr or '')[-4000:])
         if runner_failed:
             print(runner_failed)
         print('RESULT: the runner wrote no report; nothing is counted as passed')
@@ -215,7 +221,7 @@ def main() -> int:
     rows = {r['test']: r for r in report['results']}
     # The Python tests run after the Lua suite, never in a shard; their rows stay apart from the Lua rows.
     python_rows = [] if ns.only else run_python_tests(python_tests, runner.PYTHON_TEST_TIMEOUT_SECONDS,
-                                                       python_overrides)
+                                                       python_overrides, progress=ns.progress)
     python_failed = [r['test'] for r in python_rows if r['status'] != 'PASS']
     report['python_tests'] = {'registered': python_tests, 'selected': not ns.only,
                               'python_version': sys.version.split()[0], 'results': python_rows,

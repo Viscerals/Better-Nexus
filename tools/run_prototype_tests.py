@@ -746,6 +746,7 @@ def main() -> int:
     ap.add_argument('--runtime',choices=['auto','luajit','lua54'],default='auto')
     ap.add_argument('--output',type=pathlib.Path,default=pathlib.Path('prototype-test-results.json'))
     ap.add_argument('--only',help='Comma-separated existing test names for a bounded shard; omitted runs every test')
+    ap.add_argument('--progress',action='store_true',help='Write current Lua test to stderr as it starts')
     ns=ap.parse_args()
     unlisted=sorted(set(TEST_TIMEOUT_SECONDS)-set(NAMES))
     if unlisted: ap.error('TEST_TIMEOUT_SECONDS names a test that is not listed: '+', '.join(unlisted))
@@ -762,6 +763,8 @@ def main() -> int:
     results=[]
     # Every listed test runs; none needs a separate checkout or archive.
     for name in names:
+        if ns.progress:
+            print(f'CI Lua start: {name}', file=sys.stderr, flush=True)
         # 'seconds' is the measured elapsed time, also for TIMEOUT; 'timeout_seconds' is the configured limit.
         timeout=timeout_for(name);start=time.monotonic()
         try:
