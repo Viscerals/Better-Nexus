@@ -74,7 +74,7 @@ end
 
 -- 1. Help: Getting started (assignment step) and Rolling and settings.
 check(#Nexus.Help.Pages==8,'still eight Help pages (issue #169 added Questions (FAQ))')
-Nexus.Help.Show('start');local start=V.HelpShown(NexusHelpWindow)
+Nexus.Help.Show('start');local start=V.HelpShown(V.HelpExpand(NexusHelpWindow))
 check(has(start,'select the intended Saved Build and assign the Wishlist to it'),'Help names the targeted Saved Build')
 check(has(start,'Assigning only chooses the target; by itself it does not change the Saved Build.'),'Help: assignment changes no Saved Build')
 check(has(start,'With Auto ON, Nexus may replace that active Saved Build with a better finished run'),'Help: Auto can update that active Saved Build')
@@ -92,7 +92,7 @@ check(stepCreate and stepAssign and stepAuto and stepAuto<stepCreate and stepAut
 local stepAutoOn=start:find('Click Auto OFF',1,true)
 check(stepAutoOn and stepAuto<stepAutoOn,'warning precedes the instruction that turns Auto ON')
 honest('Help start',start)
-Nexus.Help.Show('rolling');local rolling=V.HelpShown(NexusHelpWindow)
+Nexus.Help.Show('rolling');local rolling=V.HelpShown(V.HelpExpand(NexusHelpWindow))
 check(has(rolling,'Automatic save is separate from Take, Banish, Reroll and Freeze.'),'Help: save distinct from Take/Banish/Reroll/Freeze')
 check(has(rolling,'Auto may replace your active Saved Build with that run and give it the Wishlist\'s name.'),'Help: destination is the active Saved Build')
 check(has(rolling,'compares the run with the Wishlist assigned to that loadout'),'Help: compared with the assigned Wishlist')
@@ -126,10 +126,10 @@ honest('Quick Start',qsText)
 local function offset(region) local pt={region:GetPoint(1)};return pt[#pt-1],pt[#pt] end
 local bx,by=offset(body)
 local buttonTop
-for _,c in ipairs(qs.children)do if c.kind=='Button' and c:GetText()=='Set up current build' then local _,y=offset(c);buttonTop=y end end
-check(buttonTop,'first button row present')
+for _,c in ipairs(qs.children)do if c.kind=='Button' and c:GetText()=='Set up Nexus' then local _,y=offset(c);buttonTop=y end end
+check(buttonTop,'the button row present')
 check(bx==24 and body:GetWidth()==372,'Quick Start body keeps its width and left edge')
-check(by>=-58 and by-body:GetHeight()>=buttonTop,'Quick Start body ends above the first button row')
+check(by>=-58 and by-body:GetHeight()>=buttonTop,'Quick Start body ends above the button row')
 qs:Hide()
 unchanged('Quick Start')
 

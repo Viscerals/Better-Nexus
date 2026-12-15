@@ -84,7 +84,7 @@ local frame=r.Prepare();r.ShowFrame();r.Refresh()
 local catalogArea,pickArea,classCheck
 for _,f in ipairs(frame.children)do
  if f.scripts.OnMouseWheel then
-  if f.width==600 then catalogArea=f end
+  if f.width==408 then catalogArea=f end
   if f.width==332 then pickArea=f end
  end
  if f.kind=='CheckButton' and f.points[1] and f.points[1][2]==NexusEditorSearch then classCheck=f end

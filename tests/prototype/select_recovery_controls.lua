@@ -145,9 +145,11 @@ end)
 scenario('passive reads call nothing; the heading names the wait; the evidence is kept',function(check)
  local H,A=R.Boot();Nexus.Panel.Show();R.AutoSubmit(H)
  local function Head() return Plain(NexusPanel._rollStatus:GetText()) end
- local function Button() return Plain(NexusPanel._autoBtn:GetText()) end
+ -- The A + B prototype: the selection is said by the Auto row's plain words
+ -- and the control beside them names what a click does (Stop while ON).
+ local function Button() return Plain(NexusPanel._contextAutoState:GetText())..' / '..Plain(NexusPanel._autoBtn:GetText()) end
  H.Advance(.1);H.Fire('PLAYER_LEAVING_WORLD');Nexus.RequestRecompute();H.Advance(1)
- check(Head()=='Auto ON — paused' and Button()=='Auto ON','loading: the paused heading; the button shows the selection: '..Head()..' / '..Button())
+ check(Head()=='Auto ON — paused' and Button()=='Auto ON / Stop','loading: the paused heading; the Auto row shows the selection: '..Head()..' / '..Button())
  H.Fire('PLAYER_ENTERING_WORLD');H.Advance(1)
  -- Inside the settle, the Select unresolved: every client service, adapter
  -- gate and getter is counted, and so is every Perks field read.
@@ -182,7 +184,7 @@ scenario('passive reads call nothing; the heading names the wait; the evidence i
  check(now~=nil and not now:find('200010',1,true) and not now:find('#',1,true),'the tooltip names the effective state in plain words: '..tostring(now))
  check(Nexus.AutomationEffectiveState().state=='paused','the passive reads did not end the settle')
  H.Advance(3)
- check(Head()=='Auto waiting' and Button()=='Auto ON','after the settle the heading names the wait: '..Head())
+ check(Head()=='Auto waiting' and Button()=='Auto ON / Stop','after the settle the heading names the wait: '..Head()..' / '..Button())
  H.Advance(6)
  check(Head()=='Auto rechecking' and Nexus.AutomationEffectiveState().rechecks>=1,'with read refreshes sent it names the rechecks: '..Head())
  R.Grant(H,R.X);H.perks.pendingSelectSpellId=nil;H.Offer(R.next);H.Advance(3)

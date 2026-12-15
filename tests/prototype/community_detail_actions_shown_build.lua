@@ -18,6 +18,7 @@
 -- Synthetic services only; no game client.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local checks=0
 local function check(v,m)assert(v,m);checks=checks+1 end
 
@@ -43,8 +44,8 @@ local function Settle()
   H.Advance(.05,.05)
  end
 end
-if frame._classDropBtn:GetText()~='All Classes' then Click(frame._classDropBtn) end
-if frame._scopeBtn:IsEnabled() then Click(frame._scopeBtn) end
+LF.Set(frame,'class',false)
+LF.Set(frame,'mine',false)
 assert(Settle(),'settled')
 local function Cards()
  local out={}

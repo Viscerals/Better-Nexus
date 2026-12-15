@@ -132,7 +132,7 @@ local function Boot(language)
  local db=F.Database({version=2})
  if language then db.settings.uiLanguage=language end
  for _,name in ipairs({'NexusEditorFrame','NexusWishlistNameInput','NexusWishlistSaveOnlyButton',
-  'NexusWishlistAssignNowButton','NexusWishlistEditorLoadoutMenu','NexusWishlistEditorSwitchButton'}) do _G[name]=nil end
+  'NexusWishlistAssignNowButton','NexusWishlistEditorLoadoutMenu','NexusWishlistEditorRail'}) do _G[name]=nil end
  local H=F.Boot(db,function(H)
   H.playerLevel=80
   H.AddEcho(201175,'Echo Fire',0,5)

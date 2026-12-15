@@ -487,17 +487,23 @@ do
  P.Init({RefreshDisplay=function() return true end,ToggleAuto=function() return false end,RequestFirstDisplay=function() return true end,
   LanguageStatus=function() return LANG end})
  P.Show();P.Render(Model{cards=CARDS,auto=false})
- check(NexusPanel._autoBtn:GetText()=='|cffd9d9d9Auto OFF|r','ENGLISH: Auto OFF exact')
- P.SetAuto(true);check(NexusPanel._autoBtn:GetText()=='|cff2ee62eAuto ON|r','ENGLISH: Auto ON exact')
+ -- The A + B prototype: the header's plain state words, and the control's click beside them.
+ check(NexusPanel._contextAutoState:GetText()=='|cffd9d9d9Auto OFF|r' and NexusPanel._autoBtn:GetText()=='Start','ENGLISH: Auto OFF exact')
+ P.SetAuto(true);check(NexusPanel._contextAutoState:GetText()=='|cff2ee62eAuto ON|r' and NexusPanel._autoBtn:GetText()=='Stop','ENGLISH: Auto ON exact')
  local items=P.MoreMenuItems(NexusPanel._menuBtn)
  local byText={}
  for _,t in ipairs(MenuTexts(items)) do byText[t]=true end
  for _,want in ipairs({'Help and setup','Questions (FAQ)','Setup / Welcome','Auto explained (full details)','More help and windows','Settings',
-  'Open Settings...','Automation settings','Show DPS records (now hidden)','Notices','Session','Panel','Main panel size: 100%','Reset Panel Position',
+  'Open Settings...','Automation settings','Notices','Session','Panel','Main panel size: 100%','Reset Panel Position',
   'Hide Nexus Panel','Larger (+5%)','Smaller (-5%)','Reset to 100%',
   'Hide the Nexus panel. Hiding does not turn Nexus off or change Auto; type /nexus panel or click the Nexus minimap button to show it again.'}) do
   check(byText[want],'ENGLISH: Options menu shows exact "'..want..'"')
  end
+ -- The A + B prototype: the short menu leaves these rows to the whole list the Settings window reads.
+ local whole={}
+ for _,t in ipairs(MenuTexts(P.MoreMenuItems(NexusPanel._menuBtn,true))) do whole[t]=true end
+ check(not byText['Show DPS records (now hidden)'] and whole['Show DPS records (now hidden)'],
+  'ENGLISH: the whole Options list shows exact "Show DPS records (now hidden)"')
  -- The FAQ row's hover. Main-panel visual correction: the footer "?" is gone
  -- (three hubs span the footer), so Options > Questions (FAQ) is the one
  -- control that opens the FAQ, and its hover says, whole, what both hovers
@@ -542,7 +548,7 @@ do
   'ENGLISH: the numbers legend is the catalog\'s English entry and names the difficulty card\'s Soul Ash and Intensity and the DPS rows')
  check(hover==READING..'\n\n'..OPENING..'\n\n'..legend,
   'ENGLISH: the FAQ row\'s hover is its explanation, the note on opening and the numbers legend, each whole, and nothing else')
- check(byText['Update notices: on, stable releases only'] or byText['Update notices: on, stable + test builds'] or byText['Update notices: off'],
+ check(whole['Update notices: on, stable releases only'] or whole['Update notices: on, stable + test builds'] or whole['Update notices: off'],
   'ENGLISH: the Update notices row is one of its exact English forms')
  local lang=MenuTexts(P.LanguageMenuItems(function(fn) return fn end))
  local all=table.concat(lang,'\n')

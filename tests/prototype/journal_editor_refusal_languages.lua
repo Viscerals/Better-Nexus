@@ -120,11 +120,10 @@ local function Reset()
  print=realPrint
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
- NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil
+ NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil
  NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil
  NexusWishlistEditorLoadoutMenu=nil;NexusWishlistSaveOnlyButton=nil;NexusPanel=nil
- NexusLoadoutAssociationPanel=nil;NexusLogViewer=nil;NexusWishlistEditorSwitchMenu=nil
- NexusWishlistEditorRarityButton=nil;NexusWishlistEditorRarityRow=nil
+ NexusLoadoutAssociationPanel=nil;NexusLogViewer=nil
  NexusWishlistRolePicker=nil;NexusWishlistRoleConfirm=nil;NexusWishlistRoleUseOwned=nil;NexusWishlistRoleCancel=nil
 end
 local function OrbService()

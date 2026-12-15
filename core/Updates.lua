@@ -698,6 +698,8 @@ function Updates.Status()
                     .. " (unverified, not checked against GitHub)."))
         end
     end
+    -- The first line by itself, for the Reference's About topic.
+    status.installedLine = have
     local stableOnly = status.preference == "stable"
     local announce = stableOnly and "stable releases only" or "stable releases and public test builds"
     local noticesKey = enabled

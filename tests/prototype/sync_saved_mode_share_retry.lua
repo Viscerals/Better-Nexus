@@ -24,7 +24,7 @@ F.fileHooks={['core\\SyncTransport.lua']=function()
 end}
 local db=F.Database({mutate=function(d)d.settings.syncMode='manual';d.communityBuilds={};d.chars={} end})
 local H=F.Boot(db,function(H)
- H.perks.serverBuildSlots={[102]={name='NEXUS-TEST-RETRY',verified=false,echoes={{spellId=200001,quality=1,stacks=3}}}}
+ H.perks.serverBuildSlots={[102]={name='NEXUS-TEST-RETRY',verified=false,echoes={{spellId=200001,quality=1,stacks=31}}}}
 end)
 F.fileHooks=nil
 check(Nexus.SyncModePolicy.Mode()=='manual','fixture: accepted format 5 with Manual')

@@ -1842,6 +1842,18 @@ local function SplitBucketHash(value)
     return out
 end
 
+-- The row other players are given for a stored character best: the row
+-- itself or, while this client's new best is held, the public best it
+-- replaced (CommitSession keeps it beside the held row). The digest, the
+-- state answers and the broadcasts all read the store through this.
+local function OfferedRow(row)
+    if type(row) == "table" and row.autoShareHeld == true
+        and type(row.publicBest) == "table" then
+        return row.publicBest
+    end
+    return row
+end
+
 local function DpsHashEntry(category, playerKey, row)
     if not (row and (tonumber(row.dps) or 0) > 0
         and DPS.IsDurationEligible(category, row.duration)) then return nil end
@@ -1854,6 +1866,9 @@ local function DpsHashClass(category, row)
     if type(row) ~= "table" then return "schema" end
     if (tonumber(row.dps) or 0) <= 0 then return "score" end
     if not DPS.IsDurationEligible(category, row.duration) then return "duration" end
+    -- This client's own record whose page has not earned its automatic
+    -- Share (CommitSession): not offered, so not counted in the digest.
+    if row.autoShareHeld == true then return "held" end
     return "eligible"
 end
 
@@ -2070,7 +2085,9 @@ local function ComputeDpsSyncHash()
     local store = CharacterBestStore()
     for _, category in ipairs({ "dummy", "lk" }) do
         for playerKey, row in pairs(store[category] or {}) do
-            if row and (tonumber(row.dps) or 0) > 0 then
+            row = OfferedRow(row)
+            if row and (tonumber(row.dps) or 0) > 0
+                and row.autoShareHeld ~= true then
                 local b = DpsBucket(category, row.player or playerKey)
                 buckets[b][#buckets[b]+1] = DpsHashEntry(category, playerKey, row)
             end
@@ -2089,7 +2106,7 @@ local dpsHashCache = {
         hits=0, collectionWalks=0, fullRebuilds=0,
         bucketRebuilds=0, targetedInvalidations=0, fullInvalidations=0,
         rows=0, storedRows=0, durationIneligibleRows=0,
-        scoreIneligibleRows=0, schemaIneligibleRows=0,
+        scoreIneligibleRows=0, schemaIneligibleRows=0, heldRows=0,
         jobStarts=0, jobRestarts=0, keyRestarts=0, jobPumps=0,
         maxRowsPerPump=0, maxUnitsPerPump=0, maxKeysPerPump=0,
     },
@@ -2168,6 +2185,7 @@ local function AdjustDpsHashClass(classification, delta)
     local key = classification == "eligible" and "rows"
         or classification == "duration" and "durationIneligibleRows"
         or classification == "score" and "scoreIneligibleRows"
+        or classification == "held" and "heldRows"
         or "schemaIneligibleRows"
     dpsHashCache.stats[key] = math.max(0,
         (tonumber(dpsHashCache.stats[key]) or 0) + delta)
@@ -2209,7 +2227,7 @@ local function UpdateDpsHashRecord(category, player, ownerKey, realm,
     local bucket = DpsBucket(category, player)
     local entryKey = category .. "|" .. playerKey
     local previousClass = dpsHashCache.classifications[bucket][entryKey]
-    local row = CharacterBestStore()[category][playerKey]
+    local row = OfferedRow(CharacterBestStore()[category][playerKey])
     local nextClass = row ~= nil and DpsHashClass(category, row) or nil
     AdjustDpsHashClass(previousClass, -1)
     AdjustDpsHashClass(nextClass, 1)
@@ -2251,7 +2269,7 @@ function DpsDigest.Start()
         categoryIndex=1, cursor=nil, keys={}, keyIndex=0,
         entries=NewDpsBuckets(), classifications=NewDpsBuckets(),
         responseRows=NewDpsBuckets(), bucketOf={},
-        counts={eligible=0,duration=0,score=0,schema=0,stored=0},
+        counts={eligible=0,duration=0,score=0,schema=0,held=0,stored=0},
         queue={}, queued={}, bucketDirty={}, hashes={},
         claimable={}, authority={}, hashJob=nil,
     }
@@ -2286,7 +2304,7 @@ function DpsDigest.Process(job, category, playerKey)
         job.bucketOf[entryKey] = nil
     end
     local rows = job.store[category]
-    local row = type(rows) == "table" and rows[playerKey] or nil
+    local row = OfferedRow(type(rows) == "table" and rows[playerKey] or nil)
     if row == nil then return end
     local bucket = DpsBucket(category,
         type(row) == "table" and row.player or playerKey)
@@ -2500,6 +2518,7 @@ function DpsDigest.Publish(job)
     dpsHashCache.stats.durationIneligibleRows = job.counts.duration
     dpsHashCache.stats.scoreIneligibleRows = job.counts.score
     dpsHashCache.stats.schemaIneligibleRows = job.counts.schema
+    dpsHashCache.stats.heldRows = job.counts.held
     dpsHashCache.initialized = true
     dpsHashCache.stats.fullRebuilds = dpsHashCache.stats.fullRebuilds + 1
     local _, revision = CurrentDpsRevision()
@@ -2522,7 +2541,7 @@ function DpsDigest.ApplyPending(category, playerKey)
         DpsDigest.bucketOf[entryKey] = nil
     end
     local rows = CharacterBestStore()[category]
-    local row = type(rows) == "table" and rows[playerKey] or nil
+    local row = OfferedRow(type(rows) == "table" and rows[playerKey] or nil)
     if row == nil then return end
     local bucket = DpsBucket(category, type(row) == "table" and row.player or playerKey)
     local classification = DpsHashClass(category, row)
@@ -2597,7 +2616,8 @@ function DpsDigest.PumpClaims(budget)
                 local category = key:sub(1, separator - 1)
                 local playerKey = key:sub(separator + 1)
                 local store = CharacterBestStore()
-                local row = store[category] and store[category][playerKey]
+                local row = OfferedRow(store[category]
+                    and store[category][playerKey])
                 local safe, authority = false, nil
                 if row ~= nil then
                     safe, authority = DpsResponseClaimInfo(category, playerKey, row)
@@ -2793,6 +2813,7 @@ function DPS.ResponseBucketClaimInfoUncached(bucket)
     local claimable, authority, count = true, nil, 0
     for _, category in ipairs({ "dummy", "lk" }) do
         for playerKey, row in pairs(store[category] or {}) do
+            row = OfferedRow(row)
             if DpsBucket(category, type(row) == "table" and row.player or playerKey) == bucket
                 and DpsHashClass(category, row) == "eligible" then
                 count = count + 1
@@ -2995,11 +3016,13 @@ function DPS.BroadcastBestForBuild(buildId)
     local store = CharacterBestStore()
     for _, category in ipairs({ "dummy", "lk" }) do
         for _, row in pairs(store[category] or {}) do
+            row = OfferedRow(row)
             local relatedId, relatedBuild
             if row then
                 relatedId, relatedBuild = VerifiedBuildRelation(row, buildId)
             end
             if row and row.buildId == buildId and relatedId
+                and row.autoShareHeld ~= true
                 and (tonumber(row.dps) or 0) > 0
                 and DPS.IsDurationEligible(category, row.duration)
                 and DPS.VerifiedOwnerKey(row) ~= nil then
@@ -3111,6 +3134,7 @@ function DPS.BroadcastAllBuildBests(peerHash, onlyBucket, progress, maxItems,
                     state.cursor = nil
                 else
                     state.cursor = playerKey
+                    row = OfferedRow(row)
                     local bucket = DpsBucket(category,
                         type(row) == "table" and row.player or playerKey)
                     local skipReason
@@ -3128,6 +3152,8 @@ function DPS.BroadcastAllBuildBests(peerHash, onlyBucket, progress, maxItems,
                         skipReason = "score"
                     elseif not DPS.IsDurationEligible(category, row.duration) then
                         skipReason = "duration"
+                    elseif row.autoShareHeld == true then
+                        skipReason = "other"
                     elseif not verifiedOwner then
                         state.claimSafe = false
                         skipReason = "relay_authorization"
@@ -3857,6 +3883,83 @@ local function TakeSample()
     end
 end
 
+-- True while the catalog is asked for the player's own builds only.
+local function CommunityOnRequest()
+    local catalog = Catalog()
+    return catalog ~= nil and type(catalog.AdmissionScopeV1) == "function"
+        and (catalog.AdmissionScopeV1()) == "own"
+end
+
+-- An own automatic record page that no stored character best names any
+-- more, as its own page or as the page of the public best kept beside a
+-- held one, is removed locally.
+local function RemoveUnusedRecordPage(oldBuildId, currentId)
+    local C = Nexus.CommunityBuilds
+    if not (oldBuildId and oldBuildId ~= currentId and C and C.DeleteBuild) then
+        return
+    end
+    for _, encounter in ipairs({ "dummy", "lk" }) do
+        for _, row in pairs(CharacterBestStore()[encounter] or {}) do
+            if type(row) == "table" and (row.buildId == oldBuildId
+                or type(row.publicBest) == "table"
+                and row.publicBest.buildId == oldBuildId) then
+                return
+            end
+        end
+    end
+    local oldBuild = CatalogGet(oldBuildId)
+    if oldBuild and oldBuild.autoDps and oldBuild.isMine then
+        pcall(C.DeleteBuild, oldBuildId)
+    end
+end
+
+-- While `row` is held, the public best it replaced stays what other players
+-- are given (OfferedRow): one self-contained copy per character and
+-- encounter, carried over from one held best to the next and dropped at
+-- release. Without it the digest loses a record every peer still has, and
+-- each state request is answered with that record again.
+local function KeepPublicBest(row, previous)
+    row.publicBest = nil
+    if row.autoShareHeld ~= true or type(previous) ~= "table" then return end
+    if previous.autoShareHeld == true then
+        row.publicBest = previous.publicBest
+        return
+    end
+    local kept = DPS.MaterializeRecord(previous)
+    kept.publicBest = nil
+    row.publicBest = kept
+end
+
+-- The page `buildId` may now be offered (CommunityController AutoShare):
+-- this character's records that waited on it are no longer held, and are
+-- handed to Sync in place of the public bests they replaced.
+function DPS.ReleaseAutoShare(buildId)
+    if type(buildId) ~= "string" or buildId == "" then return false end
+    local pk = CurrentCharacterKey((UnitName and UnitName("player")) or "?")
+    local released, replacedPages = false, {}
+    for _, category in ipairs({ "dummy", "lk" }) do
+        local row = CharacterBestStore()[category][pk]
+        if type(row) == "table" and row.autoShareHeld == true
+            and row.buildId == buildId then
+            replacedPages[#replacedPages + 1] = type(row.publicBest) == "table"
+                and row.publicBest.buildId or nil
+            row.autoShareHeld, row.publicBest = nil, nil
+            released = true
+            BumpDps("automatic share released", {
+                scope="record",category=category,player=row.player,
+                ownerKey=row.ownerKey,realm=row.realm,characterKey=pk,
+            })
+        end
+    end
+    for _, replaced in ipairs(replacedPages) do
+        RemoveUnusedRecordPage(replaced, buildId)
+    end
+    if released and not CommunityOnRequest() then
+        DPS.BroadcastBestForBuild(buildId)
+    end
+    return released
+end
+
 local function CommitSession(category)
     inCombat = false
     -- The session pause transitions when this capture began (issue #171).
@@ -4035,20 +4138,11 @@ local function CommitSession(category)
             local function RemoveSupersededPage(currentId)
                 -- A new catalog removal: not after a pause transition.
                 if Crossed() then return end
-                local oldBuildId = previousCharacterBest
-                    and previousCharacterBest.buildId
-                if not (oldBuildId and oldBuildId ~= currentId and C
-                    and C.DeleteBuild) then return end
-                local stillUsed = false
-                for _, encounter in ipairs({ "dummy", "lk" }) do
-                    for _, publicRow in pairs(CharacterBestStore()[encounter] or {}) do
-                        if publicRow and publicRow.buildId == oldBuildId then stillUsed = true; break end
-                    end
-                    if stillUsed then break end
-                end
-                local oldBuild = CatalogGet(oldBuildId)
-                if not stillUsed and oldBuild and oldBuild.autoDps and oldBuild.isMine then
-                    pcall(C.DeleteBuild, oldBuildId)
+                local previous = previousCharacterBest
+                if not previous then return end
+                RemoveUnusedRecordPage(previous.buildId, currentId)
+                if type(previous.publicBest) == "table" then
+                    RemoveUnusedRecordPage(previous.publicBest.buildId, currentId)
                 end
             end
             if C and C.EnsureDpsBuildForEchoes then
@@ -4062,19 +4156,39 @@ local function CommitSession(category)
                         characterKey=pk,
                     })
                     RemoveSupersededPage(ensuredId)
+                    -- A retained save that commits a page which may be
+                    -- offered releases the records that waited on it.
+                    if type(ensuredBuild) == "table"
+                        and ensuredBuild.autoShareHeld ~= true
+                        and Nexus.LoadoutEvidence.MeetsShareMinimum(snap) then
+                        DPS.ReleaseAutoShare(ensuredId)
+                    end
                 end
                 -- The stable Community facade accepts the legacy three-argument
                 -- call. Carry the terminal callback on the record as well, so
                 -- the controller can retain it across an asynchronous catalog
                 -- commit without widening that public facade.
                 personalRow._catalogBuildCompletion = CompleteBuild
+                -- Marks the page this call may create as this client's own
+                -- capture, the only page the controller holds back.
+                personalRow._capturedHere = true
                 local ok, ensuredId, ensuredBuild, ensureWhy = pcall(
                     C.EnsureDpsBuildForEchoes, snap, category, personalRow,
                     CompleteBuild)
                 personalRow._catalogBuildCompletion = nil
+                personalRow._capturedHere = nil
                 ReferenceEvidence(personalRow)
                 if ok and ensuredId then buildId, build = ensuredId, ensuredBuild or build end
                 personalRow.buildId = buildId
+                -- Held with its page: a record carries its whole Echo list,
+                -- from which every receiver builds that page. Without a
+                -- page of its own that may be offered, the record waits; a
+                -- loadout below the Share minimum is not sent at all.
+                personalRow.autoShareHeld = not (ok and ensuredId
+                    and type(ensuredBuild) == "table"
+                    and ensuredBuild.autoShareHeld ~= true
+                    and Nexus.LoadoutEvidence.MeetsShareMinimum(snap)) or nil
+                KeepPublicBest(personalRow, previousCharacterBest)
                 characterBucket[pk] = personalRow
                 if not (ok and ensuredId == nil
                     and ensureWhy == "ROOT_MUTATION_PENDING") then
@@ -4084,6 +4198,8 @@ local function CommitSession(category)
                     RemoveSupersededPage(buildId)
                 end
             else
+                personalRow.autoShareHeld = true
+                KeepPublicBest(personalRow, previousCharacterBest)
                 characterBucket[pk] = personalRow
                 RemoveSupersededPage(buildId)
             end
@@ -4122,8 +4238,17 @@ local function CommitSession(category)
         -- Global comparison is only meaningful when the exact current Echo
         -- set is already a published community build.
         local characterNow = CharacterBestStore()[category][pk]
-        if characterNow == personalRow and Sync and Sync.BroadcastDpsRecord
+        if characterNow == personalRow and personalRow.autoShareHeld ~= true
             and not Crossed() then
+            -- The page of this record may be offered: so may the other
+            -- encounter's record that waited on the same page.
+            DPS.ReleaseAutoShare(buildId)
+        end
+        -- Community Builds on request: the record is saved above; nothing is
+        -- announced before the player loads Community Builds.
+        if characterNow == personalRow and personalRow.autoShareHeld ~= true
+            and Sync and Sync.BroadcastDpsRecord
+            and not Crossed() and not CommunityOnRequest() then
             pcall(Sync.BroadcastDpsRecord, {
                 protocolVersion = PROTOCOL_VERSION, fingerprint = key,
                 echoes = snap, category = category, dps = dpsFloor,

@@ -14,6 +14,7 @@
 -- terminology consumers use). Real TOC boot; synthetic host services only.
 local V=dofile('tests/prototype/view_regression_support.lua')
 local F=dofile('tests/prototype/format5_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local C=V.Checker('ux_qualified_counts')
 local H,A
 local E2={{spellId=201175,quality=0,stacks=1}}
@@ -122,19 +123,16 @@ C.scenario('Q3 met rolled copies with no locked target outstanding stay complete
 end)
 
 C.scenario('Q4 the plan count says copies, not Echoes',function()
- -- The real ... menu item turns the DPS records view on (its own handler).
+ -- The real row turns the DPS records view on (its own handler).
  -- Owner-approved item 9 (#165): the row keeps its action words and adds the
  -- current value, so while records are hidden it reads (now hidden).
- local captured
- EasyMenu=function(items) captured=items end
+ -- The A + B prototype: the row is on the Settings window's Display page,
+ -- not on the short Options menu.
  CloseDropDownMenus=CloseDropDownMenus or function() end
- local button=NexusPanel and NexusPanel._menuBtn
- if button then button:GetScript('OnClick')(button) end
  local show
- -- A direct Options choice (native QA test.163008).
- for _,item in ipairs(captured or {}) do if item.text=='Show DPS records (now hidden)' then show=item end end
- C.setup(show~=nil and type(show.func)=='function','Q4: fixture: the menu offers Show DPS records (now hidden)')
- if show then show.func() end
+ for _,row in ipairs(Nexus.SettingsWindow.Rows('display')) do if row.text=='Show DPS records (now hidden)' then show=row end end
+ C.setup(show~=nil and type(show.action)=='function','Q4: fixture: the menu offers Show DPS records (now hidden)')
+ if show then show.action() end
  -- Approved panel cleanup (absent DPS sections are hidden completely, the
  -- heading and the plan count beside it included): without any record the
  -- section is not there, so the plan count's words are read from a section
@@ -214,19 +212,16 @@ C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Sav
  C.setup(mirror.id~=nil and CB.IsOwnBuild(mirror.id)==true,
   'Q5: fixture: the mirror is this character\'s verified Saved Build (the Build Library\'s own ownership rule)',tostring(mirror.id))
  local frame=NexusCommunityBuildsFrame
- if frame then frame._qualifiedBtn:Click() end
- local scope=frame and frame._myBuildsBtn
- if scope then scope:Click() end
+ if frame then LF.Set(frame,'qualified',true);LF.Set(frame,'mine',true) end
  C.setup(Diag().filterScope=='mine' and not Diag().filterSearchActive,'Q5: fixture: the window lists the Mine scope with no search',tostring(Diag().filterScope))
  local why=Explain(mirror.id)
  print('OBSERVED','Q5 selected filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
  -- Mine does not apply the DPS-records requirement (it left Mine empty until
- -- both records existed) and shows no box for it, so the mirror is listed
+ -- both records existed) and shows no chip for it, so the mirror is listed
  -- with the requirement still ticked.
  C.setup(Diag().filterQualifiedOnly==true and not PAST_SCOPE_AND_CLASS[why],
   'Q5: fixture: with "Require both DPS records" still ticked the mirror is not stopped at the DPS-record stage in Mine',why)
- local box=frame and frame._qualifiedBox
- C.guard(box~=nil and not box:IsVisible(),'Q5: the DPS-records box is not shown under Mine')
+ C.guard(frame~=nil and not LF.InForce(frame,'qualified'),'Q5: the DPS-records chip is not shown under Mine')
  -- The original card wait and budget, after the last real control.
  Until(2000,function() return LibraryLine('Assigned Wishlist:')~=nil end)
  local line=LibraryLine('Assigned Wishlist:') or ''
@@ -255,8 +250,8 @@ end)
 
 C.scenario('Q6 Help gives the same count words',function()
  if Nexus.Help and Nexus.Help.Show then Nexus.Help.Show('start') end
- -- The whole shown Start page (all of Help's parts, V.HelpShown).
- local body=NexusHelpWindow and V.HelpShown(NexusHelpWindow) or ''
+ -- The whole shown Start page (its complete text after Show details, V.HelpShown).
+ local body=NexusHelpWindow and V.HelpShown(V.HelpExpand(NexusHelpWindow)) or ''
  C.expect(body:find('Unavailable is not 0',1,true)~=nil and body:find('Echo families represented counts a family once',1,true)~=nil
   and body:find('rolled copies this run',1,true)~=nil,'Q6: Help names the count units and that unavailable is not 0',body:sub(-500))
 end)
@@ -296,7 +291,7 @@ local function Heard(fn)
  return V.Plain(table.concat(heard,' / '))
 end
 C.scenario('Q7 the editor footer and the save notice say planned rolled copies',function()
- NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil;NexusActiveWishlistSelector=nil
+ NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil;NexusActiveWishlistSelector=nil
  NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil;NexusWishlistEditorLoadoutMenu=nil
  NexusWishlistSaveOnlyButton=nil
  Boot()

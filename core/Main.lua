@@ -1384,8 +1384,9 @@ end)
 local legacyAnnounce = {pending = true, waited = 0}
 local function AnnounceLegacyDecision(lifecycle, elapsed)
     local status = type(Nexus.StartupStatus) == "function" and Nexus.StartupStatus() or nil
-    if type(status) ~= "table" or (status.state ~= "ready" and status.state ~= "failed") then return end
-    if status.state == "ready" or status.reason ~= "LEGACY_DISPOSITION_REAUTH_REQUIRED" then
+    -- "deferred" (Community Builds on request) is a settled start-up too.
+    if type(status) ~= "table" or status.state == "pending" then return end
+    if status.state ~= "failed" or status.reason ~= "LEGACY_DISPOSITION_REAUTH_REQUIRED" then
         legacyAnnounce.pending = false
         return
     end
@@ -1527,7 +1528,12 @@ end
 
 local function CommandStatus()
     local startup=type(Nexus.StartupStatus)=="function" and Nexus.StartupStatus()
-    if startup and startup.state~="ready" then
+    if startup and startup.state=="deferred" then
+        -- Not loaded on request: the loading panel's own sentence for it.
+        if Nexus.LoadingStatus and type(Nexus.LoadingStatus.PhaseText)=="function" then
+            Print(Nexus.LoadingStatus.PhaseText(startup))
+        end
+    elseif startup and startup.state~="ready" then
         Say(startup.state=="failed"
             and "command.chat.status_shared_failed"
             or "command.chat.status_shared_preparing")

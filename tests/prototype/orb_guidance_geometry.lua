@@ -353,11 +353,13 @@ do
    check(status:GetWidth()==580,label..' '..m.name..': the status keeps its 580-unit width')
    check(n*m.line<=status:GetHeight(),label..' '..m.name..': every line of the Orb window status fits: '..n..' lines')
    -- Inside the window, below the Start row and above the rows after it
-   -- (Start/Stop rework 2026-11-19: no approval or usage rows).
+   -- (Start/Stop rework 2026-11-19: no approval or usage rows). The row
+   -- after it is the close notice while that is shown, else the button row
+   -- (the hidden notice is not placed, so its box says nothing).
    local box={0,0,f:GetWidth(),f:GetHeight()}
-   local st,startRow,close=G.Rect(status,f),G.Rect(f.start,f),G.Rect(f.closeNotice,f)
+   local st,startRow,close=G.Rect(status,f),G.Rect(f.start,f),G.Rect(f.closeNotice:IsShown() and f.closeNotice or f.help,f)
    check(G.Inside(st,box) and startRow[4]<=st[2] and st[4]<=close[2],
-    label..' '..m.name..': the status '..G.Text(st)..' is inside the window, below the Start row and above the close notice')
+    label..' '..m.name..': the status '..G.Text(st)..' is inside the window, below the Start row and above the row after it')
    if (f.notice:GetText() or '')~='' then
     local nt=G.Rect(f.notice,f)
     check(st[4]<=nt[2] and nt[4]<=close[2],label..' '..m.name..': the notice follows the status, apart from it')

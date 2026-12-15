@@ -227,7 +227,8 @@ local function HudSession()
  out.autoMenu={}
  for _,item in ipairs(Pn.AutomationMenuItems(identity)) do out.autoMenu[#out.autoMenu+1]=item.text end
  out.appearance=nil
- for _,item in ipairs(Pn.MoreMenuItems()) do
+ -- (The whole list, which the Settings window reads: the short Options menu leaves Appearance to it.)
+ for _,item in ipairs(Pn.MoreMenuItems(nil,true)) do
   -- Found by its Theme.HELP hover, not by the panel's (translatable) title.
   if type(item.menuList)=='table' and item.tooltipText~=nil and item.tooltipText==Nexus.Theme.HELP then out.appearance=item end
  end

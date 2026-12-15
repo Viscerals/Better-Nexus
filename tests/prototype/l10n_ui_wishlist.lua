@@ -16,6 +16,7 @@
 -- popup claim.
 local S=dofile('tests/prototype/l10n_pseudo_support.lua')
 local F=dofile('tests/prototype/format5_support.lua')
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local checks=0
 local function check(v,m) assert(v,m);checks=checks+1 end
 
@@ -156,8 +157,9 @@ local missing=Untranslated(texts)
 check(#missing==0,'A1: every visible editor word passed the seam: '..Report(missing))
 check(Has(texts,S.OPEN..'Plan / Edit Wishlist'..S.CLOSE),'A1: the edit title reaches its FontString')
 check(Has(texts,LONG_NAME),'A1: the long UTF-8 Wishlist name is shown verbatim')
-local switch=assert(NexusWishlistEditorSwitchButton)
-check(switch:GetText()==S.OPEN..'Editing: '..LONG_NAME..S.CLOSE,'A1: the Editing template inserts the name verbatim: '..switch:GetText())
+local editing=assert(f._editingName,'A1: the Editing line')
+check(editing:IsShown() and editing:GetText()==S.OPEN..'Editing: '..LONG_NAME..S.CLOSE,
+ 'A1: the Editing template inserts the name verbatim: '..editing:GetText())
 
 -- A2: every hover of the editor's own controls and rows.
 local tips={}
@@ -166,9 +168,14 @@ local function AddTips(frame)
 end
 local loadoutBtn=Find(f.children,function(c) return c.kind=='Button' and tostring(c:GetText()):find('Saved Build: ',1,true) end)
 check(loadoutBtn~=nil,'A2: the Saved Build selector')
-for _,b in ipairs({loadoutBtn,switch,f._manageBtn,f._workspaceAssignBtn,f._workspaceMyBuildsBtn}) do AddTips(b) end
-local displayBtn=Find(f.children,function(c) return c.kind=='Button' and tostring(c:GetText()):find('Display Settings',1,true) end)
-AddTips(assert(displayBtn,'A2: Display Settings'))
+-- Manage, the two Plan routes, Display Settings and the rarity mode are rows
+-- of the Options menu; each row carries the hover its button had.
+local optionsBtn=assert(NexusWishlistEditorOptionsButton,'A2: the Options button')
+for _,b in ipairs({loadoutBtn,f._editingHit,optionsBtn,f._workspaceMyBuildsBtn}) do AddTips(b) end
+for _,key in ipairs({'editor.button.manage','editor.button.assign_menu','editor.button.my_builds_game',
+ 'editor.button.display_settings','editor.button.rarity_mode'}) do AddTips(Options.Widget(key)) end
+missing=Untranslated(Options.Rows());CloseDropDownMenus()
+check(#missing==0,'A2: every Options row passed the seam: '..Report(missing))
 local apply=Find(f.children,function(c) return c.kind=='Button' and c:GetWidth()>=188 and c.scripts.OnEnter and c.points[1] and c.points[1][1]=='BOTTOMLEFT' end)
 AddTips(assert(apply,'A2: the Save button'))
 if f._saveOnlyBtn then AddTips(f._saveOnlyBtn) end
@@ -187,19 +194,20 @@ check(#missing==0,'A2: every editor hover line passed the seam: '..Report(missin
 check(Has(tips,S.OPEN..'Auto-manage locked Echo slots'..S.CLOSE),'A2: the locked-slot automation hover reaches the tooltip')
 check(Has(tips,S.OPEN..'Left-click: find in catalog'..S.CLOSE),'A2: a currently locked slot shows its hints (locked Echo slot, not Freeze)')
 
--- A3: menus through their real builders (switch, Saved Build, Manage).
-switch:Click()
-local switchMenu=assert(NexusWishlistEditorSwitchMenu,'A3: the switch list')
+-- A3: the Wishlist list, and the menus through their real builders (Saved
+-- Build, Manage).
+local switchMenu=assert(NexusWishlistEditorRail,'A3: the Wishlist list')
 local menuTexts=S.VisibleTexts(switchMenu)
-check(#menuTexts>=2,'A3: the switch list shows rows')
+check(#menuTexts>=5,'A3: the Wishlist list shows its heading and rows')
 missing=Untranslated(menuTexts)
-check(#missing==0,'A3: switch list rows passed the seam: '..Report(missing))
+check(#missing==0,'A3: Wishlist list rows passed the seam: '..Report(missing))
+check(Has(menuTexts,S.OPEN..'Wishlists'..S.CLOSE),'A3: the list heading reaches its FontString')
 check(Has(menuTexts,'(index 207 is not a Saved Build)'),'A3: the not-a-Saved-Build note is shown')
 local rowTips={}
 for _,r in ipairs(switchMenu.rows) do if r:IsShown() then for _,l in ipairs(Hover(r)) do rowTips[#rowTips+1]=l end end end
+check(#rowTips>=4,'A3: each Wishlist row has its hover ('..#rowTips..')')
 missing=Untranslated(rowTips)
-check(#missing==0,'A3: switch row hovers passed the seam: '..Report(missing))
-switch:Click()
+check(#missing==0,'A3: Wishlist row hovers passed the seam: '..Report(missing))
 loadoutBtn:Click()
 local loadoutMenu=assert(NexusWishlistEditorLoadoutMenu,'A3: the Saved Build list')
 menuTexts=S.VisibleTexts(loadoutMenu)
@@ -207,7 +215,7 @@ missing=Untranslated(menuTexts)
 check(#missing==0,'A3: Saved Build rows passed the seam: '..Report(missing))
 check(Has(menuTexts,S.OPEN..'Saved Build 2'..S.CLOSE),'A3: an unnamed Saved Build shows the localized number fallback')
 loadoutBtn:Click()
-f._manageBtn:Click()
+Options.Key('editor.button.manage').func()
 local manage=assert(NexusWishlistManageMenu,'A3: the Manage list')
 menuTexts=S.VisibleTexts(manage)
 missing=Untranslated(menuTexts)
@@ -254,13 +262,13 @@ for _,which in ipairs({'NEXUS_FLEXIBLE_PLAN_REPLACE','NEXUS_WORKSPACE_CONTEXT_CH
 end
 
 -- A7: the display popup and the overlay (shown with its settings).
-Nexus.WishlistEditor.ToggleDisplayPopup(displayBtn)
+Nexus.WishlistEditor.ToggleDisplayPopup(optionsBtn)
 local display=assert(NexusDisplayPopup,'A7: the display popup')
 local displayTexts=S.VisibleTexts(display)
 missing=Untranslated(displayTexts)
 check(#missing==0,'A7: the display popup passed the seam: '..Report(missing))
 check(Has(displayTexts,S.OPEN..'On-Screen Wishlist'..S.CLOSE),'A7: its title reaches the FontString')
-Nexus.WishlistEditor.ToggleDisplayPopup(displayBtn)
+Nexus.WishlistEditor.ToggleDisplayPopup(optionsBtn)
 local overlay=assert(NexusOverlay,'A7: the overlay frame');H.Advance(1.1,.05)
 local overlayTexts=S.VisibleTexts(overlay)
 for _,t in ipairs(S.VisibleTexts(NexusOverlayControls)) do overlayTexts[#overlayTexts+1]=t end
@@ -379,8 +387,10 @@ do
  local workspaces=Nexus.FullUIWorkspaces
  local open=workspaces.OpenPlanAction
  workspaces.OpenPlanAction=function() return false,'Plan action refused' end
- for _,button in ipairs({f._workspaceAssignBtn,f._workspaceMyBuildsBtn}) do
-  local ok,lines=Said(S.CaptureChat(function() button:GetScript('OnClick')(button) end),'Plan action refused')
+ local mine=f._workspaceMyBuildsBtn
+ for _,click in ipairs({Options.Key('editor.button.assign_menu').func,
+  Options.Key('editor.button.my_builds_game').func,function() mine:GetScript('OnClick')(mine) end}) do
+  local ok,lines=Said(S.CaptureChat(click),'Plan action refused')
   check(ok,'A11: a Plan action refusal is said through its key: '..tostring(lines))
  end
  workspaces.OpenPlanAction=open
@@ -438,7 +448,6 @@ H=Boot('long')
 check(Nexus.Localization.ActiveLanguage()=='frFR','B: the long pack is active')
 local ok,err=pcall(function()
  Nexus.WishlistEditor.Show()
- NexusWishlistEditorSwitchButton:Click();NexusWishlistEditorSwitchButton:Click()
  Nexus.WishlistEditor.ToggleDisplayPopup()
 end)
 check(ok,'B: the editor, its list and display popup open in long mode: '..tostring(err))
@@ -460,7 +469,7 @@ check(Has(texts,'Plan / Edit Wishlist') and not Has(texts,S.OPEN..'Plan / Edit W
 check(Has(texts,'Selected Echoes') and not Has(texts,S.OPEN..'Selected Echoes'),'C: a missing heading entry shows exact English')
 local planned=Find(texts,function(t) return t.text:find('Planned rolled copies: ',1,true) end)
 check(planned and planned.text:sub(1,23)=='Planned rolled copies: ','C: a missing template entry uses the English template')
-local manageTip=Hover(NexusEditorFrame._manageBtn)
+local manageTip=Hover(Options.Widget('editor.button.manage'))
 check(manageTip[1]=='Manage saved wishlists' and manageTip[2]:sub(1,#S.OPEN)==S.OPEN,'C: only the missing tooltip line falls back to English')
 Nexus.WishlistOverlay.Show();H.Advance(1.1,.05)
 -- The fixture has an assigned Wishlist; the empty state is read directly.
@@ -475,12 +484,13 @@ Nexus.WishlistEditor.Show()
 f=NexusEditorFrame
 texts=EditorTexts(f)
 check(Has(texts,'Plan / Edit Wishlist') and Has(texts,'Selected Echoes'),'D: title and heading in exact English')
-check(NexusWishlistEditorSwitchButton:GetText()=='Editing: '..LONG_NAME,'D: the Editing label in exact English')
-f._manageBtn:Click()
+check(f._editingName:GetText()=='Editing: '..LONG_NAME,'D: the Editing label in exact English')
+Options.Choose('Manage')
 local header=NexusWishlistManageMenu.header:GetText()
 check(header:sub(1,#'Saved wishlists on this character: 2  |cff777777removals here are local; ')
  =='Saved wishlists on this character: 2  |cff777777removals here are local; ','D: the Manage header in exact English: '..header)
-f._manageBtn:Click()
+NexusWishlistEditorOptionsButton:Click();CloseDropDownMenus()
+check(not NexusWishlistManageMenu:IsShown(),'D: the next Options click puts the Manage list away')
 Nexus.WishlistEditor.NewWishlist()
 Find(f._leftArea.children,function(r) return r:IsShown() and r.data end):Click()
 NexusWishlistNameInput:SetText(OTHER_NAME..' 3')

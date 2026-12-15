@@ -1,7 +1,7 @@
 -- Spec review SPEC-R2-2 (P3), regression-first: the Wishlist editor's Saved
 -- Build selector must not name the active Saved Build while the editor edits a
 -- Wishlist that no Saved Build has.
--- The editor's Wishlist switch menu ("Editing: ...") labels a Wishlist that no
+-- The editor's Wishlist list (design C: always in view) labels a Wishlist that no
 -- Saved Build has "Saved Build: None" and opens it with no Saved Build
 -- (WishlistController BeginWishlist: no loadout slot, no destination), so the
 -- context line under the editor's title reads "Saved Build: None" and a save
@@ -10,7 +10,7 @@
 -- Saved Build, so it reads "Saved Build: Vesper (active)", and its tooltip says
 -- it chooses whose assigned Wishlist this editor shows and edits.
 -- Healthy behaviour (EXPECT, fails at 067d6ab): with Vesper active, after the
--- unassigned Wishlist "Free plan" is opened from its switch menu row, and again
+-- unassigned Wishlist "Free plan" is opened from its row of that list, and again
 -- after its real save, the selector does not present Vesper as the Saved Build
 -- whose Wishlist the editor edits (a label may name Vesper only beside a
 -- statement that the edited Wishlist has no Saved Build).
@@ -18,16 +18,16 @@
 -- Wishlist has no Saved Build and names neither Saved Build; the selector names
 -- no other Saved Build and its tooltip promises no activation; the real save
 -- confirms an update of Free plan that promises no assignment, uploads only
--- Free plan's own server Wishlist, assigns it to nothing (its switch menu row
+-- Free plan's own server Wishlist, assigns it to nothing (its row of the list
 -- still says so) and changes neither Saved Build's assignment nor the first-run
--- plan; an assigned Wishlist opened from the same switch menu (Amber plan) and
+-- plan; an assigned Wishlist opened from the same list (Amber plan) and
 -- the Saved Builds chosen with the selector (Vesper, Ardent) still name their
 -- own Saved Build; the native and adapter active Saved Build stays Vesper;
 -- nothing is activated, locked or spent; each menu closes on a choice and with
 -- the editor.
 -- SETUP: the fixture reached its state (a SETUP failure is not red evidence).
--- Real TOC boot, adapter, controller and editor controls: the switch button and
--- its menu rows, the selector (found by its structure, not its words) and its
+-- Real TOC boot, adapter, controller and editor controls: the rows of the
+-- Wishlist list, the selector (found by its structure, not its words) and its
 -- menu rows, the Echo row's + control, Save Wishlist and its confirmation.
 -- Nothing is set on the editor's state directly. Nexus.WishlistEditor has no
 -- Hide: the editor is closed with its public Toggle, only while it is shown.
@@ -68,12 +68,10 @@ H.Notify();A.Poll();H.Advance(1)
 C.setup(okArdent==true and okVesper==true,'fixture: both Saved Builds are given their Wishlist through the adapter',
  printable(whyArdent)..'/'..printable(whyVesper))
 
--- The Saved Build selector: the editor's selector-styled button that is not
--- the Wishlist switch button.
+-- The Saved Build selector: the editor's one selector-styled button.
 local function Selector()
  return V.Frame(H,function(f)
   return f.kind=='Button' and f:GetParent()==NexusEditorFrame and f._arrow~=nil
-   and f~=NexusWishlistEditorSwitchButton
  end)
 end
 local function Label()
@@ -177,23 +175,23 @@ local function Unchanged(tag)
  C.guard(Facts()==FACTS,tag..': the Saved Build Wishlist assignments are unchanged',Facts())
 end
 
--- The Wishlist switch menu, opened with its real button; the row of `name`.
+-- The editor's Wishlist list, in view with the editor; the row of `name`.
 local function SwitchRow(tag,name)
- local menu=NexusWishlistEditorSwitchMenu
- if not (menu and menu:IsShown()) then NexusWishlistEditorSwitchButton:Click() end
- menu=NexusWishlistEditorSwitchMenu
+ local menu=NexusWishlistEditorRail
  local found
  for _,row in ipairs(menu and menu.rows or {}) do
   if row:IsShown() and row._label and V.Plain(row._label:GetText()):find(name,1,true)==1 then found=row end
  end
- C.setup(menu~=nil and menu:IsShown() and found~=nil and found:IsEnabled(),tag..': fixture: the Wishlist switch menu offers '..name)
+ C.setup(menu~=nil and menu:IsVisible() and found~=nil and found:IsEnabled(),tag..': fixture: the Wishlist list offers '..name)
  return found
 end
--- Choose a row of the switch menu as the player does.
+-- A row's two lines: the name, then what Saved Build uses it.
+local function RowText(row) return V.Plain(row._label:GetText())..'  '..V.Plain(row._sub:GetText()) end
+-- Choose a row of the list as the player does.
 local function ChooseRow(tag,row)
  row:Click()
  H.Advance(.6)
- C.guard(not NexusWishlistEditorSwitchMenu:IsShown(),tag..': choosing the row closes the switch menu')
+ C.guard(NexusWishlistEditorRail:IsVisible(),tag..': the Wishlist list stays in view after a row is chosen')
 end
 -- Choose Saved Build `slot` with the real selector menu row.
 local function Choose(tag,slot)
@@ -231,7 +229,7 @@ Nexus.WishlistEditor.Show()
 C.setup(NexusEditorFrame~=nil and NexusEditorFrame:IsShown(),'fixture: the Wishlist editor is open')
 C.setup(Selector()~=nil,'fixture: the real Saved Build selector is found by its structure')
 C.setup(ContextLine()~='','fixture: the editor context line is found under its title')
-C.setup(NexusWishlistEditorSwitchButton~=nil,'fixture: the editor has its Wishlist switch button')
+C.setup(NexusWishlistEditorRail~=nil and NexusWishlistEditorRail:IsVisible(),'fixture: the editor shows its Wishlist list')
 C.setup(A.Slots().activeSlot==6,'fixture: the adapter reports Vesper as the active Saved Build')
 FACTS=Facts()
 print('OBSERVED','assignments '..FACTS)
@@ -248,13 +246,13 @@ C.scenario('C0 the editor opens on the active Saved Build Vesper',function()
  C.guard(Presents(label,'Vesper') and not V.Names(label,'Ardent'),'C0: the selector names Vesper, the Saved Build being edited',label)
 end)
 
-C.scenario('U1 the unassigned Free plan, opened from its switch menu row',function()
+C.scenario('U1 the unassigned Free plan, opened from its row of the Wishlist list',function()
  local row=SwitchRow('U1','Free plan')
  if not row then return end
- local text=V.Plain(row._label:GetText())
- print('OBSERVED','U1 switch row='..text)
+ local text=RowText(row)
+ print('OBSERVED','U1 list row='..text)
  C.setup(SaysNoBuild(text) and not V.Names(text,'Vesper') and not V.Names(text,'Ardent'),
-  'U1: fixture: the switch menu row says Free plan has no Saved Build',text)
+  'U1: fixture: the list row says Free plan has no Saved Build',text)
  ChooseRow('U1',row)
  local line,label=ContextLine(),Label()
  print('OBSERVED','U1 context='..line,'label='..label)
@@ -315,20 +313,18 @@ C.scenario('U2 the real save of Free plan',function()
  C.expect(not Presents(label,'Vesper'),
   'U2: after the save, the selector still does not present Vesper as the Saved Build being edited',label)
  local again=SwitchRow('U2','Free plan')
- local text=again and V.Plain(again._label:GetText()) or ''
- print('OBSERVED','U2 switch row after the save='..text)
+ local text=again and RowText(again) or ''
+ print('OBSERVED','U2 list row after the save='..text)
  C.guard(again~=nil and SaysNoBuild(text) and not V.Names(text,'Vesper'),
-  'U2: its switch menu row still says Free plan has no Saved Build: the save assigned it to nothing',text)
- NexusWishlistEditorSwitchButton:Click()
- C.guard(not NexusWishlistEditorSwitchMenu:IsShown(),'U2: the switch button closes its menu again')
+  'U2: its row of the Wishlist list still says Free plan has no Saved Build: the save assigned it to nothing',text)
  Unchanged('U2')
 end)
 
-C.scenario('C1 the assigned Amber plan, opened from the same switch menu',function()
+C.scenario('C1 the assigned Amber plan, opened from the same Wishlist list',function()
  local row=SwitchRow('C1','Amber plan')
  if not row then return end
- local text=V.Plain(row._label:GetText())
- C.setup(V.Names(text,'Ardent'),'C1: fixture: the switch menu row names its Saved Build Ardent',text)
+ local text=RowText(row)
+ C.setup(V.Names(text,'Ardent'),'C1: fixture: the list row names its Saved Build Ardent',text)
  ChooseRow('C1',row)
  local line,label=ContextLine(),Label()
  print('OBSERVED','C1 context='..line,'label='..label)
@@ -360,15 +356,15 @@ end)
 -- Cleanup: the public Toggle closes a shown editor; a closed one is left closed.
 C.scenario('cleanup: the editor closes with its menus',function()
  if NexusEditorFrame and NexusEditorFrame:IsShown() then
-  NexusWishlistEditorSwitchButton:Click()
-  C.setup(NexusWishlistEditorSwitchMenu~=nil and NexusWishlistEditorSwitchMenu:IsShown(),
-   'cleanup: fixture: the switch menu is open when the editor closes')
+  Selector():Click()
+  C.setup(NexusWishlistEditorLoadoutMenu~=nil and NexusWishlistEditorLoadoutMenu:IsShown(),
+   'cleanup: fixture: the selector menu is open when the editor closes')
   Nexus.WishlistEditor.Toggle()
  end
  C.setup(not (NexusEditorFrame and NexusEditorFrame:IsShown()),'cleanup: the Wishlist editor is closed')
- C.guard(not (NexusWishlistEditorSwitchMenu and NexusWishlistEditorSwitchMenu:IsShown())
+ C.guard(not NexusWishlistEditorRail:IsVisible()
   and not (NexusWishlistEditorLoadoutMenu and NexusWishlistEditorLoadoutMenu:IsShown()),
-  'cleanup: closing the editor closes its switch and selector menus')
+  'cleanup: closing the editor closes its Wishlist list and selector menu')
  C.guard(Facts()==FACTS,'cleanup: the Saved Build Wishlist assignments are unchanged after the editor closed',Facts())
 end)
 C.guard(Actions()==expectedActions and spends==0,'no other game action and no Orb spend: the only action is the save of Free plan',Actions())

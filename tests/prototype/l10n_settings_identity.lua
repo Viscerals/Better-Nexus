@@ -11,11 +11,14 @@ local function check(v,m) assert(v,m);checks=checks+1 end
 local settings=assert(Nexus.SettingsWindow)
 local panel=assert(Nexus.Panel)
 
+-- The identities of the rows that carry one. The panel's own size list
+-- follows the two HUD rows on the Display page; its rows carry none.
 local function ids(rows)
- local out={};for i,row in ipairs(rows) do out[i]=tostring(row.id) end;return table.concat(out,',')
+ local out={};for _,row in ipairs(rows) do if row.id then out[#out+1]=row.id end end;return table.concat(out,',')
 end
 local englishDisplay,englishNotices=settings.Rows('display'),settings.Rows('notices')
-check(#englishDisplay==2,'SETUP English Display shows the DPS records and HUD rows: '..#englishDisplay)
+check(#englishDisplay>2 and englishDisplay[3].id==nil and englishDisplay[3].now==true,
+ 'SETUP English Display shows the DPS records and HUD rows, then the panel size list under its current size: '..#englishDisplay)
 check(#englishNotices>=1,'SETUP English Notices shows its rows')
 check(englishDisplay[1].text:find('DPS records',1,true) and englishDisplay[2].text:find('Difficulty / Soul Ash HUD',1,true),
  'GUARD exact English Display rows are unchanged')
@@ -36,15 +39,15 @@ local function translate(items,seen)
 end
 panel.MoreMenuItems=function(...) local items=realMore(...);translate(items);return items end
 local display,notices=settings.Rows('display'),settings.Rows('notices')
-check(#display==2 and ids(display)=='dps_records,hud_mode','EXPECT translated titles and labels keep both Display settings: '..#display)
+check(#display==#englishDisplay and ids(display)=='dps_records,hud_mode','EXPECT translated titles and labels keep every Display row: '..#display)
 check(#notices==#englishNotices,'EXPECT translated titles keep every Notices row: '..#notices)
 check(display[1].action and display[1].text:find('\194\171',1,true),'EXPECT the translated Display row keeps its callback and shows translated text')
 
 -- Explicit activation still goes through the owner; a changed row is refused.
 local saved=Nexus.Panel.SavedLayoutRoot()
 local before=saved.uiShowPerformance
-check(settings.Activate(1,'not the current row text')==false and saved.uiShowPerformance==before,'GUARD stale click is refused and changes nothing')
+check(settings.Activate('display',1,'not the current row text')==false and saved.uiShowPerformance==before,'GUARD stale click is refused and changes nothing')
 settings.Select('display')
-check(settings.Activate(1,display[1].text)==true and saved.uiShowPerformance~=before,'GUARD explicit click on the current translated row uses its own callback')
+check(settings.Activate('display',1,display[1].text)==true and saved.uiShowPerformance~=before,'GUARD explicit click on the current translated row uses its own callback')
 panel.MoreMenuItems=realMore
 print('PASS l10n_settings_identity checks='..checks..' (synthetic; native NOT_RUN)')

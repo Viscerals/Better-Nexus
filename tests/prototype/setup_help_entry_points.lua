@@ -9,6 +9,11 @@
 -- answer the coach does not open and says why; the window stays for a retry
 -- and nothing else opens (Reference is never chosen in Help's place). The
 -- coach's own manual links and chat say Reference or /nexus help, not Help.
+-- The A + B prototype, design A: the setup window's one action is Set up
+-- Nexus (the coach on its setup route, GuidedSetupUI.ShowSetup), beside
+-- Close. It lists no other route: no Help entry, no menu and no Reference.
+-- Help stays where it was outside the window, the panel's Setup / Welcome
+-- row (Options) and /nexus help. The checklist keeps Help and Reference.
 -- Categories (view_regression_support): EXPECT is behaviour added by this
 -- change (predicted from source to fail on the review3 cut, where these Help
 -- buttons call Help.Show("start"); not executed by the author). GUARD is
@@ -35,6 +40,18 @@ for _,k in ipairs(KEYS) do saved0[k]=rawget(methods,k) end
 local function RestoreFont() for _,k in ipairs(KEYS) do methods[k]=saved0[k] end;G.model=nil end
 
 local function Saved() return F.Serialize(NexusDB) end
+-- Saved data apart from this character's own row. Set up Nexus has the guide
+-- keep the route it chose (GuidedSetup's place, guidedSetupPlaceV1), as a
+-- click on that route at Welcome does; a character with no saved row yet
+-- gets one for it. Nothing outside that row may change.
+local function SavedApartFromCharacter()
+ local chars,key=NexusDB.chars,Nexus.Store.CurrentOwnerKey()
+ local row=type(chars)=='table' and chars[key] or nil
+ if row~=nil then chars[key]=nil end
+ local text=F.Serialize(NexusDB)
+ if row~=nil then chars[key]=row end
+ return text,row
+end
 local function Effects()
  return 'actions='..#H.actions..' sent='..#H.sent..' auto='..tostring(Nexus.RecomputeStats().autoEnabled==true)
 end
@@ -66,6 +83,13 @@ local function Refusing(body)
  ui.Show=real
  assert(ok,err)
 end
+-- Help outside the setup window: the panel's Options row that opens the
+-- coach (Panel.MoreMenuItems).
+local function PanelSetupRow()
+ for _,row in ipairs(Nexus.Panel.MoreMenuItems()) do
+  if V.Plain(row.text or '')=='Setup / Welcome' then return row end
+ end
+end
 local function Welcome() return _G.NexusQuickStart end
 local function WelcomeShown() local w=Welcome();return w~=nil and w:IsShown() end
 local function CoachShown() return _G.NexusGuidedSetup~=nil and NexusGuidedSetup:IsShown() end
@@ -77,7 +101,8 @@ local function Caption(w,text)
 end
 local function Captions(w)
  local out={}
- for _,c in ipairs(w and w.children or {}) do if c.kind=='Button' then out[#out+1]=V.Plain(c:GetText() or '') end end
+ for _,c in ipairs(w and w.children or {}) do if c.kind=='Button' and c:IsShown() and (c:GetText() or '')~='' then out[#out+1]=V.Plain(c:GetText()) end end
+ table.sort(out)
  return table.concat(out,' | ')
 end
 -- Plain hides only: a hidden Welcome is not visible, so its Escape child
@@ -95,59 +120,92 @@ local PRESENTATIONS={
 }
 
 for index,p in ipairs(PRESENTATIONS) do
- C.scenario('W'..index..' '..p.name..': Help opens the coach, Reference the manual',function()
+ C.scenario('W'..index..' '..p.name..': Set up Nexus opens the coach; Help stays on the panel; no Reference',function()
   local tag='W'..index
   Reset()
   if not C.setup(p.open(),tag..': fixture: the setup window is shown') then return end
   local w=Welcome()
-  local help,reference=Caption(w,'Help: Guided setup'),Caption(w,'Reference')
-  C.expect(help~=nil and reference~=nil,tag..': it offers Help: Guided setup and Reference',Captions(w))
-  C.expect(Caption(w,'Help / Getting Started')==nil and Caption(w,'Guided setup (step by step)')==nil,
-   tag..': no button opens the manual under the generic Help label, and the coach has one entry',Captions(w))
-  if not (help and reference) then return end
-  -- The coach entry stays the prominent full row; Reference is a half-row entry.
-  C.expect(help:GetWidth()>=w:GetWidth()-48 and help:GetWidth()>2*reference:GetWidth(),
-   tag..': Help is the full-width row, more prominent than Reference',help:GetWidth()..' / '..reference:GetWidth()..' in '..w:GetWidth())
-  local before,saved=Effects(),Saved()
+  local setup=Caption(w,'Set up Nexus')
+  -- Help, clicked as a menu row is: read from a newly built menu.
+  local help={Click=function() PanelSetupRow().func() end}
+  C.expect(setup~=nil and Captions(w)=='Close | Set up Nexus',
+   tag..': it offers Set up Nexus and Close, and no other route',Captions(w))
+  C.expect(Caption(w,'Reference')==nil and Nexus.QuickStart.MoreItems==nil and _G.NexusQuickStartMoreButton==nil,
+   tag..': it offers no Reference and has no menu of other windows',Captions(w))
+  C.expect(PanelSetupRow()~=nil,tag..': Help is the panel\'s Setup / Welcome row, outside the window')
+  if not (setup and PanelSetupRow()) then return end
+  -- The setup entry is the full row and the window's one primary action.
+  local primaries=0
+  for _,c in ipairs(w.children or {}) do if c.kind=='Button' and c._nexusPrimary then primaries=primaries+1 end end
+  C.expect(setup:GetWidth()>=w:GetWidth()-48 and setup._nexusPrimary==true and primaries==1,
+   tag..': Set up Nexus is the full-width row and the one primary action',setup:GetWidth()..' in '..w:GetWidth()..' primaries='..primaries)
+  local before,apart=Effects(),SavedApartFromCharacter()
+
+  -- Set up Nexus: the coach on its setup route, and nothing else.
+  local plain,manual
+  local route=Spy(Nexus.GuidedSetupUI,'ShowSetup',function()
+   plain=Spy(Nexus.GuidedSetupUI,'Show',function()
+    manual=Spy(Nexus.Help,'Show',function() setup:Click() end)
+   end)
+  end)
+  C.expect(route.n==1 and plain.n==0 and manual.n==0 and not WelcomeShown(),
+   tag..': Set up Nexus opens the coach on its setup route (GuidedSetupUI.ShowSetup) in the window\'s place',
+   'route='..route.n..' plain='..plain.n..' manual='..manual.n)
+  Reset();p.open()
+  setup:Click()
+  local guide=Nexus.GuidedSetup
+  C.expect(CoachShown() and not ManualShown() and not WelcomeShown() and guide.StepId()=='welcome' and guide.State().path=='new',
+   tag..': the real coach shows its Welcome with the setup route chosen',tostring(guide.StepId())..' / '..tostring(guide.State().path))
+  local outside,row=SavedApartFromCharacter()
+  local place=type(row)=='table' and row.guidedSetupPlaceV1 or nil
+  C.guard(Effects()==before and outside==apart and type(place)=='table' and place.path=='new' and place.step=='welcome'
+   and not guide.Summary().complete,
+   tag..': Set up Nexus acts, sends and enables nothing, marks nothing complete, and saves only the place the guide keeps (the setup route, at Welcome) in the row of this character',
+   before..' -> '..Effects())
+  local saved=Saved()
+  -- A refused coach says why; the window stays, and the retry opens it.
+  Reset();p.open()
+  local real,heard=Nexus.GuidedSetupUI.ShowSetup,nil
+  Nexus.GuidedSetupUI.ShowSetup=function() return false,'warning-open' end
+  local okSaid,errSaid=pcall(function() heard=Heard(function() setup:Click() end) end)
+  Nexus.GuidedSetupUI.ShowSetup=real
+  assert(okSaid,errSaid)
+  C.expect(heard:find('Answer the open warning',1,true)~=nil and not CoachShown() and not ManualShown() and WelcomeShown(),
+   tag..': while an Auto warning waits, Set up Nexus says why and the setup window stays',heard)
+  setup:Click()
+  C.expect(CoachShown() and not WelcomeShown(),tag..': Set up Nexus again opens the coach in the setup window\'s place')
+  Reset();p.open()
 
   local manual
   local coach=Spy(Nexus.GuidedSetupUI,'Show',function()
    manual=Spy(Nexus.Help,'Show',function() help:Click() end)
   end)
-  C.expect(coach.n==1 and manual.n==0,tag..': Help opens the guided setup coach (GuidedSetupUI.Show), not the manual (Help.Show)',
+  C.expect(coach.n==1 and manual.n==0,tag..': the panel\'s Setup / Welcome opens the guided setup coach (GuidedSetupUI.Show), not the manual (Help.Show)',
    'coach='..coach.n..' manual='..manual.n)
-  C.expect(not WelcomeShown(),tag..': Help takes the setup window\'s place')
-
   Reset();p.open()
   help:Click()
-  C.expect(CoachShown() and not ManualShown() and not WelcomeShown(),tag..': the real coach is shown at its current step, the manual is not')
+  C.expect(CoachShown() and not ManualShown(),tag..': the real coach is shown at its current step, the manual is not')
+  -- The setup family's rule (QuickStart.SetupFamilyGiveWay): the read-only
+  -- replay gives way to the coach; the first-time Welcome is not touched.
+  C.guard(WelcomeShown()==(index==2),tag..': the read-only replay gives way to the coach, the first-time Welcome stays',tostring(WelcomeShown()))
   Reset()
 
-  p.open()
-  coach=Spy(Nexus.GuidedSetupUI,'Show',function()
-   manual=Spy(Nexus.Help,'Show',function() reference:Click() end)
-  end)
-  C.expect(manual.n==1 and manual.args[1]=='start' and coach.n==0,
-   tag..': Reference opens the manual at its first page (Help.Show("start")) and not the coach',
-   'manual='..manual.n..' page='..tostring(manual.args and manual.args[1])..' coach='..coach.n)
-  Reset()
 
-  -- The warning-open refusal of the Options menu and /nexus help: the coach
-  -- says why; nothing else opens and the setup window stays for a retry
-  -- (composition review item 4 replaced the earlier Reference fallback).
+  -- The warning-open refusal of the Options menu: the coach says why;
+  -- nothing else opens and the setup window stays for a retry.
   p.open()
   local fallback,said
   Refusing(function()
    said=Heard(function() fallback=Spy(Nexus.Help,'Show',function() help:Click() end) end)
   end)
-  C.expect(fallback.n==0 and said:find('Answer the open warning',1,true)~=nil and not CoachShown() and WelcomeShown(),
-   tag..': while an Auto warning waits, Help says why, opens no Reference and the setup window stays',
+  C.expect(fallback.n==0 and said:find('Answer the open Auto warning',1,true)~=nil and not CoachShown() and WelcomeShown(),
+   tag..': while an Auto warning waits, Setup / Welcome says why, opens no Reference and the setup window stays',
    'reference='..fallback.n..' said='..said)
-  -- The retry once the coach can open: Help then takes the window's place.
+  -- The retry once the coach can open.
   help:Click()
-  C.expect(CoachShown() and not ManualShown() and not WelcomeShown(),tag..': Help again opens the coach in the setup window\'s place')
+  C.expect(CoachShown() and not ManualShown(),tag..': Setup / Welcome again opens the coach')
   Reset()
-  C.guard(Effects()==before and Saved()==saved,tag..': every route only navigates: no action, send, saved change or Auto change',
+  C.guard(Effects()==before and Saved()==saved,tag..': every other route only navigates: no action, send, saved change or Auto change',
    before..' -> '..Effects())
  end)
 end
@@ -218,12 +276,12 @@ C.scenario('T1 the coach and the setup window point at Reference for the manual 
 end)
 
 -- Geometry under each declared text model, the 125% model and a 420 px
--- window: the two entries hold their whole labels, lie inside the window
--- border and overlap no other control or text block.
+-- window: Set up Nexus and Close hold their whole labels, lie inside the
+-- window border and overlap no other control or text block.
 local function Labelled(button,m)
  return G.Length(V.Plain(button:GetText() or ''))*m.char+24<=button:GetWidth()
 end
-C.scenario('G1 the setup window keeps both Help entries readable and clear at 420 px under every text model',function()
+C.scenario('G1 the setup window keeps Set up Nexus and Close readable and clear at 420 px under every text model',function()
  local ok,err=pcall(function()
   for _,m in ipairs(MODELS) do
    G.UseFont(m)
@@ -234,7 +292,7 @@ C.scenario('G1 the setup window keeps both Help entries readable and clear at 42
    if C.setup(shown==true and w~=nil and w:IsShown(),tag..': fixture: the setup window is shown') then
     local W,Ht=w:GetWidth(),w:GetHeight()
     local border={11,12,W-12,Ht-11}
-    for _,caption in ipairs({'Help: Guided setup','Reference'}) do
+    for _,caption in ipairs({'Set up Nexus','Close'}) do
      local b=Caption(w,caption)
      C.expect(b~=nil,tag..': '..caption..' is offered')
      if b then

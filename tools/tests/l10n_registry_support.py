@@ -118,7 +118,23 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # 2026-12-05 (the guided setup lists every Wishlist): the "More Wishlists are listed in the
 # Wishlist Editor." note is retired (4278 active).
 # Six unused Changelog meanings were retired (4272 active).
-CURRENT_FULL_UI_KEYS = 4272
+# 2026-12-14 (Settings in four sections): the 3 meanings of SETTINGS_SECTIONS_NEW_ROWS below are
+# appended after those (4275 active).
+# 2026-12-14 (Settings in four sections): the 4 meanings only the paged window showed
+# (settings.button.next, settings.button.previous, settings.label.long_setting,
+# settings.note.hover_explanation) are retired (4271 active).
+# Orbs adds eight reviewed meanings (4279 active); capacity stays fixed.
+# Reference retires eight former navigation labels.
+# 2026-12-15 (private integration): the 7 meanings of COMMUNITY_ON_REQUEST_NEW_ROWS below are
+# appended after those (4278 active); the bounded limit stays 5120.
+# 2026-12-15 (recent Library list): the 4 meanings of RECENT_LIBRARY_NEW_ROWS below are appended
+# after those (4282 active); the bounded limit stays 5120.
+# 2026-12-15 (Reference short topics): 3 meanings of the Reference window retire (its scroll hint
+# and the two lines of the Questions summary) and the 16 of REFERENCE_SHORT_NEW_ROWS below are
+# appended last (4295 active).
+# 2026-12-15 (Share minimum): the 1 meaning of SHARE_MINIMUM_NEW_ROWS below is appended last
+# (4296 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4296
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -142,7 +158,7 @@ SLICE_BC_NEW_ROWS = (
      "higher-quality target; on the panel, an offer at another quality can show Wrong quality. An "
      "Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies "
      "the plan asks for; locked copies count only up to its locked targets. Copies above a target "
-     "are extras. See the Wishlists tab above.", (), None),
+     "are extras. See the Wishlists topic.", (), None),
     ("help.label.faq_orb_start_maximum_question", "text",
      "Does Auto ON start an Orb run, and is there a maximum?", (), None),
     ("help.body.faq_orb_start_maximum_answer", "block",
@@ -157,7 +173,7 @@ SLICE_BC_NEW_ROWS = (
      "before a reload without a confirmed result is kept as history; it does not hold a new Start. A "
      "run ends when your rolled targets are complete, when no Orb or safe source is left, when you "
      "press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A "
-     "reload does not settle an unknown result. Do not clear saved data. See the Orbs tab above.", (), None),
+     "reload does not settle an unknown result. Do not clear saved data. See the Orbs topic.", (), None),
     ("help.label.faq_auto_replace_build_question", "text",
      "Can Auto replace a Saved Build that has Echoes I value?", (), None),
     ("help.body.faq_auto_replace_build_answer", "block",
@@ -176,20 +192,21 @@ SLICE_BC_NEW_ROWS = (
      "this session only. Hiding changes no Auto setting.", (), None),
     ("help.label.faq_library_empty_question", "text", "Why is the Build Library empty?", (), None),
     ("help.body.faq_library_empty_answer", "block",
-     "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The class button "
-     "can limit the list to your current class; click it to switch between your class and all "
-     "classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King "
-     "record this client holds; uncheck it to drop that requirement. Updating results... means a "
+     "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The Current Class "
+     "Only filter can limit the list to your current class; click it to show all classes. Require "
+     "both DPS records lists only builds with both a Training Dummy and a Lich King record this "
+     "client holds; click it to drop that requirement. The + menu puts a filter back. Updating "
+     "results... means a "
      "filter change is still applying, and a gray Explore control means shared views are loading or "
      "unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing "
-     "tab above.", (), None),
+     "topic.", (), None),
     ("help.label.faq_before_reload_question", "text",
      "Something went wrong. What do I do before a reload?", (), None),
     ("help.body.faq_before_reload_answer", "block",
      "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste "
      "it into your report. Add your exact build (/nexus update shows it), what happened versus what "
      "you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what "
-     "you have. Never post the report file in public. See the Problems tab above.", (), None),
+     "you have. Never post the report file in public. See the Problems topic.", (), None),
     ("help.label.faq_random_roll_leveling_question", "text",
      "Can Nexus pick Echoes while I level without a Wishlist?", (), None),
     ("help.body.faq_random_roll_leveling_answer", "block",
@@ -588,6 +605,125 @@ REACHABLE_ENGLISH_NEW_ROWS = (
      "container", (), None),
     ("editor.value.write_reason_row", "text",
      "row", (), None),
+)
+# 2026-12-14 (Settings in four sections): the read-only "Now" box heading and the two new section
+# names of the Nexus Options window (ui/SettingsWindow.lua): an independent oracle restated from the
+# accepted design. Same row shape as SLICE_BC_NEW_ROWS; all three are plain text. They are the 3 before the 8 Orb
+# declarations, English entries and context rows, in this order, after the 106 of
+# REACHABLE_ENGLISH_NEW_ROWS.
+SETTINGS_SECTIONS_NEW_ROWS = (
+    ("settings.label.now", "text", "Now", (), None),
+    ("settings.label.section_look", "text", "Look & display", (), None),
+    ("settings.label.section_sharing", "text", "Sharing & notices", (), None),
+)
+
+# Orb prerequisites and history scope, in their appended order.
+ORB_START_NEEDS_NEW_ROWS = (
+    ("orb.heading.start_needs", "text",
+     "Start needs", (), None),
+    ("orb.label.need_wishlist", "text",
+     "A ready Wishlist assigned to the active Saved Build", (), None),
+    ("orb.label.need_orb", "text",
+     "At least 1 confirmed Orb", (), None),
+    ("orb.label.need_source", "text",
+     "At least 1 safe surplus copy", (), None),
+    ("orb.status.need_met", "text",
+     "Met", (), None),
+    ("orb.status.need_missing", "text",
+     "Missing", (), None),
+    ("orb.status.need_source_waits", "text",
+     "Not checked yet: this is checked once a ready Wishlist is assigned.", (), None),
+    ("orb.body.history_scope", "block",
+     "This page lists recorded Orb operations of the current run and the one before it. For a run started with Start, the Run controls page and the Mini panel show its state and how it ended.", (), None),
+)
+
+# 2026-12-14 (Community Builds on request): the 7 meanings of the saved choice to load the other
+# players' builds only when asked: the Load action and the "Not loaded" title of the shared-view
+# startup window (ui/CommunityBuilds.lua), its state sentence, body and saved-build count
+# (ui/LoadingStatus.lua) and the Options row with its note (ui/SettingsWindow.lua). An independent
+# oracle restated from the reviewed English. Same row shape as SLICE_BC_NEW_ROWS; the one template is
+# a lines = true template with a "text" slot (a whole number formatted by code). They are the LAST 7
+# declarations, English entries and context rows, in this order, after the 8 of
+# ORB_START_NEEDS_NEW_ROWS.
+COMMUNITY_ON_REQUEST_NEW_ROWS = (
+    ("library.button.startup_load_community", "text", "Load Community Builds", (), None),
+    ("library.status.startup_not_loaded", "text", "Not loaded", (), None),
+    ("loading.status.community_not_loaded", "text", "Community Builds are not loaded", (), None),
+    ("loading.body.community_on_request", "block",
+     "Your own builds, Wishlists, Auto and Orbs work as usual. Saved Community Builds stay on disk"
+     " until you load them.", (), None),
+    ("loading.status.community_held_count", "template", "Saved builds not loaded: {count}",
+     (("count", "text"),), 2048),
+    ("settings.label.community_on_request", "text", "Load Community Builds only when I ask", (), None),
+    ("settings.note.community_on_request", "block",
+     "Other players' builds are not read at login: the Build Library and Leaderboard load only when"
+     " you ask for them there. Your saved builds are kept and your own DPS records are still saved."
+     " Applies from the next login or /reload.", (), None),
+)
+# 2026-12-15 (recent Library list): the 4 meanings of the Build Library's older-builds chip
+# (ui/CommunityRenderer.lua): its offer with the count of older builds the recent list leaves out,
+# its label once they are shown, its statement that a search includes them, and its hover. An
+# independent oracle restated from the reviewed English; same row shape as
+# COMMUNITY_ON_REQUEST_NEW_ROWS, the one template a lines = true template with a "text" slot (a
+# whole number formatted by code). They are 4 consecutive declarations, English entries and
+# context rows, in this order, after the 7 of COMMUNITY_ON_REQUEST_NEW_ROWS and before the 16 of
+# REFERENCE_SHORT_NEW_ROWS.
+RECENT_LIBRARY_NEW_ROWS = (
+    ("library.button.show_older_builds", "template", "Show older builds: {count}",
+     (("count", "text"),), 2048),
+    ("library.label.older_builds_shown", "text", "Older builds shown", (), None),
+    ("library.label.search_includes_older", "text", "Search includes older builds", (), None),
+    ("library.tooltip.recent_list", "block",
+     "This list starts with your own builds, builds shared or updated in the last 30 days and the"
+     " ten best ranked older builds of each class. Older builds are kept: you can show them here,"
+     " and a search always includes them.", (), None),
+)
+# 2026-12-15 (Reference short topics): the 16 meanings the Reference window's short topics add
+# (ui/Help.lua): the list label, the label before a topic's action, Show details / Hide details,
+# the five short questions with their answers, the Orbs topic's Stop line and the Sync manual's
+# on-request paragraph. An independent oracle restated from the approved English. Same row shape
+# as COMMUNITY_ON_REQUEST_NEW_ROWS; none is a template. They are 16 consecutive declarations,
+# English entries and context rows, in this order, before the 1 of SHARE_MINIMUM_NEW_ROWS.
+REFERENCE_SHORT_NEW_ROWS = (
+    ("help.label.reference_group", "text",
+     "Reference", (), None),
+    ("help.label.in_game", "text",
+     "In the game", (), None),
+    ("help.button.details_show", "text",
+     "Show details", (), None),
+    ("help.button.details_hide", "text",
+     "Hide details", (), None),
+    ("help.label.short_faq_next_question", "text",
+     "What do I do next?", (), None),
+    ("help.body.short_faq_next_answer", "block",
+     "Set up Nexus if you haven't yet: the guide takes you through choosing a Wishlist and the Saved Build that follows it. Otherwise, follow the step the Nexus panel shows.", (), None),
+    ("help.label.short_faq_assign_question", "text",
+     "How do I assign a Wishlist to a Saved Build?", (), None),
+    ("help.body.short_faq_assign_answer", "block",
+     "Save the Wishlist, then choose the Saved Build it should follow. A Saved Build that holds no Echoes cannot be assigned yet.", (), None),
+    ("help.label.short_faq_auto_off_question", "text",
+     "Why is Auto OFF?", (), None),
+    ("help.body.short_faq_auto_off_answer", "block",
+     "Auto starts OFF each session. Turn it on from the Nexus panel.", (), None),
+    ("help.label.short_faq_sends_question", "text",
+     "What does Nexus send to other players?", (), None),
+    ("help.body.short_faq_sends_answer", "block",
+     "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.", (), None),
+    ("help.label.short_faq_orb_start_question", "text",
+     "Why can't I start an Orb run?", (), None),
+    ("help.body.short_faq_orb_start_answer", "block",
+     "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced.", (), None),
+    ("help.body.topic_orbs_stop", "text",
+     "Press Stop to end a run. Closing the window doesn't stop it.", (), None),
+    ("help.body.sharing_sync_on_request", "block",
+     "With Load Community Builds only when I ask on, logging in joins no channel and sends nothing. Loading Community Builds turns on the requests that discover other players' builds. Confirming a Share can join the channel and send your listing even while Community Builds are not loaded.", (), None),
+)
+# 2026-12-15 (Share minimum): the refusal text of a Share whose loadout has 30 or fewer ordinary Echo
+# copies (core/CommunityController.lua REASON_KEYS). An independent oracle restated from the reviewed
+# English. Same row shape as COMMUNITY_ON_REQUEST_NEW_ROWS. It is the LAST declaration, English entry
+# and context row.
+SHARE_MINIMUM_NEW_ROWS = (
+    ("library.error.share_min_echoes", "text", "a build needs at least 31 Echoes to be shared", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

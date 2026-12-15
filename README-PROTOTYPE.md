@@ -6,7 +6,7 @@ compare recorded DPS. This is an experimental build, not a stable release.
 The in-game Help reference (`/nexus reference`) covers the same topics, but the two are not
 identical; where they differ, the game's own windows are current. In the game,
 **Setup checklist and status** (in the **Options** menu under **More help and
-windows**, or **Setup checklist** in Help) shows which setup steps are true now; it only reads and opens windows.
+windows**) shows which setup steps are true now; it only reads and opens windows.
 The Build Library, Leaderboard, Wishlist Editor, Orb window and the Journal's
 Build Progress page have a **Help** button that opens the setup guide at your
 current step, and a **Reference** button that opens the matching Reference

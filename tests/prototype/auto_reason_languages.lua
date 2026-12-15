@@ -32,8 +32,7 @@ local afterBoot
 local function Boot(language,o)
  o=o or {}
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil;NexusHelpWindow=nil
- NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
- NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ NexusWishlistEditorRail=nil;NexusWishlistNameInput=nil
  EchoOptimizer=nil
  print=realPrint
  local H=dofile('tests/prototype/harness.lua');H.pendingRolls=40;H.playerLevel=o.level or 10
@@ -624,8 +623,13 @@ for _,language in ipairs({false,'frFR','deDE','esES','plPL','ptBR','ruRU'}) do
     end
    end
    if #lines>0 then
+    -- A topic opens as its short article; the player's Show details click
+    -- shows the page's complete text (with the Auto page's "right now"
+    -- lines) in place.
     local function Page(id)
      Nexus.Help.Show(id);H.Advance(.3)
+     local w=_G.NexusHelpWindow
+     if not w.detailsOpen then w.details:Click();H.Advance(.3) end
      return table.concat(VisibleTexts(_G.NexusHelpWindow),'\n')
     end
     -- Each line whole: the page's text lines are compared, not substrings.

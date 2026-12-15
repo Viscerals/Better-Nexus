@@ -9,8 +9,8 @@
 --   the Play header and the /nexus leveling lines are the session pack's own
 --   entries, with the destination, the state sentence and the reason from
 --   the same pack; a chat line or the confirmation is never built from two
---   languages; Plan's destination row and the chooser's row say the same
---   state word; the 43 meanings are catalog keys with a valid entry in every
+--   languages; Plan's destination row says the same state word as the
+--   Play header; the 43 meanings are catalog keys with a valid entry in every
 --   pack, and no two states share a short word in any language.
 -- GUARD: an English session shows every one of those lines byte for byte as
 --   before (restated here, never read from the code under test); a missing
@@ -38,8 +38,7 @@ local realPrint=print
 local function Boot(language,o)
  o=o or {}
  Nexus=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil
- NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
- NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ NexusWishlistEditorRail=nil;NexusWishlistNameInput=nil
  if not o.keepSaved then NexusDB=nil end
  print=realPrint
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
@@ -368,12 +367,10 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
  if pack and not PSEUDO and type(hover)=='string' then
   check(not hover:find(EN.state.auto_off,1,true) and not hover:find(EN.rule,1,true),tag..'and holds neither in English',hover)
  end
- -- Plan, with the mode still selected: its destination row and the chooser's
- -- row say the same mode and state word.
+ -- Plan, with the mode still selected: its destination row says the same
+ -- mode and state word.
  local modeLine=pack and Fill(pack['panel.value.wishlist_rarity_mode'],{state=pack[ShortKey('auto_off')]})
   or 'Auto-pick by rarity (Auto OFF)'
- local rowLine=pack and Fill(pack['editor.menu.rarity_mode_state'],{state=pack[ShortKey('auto_off')]})
-  or 'No Wishlist: auto-pick by rarity (Auto OFF)'
  Nexus.WishlistEditor.NewWishlist();L.Advance(1)
  local heldMode=NexusEditorFrame and NexusEditorFrame._rarityMode
  check(type(heldMode)=='table' and heldMode.text==modeLine,tag..'Plan holds the mode and Auto OFF for its destination row',
@@ -382,11 +379,6 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
  local cell=destinationRow and destinationRow.cells and destinationRow.cells[3] and tostring(destinationRow.cells[3]:GetText()) or ''
  check(cell:find(modeLine,1,true)~=nil and (not pack or PSEUDO or cell:find('Auto OFF',1,true)==nil),
   tag..'Plan\'s destination row says the mode and Auto OFF',cell)
- local switch=NexusWishlistEditorSwitchButton
- if check(switch~=nil,tag..'fixture: Plan has the chooser button') then switch:GetScript('OnClick')(switch) end
- local chooser=NexusWishlistEditorSwitchMenu
- local rowLabel=chooser and chooser.modeRow and chooser.modeRow._label:GetText()
- check(rowLabel==rowLine,tag..'the chooser\'s row says the mode and Auto OFF',tostring(rowLabel))
  -- Chosen again: turned off.
  said={}
  result=Nexus.JournalTab.UseRarityAutoPick();L.Advance(1)

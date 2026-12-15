@@ -58,11 +58,13 @@ local function selected(id)
  for _,f in ipairs(H.frames)do if f:IsVisible() and f.plus and f.data and f.data.spellId==id then return f end end
  error('visible selected row absent: '..id)
 end
+-- A saved Wishlist's row of the editor's list (the draft's own row takes no click).
 local function menuRow(label)
  for _,f in ipairs(H.frames)do
-  if f.kind=='Button' and f:IsVisible() and f._label and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
+  if f.kind=='Button' and f:IsVisible() and f._label and f:GetScript('OnClick')
+   and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
  end
- error('visible switch-menu row absent: '..label)
+ error('visible Wishlist row absent: '..label)
 end
 local function closeEditor()
  for _,f in ipairs(NexusEditorFrame.children)do if f._testTemplateClose then f:Click();return end end
@@ -195,11 +197,11 @@ closeEditor()
 -- first-run plan, its saves update it again.
 FirstRunWorld()
 Saved(201172,2,'F3 first');FirstRunIs(2,'F3 first')
-NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+menuRow('W-Free'):Click()
 check(Ctx().name=='W-Free','F3: W-Free is open')
 Saved(201174,2,'F3 W-Free')
 FirstRunIs(2,'F3 after W-Free');check(Stored('first').name=='First plan','F3: W-Free is not the first-run target')
-NexusWishlistEditorSwitchButton:Click();menuRow('First plan'):Click()
+menuRow('First plan'):Click()
 check(Ctx().name=='First plan' and Bound('first'),'F3: back on the bound first-run plan')
 Saved(201172,3,'F3 back');FirstRunIs(3,'F3 back')
 Saved(201172,4,'F3 back again');FirstRunIs(4,'F3 back again')

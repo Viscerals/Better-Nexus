@@ -42,8 +42,9 @@ local function Boot(before)
  function H.Offer(cards)H.Board(cards or WANT);H.Notify()end
  return H
 end
+-- The header's state words and the control beside them, which names the click.
 local function Label()
- local text=NexusPanel._autoBtn:GetText() or ''
+ local text=(NexusPanel._contextAutoState:GetText() or '')..' / '..(NexusPanel._autoBtn:GetText() or '')
  return (text:gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''))
 end
 
@@ -111,10 +112,10 @@ end
 -- so does a logout. Neither is later restored.
 do
  local H=Boot();Nexus.Panel.Show();SlashCmdList.NEXUS('auto');H.Advance(.5)
- assert(Label()=='Auto ON','button shows ON: '..Label())
+ assert(Label()=='Auto ON / Stop','button shows ON: '..Label())
  H.Fire('PLAYER_ENTERING_WORLD')
  assert(not H.Auto(),'entry without an observed leave revokes Auto')
- assert(Label()=='Auto OFF','button shows OFF after the revoke: '..Label())
+ assert(Label()=='Auto OFF / Start','button shows OFF after the revoke: '..Label())
  H.Offer();H.Advance(5);assert(H.Takes()==0,'revoked: no action')
  SlashCmdList.NEXUS('auto');H.Advance(.2);H.Fire('PLAYER_LEAVING_WORLD');H.Fire('PLAYER_ENTERING_WORLD')
  H.Fire('PLAYER_ENTERING_WORLD')
@@ -154,11 +155,11 @@ end
 do
  local H=Boot();Nexus.Panel.Show();SlashCmdList.NEXUS('auto');H.Advance(.5)
  H.Fire('PLAYER_LEAVING_WORLD');H.Advance(1)
- assert(H.Auto() and Label()=='Auto ON','held during the loading screen, button ON: '..Label())
+ assert(H.Auto() and Label()=='Auto ON / Stop','held during the loading screen, button ON: '..Label())
  H.Fire('PLAYER_ENTERING_WORLD');H.Advance(1)
- assert(not H.Allowed() and Label()=='Auto ON','settling, button still ON: '..Label())
+ assert(not H.Allowed() and Label()=='Auto ON / Stop','settling, button still ON: '..Label())
  NexusPanel._autoBtn:Click();H.Advance(.5)
- assert(not H.Auto() and Label()=='Auto OFF','one click during a hold turns the selection OFF: '..Label())
+ assert(not H.Auto() and Label()=='Auto OFF / Start','one click during a hold turns the selection OFF: '..Label())
 end
 
 -- 9. Labels for the header button: Auto --, Auto ON, Auto OFF.
@@ -180,26 +181,31 @@ end
 -- applies, without the compact metrics (scenario 22).
 do
  local H=Boot();Nexus.Panel.Show();H.Advance(.5)
- assert(Label()=='Auto OFF','OFF label: '..Label())
+ assert(Label()=='Auto OFF / Start','OFF label: '..Label())
  local btn=NexusPanel._autoBtn
  local slots=Nexus.Panel.HeaderSlots()
  local widest=0
- for _,key in ipairs({'panel.button.auto_on','panel.button.auto_off','panel.button.auto_unknown'}) do
+ -- The A + B prototype: the control names its click (Stop, Start, or Auto --
+ -- while unknown: 7 bytes x 6 = 42) and stands in the Auto row, in the row
+ -- buttons' column where that is wider than its own labels need.
+ for _,key in ipairs({'orb.button.stop','orb.button.start','panel.button.auto_unknown'}) do
   widest=math.max(widest,6*#(Nexus.Localization.Text(key)))
  end
  local function Design(px) return math.max(1,math.floor(px*284/420+0.5)) end
- assert(type(slots)=='table' and slots.compact~=nil and widest==48 and btn:GetWidth()==widest+math.max(Design(16),12)
-  and btn:GetWidth()<=math.floor(NexusPanel:GetWidth()*0.3) and btn:GetHeight()==Design(22)
-  and btn:GetWidth()==slots.autoWidth and btn:GetHeight()==slots.height and rawget(btn,'_nexusWrapped')==nil,
+ local column=NexusPanel._switchBtn:GetWidth()
+ assert(type(slots)=='table' and slots.compact~=nil and widest==42 and slots.autoWidth==widest+math.max(Design(16),12)
+  and btn:GetWidth()==math.max(slots.autoWidth,column) and btn:GetWidth()<=math.floor(NexusPanel:GetWidth()*0.4) and btn:GetHeight()==Design(22)
+  and btn:GetHeight()==slots.height and rawget(btn,'_nexusWrapped')==nil,
   'header button size: '..tostring(btn:GetWidth())..'x'..tostring(btn:GetHeight())..' for a widest label of '..widest
    ..' in a panel of '..tostring(NexusPanel:GetWidth()))
- assert((btn:GetText() or ''):find('|cffd9d9d9',1,true) and not (btn:GetText() or ''):find('|cffe63c3c',1,true),
+ local state=NexusPanel._contextAutoState
+ assert((state:GetText() or ''):find('|cffd9d9d9',1,true) and not (state:GetText() or ''):find('|cffe63c3c',1,true),
   'OFF is neutral light grey, not red')
  NexusPanel._autoBtn:Click();H.Advance(.5)
- assert(H.Auto() and Label()=='Auto ON','button click turns Auto ON: '..Label())
- assert((btn:GetText() or ''):find('|cff2ee62e',1,true),'ON colour unchanged')
+ assert(H.Auto() and Label()=='Auto ON / Stop','button click turns Auto ON: '..Label())
+ assert((state:GetText() or ''):find('|cff2ee62e',1,true),'ON colour unchanged')
  NexusPanel._autoBtn:Click();H.Advance(.5)
- assert(not H.Auto() and Label()=='Auto OFF','button click turns Auto OFF: '..Label())
+ assert(not H.Auto() and Label()=='Auto OFF / Start','button click turns Auto OFF: '..Label())
  local src=io.open('ui/Panel.lua'):read('*a')
  assert(src:find('unknown = "Auto --"',1,true),'unknown-state label is Auto --')
  assert(not src:find('Automation: ',1,true) and not src:find('Auto: ',1,true),'the older labels are gone')
@@ -729,8 +735,9 @@ do
  btn.SetNormalFontObject=function(self,o) self.normalFont=o end
  btn.SetHighlightFontObject=function(self,o) self.highlightFont=o end
  btn.SetDisabledFontObject=function(self,o) self.disabledFont=o end
+ -- The compact control's labels (the A + B prototype): what a click does.
  local LABELS={}
- for _,key in ipairs({'panel.button.auto_on','panel.button.auto_off','panel.button.auto_unknown'}) do
+ for _,key in ipairs({'orb.button.stop','orb.button.start','panel.button.auto_unknown'}) do
   LABELS[#LABELS+1]=(Nexus.Localization.Text(key))
  end
  -- COMPACT.
@@ -758,18 +765,20 @@ do
    and not slots.autoWraps and rawget(btn,'_nexusWrapped')==nil,
    'scale '..scale..': the compact Auto control is its widest label and its room, the draft\'s height, whole on one line: '
    ..tostring(slots.autoWidth)..'x'..tostring(slots.height)..', want '..want..'x'..Design(22)..' in a panel of '..tostring(NexusPanel:GetWidth()))
-  local budget=slots.autoWidth-12
+  local budget=math.max(slots.autoWidth,NexusPanel._switchBtn:GetWidth())-12
   assert(fit and fit.budget==budget and fit.baseSize==11*scale,
-   'scale '..scale..': measured against the current owned secondary size, budget = Auto slot width '..tostring(slots.autoWidth)..' - 2x6, got '
+   'scale '..scale..': measured against the current owned secondary size, budget = the width of the control (its own labels, '..tostring(slots.autoWidth)..', or the row buttons column) - 2x6, got '
    ..tostring(fit and fit.budget)..' at a base size of '..tostring(fit and fit.baseSize))
   assert(fit.fits and fit.width<=fit.budget,'scale '..scale..': the widest label fits: '..fit.width..' of '..fit.budget)
   assert(fit.size==11*scale,'scale '..scale..': the compact header never makes the label smaller: '..tostring(fit.size))
   assert(own.size==fit.size and base.size==12*scale and sec.size==11*scale,'scale '..scale..': the shared normal and secondary fonts are unchanged')
   assert(btn.normalFont==own and btn.highlightFont==own and btn.disabledFont==own,'scale '..scale..': all three states use the fitted font')
+  -- The A + B prototype: its place is the header's Auto row, at the panel's
+  -- right inset, in the row buttons' column where that is the wider.
   local point,rel,relPoint,x,y=btn:GetPoint(1)
-  assert(btn:GetWidth()==slots.autoWidth and btn:GetHeight()==slots.height and point=='TOPRIGHT'
-   and rel==NexusPanel and relPoint=='TOPRIGHT' and x==-slots.auto and y==-slots.top,
-   'scale '..scale..': Auto keeps its header slot: '..tostring(btn:GetWidth())..'x'..tostring(btn:GetHeight())
+  assert(btn:GetWidth()==math.max(slots.autoWidth,NexusPanel._switchBtn:GetWidth()) and btn:GetHeight()==slots.height and point=='TOPRIGHT'
+   and rel==NexusPanel and relPoint=='TOPRIGHT' and x==-slots.compact.inset and y==-NexusPanel._responsiveLayout.headerAutoY,
+   'scale '..scale..': Auto keeps its place in the Auto row: '..tostring(btn:GetWidth())..'x'..tostring(btn:GetHeight())
    ..' '..tostring(point)..' '..tostring(x)..'/'..tostring(y))
  end
  -- LEGACY: the former fixed slot and fit, with the compact metrics withheld.
@@ -817,7 +826,7 @@ do
  local renders=Nexus.Panel.RenderStats().calls
  H.Offer(WANT);H.Advance(1)
  local slots=Nexus.Panel.HeaderSlots()
- assert(Nexus.Panel.RenderStats().calls>renders and slots.compact~=nil and btn:GetWidth()==slots.autoWidth and btn:GetHeight()==slots.height
+ assert(Nexus.Panel.RenderStats().calls>renders and slots.compact~=nil and btn:GetWidth()==math.max(slots.autoWidth,NexusPanel._switchBtn:GetWidth()) and btn:GetHeight()==slots.height
   and btn._nexusFit and btn._nexusFit.size==11 and own.size==11 and base.size==12 and sec.size==11,
   'after the legacy fit the compact control and the owned size are back: '..tostring(btn:GetWidth())..'x'..tostring(btn:GetHeight())
   ..' own '..tostring(own.size))

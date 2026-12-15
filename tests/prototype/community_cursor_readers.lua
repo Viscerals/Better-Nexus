@@ -12,12 +12,16 @@ local F=dofile('tests/prototype/format5_support.lua')
 local T=dofile('tests/prototype/startup_support.lua')
 local checks=0;local function check(v,m)assert(v,m);checks=checks+1 end
 local N=700
+local RECENT=1700000000
 
 local H,C,CB
 local function Boot(mapNamedToShared,mutate)
  local db=F.Database()
  local profile=T.Profile(N,0)
  db.communityBuilds,db.loadoutEvidence=profile.communityBuilds,profile.loadoutEvidence
+ -- Shared within the last 30 days of the harness clock (1700001000 at
+ -- boot), so the Library's first list, the recent one, holds all of them.
+ for _,b in pairs(db.communityBuilds) do b.postedAt,b.lastModified=RECENT,RECENT end
  if mutate then mutate(db) end
  -- The reported profile's saved filters: every build, page 1 of 20 rows.
  db.buildFilters={currentClassOnly=false,qualifiedOnly=false,scope='all',page=1,pageSize=20,search=''}
@@ -40,7 +44,7 @@ end
 local function NewBuild(id,title)
  local echoes={}
  for j=1,79 do echoes[j]={spellId=200001+((j+7)%84),quality=j%4,stacks=1} end
- return {id=id,title=title,author='Other-Realm',class='MAGE',postedAt=2,lastModified=2,
+ return {id=id,title=title,author='Other-Realm',class='MAGE',postedAt=RECENT+1,lastModified=RECENT+1,
   description='Synthetic',echoes=echoes,loadoutAvailable=true}
 end
 local function Published()

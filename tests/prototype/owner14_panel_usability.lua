@@ -231,6 +231,10 @@ C.scenario('O1 Options: shorter, one coach entry, every distinct route reachable
  -- At f8cce3f the top level had 32 rows (seven titles); a known-good
  -- literal from that pin, not a recomputation.
  C.expect(#top<=24,'O1: the top level is shorter (32 rows at f8cce3f)',#top)
+ -- The A + B prototype's short menu: 19 rows (23 at 3382a5a5). The whole
+ -- list, which the Settings window reads, keeps every row.
+ local whole=#P.MoreMenuItems(NexusPanel._menuBtn,true)
+ C.expect(#top<=19 and whole==23,'O1: the short top level, and the whole list with every row',#top..' of '..whole)
  C.expect(Find(top,'Help / Getting Started')==nil,'O1: the duplicate coach entry is gone')
  C.expect(Find(top,'Also on the panel footer')==nil,'O1: the footer duplicates no longer fill the top level')
  local setup=Find(top,'Setup / Welcome')
@@ -243,8 +247,10 @@ C.scenario('O1 Options: shorter, one coach entry, every distinct route reachable
   {'Reference (full manual)',Nexus.Help,'Show','start'},{'Setup information (read only)',Nexus.QuickStart,'ShowSetup'},
   {'Setup checklist and status',Nexus.QuickStart,'ShowChecklist'},{'Support report...',Nexus.SupportReportUI,'Show'},
   {'Log viewer...',Nexus.LogViewer,'Show'},{'Orbs / Lost Memories',Nexus.OrbPanel,'Show'},
+  -- (The A + B prototype: Records has a row under More help and windows.)
+  {'Records',Nexus.Leaderboard,'Show'},
   {'Wishlist Editor',Nexus.WishlistEditor,'Show'},{'Questions (FAQ)',Nexus.Help,'Show','faq'},
-  {'Auto explained (full details)',Nexus.Help,'Show','rolling'},{'Setup / Welcome',Nexus.GuidedSetupUI,'Show'}}
+  {'Auto explained (full details)',Nexus.Help,'ShowDetails','rolling'},{'Setup / Welcome',Nexus.GuidedSetupUI,'Show'}}
  for _,r in ipairs(routes) do
   local row,where=Reach(top,r[1])
   C.expect(row~=nil and type(row.func)=='function','O1: '..r[1]..' is reachable ('..tostring(where)..')')
@@ -259,13 +265,15 @@ C.scenario('O1 Options: shorter, one coach entry, every distinct route reachable
 end)
 
 C.scenario('O2 setting rows add their current value; ticks only on current choices',function()
- local top=P.MoreMenuItems(NexusPanel._menuBtn)
+ -- The whole list (the Settings window's): the short menu leaves the DPS,
+ -- HUD and Update notices rows to that window.
+ local top=P.MoreMenuItems(NexusPanel._menuBtn,true)
  local function Row(prefix) return Find(top,prefix,true) end
  local dps=Row('Show DPS records') or Row('Hide DPS records')
  C.expect(dps~=nil and Plain(dps.text)=='Show DPS records (now hidden)','O2: the DPS row says what a click does and that they are hidden now',dps and dps.text)
  if dps then
   Click(dps)
-  local again=Find(P.MoreMenuItems(NexusPanel._menuBtn),'Hide DPS records',true)
+  local again=Find(P.MoreMenuItems(NexusPanel._menuBtn,true),'Hide DPS records',true)
   C.expect(again and Plain(again.text)=='Hide DPS records (now shown)','O2: after the click it says hide, shown now',again and again.text)
   if again then Click(again) end
  end
@@ -296,7 +304,15 @@ C.scenario('O2 setting rows add their current value; ticks only on current choic
  C.expect(Plain(live.text)=='Use Server Difficulty / Soul Ash HUD (now: Nexus)' and not live.disabled,'O2: the HUD row: switch to Server, Nexus now',live.text)
  Click(live)
  C.expect(#modes==1 and modes[1]=='server','O2: its click asks the HUD owner once for the server HUD',table.concat(modes,','))
+ -- The A + B prototype: while it is a live choice the row stays on the short
+ -- menu (the Hardcore notice sends the player to it "in the Nexus menu");
+ -- without a detected game HUD only the whole list holds it.
+ C.expect(Find(P.MoreMenuItems(NexusPanel._menuBtn),'Use Server Difficulty / Soul Ash HUD',true)~=nil,
+  'O2: the short menu keeps the HUD row while a game HUD is detected')
  SS.IsDetected,SS.IsUsingNexusHud,SS.SetMode=real[1],real[2],real[3]
+ C.expect(Find(P.MoreMenuItems(NexusPanel._menuBtn),'Use Server Difficulty / Soul Ash HUD',true)==nil
+  and Find(P.MoreMenuItems(NexusPanel._menuBtn),'Use Nexus Difficulty / Soul Ash HUD',true)==nil,
+  'O2: without a detected game HUD the short menu leaves the disabled HUD row to the Settings window')
  local U=Nexus.Updates
  local notices=Row('Update notices: ')
  C.expect(notices and notices.hasArrow and type(notices.menuList)=='table','O2: Update notices is one row with its choices inside',notices and notices.text)
@@ -677,7 +693,9 @@ end)
 
 C.scenario('A1 Auto OFF stays exactly Auto OFF (displayed item 10 excluded)',function()
  P.Render(Model(Extras(41)))
- C.guard(Plain(NexusPanel._autoBtn:GetText())=='Auto OFF','A1: the Auto button reads exactly Auto OFF',NexusPanel._autoBtn:GetText())
+ -- The A + B prototype: the state is the header's plain words; the control beside them names its click.
+ C.guard(Plain(NexusPanel._contextAutoState:GetText())=='Auto OFF' and NexusPanel._autoBtn:GetText()=='Start',
+  'A1: the Auto state reads exactly Auto OFF, beside Start',NexusPanel._contextAutoState:GetText())
  local bad={}
  local function Scan(rows)
   for _,r in ipairs(rows) do

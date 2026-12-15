@@ -30,9 +30,11 @@ H.AddEcho(300001,'Synthetic ordinary Echo',2,4,300001)
 T.Load();H.Fire('ADDON_LOADED','Nexus');H.Fire('PLAYER_ENTERING_WORLD')
 T.Until(H,function()return Nexus.StartupStatus().state=='ready' end)
 local A,D=Nexus.GameAdapter,Nexus.DpsCapture
-H.granted={['Synthetic ordinary Echo']={{spellId=300001,quality=2}}}
+-- 31 owned copies: the smallest loadout whose record may be sent.
+local owned={};for i=1,31 do owned[i]={spellId=300001,quality=2} end
+H.granted={['Synthetic ordinary Echo']=owned}
 H.locked={}
-H.perks.serverBuildSlots={[1]={name='Synthetic slot',verified=true,echoes={{spellId=300001,quality=2,stacks=1,locked=false}}}}
+H.perks.serverBuildSlots={[1]={name='Synthetic slot',verified=true,echoes={{spellId=300001,quality=2,stacks=31,locked=false}}}}
 H.perks.serverActiveSlot=1
 H.Notify();A.Poll()
 C.setup(Nexus.StartupStatus().state=='ready','start-up ready')
@@ -41,7 +43,8 @@ local _,harnessClass=UnitClass('player')
 C.setup(harnessClass=='MAGE','the synthetic UnitClass returns the token MAGE as its second value')
 
 local realName=UnitName
-UnitName=function(unit) if unit=='target' then return 'Training Dummy' end;return realName(unit) end
+local target='Training Dummy'
+UnitName=function(unit) if unit=='target' then return target end;return realName(unit) end
 UnitExists=function(unit) return unit=='target' end
 local combat={total=0}
 function combat:GetActor() return {total=self.total,Tempo=function() return 30 end} end
@@ -69,15 +72,35 @@ local OWNER='prototypetester@ebonhold'
 -- for the synchronous combat end that commits the capture (false: unchanged;
 -- 'missing': no UnitClass at all). Returns the committed row and the egress
 -- record the capture produced for its own score.
-local function Capture(label,total,classFn)
- combat.total=total
+local function Fight(name,total,classFn)
+ target=name;combat.total=total
  D.OnCombatStart()
  for _=1,7 do H.Advance(5,.05);D.OnUpdate(5) end
  local saved=UnitClass
  if classFn=='missing' then UnitClass=nil elseif classFn then UnitClass=classFn end
- local mark=#egress
  local ok,err=pcall(D.OnCombatEnd)
- UnitClass=saved
+ UnitClass=saved;target='Training Dummy'
+ return ok,err
+end
+-- Dual DPS (community_auto_share_dual_dps): a capture reaches the egress only
+-- when both of the character's bests are on its page. Each capture is
+-- therefore a Lich King fight first, held and handed to no egress, then the
+-- Training Dummy fight this test measures, with the same class answer. Only
+-- the first Lich King record is held: the later ones are on a page that the
+-- first pair already made public.
+local paired=false
+local function Capture(label,total,classFn)
+ local held=#egress
+ local okLk,errLk=Fight('The Lich King',total,classFn)
+ C.setup(okLk,label..': the Lich King fight ran without raising',errLk)
+ for _=1,200 do H.Advance(.05,.05) end
+ if not paired then
+  C.guard(#egress==held,label..': the Lich King record alone is handed to no egress',#egress-held)
+  paired=true
+ end
+ local mark=#egress
+ local ok,err=Fight('Training Dummy',total,classFn)
+ for _=1,200 do H.Advance(.05,.05) end
  C.setup(ok,label..': the actual combat end ran without raising',err)
  local want=math.floor(total/30)
  local row=D.GetCurrentPersonalBest('dummy')

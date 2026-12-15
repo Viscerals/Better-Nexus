@@ -1,7 +1,8 @@
 -- A busy receiver must retain a valid Share summary and its full record, then
--- commit the exact three-copy source once. Both directions, plus an owner
+-- commit the exact 31-copy source once. Both directions, plus an owner
 -- update of the same ID and a repeated ordinary request.
 local P=dofile('tests/prototype/sync_pair_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local A,B=P.Boot({'PairAlpha','PairBeta'})
 local function Accepted(put)return put.ok==true or (put.ok==nil and put.ticket)end
 for _,p in ipairs({A,B})do
@@ -91,7 +92,7 @@ local function Transfer(from,to,title)
  local id=P.Post(from,title)
  P.Until(function()return P.Full(to,id)end)
  local source,row=from.e.Nexus.BuildCatalog.Get(id),P.Full(to,id)
- assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==3,'receiver commits the exact three-copy source')
+ assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==31,'receiver commits the exact 31-copy source')
  assert(row.id==id and row.ownerKey==source.ownerKey and row.lastModified==source.lastModified and row.title==title and row.isMine~=true,'receiver owner, revision and title match the source')
  local refusedSummary,refusedFull,acceptedSummary,acceptedFull=Writes(to,id)
  -- The summary meets the real busy refusal: the contention was in flight before
@@ -122,7 +123,7 @@ assert(ok,'owner edit accepted')
 P.Until(function()local row=P.Full(B,idA);return row and row.description=='Updated description through the owner path' end)
 local updated,source=P.Full(B,idA),A.e.Nexus.BuildCatalog.Get(idA)
 assert(updated.lastModified==source.lastModified and updated.lastModified>before and updated.ownerKey==source.ownerKey,'receiver commits the exact newer owner revision')
-assert(updated.echoes[1].stacks==3 and #updated.echoes==1,'update preserves the exact three-copy contents')
+assert(updated.echoes[1].stacks==31 and #updated.echoes==1,'update preserves the exact 31-copy contents')
 local _,_,_,fullWrites=Writes(B,idA,updated.lastModified)
 assert(fullWrites==1,'the updated revision was written exactly once')
 print('PASS busy receiver commits the owner update of the same ID once')
@@ -135,8 +136,8 @@ B.H.Advance(10,.05);B.e.SlashCmdList.NEXUS('sync');P.Advance(60)
 assert(AcceptedWrites(B,idA)==writesA and AcceptedWrites(A,idB)==writesB,'repeated ordinary request causes no second write of a committed revision')
 B.e.Nexus.CommunityBuilds.Show()
 local frame=assert(B.e.NexusCommunityBuildsFrame)
-if frame._scopeBtn:IsEnabled()then frame._scopeBtn:Click()end
-if frame._qualifiedBtn:GetChecked() then frame._qualifiedBtn:Click() end -- no DPS-record requirement
+LF.Set(frame,'mine',false)
+LF.Set(frame,'qualified',false) -- no DPS-record requirement
 frame._searchBox:SetText('NEXUS-TEST-PAIR-A-TO-B')
 frame._searchBox:GetScript('OnTextChanged')(frame._searchBox,true)
 P.Until(function()

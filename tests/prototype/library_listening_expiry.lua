@@ -43,6 +43,8 @@ local function Boot()
  Nexus.FullUIWorkspaces.Show('explore')
  frame=NexusCommunityBuildsFrame
  assert(frame and frame:IsShown(),'SETUP: the Build Library is shown')
+ -- The Sync strip states its counters once Details is opened.
+ frame._detailsBtn:Click()
  Step(30)
 end
 local function State()

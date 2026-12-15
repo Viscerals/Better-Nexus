@@ -951,8 +951,10 @@ DISCARD_CONTROLS = (
 # forced control below is derived from this string, so a change to the shipped receiver (its
 # prefix rule, anchor check, boundary line feed or '||' decoding) is what these controls run.
 HELP_RECEIVER_CODE = next(probe for probe in G.RECEIVER_PROBES if probe['id'] == HELP_PROBE)['code']
-# Its first statement, the only one a forced control replaces.
-HELP_SHOW_STATEMENT = "local frame = Nexus.Help.Show('troubleshooting')\n"
+# Its opening (the page shown, then its manual shown in place by Show details), the only
+# statements a forced control replaces: by the same two on the patched Help.
+HELP_SHOW_STATEMENT = ("local frame = Nexus.Help.Show('troubleshooting')\n"
+                       "if not frame.detailsOpen then frame.details:GetScript('OnClick')(frame.details) end\n")
 # The two production statements the targeted mutations change (each occurs exactly once).
 HELP_READ_PART = "out[#out + 1] = fs:GetText() or ''"
 HELP_JOIN = "table.concat(out, '\\n')"
@@ -980,7 +982,7 @@ def _mutated(code, old, new):
 # window globals are restored afterwards, whatever happens.
 def _forced_help_probe(receiver_code):
     if not receiver_code.startswith(HELP_SHOW_STATEMENT) or receiver_code.count('Help.Show(') != 1:
-        raise AssertionError('the Help receiver code starts with its one Help.Show statement')
+        raise AssertionError('the Help receiver code starts with its one Help.Show and Show details')
     return ("local f = assert(io.open('ui/Help.lua', 'rb'))\n"
             "local src = f:read('*a'); f:close()\n"
             "local patched, n = src:gsub('local PART_BUDGET=4096', 'local PART_BUDGET=1024')\n"
@@ -1005,7 +1007,7 @@ def _forced_help_probe(receiver_code):
 
 
 FORCED_HELP = {
-    # The production receiver code, unchanged after its first statement.
+    # The production receiver code, unchanged after its opening.
     'control.help_forced_multipart': _forced_help_probe(HELP_RECEIVER_CODE),
     # One mutation of the same code: only pool part 1 is read, every later shown part is dropped.
     'control.help_later_parts_dropped': _forced_help_probe(_mutated(

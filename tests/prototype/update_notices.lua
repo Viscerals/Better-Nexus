@@ -379,27 +379,27 @@ do
  assert(index,'the Notices category lists the status row: '..tostring(Nexus.Updates.Status().menu))
  local dismissed=NexusDB.updateDismissed
  popup=nil
- assert(SW.Activate(index,text),'the status row runs its own action')
+ assert(SW.Activate('notices',index,text),'the status row runs its own action')
  assert(popup and popup.which=='NEXUS_UPDATE_RELEASES' and popup.url=='https://github.com/Viscerals/Better-Nexus/releases',
   'the version popup is shown with the local Releases address')
  assert(popup.text==Nexus.Updates.Status().detail,'its status wording is the Updates detail, unchanged')
  assert(H.popup.editBox:GetText()==popup.url,'its address box holds the address')
  assert(not SW.IsShown(),'Nexus Options gives way to the shown popup')
  assert(NexusDB.updateDismissed==dismissed,'the give-way writes no saved state')
- assert(SW.Show() and SW.IsShown() and SW.Activate(index,text) and not SW.IsShown(),
+ assert(SW.Show() and SW.IsShown() and SW.Activate('notices',index,text) and not SW.IsShown(),
   'Options > Open Settings returns to Notices, and its status row works again')
  -- No free dialog: nothing is shown, so Nexus Options stays open.
  assert(SW.Show() and SW.IsShown())
  mode='nil';popup=nil
- assert(SW.Activate(index,text) and popup==nil,'with no free dialog nothing is shown')
+ assert(SW.Activate('notices',index,text) and popup==nil,'with no free dialog nothing is shown')
  assert(SW.IsShown(),'and Nexus Options stays open')
  -- A failing show still raises as before, and Nexus Options stays open.
  StaticPopup_Show=function() error('synthetic show failure') end
- assert(not pcall(SW.Activate,index,text),'a failing show is not swallowed')
+ assert(not pcall(SW.Activate,'notices',index,text),'a failing show is not swallowed')
  assert(SW.IsShown(),'and Nexus Options stays open after it')
  -- A return that is not a shown frame (the harness record) changes nothing.
  StaticPopup_Show=harnessShow
- assert(SW.Activate(index,text) and SW.IsShown(),'a return that is not a shown frame leaves Nexus Options open')
+ assert(SW.Activate('notices',index,text) and SW.IsShown(),'a return that is not a shown frame leaves Nexus Options open')
  -- Another popup does not hide Nexus Options.
  StaticPopupDialogs.NEXUS_TEST_OTHER={text='other',button1='OK'}
  StaticPopup_Show('NEXUS_TEST_OTHER')

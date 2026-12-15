@@ -79,7 +79,10 @@ local function Collect(H)
  SlashCmdList.NEXUS('status');H.Advance(.5)
  c.chat={}
  for i=1,#H.chat do c.chat[i]=H.chat[i] end
+ -- The Auto page's "right now" lines close its complete text, which the
+ -- player's Show details click shows under the short article.
  Nexus.Help.Show('rolling');H.Advance(.3)
+ if not _G.NexusHelpWindow.detailsOpen then _G.NexusHelpWindow.details:Click();H.Advance(.3) end
  c.reference='\n'..table.concat(Texts(_G.NexusHelpWindow),'\n')..'\n'
  Nexus.Help.Hide()
  return c

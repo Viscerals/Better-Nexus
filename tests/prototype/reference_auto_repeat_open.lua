@@ -3,7 +3,8 @@
 -- Auto page; not while rolling and not after login).
 --
 -- TRACE. Options > "Auto explained (full details)" (ui/Panel.lua
--- MoreMenuItems) closes the menu and calls Help.Show("rolling"); the window's
+-- MoreMenuItems) closes the menu and opens the Auto page (Help.Show("rolling")
+-- then; Help.ShowDetails("rolling") since 2026-12-15); the window's
 -- own page tabs and /nexus reference run the same refresh (ui/Help.lua). At
 -- 44b0f1fa every refresh resolved every text block of the page through the
 -- Localization seam again (a translated block is validated byte by byte on
@@ -43,8 +44,23 @@
 --    document FontString text or a height and reads no height, and the frames
 --    after it read no height (no settle pass starts again);
 --  * the same for another page (About) as a control, in both languages.
+-- 2026-12-15 (Reference short topics): a topic opens as its short article,
+-- and its complete text (the document these counts are about) is shown in
+-- place by its Show details button; the same topic opened again keeps it
+-- shown, another topic opens as its short article. The Options row promises
+-- the full details and opens the Auto topic with them shown (review ordinal
+-- 15), so its opens need no Show details click: the first open gives text to
+-- the short article's and the details' parts in one render, and S2 states the
+-- repeat-open guarantees for that whole document. A topic reached by a page
+-- tab opens as its short article; there the scenarios click Show details as
+-- the player does (Details below, counted like every other action). S4 also
+-- states the guarantees for the short article alone (an unchanged short
+-- article opened again by /nexus reference repeats no text, height or lookup
+-- work) and that the row then shows the details of that page. The Show
+-- details row stands under the short article inside the scroll child (40
+-- units).
 -- GUARD (holds before and after):
---  * after every open the shown document is exactly the page's reference text
+--  * after every open the document under Show details is exactly the page's reference text
 --    under its title, with the Auto page's "Auto right now" lines as
 --    Panel.AutoDetailLines gives them at that moment, restated here from the
 --    seam; the shown parts are a prefix of the pool and no hidden part keeps
@@ -92,6 +108,8 @@ local MOVED={char=3.8,row=14,face=FACE,size=12}
 -- `unsteady`: every other height read answers one row more, so no two
 -- readings in a row agree: of every part (true) or of the one part named.
 local glyph,scale,unsteady=NARROW,1,false
+-- The Show details row under the short article, inside the scroll child.
+local DETAILS_ROW=40
 local function NewCounts() return {text=0,bytes=0,height=0,reads=0,fonts=0} end
 local counts=NewCounts()
 local lookups={}
@@ -253,6 +271,20 @@ local function Session(language)
   for _,b in ipairs(Help.PageBlocks[id]) do n=n+(seen[b[1]] or 0) end
   return n
  end
+ -- What the row's first open showed, read before any click: the details are
+ -- open, under the one button, which reads Hide details.
+ local firstShown=#assert(V.HelpParts(w))
+ local firstExpanded=w.detailsOpen==true and firstShown>w.document.shortCount and w.details:IsShown()
+  and w.details:GetText()==(L.Text('help.button.details_hide'))
+ -- The player's Show details click on a topic a page tab opened as its short
+ -- article: measured, and compared for saved data and actions. It must not be
+ -- called while the details are shown.
+ local function Details()
+  assert(not w.detailsOpen,'Details: the details are already shown')
+  return Act(function() w.details:Click() end)
+ end
+ -- The page's complete text under Show details. It only reads (V.HelpDocument
+ -- raises while the topic shows only its short article).
  local function Shown() return V.HelpDocument(w) end
  local function Parts() return #assert(V.HelpParts(w)) end
  local function Stale()
@@ -273,7 +305,7 @@ local function Session(language)
    if h>need+glyph.row+1 then loose=loose+1 end
   end
   local content,view=tonumber(w.content:GetHeight()) or 0,tonumber(w.scroll:GetHeight()) or 0
-  C.guard(clipped==0 and loose==0 and content>=sum and content<=math.max(view,sum+24),
+  C.guard(clipped==0 and loose==0 and content>=sum and content<=math.max(view,sum+24+DETAILS_ROW),
    label..': every shown part holds its wrapped text without spare rows and the scroll child holds the parts',
    clipped..' short, '..loose..' loose, parts '..sum..', content '..content..', viewport '..view)
   C.guard(Offset()>=0 and Offset()<=math.max(0,content-view),label..': the scroll offset is within the document',Offset())
@@ -301,9 +333,12 @@ local function Session(language)
  local observed={}
 
  C.scenario(tag..' S1 the first open of the session',function()
-  C.guard(Shown()==wantFirst,tag..' S1: Options > Auto explained shows the Auto page with the lines the panel gave',#Shown()..' of '..#wantFirst)
-  C.expect(first.text==Parts(),tag..' S1: the first open gives text only to the parts its document uses',
-   first.text..' for '..Parts()..' of a pool of '..#w.parts)
+  C.expect(firstExpanded,tag..' S1: the row opens the Auto page with its details shown, under Hide details, without a click',
+   tostring(w.detailsOpen)..' '..tostring(w.details:GetText()))
+  C.guard(Shown()==wantFirst,tag..' S1: it shows the Auto page with the lines the panel gave',#Shown()..' of '..#wantFirst)
+  C.expect(first.text==firstShown and firstShown==Parts(),
+   tag..' S1: the first open gives text only to the parts the short article and the details use, once each',
+   first.text..' for '..firstShown..' of a pool of '..#w.parts)
   C.guard(Stale()==0,tag..' S1: no hidden part keeps text',Stale())
   observed.firstText,observed.parts,observed.pool,observed.bytes=first.text,Parts(),#w.parts,#wantFirst
   observed.firstReads,observed.firstBlocks=first.reads,BlockLookups('rolling',select(2,Measure(function() end)))
@@ -316,7 +351,8 @@ local function Session(language)
   local before=Shown()
   C.guard(Close(),tag..' S2: Close hides the window')
   local seen,keys=OpenAuto()
-  C.guard(w:IsShown() and Shown()==before and Shown()==AutoDocument(),tag..' S2: the same document is shown')
+  C.guard(w:IsShown() and w.detailsOpen==true and Shown()==before and Shown()==AutoDocument(),
+   tag..' S2: the same document is shown, its details still open')
   C.expect(seen.text==0,tag..' S2: no document FontString is given its text again',seen.text)
   C.expect(seen.height==0,tag..' S2: no part is given a height again',seen.height)
   C.expect(BlockLookups('rolling',keys)==0,tag..' S2: no block of the page is resolved again',BlockLookups('rolling',keys))
@@ -370,25 +406,50 @@ local function Session(language)
   if not C.setup(aboutTab~=nil and autoTab~=nil and aboutTab:IsEnabled(),tag..' S4 fixture: the page tabs') then return end
   local about=Reference('about')
   local seen=Act(function() aboutTab:Click() end)
+  local aboutShort=Parts()
+  C.guard(not w.detailsOpen and aboutShort==w.document.shortCount and Stale()==0,
+   tag..' S4: the About tab opens About as its short article and no hidden part keeps text',Stale())
+  C.expect(seen.text<=autoParts+aboutShort,tag..' S4: the switch gives text only to parts either document uses',seen.text..' for '..autoParts..'+'..aboutShort)
+  local opened=Details()
   local aboutParts=Parts()
-  C.guard(Shown()==about and Stale()==0,tag..' S4: the About tab shows exactly its own document and no hidden part keeps text',Stale())
-  C.expect(seen.text<=autoParts+aboutParts,tag..' S4: the switch gives text only to parts either document uses',seen.text..' for '..autoParts..'+'..aboutParts)
+  C.guard(Shown()==about and Stale()==0,tag..' S4: Show details gives exactly About\'s own document and no hidden part keeps text',Stale())
+  C.expect(opened.text<=aboutShort+aboutParts,tag..' S4: Show details gives text only to parts either document uses',opened.text..' for '..aboutShort..'+'..aboutParts)
   observed.about,observed.aboutBytes,observed.aboutFirstText=aboutParts,#about,seen.text
   Frames()
   Fits(tag..' S4 About')
   w.scroll:SetVerticalScroll(1)
   local want=AutoDocument()
-  local back,keys=Act(function() autoTab:Click() end)
-  C.guard(Shown()==want and Stale()==0 and Offset()==0,tag..' S4: the Auto tab shows the Auto document again, from its top',Offset())
+  local back=Act(function() autoTab:Click() end)
+  local autoShort=Parts()
+  C.guard(not w.detailsOpen and autoShort==w.document.shortCount and Stale()==0 and Offset()==0,
+   tag..' S4: the Auto tab opens Auto as its short article again, from its top',Offset())
+  C.expect(back.text<=aboutParts+autoShort,tag..' S4: coming back gives text only to parts either document uses',back.text)
+  -- The unchanged short article opened again: settled, closed, opened by
+  -- /nexus reference, which keeps the page as it was.
+  Frames()
+  Fits(tag..' S4 Auto again, its short article')
+  C.guard(Close(),tag..' S4: Close hides the window on the short article')
+  local brief,briefKeys=Act(function() SlashCmdList.NEXUS('reference') end)
+  C.expect(w:IsShown() and V.HelpOpenPage(w)=='rolling' and not w.detailsOpen and Parts()==autoShort
+   and brief.text==0 and brief.height==0 and brief.reads==0 and BlockLookups('rolling',briefKeys)==0,
+   tag..' S4: the unchanged short article is given no text or height, has no height read and resolves no block',
+   brief.text..' / '..brief.height..' / '..brief.reads..' / '..BlockLookups('rolling',briefKeys))
+  C.expect(Frames().reads==0,tag..' S4: and the frames after it read no height')
+  -- The Options row on the page that shows its short article: the details
+  -- open in place, without a Show details click.
+  local details,keys=OpenAuto()
+  C.guard(w.detailsOpen==true and w.details:GetText()==(L.Text('help.button.details_hide')) and Shown()==want and Stale()==0,
+   tag..' S4: the row shows the details of the Auto page again',Stale())
   C.expect(BlockLookups('rolling',keys)==0,tag..' S4: the Auto page resolves none of its blocks again',BlockLookups('rolling',keys))
-  C.expect(back.text<=autoParts+aboutParts,tag..' S4: coming back gives text only to parts either document uses',back.text)
-  observed.backText,observed.backLookups,observed.backReads=back.text,BlockLookups('rolling',keys),back.reads
+  C.expect(details.text<=autoShort+Parts(),tag..' S4: and gives text only to parts either document uses',details.text)
+  observed.backText,observed.backLookups,observed.backReads=details.text,BlockLookups('rolling',keys),details.reads
   Frames()
   Fits(tag..' S4 Auto again')
-  local again,aboutKeys=Act(function() aboutTab:Click() end)
+  local again=Act(function() aboutTab:Click() end)
+  C.expect(again.text<=autoParts+aboutShort,tag..' S4: About again gets text only in parts either document uses',again.text)
+  local _,aboutKeys=Details()
   C.guard(Shown()==about,tag..' S4: About shows its document again')
   C.expect(BlockLookups('about',aboutKeys)==0,tag..' S4: About resolves none of its blocks again',BlockLookups('about',aboutKeys))
-  C.expect(again.text<=autoParts+aboutParts,tag..' S4: and gives text only to parts either document uses',again.text)
   Frames()
   Fits(tag..' S4 About again')
   -- The control page opened again unchanged (/nexus reference keeps the page).
@@ -444,6 +505,7 @@ local function Session(language)
   local aboutTab,autoTab=Tab('about'),Tab('rolling')
   Act(function() aboutTab:Click() end)
   Act(function() autoTab:Click() end)
+  Details()
   -- No frame has run: the settle pass of this page has not finished.
   Close()
   local want=AutoDocument()
@@ -502,6 +564,7 @@ local function Session(language)
   unsteady=true
   Act(function() aboutTab:Click() end)
   Act(function() autoTab:Click() end)
+  Details()
   local document=Shown()
   local pass=Frames()
   local idle=Frames()
@@ -523,6 +586,7 @@ local function Session(language)
   local aboutTab,autoTab=Tab('about'),Tab('rolling')
   Act(function() aboutTab:Click() end)
   Act(function() autoTab:Click() end)
+  Details()
   local parts=assert(V.HelpParts(w))
   local document=Shown()
   -- A new layout of the Auto page. Its last part's readings do not agree for
@@ -577,10 +641,10 @@ local function LanguageSetAfterTheFirstShow()
   local w=_G.NexusHelpWindow
   early.shown=w~=nil and w:IsShown()
   Nexus.Help.Show('rolling')
-  early.auto=w~=nil and V.HelpDocument(w) or nil
+  early.auto=w~=nil and V.HelpDocument(V.HelpExpand(w)) or nil
   early.reference=Reference('rolling')
   Nexus.Help.Show('about')
-  early.about=w~=nil and V.HelpDocument(w) or nil
+  early.about=w~=nil and V.HelpDocument(V.HelpExpand(w)) or nil
   Nexus.Help.Hide()
  end)
  local L,P=Nexus.Localization,Nexus.Panel
@@ -602,7 +666,7 @@ local function LanguageSetAfterTheFirstShow()
   C.guard(want~=early.auto and want:sub(1,#early.reference)~=early.reference and V.HelpDocument(w)==want,
    tag..' S10: the Auto page shows the session language, not the text resolved before it was set')
   Nexus.Help.Show('about')
-  C.guard(V.HelpDocument(w)==Reference('about') and V.HelpDocument(w)~=early.about,
+  C.guard(V.HelpDocument(V.HelpExpand(w))==Reference('about') and V.HelpDocument(w)~=early.about,
    tag..' S10: and so does the About page')
   Nexus.Help.Hide()
  end)

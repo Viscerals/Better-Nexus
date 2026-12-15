@@ -23,9 +23,10 @@ discarded call. CrossFileMenuFlowTests do the same for one real flow that crosse
 Options menu (ui/Panel.lua builds the rows, ui/Theme.lua gives them to the client's EasyMenu):
 the listed fixture l10n_menu_reach unchanged, its click without expectations, no click, the
 row's text read and discarded in ui/Panel.lua, and the list never handed on in ui/Theme.lua.
-RenderedOutputRegressionTests run the unchanged checkout twice (the boot with the Auto command
-given twice, and the Options click) and four in-memory mutants of the same paths, on which the
-same check fails.
+RenderedOutputRegressionTests run the unchanged checkout three times (the boot with the Auto
+command given twice, the Options click, and every page of the Settings window for the rows the
+short Options menu left out) and four in-memory mutants of the first two, on which the same
+check fails.
 No file of the checkout is written. Synthetic offline evidence only.
 """
 import importlib.util, pathlib, sys, tempfile, unittest
@@ -355,9 +356,15 @@ if %s then button:GetScript('OnClick')(button) end
 #   chat    the boot's loaded line (core/MainLifecycle.lua) and the two answers of the Auto
 #           command, which core/Main.lua prints through its shared Say helper.
 #   menu    the rows of the Options menu after a real click: built in ui/Panel.lua, worded there
-#           and in ui/Readout.lua, ui/Theme.lua and core/Updates.lua, handed to the client's
-#           EasyMenu in ui/Theme.lua. Rows whose English another key also has are left out (the
-#           witness never tells twins apart), and so are the hover fields of a row.
+#           and in ui/Readout.lua, handed to the client's EasyMenu in ui/Theme.lua. Rows whose
+#           English another key also has are left out (the witness never tells twins apart),
+#           and so are the hover fields of a row.
+# The A + B prototype made that menu short. SETTINGS_ROWS are the keys of the rows it no longer
+# has that the Settings window shows as widget text instead (SETTINGS_DRIVER opens every page).
+# Nine keys the click used to show are on neither output and are no longer covered here: the
+# Appearance row (the window has a page for it, under its own key), the
+# three long random-roll lines and the save-this-run line (the window shows them only on hover),
+# the unset value word, the two Appearance titles and the Appearance summary.
 COVERED = {
     'widget': (
         'consent.body.onboarding_choices', 'consent.body.overwrite_risk',
@@ -378,34 +385,42 @@ COVERED = {
     ),
     'chat': ('command.chat.automation_off', 'command.chat.automation_on', 'main.chat.loaded'),
     'menu': (
-        'panel.menu.appearance', 'panel.menu.auto_explained', 'panel.menu.dps_records_show',
-        'panel.menu.hud_use_server_undetected', 'panel.menu.language_active',
-        'panel.menu.language_automatic', 'panel.menu.language_in_use', 'panel.menu.language_row_pending',
-        'panel.menu.language_saved_after_reload', 'panel.menu.language_title', 'panel.menu.log_viewer',
-        'panel.menu.notices_announce', 'panel.menu.notices_off', 'panel.menu.notices_on',
-        'panel.menu.notices_row_on_test', 'panel.menu.notices_stable_and_test',
-        'panel.menu.notices_stable_only', 'panel.menu.open_settings', 'panel.menu.reference',
-        'panel.menu.reset_position', 'panel.menu.section_help', 'panel.menu.section_notices',
-        'panel.menu.section_panel', 'panel.menu.section_session', 'panel.menu.setup_checklist',
+        'editor.menu.rarity_mode', 'panel.label.auto_state_off', 'panel.menu.auto_explained',
+        'panel.menu.language_active', 'panel.menu.language_automatic', 'panel.menu.language_in_use',
+        'panel.menu.language_row_pending', 'panel.menu.language_saved_after_reload',
+        'panel.menu.language_title', 'panel.menu.log_viewer', 'panel.menu.open_settings',
+        'panel.menu.reference', 'panel.menu.reset_position', 'panel.menu.section_help',
+        'panel.menu.section_notices', 'panel.menu.section_panel', 'panel.menu.section_session', 'panel.menu.setup_checklist',
         'panel.menu.setup_information', 'panel.menu.size_larger', 'panel.menu.size_reset',
         'panel.menu.size_row', 'panel.menu.size_smaller', 'panel.menu.support_report',
         'panel.note.language_automatic', 'panel.note.language_reload', 'panel.note.language_scope',
-        'panel.note.pause_scope', 'panel.note.pause_sent_may_finish', 'readout.menu.activate_never',
-        'readout.menu.allow_freeze', 'readout.menu.allow_reroll', 'readout.menu.auto_manage_tomes',
-        'readout.menu.auto_reference', 'readout.menu.auto_selected_off', 'readout.menu.banish',
-        'readout.menu.lock_echoes', 'readout.menu.orb_never', 'readout.menu.random_roll',
-        'readout.menu.random_roll_limits', 'readout.menu.random_roll_rule', 'readout.menu.save_run',
-        'readout.menu.take_needed', 'readout.value.setting_off', 'readout.value.setting_on',
-        'readout.value.setting_unset_acts_off', 'theme.label.palette_amethyst', 'theme.label.palette_auric',
-        'theme.label.palette_ember', 'theme.label.palette_emerald', 'theme.label.palette_graphite',
-        'theme.label.palette_sapphire', 'theme.label.style_slate', 'theme.label.style_vista',
-        'theme.menu.colour_choice', 'theme.menu.colour_default', 'theme.menu.colour_title',
-        'theme.menu.opacity_choice', 'theme.menu.opacity_default', 'theme.menu.style_default',
-        'theme.menu.style_title', 'theme.value.hue_blue', 'theme.value.hue_gold', 'theme.value.hue_gray',
-        'theme.value.hue_green', 'theme.value.hue_orange', 'theme.value.hue_purple', 'theme.value.summary',
-        'update.menu.no_verified_info',
+        'panel.note.pause_scope', 'panel.note.pause_sent_may_finish', 'readout.menu.allow_freeze',
+        'readout.menu.allow_reroll', 'readout.menu.auto_manage_tomes', 'readout.value.setting_on',
+        'update.menu.no_verified_info', 'workspace.tab.records',
     ),
 }
+SETTINGS_ROWS = (
+    'panel.menu.dps_records_show', 'panel.menu.hud_use_server_undetected', 'panel.menu.notices_announce',
+    'panel.menu.notices_off', 'panel.menu.notices_on', 'panel.menu.notices_row_on_test',
+    'panel.menu.notices_stable_and_test', 'panel.menu.notices_stable_only', 'readout.menu.activate_never',
+    'readout.menu.auto_reference', 'readout.menu.auto_selected_off', 'readout.menu.banish',
+    'readout.menu.lock_echoes', 'readout.menu.orb_never', 'readout.menu.take_needed',
+    'readout.value.setting_off', 'theme.label.palette_amethyst', 'theme.label.palette_auric',
+    'theme.label.palette_ember', 'theme.label.palette_emerald', 'theme.label.palette_graphite',
+    'theme.label.palette_sapphire', 'theme.label.style_slate', 'theme.label.style_vista',
+    'theme.menu.colour_choice', 'theme.menu.colour_default', 'theme.menu.opacity_choice',
+    'theme.menu.opacity_default', 'theme.menu.style_default', 'theme.value.hue_blue',
+    'theme.value.hue_gold', 'theme.value.hue_gray', 'theme.value.hue_green', 'theme.value.hue_orange',
+    'theme.value.hue_purple',
+)
+# The same boot without the Options click, then the page of every section of the Settings window
+# (a page shows every row of its categories at once).
+SETTINGS_DRIVER = MENU_DRIVER % 'false' + r'''
+local W = assert(Nexus.SettingsWindow, 'the Settings window')
+for _, id in ipairs(W.Sections()) do
+    W.Show(id); H.Advance(.2, .1)
+end
+'''
 # The driver of the widget and chat paths: the boot, then the Auto command twice (on, then off).
 BOOT_DRIVER = DRIVER_HEAD + r'''
 SlashCmdList.NEXUS('auto'); H.Advance(.2, .1)
@@ -809,7 +824,7 @@ class CrossFileMenuFlowTests(unittest.TestCase):
     def on_menu(record):
         return sorted(key for key, outputs in record['rendered'].items() if 'menu' in outputs)
 
-    def test_the_real_click_puts_the_rows_of_three_files_on_the_menu_output(self):
+    def test_the_real_click_puts_the_rows_of_two_files_on_the_menu_output(self):
         for name in ('fixture', 'click'):
             with self.subTest(driver=name):
                 record = self.run_record(name)
@@ -819,10 +834,10 @@ class CrossFileMenuFlowTests(unittest.TestCase):
                 self.assertTrue(record['requests'][MENU_KEY]['marked'])
                 self.assertEqual({site.rpartition(':')[0] for site in record['requests'][MENU_KEY]['sites']},
                                  {MENU_PANEL})
-                # Rows worded in each of the three files arrive through the one hand-over.
+                # Rows worded in each of the two files arrive through the one hand-over.
                 files = {site.rpartition(':')[0] for key in shown for site in record['requests'][key]['sites']}
-                self.assertLessEqual({MENU_PANEL, MENU_THEME, 'ui/Readout.lua'}, files)
-                self.assertGreaterEqual(len(shown), 60)
+                self.assertLessEqual({MENU_PANEL, 'ui/Readout.lua'}, files)
+                self.assertGreaterEqual(len(shown), len(COVERED['menu']))
                 # Every optional pack returns its own entry for the row.
                 self.assertEqual(record['requests'][MENU_KEY]['languages'], record['packs'])
                 self.assertGreater(len(record['packs']), 1)
@@ -903,6 +918,8 @@ class RenderedOutputRegressionTests(unittest.TestCase):
         cls.runs = {
             'boot': W.run_driver(ROOT, 'boot', cls.luajit, driver_path=cls.boot),
             'menu': W.run_driver(ROOT, 'click', cls.luajit, driver_path=cls.click),
+            'settings': W.run_driver(ROOT, 'settings', cls.luajit,
+                                     driver_path=cls.write('settings.lua', SETTINGS_DRIVER)),
         }
 
     @classmethod
@@ -935,6 +952,16 @@ class RenderedOutputRegressionTests(unittest.TestCase):
             with self.subTest(output=output):
                 self.assert_shown(self.runs[run], output)
 
+    def test_the_rows_the_short_menu_left_out_are_shown_in_the_settings_window(self):
+        result = self.runs['settings']
+        self.assertEqual((result['status'], result['detail']), ('PASS', ''))
+        self.assertEqual(not_shown(result['record'], 'widget', SETTINGS_ROWS), [],
+                         'rows moved off the Options menu that the Settings window no longer shows')
+        # They are rows the click no longer shows, and declared keys.
+        self.assertEqual(list(SETTINGS_ROWS), sorted(set(SETTINGS_ROWS)))
+        self.assertEqual(len(not_shown(self.runs['menu']['record'], 'menu', SETTINGS_ROWS)), 35)
+        self.assertLessEqual(set(SETTINGS_ROWS), set(W.declared_keys(ROOT)))
+
     def test_the_covered_keys_are_declared_keys_and_not_the_catalog(self):
         declared = W.declared_keys(ROOT)
         for output, keys in COVERED.items():
@@ -942,9 +969,9 @@ class RenderedOutputRegressionTests(unittest.TestCase):
                 self.assertEqual(list(keys), sorted(set(keys)))
                 self.assertLessEqual(set(keys), set(declared))
         self.assertEqual({output: len(keys) for output, keys in COVERED.items()},
-                         {'widget': 37, 'chat': 3, 'menu': 76})
-        self.assertEqual(len(set().union(*COVERED.values())), 116)
-        # Stated limit: these are 116 of the declared keys, not all of them.
+                         {'widget': 37, 'chat': 3, 'menu': 35})
+        self.assertEqual(len(set().union(*COVERED.values())), 75)
+        # Stated limit: these are 75 of the declared keys, not all of them.
         self.assertGreater(len(declared), 4000)
 
     def test_a_text_read_and_discarded_or_never_handed_on_fails_the_same_check(self):

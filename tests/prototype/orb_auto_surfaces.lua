@@ -166,7 +166,13 @@ do
  check(hub:find('a run continues. Use Stop.',1,true)~=nil,'6: the main panel Orbs hover names Stop: '..hub)
  clean('6 main panel Orbs hover',hub)
  Nexus.Help.Show('orbs')
- local page=NexusHelpWindow.body:GetText() or ''
+ -- The Orbs topic opens as its short article; the page's complete text is
+ -- under Show details. Both are read.
+ local V=dofile('tests/prototype/view_regression_support.lua')
+ local short=V.HelpShort(NexusHelpWindow)
+ check(short:find('Press Stop to end a run.',1,true)==1,'6: the Help Orbs short article names Stop: '..short)
+ clean('6 Help Orbs short article',short)
+ local page=V.HelpDocument(V.HelpExpand(NexusHelpWindow))
  check(page:find('There is no maximum to set',1,true)~=nil,'6: the Help Orbs page says there is no maximum')
  clean('6 Help Orbs page',page)
  Nexus.Help.Hide()

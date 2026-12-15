@@ -194,15 +194,24 @@ local function Windows(tag,russian)
  check(Nexus.Panel.Render(PANEL_MODEL),tag..': the main panel renders')
  local out={}
  local function Tabs(id,frame,active)
-  local tabs=frame._workspaceTabs
-  if not check(type(tabs)=='table' and tabs.plan and tabs.builds and tabs.records,tag..': the '..id..' window has the workspace tabs') then return end
-  for _,key in ipairs({'plan','builds','records'}) do
-   local tab,label=tabs[key],L.Text(key=='plan' and 'workspace.tab.plan' or key=='builds' and 'workspace.tab.explore' or 'workspace.tab.records')
+  -- Both of Explore's views stand under the Explore tab; the view switch
+  -- (Builds, Records) names the open one.
+  local tabs,views=frame._workspaceTabs,frame._workspaceViews
+  if not check(type(tabs)=='table' and tabs.plan and tabs.builds and type(views)=='table' and views.builds and views.records,
+   tag..': the '..id..' window has the workspace tabs and the view switch') then return end
+  local shown={
+   {key='plan',tab=tabs.plan,label=L.Text('workspace.tab.plan'),open=false},
+   {key='builds',tab=tabs.builds,label=L.Text('workspace.tab.explore'),open=true},
+   {key='view builds',tab=views.builds,label=L.Text('leaderboard.button.nav_builds'),open=active=='builds'},
+   {key='view records',tab=views.records,label=L.Text('workspace.tab.records'),open=active=='records'},
+  }
+  for _,entry in ipairs(shown) do
+   local key,tab,label=entry.key,entry.tab,entry.label
    local text=tostring(tab:GetText())
    -- The open tab's label is gold, the others plain: in every language.
-   check(text==(key==active and '|cffffd200'..label..'|r' or label),tag..': '..id..' tab '..key..' shows its label, gold when open',text)
+   check(text==(entry.open and '|cffffd200'..label..'|r' or label),tag..': '..id..' tab '..key..' shows its label, gold when open',text)
    check(ButtonFonts(tab)==(russian and 'bundled' or 'client'),
-    tag..': '..id..' tab '..key..' ('..(key==active and 'open' or 'not open')..') holds '..(russian and 'bundled' or 'client')..' state fonts',
+    tag..': '..id..' tab '..key..' ('..(entry.open and 'open' or 'not open')..') holds '..(russian and 'bundled' or 'client')..' state fonts',
     ButtonFonts(tab))
    local own=tab:GetFontString()
    check(own and Face(own)==(russian and BUNDLED or CLIENT_FACE) and Size(own)==12,
@@ -221,12 +230,10 @@ local function Windows(tag,russian)
   Tabs('Explore',library,'builds')
   out.explore=Read(library)
  end
- -- Records: through the Explore tab of the Build Library (the real click).
- if library and library._workspaceTabs and library._workspaceTabs.records then
-  library._workspaceTabs.records:Click()
- end
+ -- Records: through the Build Library's view switch (the real click).
+ if library and library._workspaceViews then library._workspaceViews.records:Click() end
  local records=NexusLeaderboardFrame
- if check(records and records:IsShown(),tag..': the Records tab opens the Leaderboard') then
+ if check(records and records:IsShown(),tag..': the Records view opens the Leaderboard') then
   Tabs('Records',records,'records')
   -- Another header pass (a re-layout) leaves the tabs as they are.
   if records._workspaceHeader then

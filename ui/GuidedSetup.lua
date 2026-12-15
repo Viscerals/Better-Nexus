@@ -1337,6 +1337,20 @@ function VIEW.auto(g, s, ctx, c, y)
     return y
 end
 
+-- The guide from its first step again, with a route chosen when one is given
+-- (what a click on that route's Welcome row does); Continue is still the
+-- player's.
+local function Restart(g, path)
+    note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay()
+    if path then g.SetPath(path) end
+end
+
+-- After a look-around the next thing is the setup route: the summary's
+-- primary action is named for it and restarts the guide with it chosen.
+local function SetupRoute(id, s, c)
+    return id == 'summary' and s.path == 'explore' and ((c.welcome or {}).paths or {})[1] or nil
+end
+
 function VIEW.summary(g, s, ctx, c, y)
     local fin, b = c.finish or {}, c.buttons or {}
     local sm = ctx.summary
@@ -1459,14 +1473,11 @@ function VIEW.summary(g, s, ctx, c, y)
             y = y - 3 - Actions({{label = l.open, act = function() U.Lesson(id) end}}, PAD + 10, y - 3, CW - 10) - GAP
         end
     end
-    -- After a look-around the next thing is the setup route, so the same
-    -- restart is named for it and opens Welcome with that route chosen
-    -- (what a click on its row does); Continue is still the player's.
-    local setup = explore and ((c.welcome or {}).paths or {})[1] or nil
-    y = y - Actions({{label = setup and setup.title or b.replay, act = function()
-        note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay()
-        if setup then g.SetPath(setup.id) end
-    end}}, PAD, y - 2, CW) - GAP
+    -- A look-around's restart is the footer's primary action (SetupRoute);
+    -- any other summary offers the plain restart here.
+    if not explore then
+        y = y - Actions({{label = b.replay, act = function() Restart(g) end}}, PAD, y - 2, CW) - GAP
+    end
     return y
 end
 
@@ -2175,10 +2186,17 @@ local function RenderPass()
         local shown = ShownWishlist(s)
         y = y - Text(shown and Fmt(tw.selected, Name(shown.name)) or tw.selectedNone, EDGE, y, rowW, 'body', TEXT) - 6
     end
-    FooterButton(f.next, {label = id == 'summary' and b.finish or b.next, enabled = canNext, primary = true,
+    -- A finished look-around changed nothing, so its primary action is the
+    -- setup route and Close guide is one of the links under it.
+    local setup = SetupRoute(id, s, c)
+    local function Finish() note = nil; U.Close('finish') end
+    FooterButton(f.next, {label = setup and setup.title or id == 'summary' and b.finish or b.next,
+        enabled = canNext, primary = true,
         act = function()
+            if setup then return Restart(g, setup.id) end
+            if id == 'summary' then return Finish() end
             note = nil
-            if id == 'summary' then U.Close('finish') else g.Next() end
+            g.Next()
         end}, 60, rowW)
     f.next:SetWidth(rowW)
     f.next:SetPoint('TOPLEFT', f, 'TOPLEFT', EDGE, y)
@@ -2188,7 +2206,9 @@ local function RenderPass()
     if pos > 1 then
         links[#links + 1] = {f.back, FooterButton(f.back, {label = b.back, act = function() note = nil; g.Back() end}, 70, rowW)}
     else f.back:Hide() end
-    if g.SKIPPABLE[id] then
+    if setup then
+        links[#links + 1] = {f.skip, FooterButton(f.skip, {label = b.finish, act = Finish}, 60, rowW)}
+    elseif g.SKIPPABLE[id] then
         links[#links + 1] = {f.skip, FooterButton(f.skip, {label = b.skip, act = function() note = nil; g.Skip() end}, 60, rowW)}
     else f.skip:Hide() end
     links[#links + 1] = {f.later, FooterButton(f.later, {label = b.later, tip = ctx.kept == 'saved' and b.closeTip
@@ -2584,6 +2604,22 @@ function U.Replay()
     if g then g.Replay() end
     view.lesson, view.checklist = nil, false
     ResetImport()
+    return U.Show()
+end
+-- The panel's Set up Nexus (ui/Panel.lua): the coach on a setup route. A
+-- place on the look-around route starts again at Welcome with the setup route
+-- chosen (what that route's own Finish offers), and a Welcome with no route
+-- yet has it chosen; a setup already under way resumes at its step. Continue
+-- is still the player's. It refuses over an Auto warning as U.Show does,
+-- before anything is reset, and leaves a place that is still loading alone.
+function U.ShowSetup()
+    local warning = Nexus.OverwriteWarning
+    if warning and type(warning.IsOpen) == 'function' and warning.IsOpen() then return false, 'warning-open' end
+    local g = Core()
+    if g and (type(g.Resume) ~= 'function' or g.Resume() ~= 'loading') then
+        local path = g.State().path
+        if path == 'explore' then Restart(g, 'new') elseif path == nil then g.SetPath('new') end
+    end
     return U.Show()
 end
 function U.Hide() if frame then frame.waiting, frame.waitingKind, frame.planAsk = nil, nil, nil; frame:Hide() end end

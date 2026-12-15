@@ -745,7 +745,8 @@ end
 -- "info" (shown, not changeable here), "toggle" (`checked` is the current
 -- value; `command` is present for toggles backed by an existing /nexus setter),
 -- "editor" (the option lives in the Wishlist editor) or "help". Pure. `text`
--- is display copy; `kind`, `key` and `command` are the row's identity.
+-- is display copy; `kind`, `key` and `command` are the row's identity. A long
+-- toggle also carries `short`, its reviewed short label for a narrow menu.
 function M.AutomationSettingsRows(facts)
     facts = type(facts) == "table" and facts or {}
     local s = facts.settings
@@ -785,7 +786,8 @@ function M.AutomationSettingsRows(facts)
             "Auto-pick by rarity: " .. lv
             .. "; no Wishlist, levels 2-79: takes the highest-rarity offer (first current offer on a tie);"
             .. " needs Auto ON and autoPick; optional, off by default; no new pick at 80; no reroll or spending"),
-            {key = "autoPickLeveling", checked = on, command = on and "leveling off" or "leveling on"})
+            {key = "autoPickLeveling", checked = on, command = on and "leveling off" or "leveling on",
+                short = T("editor.menu.rarity_mode", "No Wishlist: auto-pick by rarity")})
     end
     local v = OnOff(s, "autoPick")
     Add("info", Permission("readout.menu.take_needed", "autoPick", v,
@@ -805,7 +807,8 @@ function M.AutomationSettingsRows(facts)
         "Activate a Saved Build: never (the saved autoActivate value is not used)"))
     Add("info", T("readout.menu.orb_never", "Orb runs: never by Auto; each needs its own approval in Orbs"))
     if facts.readOnly then
-        Add("info", T("readout.menu.read_only", "Saved data is read-only: a change lasts this session only"))
+        Add("info", T("readout.menu.read_only", "Saved data is read-only: a change lasts this session only"),
+            {key = "readOnly"})
     end
     -- The manual's Auto page, named Reference (Help is the guided coach).
     Add("help", T("readout.menu.auto_reference", "What Auto may do (Reference)..."))

@@ -338,11 +338,12 @@ local function Wide(words,kind) return G.Length(G.Visible(words))*CHAR*Role(kind
 -- where 14 design pixels are fewer units: under about 1.5).
 local function LabelRoom() return math.max(Design(14),14) end
 -- Header line 1 as the draft sizes it, from the controls' own words: Close
--- 24 pixels, Options its shown label and its room (LabelRoom), the Auto
--- control the widest of its three labels and 16 (never under the 12 units
--- its label fit keeps clear), each held to three tenths of the panel, the
--- three 6 apart; the title from 6 after the grip to 6 before the Auto
--- control.
+-- 24 pixels, Options its shown label and its room (LabelRoom), held to three
+-- tenths of the panel, the two 6 apart; the title from 6 after the grip to 6
+-- before Options. The A + B prototype: the Auto control is not on line 1 (it
+-- has the header's Auto row, AutoRow below); its own width is still the
+-- widest of its three labels (Stop, Start and the unknown mark) and 16,
+-- never under the 12 units its label fit keeps clear.
 -- Typography correction: the words on a control are the panel's 11-unit
 -- secondary role (CONTROL), a step under the names and values, so a control
 -- is as wide as its words are in that role. EXPECT: these widths were worked
@@ -351,15 +352,22 @@ local CONTROL='secondary'
 local function Line1()
  local limit=math.floor(NexusPanel:GetWidth()*0.3)
  local widest=0
- for _,key in ipairs({'panel.button.auto_on','panel.button.auto_off','panel.button.auto_unknown'}) do
+ for _,key in ipairs({'orb.button.stop','orb.button.start','panel.button.auto_unknown'}) do
   widest=math.max(widest,Wide((Nexus.Localization.Text(key)),CONTROL))
  end
  local s={edge=Inset(),close=Design(24),gap=Design(6),grip=Grip(),height=Design(22)}
  s.options=math.min(limit,math.ceil(Wide(NexusPanel._menuBtn:GetText() or '',CONTROL))+LabelRoom())
  s.auto=math.min(limit,math.ceil(widest)+math.max(Design(16),12))
- s.reserved=s.edge+s.close+s.gap+s.options+s.gap+s.auto+s.gap
+ s.reserved=s.edge+s.close+s.gap+s.options+s.gap
  s.titleLeft=s.edge+s.grip+s.gap
  return s
+end
+-- The header's Auto row (the A + B prototype), 2 pixels under the Wishlist
+-- row: the draft's 22 pixels of a header control, or what the state words
+-- or the shown control need where one wraps. The header closes 5 under it.
+local function AutoRow()
+ local control=NexusPanel._autoBtn
+ return math.max(Span(73,95),NexusPanel._contextAutoState:GetHeight(),control:IsShown() and control:GetHeight() or 0)
 end
 -- The compact offer heading while the player chooses (Auto OFF, offers
 -- shown): "Your offers", and at the right end of its row the destination in
@@ -1791,11 +1799,12 @@ C.scenario('N9 the wrapped Wishlist line is measured again when only the font ch
  local function Fit() return line:GetHeight(),math.max(Span(51,71),math.ceil(line:GetStringHeight())) end
  local function Header() return NexusPanel._responsiveLayout.boxes.header.h end
  -- The header box from its own lines, as the draft spaces them: the title's
- -- row, 2 pixels, the Build line, 2 pixels, the Wishlist line and the 5
- -- pixels under it. (It was line 1's 26 units, the Build line, 2 units, the
- -- Wishlist line and 4 units.)
+ -- row, 2 pixels, the Build line, 2 pixels, the Wishlist line, 2 pixels, the
+ -- Auto row (AutoRow) and the 5 pixels under it. (It was line 1's 26 units,
+ -- the Build line, 2 units, the Wishlist line and 4 units.)
  local function Lines()
-  return NexusPanel._contextTitle:GetHeight()+Span(27,29)+NexusPanel._contextBuild:GetHeight()+Span(49,51)+line:GetHeight()+Span(71,76)
+  return NexusPanel._contextTitle:GetHeight()+Span(27,29)+NexusPanel._contextBuild:GetHeight()+Span(49,51)+line:GetHeight()
+   +Span(71,73)+AutoRow()+Span(95,100)
  end
  -- The screen and the chosen size this fixture sets to hold the width, put
  -- back below.
@@ -1997,14 +2006,16 @@ C.scenario('N10 the title is one fixed role and whole with every state cue: it w
       C.expect(math.abs(height-titleRow)<=0.01,tag..': the title box is its measured height (at least line 1\'s row), no taller',
        tostring(height)..' / '..tostring(titleRow))
       -- The draft's header under the title: 2 pixels, the Build row, 2
-      -- pixels, the Wishlist row and 5 pixels to the header's end. (The
+      -- pixels, the Wishlist row, 2 pixels, the Auto row (the A + B
+      -- prototype) and 5 pixels to the header's end. (The
       -- literals that stood here were the former header's: the Build row at
       -- 32 and more by what the title gained, and 4 units under the
       -- Wishlist row.)
       C.expect(build~=nil and wishlist~=nil and rect[2]==DesignY(5) and build[2]==DesignY(5)+TitleRow()+gained+Span(27,29)
        and build[2]==rect[4]+Span(27,29) and wishlist[2]==build[4]+Span(49,51)
-       and header.y==DesignY(5) and (header.y+header.h)==wishlist[4]+Span(71,76),
-       tag..': the Build row starts 2 pixels under the whole title, the Wishlist row 2 pixels under it, and the header box closes 5 pixels under that',
+       and header.y==DesignY(5) and layout.headerAutoY==wishlist[4]+Span(71,73)
+       and (header.y+header.h)==layout.headerAutoY+AutoRow()+Span(95,100),
+       tag..': the Build row starts 2 pixels under the whole title, the Wishlist row 2 pixels under it, the Auto row 2 pixels under that, and the header box closes 5 pixels under it',
        'title '..Text(rect)..' build '..Text(build)..' wishlist '..Text(wishlist)..' header y='..tostring(header.y)..' h='..tostring(header.h))
       C.expect(math.abs((Top(NexusPanel._switchBtn) or -1)-build[2])<=0.01 and math.abs((Top(NexusPanel._contextChange) or -1)-wishlist[2])<=0.01,
        tag..': My Builds and Change stay at the top of their own rows',
@@ -2017,10 +2028,10 @@ C.scenario('N10 the title is one fixed role and whole with every state cue: it w
       -- while the controls' words were the primary role; 100 with them in
       -- the control role: 284 less the 151 reserved and the title's 33.)
       local line1,drawn=P.HeaderSlots(),Line1()
-      C.expect(slot==NexusPanel:GetWidth()-drawn.reserved-drawn.titleLeft and (NexusPanel:GetWidth()~=284 or slot==100)
+      C.expect(slot==NexusPanel:GetWidth()-drawn.reserved-drawn.titleLeft and (NexusPanel:GetWidth()~=284 or slot==165)
        and line1.reserved==drawn.reserved and line1.titleLeft==drawn.titleLeft
        and rect~=nil and rect[1]==drawn.titleLeft and rect[2]==DesignY(5),
-       tag..': the title keeps its slot (from 6 pixels after the grip, 5 pixels under the top, to the Auto control: 100 units in the 284-unit panel)',
+       tag..': the title keeps its slot (from 6 pixels after the grip, 5 pixels under the top, to Options: 165 units in the 284-unit panel)',
        Text(rect)..' slot '..tostring(slot)..' reserved '..tostring(line1.reserved)..' / '..tostring(drawn.reserved))
       -- The grip: at the body's inset, the draft's 24 pixels and never
       -- under 24 x 24 units, centred on line 1's row for its controls (the
@@ -2042,7 +2053,9 @@ C.scenario('N10 the title is one fixed role and whole with every state cue: it w
    end
    if held then P.ResetPanelScale();UIParent:SetSize(w0,h0) end
   end
-  C.setup(wrapped>=6,'N10: fixture: several of these titles need more than one line',wrapped)
+  -- (The A + B prototype: 6 of them wrapped in the 100-unit slot beside the
+  -- Auto control; the slot reaches Options now, and 5 still do.)
+  C.setup(wrapped>=5,'N10: fixture: several of these titles need more than one line',wrapped)
   C.expect(rawget(title,'_nonSpaceWrap')==true,'N10: the title may also break inside a word longer than its slot (a long localized cue is not cut)',
    tostring(rawget(title,'_nonSpaceWrap')))
   -- The line-1 slots at the reference size. EXPECT: the guard that stood
@@ -2063,10 +2076,10 @@ C.scenario('N10 the title is one fixed role and whole with every state cue: it w
   SetNative(10)
   local s=C.setup(Render(Play())==true,'N10: fixture: the Play panel at native 10 again') and P.HeaderSlots() or {}
   local drawn=Line1()
-  C.expect(s.reserved==drawn.reserved and s.reserved==151 and s.titleLeft==drawn.titleLeft and s.titleLeft==33
+  C.expect(s.reserved==drawn.reserved and s.reserved==86 and s.titleLeft==drawn.titleLeft and s.titleLeft==33
    and s.height==Design(22) and s.height==15 and s.top==DesignY(5)+math.floor((22-15)/2) and s.top==6
    and s.gripWidth==24 and s.gripHeight==24,
-   'N10: at the reference size the header line 1 slots are the compact draft\'s: the controls\' own widths, 151 units reserved, the title from 33',
+   'N10: at the reference size the header line 1 slots are the compact draft\'s: the controls\' own widths, 86 units reserved, the title from 33',
    tostring(s.top)..' '..tostring(s.height)..' '..tostring(s.reserved)..' '..tostring(s.titleLeft)..' '..tostring(s.gripWidth)..'x'..tostring(s.gripHeight))
   C.guard(NATIVE.nativeSets==0,'N10: no game font object is set',NATIVE.nativeSets)
  end)
@@ -2607,11 +2620,11 @@ C.scenario('M1 the setup and completion texts are measured: whole at native 16 a
       -- and under the hint, the buttons, the footer and the panel's end are
       -- as they were.)
       C.expect(b.setupTitle.x==Inset()
-       and Apart(b.setupTitle,b.setupHint,5) and Apart(b.setupHint,b.setupAssign,5)
+       and Apart(b.setupTitle,b.setupHint,5) and Apart(b.setupHint,b.setupGuide,5) and Apart(b.setupGuide,b.setupAssign,5)
        and Apart(b.setupAssign,b.setupCreate,5) and Apart(b.setupCreate,b.footer,12)
        and NexusPanel:GetHeight()==layout.height and Drawn(6,layout.height-(b.footer.y+b.footer.h)),
-       tag..': the hint and both buttons follow one 5-pixel block gap apart, the footer 12 pixels under them, and the panel ends 6 pixels under the footer',
-       tostring(b.setupHint.y)..' / '..tostring(b.setupAssign.y)..' / '..tostring(b.setupCreate.y)..' / '..tostring(b.footer.y)
+       tag..': the hint, Set up Nexus (the A + B prototype) and both buttons follow one 5-pixel block gap apart, the footer 12 pixels under them, and the panel ends 6 pixels under the footer',
+       tostring(b.setupHint.y)..' / '..tostring(b.setupGuide and b.setupGuide.y)..' / '..tostring(b.setupAssign.y)..' / '..tostring(b.setupCreate.y)..' / '..tostring(b.footer.y)
        ..' in '..tostring(NexusPanel:GetHeight()))
      end
     end
@@ -2866,10 +2879,10 @@ C.scenario('N8 display-only cards, collapsed Details and the passive grip are un
  C.expect(s.top==DesignY(5)+math.floor((controls-Design(22))/2) and s.height==Design(22) and s.gap==Design(6) and s.gap==6
   and s.edge==Inset() and s.edge==8 and s.closeWidth==Design(24) and s.closeWidth==26
   and s.options==drawn.edge+drawn.close+drawn.gap and s.optionsWidth==drawn.options and s.optionsWidth==83
-  and s.auto==s.options+s.optionsWidth+drawn.gap and s.autoWidth==drawn.auto and s.autoWidth==95
-  and s.reserved==drawn.reserved and s.reserved==230 and s.titleLeft==drawn.titleLeft and s.titleLeft==40
+  and s.auto==nil and s.autoWidth==drawn.auto and s.autoWidth==85
+  and s.reserved==drawn.reserved and s.reserved==129 and s.titleLeft==drawn.titleLeft and s.titleLeft==40
   and s.gripX==Inset() and s.gripWidth==Grip() and s.gripHeight==Grip() and Grip()==26,
-  'N8: the header line 1 slots are the compact draft\'s at this text scale: each control as wide as its words need, 230 units reserved, the title from 40',
+  'N8: the header line 1 slots are the compact draft\'s at this text scale: each control as wide as its words need, 129 units reserved (the A + B prototype: the Auto control, 85 wide for its own labels, is not on line 1), the title from 40',
   tostring(s.top)..' '..tostring(s.height)..' '..tostring(s.gap)..' '..tostring(s.edge)..' '..tostring(s.closeWidth)..' '..tostring(s.options)..'+'
   ..tostring(s.optionsWidth)..' '..tostring(s.auto)..'+'..tostring(s.autoWidth)..' '..tostring(s.reserved)..' '..tostring(s.titleLeft)..' '..tostring(s.gripWidth))
  local grip=P.EnsureHeaderGrip()

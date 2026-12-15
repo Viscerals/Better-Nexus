@@ -23,6 +23,7 @@
 -- native frame timing and visuals are NOT_RUN.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local printable=V.printable
 local C=V.Checker('community_scroll_same_window')
@@ -54,8 +55,8 @@ local function Settle()
  end
  return nil
 end
-if frame._classDropBtn:GetText()~='All Classes' then Click(frame._classDropBtn) end
-if frame._scopeBtn:IsEnabled() then Click(frame._scopeBtn) end
+LF.Set(frame,'class',false)
+LF.Set(frame,'mine',false)
 C.setup(Settle()~=nil,'fixture: the Community projection settles')
 local function Stats() return CB.VirtualStats() end
 C.setup((tonumber(Stats().results) or 0)>=#NAMES,'fixture: every fixture build is listed',Stats().results)

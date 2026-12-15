@@ -150,8 +150,8 @@ C.scenario('A6 Options > Auto explained opens every disclosure with the current 
  row.func(row)
  local f=NexusHelpWindow
  C.expect(f and f:IsShown() and V.Plain(f.title:GetText()):find('Auto',1,true)~=nil,'A6: it opens the Help Auto page',f and f.title:GetText())
- -- The whole shown Auto page (all of Help's parts, V.HelpShown), with the
- -- "Auto right now" details appended at its end.
+ -- The row opens the Auto page with its complete text shown (no Show details
+ -- click; V.HelpShown only reads), the "Auto right now" details at its end.
  local body=V.HelpShown(f)
  for _,want in ipairs({'Automation and enabled actions','consume charges or change saved-build state',
   'Locked-Echo slot','management is a separate opt-in','Orb runs require separate approval',
@@ -177,15 +177,18 @@ C.scenario('A7 Options > Questions (FAQ) opens short answers; its tab fits',func
  if not C.expect(row~=nil and type(row.func)=='function','A7: Options offers Questions (FAQ)') then return end
  row.func(row)
  local f=NexusHelpWindow
- local body=V.HelpShown(f)
+ local body=V.HelpShown(V.HelpExpand(f))
  C.expect(f:IsShown() and V.Plain(f.title:GetText()):find('Questions',1,true)~=nil,'A7: it opens the FAQ page',f.title:GetText())
  for _,want in ipairs({'What do I do next?','assigned Wishlist','example','Auto','Sync','Pause Nexus for this session',
   'Hide Nexus Panel','get back','memory','Main panel size'}) do
   C.expect(body:find(want,1,true)~=nil,'A7: the FAQ answers: '..want)
  end
- local last=f.tabs[#f.tabs]
- local r=G.Rect(last,f)
- C.expect(V.Plain(last:GetText())=='FAQ' and r[3]<=f:GetWidth()-20,'A7: the FAQ tab is inside the window',G.Text(r))
+ -- Questions stands seventh in the list, before About; the last entry is
+ -- inside the window too.
+ local faq,last=f.tabs[7],f.tabs[#f.tabs]
+ local r,bottom=G.Rect(faq,f),G.Rect(last,f)
+ C.expect(Nexus.Help.Pages[7].id=='faq' and V.Plain(faq:GetText())=='FAQ' and r[3]<=f:GetWidth()-20
+  and G.Inside(bottom,G.Rect(f,f)),'A7: the FAQ tab is inside the window',G.Text(r)..' '..G.Text(bottom))
  Nexus.Help.Hide()
 end)
 
@@ -212,7 +215,8 @@ C.scenario('A9 no Wishlist with Auto-pick by rarity on: the real Auto button is 
  for _,level in ipairs({2,40,79}) do
   local button,label=Bare(level,false)
   C.expect(button,'A9: level '..level..': the Auto button is shown without a Wishlist')
-  C.expect(not label,'A9: level '..level..': no plain Auto label stands in for the button')
+  -- The A + B prototype: the plain state words keep their row beside the button; they never replace it.
+  C.expect(label,'A9: level '..level..': the plain Auto state words stand beside the button, not in its place')
  end
  C.guard(not AutoOn() and #H.actions==actions,'A9: showing the button turns nothing on')
  Bare(40,false);Click()
@@ -267,7 +271,7 @@ C.scenario('A12 a view with a Wishlist does not depend on the option',function()
  local on=Views()
  SlashCmdList.NEXUS('leveling off')
  C.guard(on==off,'A12: the same Auto button and label with the option on and off',off..' | '..on)
- C.guard(off:find('40:false=true/false',1,true)~=nil,'A12: level 40 with a Wishlist and Auto OFF shows the button',off)
+ C.guard(off:find('40:false=true/true',1,true)~=nil,'A12: level 40 with a Wishlist and Auto OFF shows the button beside the state words',off)
  P.Render(Model({auto=false}))
  C.guard(not AutoOn() and #H.actions==actions,'A12: Auto is OFF and nothing was performed')
 end)
@@ -351,7 +355,7 @@ C.scenario('A14 no Wishlist while Auto-pick by rarity picks: the Wishlist line s
  Shows({randomRoll=ABSENT})
  C.guard(LineHover()==NONE,'A14: without Random rolling the hover is the fact alone, as before',LineHover())
  Shows()
- C.guard(Button() and not Label(),'A14: the Auto button is still the control')
+ C.guard(Button() and Label(),'A14: the Auto button is still the control, beside the state words')
  C.guard(not AutoOn() and #H.actions==actions,'A14: showing the words turns nothing on and performs nothing')
 end)
 

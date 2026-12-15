@@ -210,9 +210,9 @@ C.scenario('E4 Help primary Setup / Welcome opens and resumes the coach directly
  if not CloseFirstUse('E4') then return end
  local b,saved,full=Counts(),SavedWithoutPlace(),Saved()
  Nexus.Help.Show('start')
- local setup,checklist=HelpButton('Setup / Welcome'),HelpButton('Setup checklist')
- if not C.setup(NexusHelpWindow:IsShown() and setup~=nil and setup:GetScript('OnClick')~=nil and checklist~=nil,
-  'E4: fixture: real Help with its primary setup row') then return end
+ local setup=HelpButton('Setup / Welcome')
+ if not C.setup(NexusHelpWindow:IsShown() and setup~=nil and setup:GetScript('OnClick')~=nil,
+  'E4: fixture: real Help with its guide entry') then return end
  setup:Click()
  C.expect(Coach() and not Welcome() and not NexusHelpWindow:IsShown(),'E4: Setup / Welcome opens the coach directly, not the information-only Welcome')
  C.guard(Seen()==true and Saved()==full and not Auto(),'E4: the replay keeps the seen flag, writes nothing and keeps Auto OFF')
@@ -236,7 +236,7 @@ C.scenario('E4 Help primary Setup / Welcome opens and resumes the coach directly
   F.Serialize(place))
  Nexus.Help.Show('start');setup:Click()
  C.expect(Coach() and Step()=='manual','E4: Setup / Welcome resumes the coach at the step it left',Step())
- Nexus.Help.Show('start');checklist:Click()
+ Nexus.Help.Show('start');Nexus.Help.OpenChecklist()
  C.guard(NexusSetupChecklist~=nil and NexusSetupChecklist:IsShown() and NexusSetupChecklist~=NexusGuidedSetup,
   'E4: Setup checklist opens its own read-only window')
  C.expect(Coach(),'E4: the coach stays open beside the checklist, not replaced')
@@ -472,8 +472,9 @@ C.scenario('E14 Help Getting started names the coach and the information-only vi
  end
  if not C.setup(coachLabel~=nil and infoLabel~=nil,'E14: fixture: the menu has a coach entry and an information-only entry',
   tostring(coachLabel)..' / '..tostring(infoLabel)) then return end
+ -- The start page's complete text stands under Show details (V.HelpShown).
  Nexus.Help.Show('start')
- local text=V.Plain(NexusHelpWindow.body:GetText() or '')
+ local text=V.HelpShown(V.HelpExpand(NexusHelpWindow))
  NexusHelpWindow:Hide()
  C.expect(text:find(coachLabel..' opens Guided setup',1,true)~=nil,'E14: the start page says '..coachLabel..' opens Guided setup',text)
  C.expect(text:find(infoLabel,1,true)~=nil,'E14: the start page names the information-only view '..infoLabel,text)
@@ -574,7 +575,7 @@ for _,how in ipairs({'No','X','Escape'}) do
   local b,saved=Counts(),Saved()
   if how=='No' then w.no:Click() elseif how=='X' then w.close:Click() else w:GetScript('OnKeyDown')(w,'ESCAPE') end
   C.guard(Nexus.OverwriteWarning.EnsureOnboarding()=='declined' and not w:IsShown(),tag..': the warning is declined')
-  C.guard(Welcome() and Title()=='Nexus setup (information only)',tag..': the information-only Welcome opens',Title())
+  C.guard(Welcome() and Title()=='Nexus setup',tag..': the information-only Welcome opens',Title())
   C.guard(not Coach(),tag..': the decline opens no coach')
   C.guard(Seen()==nil and Saved()==saved,tag..': nothing is recorded or written')
   local close=WelcomeButton('Close')

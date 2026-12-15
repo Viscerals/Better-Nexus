@@ -75,14 +75,13 @@ do
   end
   NexusWishlistRoleCancel:Click()
  end
- -- The On-Screen Wishlist settings popup, opened by its real button.
+ -- The On-Screen Wishlist settings popup, opened by its real row of the
+ -- editor's Options menu.
  Nexus.WishlistEditor.Show()
- local displayBtn
- for _,b in ipairs(H.frames) do if b.kind=='Button' and b:GetText()=='Display Settings' then displayBtn=b end end
- assert(displayBtn,'the Display Settings button exists')
+ local Options=dofile('tests/prototype/editor_options_support.lua')
  for _,m in ipairs({G.MODELS.default,G.MODELS.px16}) do
   G.UseFont(m)
-  displayBtn:Click()
+  Options.Choose('Display Settings')
   local p=assert(NexusDisplayPopup)
   check(p:IsShown(),'the settings popup opens')
   local texts,check_,slider={},nil,nil

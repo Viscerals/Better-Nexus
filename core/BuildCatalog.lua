@@ -175,6 +175,10 @@ local FIELD = {
     loadoutAvailable={kind="boolean"}, needsFullBuild={kind="boolean"},
     activeServerBuild={kind="boolean"}, legacyRecovered={kind="boolean"},
     lockedAuthorityProven={kind="boolean"},
+    -- Local only: this client's own automatic record page that has not
+    -- earned its automatic Share (CommunityController AutoShare). Never an
+    -- ownership or wire field. SyncEligible keeps the row out of the delta.
+    autoShareHeld={kind="boolean"},
     legacySource={kind="string", max=64}, legacyOwnership={kind="string", max=64},
     lockedFingerprint={kind="string", max=4096},
     lockedEvidenceSource={kind="string", max=64},
@@ -184,6 +188,9 @@ local FIELD = {
     -- only; not a summary or wire field, and it grants nothing. Its writer
     -- (SavedDescriptionWitness) uses the same 2048 and writes at most 1181.
     generatedDescriptionWitness={kind="string", max=2048},
+    -- Local mirror only. Which Edit Build fields still await confirmation
+    -- against one public revision. Never an ownership or wire field.
+    pendingShareEdit={kind="string", max=320},
     -- Local first-admission witness only; never content ownership or wire data.
     syncAdmissionOriginV1={kind="string", max=177},
     buildId={kind="id"}, recordBuildId={kind="id"}, publishedBuildId={kind="id"},
@@ -191,6 +198,16 @@ local FIELD = {
     sourceIdentity={kind="string", max=256}, provenanceIdentity={kind="string", max=256},
     echoes={kind="evidence", locked=false}, lockedEchoes={kind="evidence", locked=true},
 }
+
+-- Older profiles can have unrelated data at this key. Recognize only
+-- the marker format written by CommunityController.ShareEditWitness.
+function FIELD.pendingShareEdit.Valid(value)
+    if type(value) ~= "string" or #value > FIELD.pendingShareEdit.max then return false end
+    local fields, mirror, public, key = value:match("^1:([TD]+):(%d+):(%d+):(.+)$")
+    if fields ~= "T" and fields ~= "D" and fields ~= "TD" then return false end
+    local id = key:match("^s:%d+:(.+)$") or tonumber(key:match("^n:(%d+)$") or "")
+    return #mirror <= 16 and #public <= 16 and Identity.TypedKey(id, BUDGET.keyWidth) == key
+end
 
 -- Quota bookkeeping has two observed-transport namespaces. A bare actual
 -- sender has no realm/ownership proof: keep its validated player key separate
@@ -233,7 +250,7 @@ local SUMMARY_FIELDS = {
     "publishedBuildId", "sourceSavedBuildId", "autoDps", "fingerprint",
     "fingerprintHash", "needsFullBuild", "ownerVerified", "claimedOwnerKey",
     "relaySender", "serverSlot", "activeServerBuild", "legacyRecovered",
-    "linkHash", "evidenceKey", "lockedAuthorityProven",
+    "linkHash", "evidenceKey", "lockedAuthorityProven", "autoShareHeld",
 }
 
 local VALID_CLASS = {
@@ -280,6 +297,9 @@ local ST = {
     -- the maximum durable counter during bundle admission.
     exhausted=false,
     candidate=nil, futureToken=nil, sourceVerification=nil,
+    -- Admission scope of the next root: "full", or "own" (see
+    -- Catalog.SetAdmissionScopeV1). Session state, never saved.
+    scope="full",
     bindingGeneration=0, committedMutationRevision=0, preparationEpoch=0,
     reservationEpoch=0, semanticGeneration=0, generation=0,
     sessionTombstones=setmetatable({}, {__mode="k"}),
@@ -837,6 +857,11 @@ local function WalkFrame(walker, frame, work)
             end
         else -- row
             local canonical = FIELD[key] and key or ALIAS[key]
+            if canonical == "pendingShareEdit" and (rawget(walker.raw, "importedSavedBuild") ~= true
+                or not FIELD.pendingShareEdit.Valid(value)) then
+                -- Retain other shapes as previously unknown data.
+                canonical = nil
+            end
             if canonical == "syncAdmissionOriginV1"
                 and not FIELD.syncAdmissionOriginV1.ReadOrigin(value) then
                 -- This name was unknown before the optional local extension.
@@ -2339,6 +2364,10 @@ function Candidate.NewMutation(root, items, reason, deferred, notifyScope,
     handle.bundleWrite, handle.source = true, ST.durableBundle
     handle.slots, handle.slotVector, handle.slotCount = {}, {}, 0
     handle.buildSlots = 0
+    -- A mutation of an own-scope root keeps exactly the rows that root holds
+    -- unread: no write can name one (SlotFor), and the bundle copy carries
+    -- each of them over as the same table.
+    handle.scope, handle.heldKeys, handle.heldCount = root.scope, root.heldKeys, 0
     handle.mapIndex, handle.mapCursor, handle.rootMapEdges = 1, nil, 0
     handle.verdicts, handle.index, handle.rowIndex = {}, NewIndex(), 0
     handle.mutationStates = {}
@@ -2394,10 +2423,17 @@ function Witness.ScalarEdge(value)
     return {kind=kind, value=value}
 end
 
-function Witness.NewCapture(source)
+-- heldKeys (own-scope admission only): the keys of the source's
+-- communityBuilds map whose rows this root holds without reading them. Such
+-- a row is witnessed as the exact table it is, never walked: nothing was
+-- derived from its content, and replacing, adding or removing it is still
+-- drift.
+function Witness.NewCapture(source, heldKeys)
+    local heldMap = heldKeys and rawget(source, "communityBuilds") or nil
     return {mode="capture", roots=Witness.SelectedRoots(source), rootIndex=1,
         witness={roots={}, nodes={}, edgeCount=0, nodeCount=0, byteCount=0},
-        sourceToNode={}, frames={}, pending=nil, done=false}
+        sourceToNode={}, frames={}, pending=nil, done=false,
+        heldMap=type(heldMap) == "table" and heldMap or nil, heldKeys=heldKeys}
 end
 
 function Witness.Fail(handle, reason)
@@ -2470,6 +2506,10 @@ function Witness.VerifyValue(handle, value, expected, depth)
     if type(expected) ~= "table" then return false, "SOURCE_DRIFT" end
     if expected.kind == "table" then
         return Witness.EnqueueVerifyTable(handle, value, expected.node, depth)
+    end
+    if expected.kind == "held" then
+        if not rawequal(value, expected.identity) then return false, "SOURCE_DRIFT" end
+        return true
     end
     local sameNaN = expected.kind == "number" and type(value) == "number"
         and value ~= value and expected.value ~= expected.value
@@ -2603,8 +2643,14 @@ function Witness.Pump(handle, limits)
                             if witness.edgeCount >= Witness.EDGE_MAXIMUM then
                                 return false, "SOURCE_WITNESS_LIMIT"
                             end
-                            local edge, reason, created = Witness.CaptureValue(
-                                handle, value, frame.depth + 1)
+                            local edge, reason, created
+                            if handle.heldMap ~= nil and frame.source == handle.heldMap
+                                and handle.heldKeys[key] and type(value) == "table" then
+                                edge = {kind="held", identity=value}
+                            else
+                                edge, reason, created = Witness.CaptureValue(
+                                    handle, value, frame.depth + 1)
+                            end
                             if not edge then return false, reason end
                             frame.record.edges[key] = edge
                             frame.record.count = frame.record.count + 1
@@ -3020,6 +3066,7 @@ local function NewAdmission(db)
         rootMapEdges=0, verdicts={}, index=NewIndex(),
         rowIndex=0, indexIndex=0, counts=nil, mapCounts={},
         pumps=0, failure=nil, token=CaptureToken(db, nil, false),
+        scope=ST.scope, heldKeys=ST.scope == "own" and {} or nil, heldCount=0,
     }
     ST.counters = handle.counters
     return handle
@@ -3190,6 +3237,23 @@ function Catalog.LastLimitSummary()
     return copy
 end
 
+-- Own-scope admission ("Load Community Builds" not yet asked for): is this
+-- saved row one the root holds without reading? Only a plain row of another
+-- player with no shipped copy, removal marker or retention marker. Every row
+-- that is the player's own, or that any other admitted map names, is admitted
+-- in full exactly as before, so selection, markers and pruning are unchanged
+-- for everything this root serves. A mutation keeps its root's own set.
+function Candidate.HoldsRow(handle, key, raw)
+    if handle.mode == "mutation" then return handle.heldKeys[key] == true end
+    if type(raw) ~= "table" or getmetatable(raw) ~= nil or RawPersonal(raw) then
+        return false
+    end
+    local maps = handle.maps
+    return not (maps.bundled and rawget(maps.bundled, key) ~= nil
+        or maps.tombstone and rawget(maps.tombstone, key) ~= nil
+        or maps.barrier and rawget(maps.barrier, key) ~= nil)
+end
+
 local function CollectRootMap(handle, work)
     local name = MAP_ORDER[handle.mapIndex]
     local map = handle.maps[name]
@@ -3229,8 +3293,22 @@ local function CollectRootMap(handle, work)
                 BUDGET.rootMapKeys, limitReason)
             return AdmissionFail(handle, limitReason)
         end
-        local slot = handle.slots[typedKey]
-        if not slot then
+        local held = name == "overlay" and handle.heldKeys ~= nil
+            and Candidate.HoldsRow(handle, key, rawget(map, key))
+        if held then
+            -- Counted as the build identity it is, so no limit is looser
+            -- than a complete admission's; given no slot, verdict or index.
+            handle.heldKeys[key] = true
+            handle.heldCount = handle.heldCount + 1
+            handle.buildSlots = handle.buildSlots + 1
+            if handle.buildSlots > BUDGET.rows then
+                Candidate.NoteLimit(handle, name, "distinct-builds", handle.buildSlots,
+                    BUDGET.rows, "ROOT_SLOT_LIMIT")
+                return AdmissionFail(handle, "ROOT_SLOT_LIMIT")
+            end
+        end
+        local slot = not held and handle.slots[typedKey] or nil
+        if not held and not slot then
             slot = {key=typedKey, id=key, kind=kind}
             handle.slots[typedKey] = slot
             handle.slotCount = handle.slotCount + 1
@@ -3245,7 +3323,7 @@ local function CollectRootMap(handle, work)
         -- A build identity is a typed ID with a saved or a shipped copy, valid
         -- or not: its content is judged later and never hides it from this
         -- count. Saved and shipped copies of one ID are one identity.
-        if (name == "overlay" or name == "bundled") and not slot.buildCounted then
+        if slot and (name == "overlay" or name == "bundled") and not slot.buildCounted then
             slot.buildCounted = true
             handle.buildSlots = handle.buildSlots + 1
             if handle.buildSlots > BUDGET.rows then
@@ -3254,7 +3332,7 @@ local function CollectRootMap(handle, work)
                 return AdmissionFail(handle, "ROOT_SLOT_LIMIT")
             end
         end
-        slot[name] = rawget(map, key)
+        if slot then slot[name] = rawget(map, key) end
     end
 end
 
@@ -3893,6 +3971,8 @@ local function PublishRoot(handle)
         schemaVersion=handle.metaVersion or STORAGE_SCHEMA_VERSION,
         migrated=handle.needsMigration, redundantRemoved=#handle.prune,
         reuseBasis=reuseBasis, reusableKeys=reusableKeys, reuseOwnerKey=reuseOwnerKey,
+        scope=handle.scope or "full", heldKeys=handle.heldKeys,
+        heldCount=handle.heldKeys and handle.heldCount or 0,
     }
     local durableGeneration = tonumber(handle.finalBundle.transactionGeneration)
         or ST.durableBundleGeneration
@@ -4162,7 +4242,7 @@ local function PumpAdmission(handle)
         -- the row walk; the final witness-verify then spans the walk, so every
         -- verdict this root publishes was derived from the witnessed source.
         handle.witnessHandle = handle.witnessHandle
-            or Witness.NewCapture(handle.finalBundle)
+            or Witness.NewCapture(handle.finalBundle, handle.heldKeys)
         local remaining = {edges=SLICE.edges - work.budget.edges,
             nodes=SLICE.nodes - work.budget.nodes,
             bytes=SLICE.bytesInspected - work.budget.bytesInspected}
@@ -4298,7 +4378,7 @@ local function PumpAdmission(handle)
     end
     if handle.phase == "witness-capture" and result ~= "pending" then
         handle.witnessHandle = handle.witnessHandle
-            or Witness.NewCapture(handle.finalBundle)
+            or Witness.NewCapture(handle.finalBundle, handle.heldKeys)
         local remaining = {edges=SLICE.edges - work.budget.edges,
             nodes=SLICE.nodes - work.budget.nodes,
             bytes=SLICE.bytesInspected - work.budget.bytesInspected}
@@ -4652,7 +4732,8 @@ function Catalog.Init(database, bundle)
         local servingRoot = ServingCatalogRoot()
         local token = servingRoot and servingRoot.token or ST.futureToken
         if token and not TokenDrifted(token)
-            and token.ownerIdentity == CurrentOwnerKey() then
+            and token.ownerIdentity == CurrentOwnerKey()
+            and (not servingRoot or (servingRoot.scope or "full") == ST.scope) then
             ST.debugStats.fastPathHits = ST.debugStats.fastPathHits + 1
             local summary = DeepCopy(ST.lastInitSummary)
             summary.migrated, summary.redundantRemoved = false, 0
@@ -4662,7 +4743,8 @@ function Catalog.Init(database, bundle)
     -- Repeated calls with the same exact source resume the same private handle.
     -- Do not compare nextBaseline here: an absent bundle builds a fresh empty
     -- table for that expression on every call and would restart forever.
-    if ST.candidate ~= nil and ST.db == nextDb and ST.bundled == nextBundled then
+    if ST.candidate ~= nil and ST.db == nextDb and ST.bundled == nextBundled
+        and (ST.candidate.mode == "mutation" or ST.candidate.scope == ST.scope) then
         return AdmissionSlice()
     end
     ST.debugStats.rebinds = ST.debugStats.rebinds + 1
@@ -4679,6 +4761,38 @@ end
 ------------------------------------------------------------------------
 -- Public: diagnostics and state
 ------------------------------------------------------------------------
+
+-- Admission scope. "full" reads every saved Community Build row, as always.
+-- "own" (the saved choice to load Community Builds only on request) reads the
+-- player's own rows, the shipped builds and every marker, and holds the plain
+-- rows of other players unread: kept in the saved data as the same tables,
+-- counted against the same limits, and neither validated, indexed nor
+-- served. The scope is session state, never saved.
+--
+-- Setting the scope records it and nothing else. A served root of the other
+-- scope is replaced by the next Catalog.Init, which only the start-up
+-- coordinator and the coordinator rebind reach; when the scope changes under
+-- a served root, one ordinary rebind request is recorded for that purpose.
+function Catalog.SetAdmissionScopeV1(scope)
+    if scope ~= "own" then scope = "full" end
+    if ST.scope == scope then return scope, false end
+    ST.scope = scope
+    local servingRoot = ServingCatalogRoot()
+    if ST.rootState == "ROOT_ADMITTED" and servingRoot
+        and (servingRoot.scope or "full") ~= scope then
+        ST.rebindRequired = ST.rebindRequired or "SOURCE_REBIND_REQUIRED"
+    end
+    return scope, true
+end
+
+-- The requested scope, the scope of the root being served (nil when none is
+-- served), and how many saved rows that root holds unread. A pure read.
+function Catalog.AdmissionScopeV1()
+    local servingRoot = ServingCatalogRoot()
+    local served = ST.rootState == "ROOT_ADMITTED" and servingRoot or nil
+    return ST.scope, served and (served.scope or "full") or nil,
+        served and served.heldCount or 0
+end
 
 function Catalog.Budget()
     return {totals=DeepCopy(BUDGET), slices=DeepCopy(SLICE),
@@ -4814,6 +4928,7 @@ end
 local function SyncEligible(verdict)
     return verdict.source == "overlay" and verdict.savedKind == "ordinary"
         and verdict.verifiedOwner ~= nil and verdict.complete == true
+        and verdict.snapshot.autoShareHeld ~= true
 end
 
 local function Summarize(verdict)
@@ -5713,6 +5828,11 @@ end
 local function SlotFor(root, id)
     local typedKey, kind = TypedKey(id)
     if not typedKey then return nil, nil, "INVALID_TYPED_ID" end
+    -- An own-scope root holds this saved row unread. Nothing may be written
+    -- over, beside or instead of it until a complete admission has read it.
+    if root.heldKeys and root.heldKeys[id] then
+        return nil, nil, "COMMUNITY_NOT_LOADED"
+    end
     local published = root.slots[typedKey]
     local slot = published and DetachedSlot(published)
         or {key=typedKey, id=id, kind=kind}
@@ -5980,6 +6100,11 @@ function Candidate.PreparePut(root, record, options, claim, deferred, reservedBu
         return false, "build id required"
     end
     options = type(options) == "table" and options or {}
+    -- Another player's record is judged against that player's saved rows,
+    -- which an own-scope root has not read.
+    if root.scope == "own" and type(options) == "table" and options.source == "remote" then
+        return false, "COMMUNITY_NOT_LOADED"
+    end
     local slot, existing, slotWhy = SlotFor(root, record.id)
     if not slot then return false, slotWhy end
     -- A record for a new build identity while the catalog already holds the
@@ -6222,8 +6347,8 @@ function Catalog.PutDeferred(record)
     if type(record) ~= "table" or record.id == nil then
         return false, "build id required"
     end
-    local slot, existing = SlotFor(root, record.id)
-    if not slot then return false, "INVALID_TYPED_ID" end
+    local slot, existing, slotWhy = SlotFor(root, record.id)
+    if not slot then return false, slotWhy end
     if existing and (existing.overlayRaw ~= nil or existing.tombstone
         or existing.snapshot) then
         return false, "deferred build id unavailable"

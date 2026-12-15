@@ -99,7 +99,7 @@ local function E(id,stacks) return {spellId=id,quality=(id-200000)%4,stacks=stac
 local function Slots(titles)
  local slots={}
  for slot,title in pairs(titles) do
-  slots[slot]={name=title,verified=true,echoes={E(200000+slot*4-3,2),E(200000+slot*4-2,1)}}
+  slots[slot]={name=title,verified=true,echoes={E(200000+slot*4-3,30),E(200000+slot*4-2,1)}}
  end
  return slots
 end

@@ -42,7 +42,7 @@ local T=Nexus.Theme
 T.SetPalette('sapphire')
 local help=Nexus.Help.Show('start')
 check(help._nexusWindowStyled==true,'Help joins the selected window palette')
-local expected={Previous=true,Next=true,['Start page']=true,Close=true}
+local expected={['Setup / Welcome']=true,Start=true,Wishlists=true,Close=true}
 local buttons={}
 for _,child in ipairs({help:GetChildren()})do
  if child.GetObjectType and child:GetObjectType()=='Button' then
@@ -65,13 +65,10 @@ for label in pairs(expected)do
  end end
 end
 local title=help.title:GetText()
-buttons.Next:GetScript('OnClick')()
-check(help.title:GetText()~=title,'Next retains page navigation')
-buttons.Previous:GetScript('OnClick')()
-check(help.title:GetText()==title,'Previous returns to the start page')
-buttons.Next:GetScript('OnClick')()
-buttons['Start page']:GetScript('OnClick')()
-check(help.title:GetText()==title,'Start page retains its callback')
+buttons.Wishlists:GetScript('OnClick')()
+check(help.title:GetText()~=title,'A topic list entry retains page navigation')
+buttons.Start:GetScript('OnClick')()
+check(help.title:GetText()==title,'The first entry returns to the start page')
 buttons.Close:GetScript('OnClick')()
 check(not help:IsShown(),'Close retains its callback')
 check(Nexus.Help.Show()==help and help:IsShown(),'Reopen retains the same Help frame')

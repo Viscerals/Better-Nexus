@@ -11,6 +11,7 @@
 -- no native layout or click is claimed.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local C=V.Checker('plan_draft_block_library')
 local BLOCKED='An unsaved Plan draft is open in another workspace'
@@ -37,8 +38,8 @@ local function ShowOthersBuild(tag)
  C.setup(WS.ShowExplore()==true,tag..': fixture: Explore replaced Plan')
  local frame=assert(NexusCommunityBuildsFrame,'Community window')
  if NexusEditorFrame:IsShown() then NexusEditorFrame:Hide() end
- if frame._classDropBtn:GetText()~='All Classes' then Click(frame._classDropBtn) end
- if frame._scopeBtn:IsEnabled() then Click(frame._scopeBtn) end
+ LF.Set(frame,'class',false)
+ LF.Set(frame,'mine',false)
  assert(Settle(),'settled')
  local child=frame._virtualListScrollFrame.scrollChild
  for _,f in ipairs(H.frames) do

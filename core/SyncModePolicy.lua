@@ -150,6 +150,33 @@ function P.NoteExplicitShare(buildId, expiresAt)
     shareGrants[buildId] = expiresAt
 end
 
+-- Whether an explicit Share of this record is still inside its own
+-- deadline; with no record named, whether any is. A pure read of the same
+-- grants, for the session that has not loaded Community Builds: there only
+-- such a record's follow-up request is read at all (Sync InboundHeld).
+function P.ExplicitShareActive(buildId)
+    local current = Now()
+    if buildId ~= nil then
+        local deadline = shareGrants[tostring(buildId)]
+        return deadline ~= nil and current < deadline
+    end
+    for _, deadline in pairs(shareGrants) do
+        if current < deadline then return true end
+    end
+    return false
+end
+
+-- The records explicitly shared and still inside their deadline, in a stable
+-- order. At most MAX_SHARE_GRANTS.
+function P.ExplicitShares()
+    local current, out = Now(), {}
+    for buildId, deadline in pairs(shareGrants) do
+        if current < deadline then out[#out + 1] = buildId end
+    end
+    table.sort(out)
+    return out
+end
+
 local function ShareFollowUp(metadata)
     local buildId = metadata.buildId and tostring(metadata.buildId) or nil
     local deadline = buildId and shareGrants[buildId]
@@ -177,6 +204,10 @@ function P.Allows(kind, metadata)
     local grant = metadata.manualGrant
     if grant ~= nil and grant == ActiveManualGrant() then return true end
     if ShareFollowUp(metadata) then return true end
+    -- The capability notice stated with a live explicit Share (Sync
+    -- Responder.AdvertiseForOwnShare).
+    if metadata.shareCapability == true and metadata.buildId ~= nil
+        and P.ExplicitShareActive(metadata.buildId) then return true end
     return false, MANUAL_TEXT
 end
 

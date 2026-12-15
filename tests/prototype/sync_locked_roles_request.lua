@@ -39,8 +39,8 @@ local function Sent(p,code)
  end
  return n
 end
-local MIXED={{200001,1,3},{200002,2,1},{200085,1,1,true},{200086,2,1,true}}
-local ORDINARY='200001:1:3,200002:2:1'
+local MIXED={{200001,1,30},{200002,2,1},{200085,1,1,true},{200086,2,1,true}}
+local ORDINARY='200001:1:30,200002:2:1'
 local LOCKED='200085:1:1,200086:2:1'
 
 -- Fixture: Alpha (current) shares; the released peer Rel stores it with

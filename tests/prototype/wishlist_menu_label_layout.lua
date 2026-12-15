@@ -1,4 +1,7 @@
--- Wishlist editor menus and selectors: fixed rows keep one line. The menu
+-- Wishlist editor lists, menus and selectors: fixed rows keep one line. The
+-- editor's own Wishlist list (design C) is always shown on the left: each row
+-- has a name line over a Saved Build line, each one line high and cut at the
+-- row's width, and the row's hover repeats both whole. The menu
 -- row labels were anchored left and right inside 22 px rows with no height,
 -- so a long Wishlist name with its "Saved Build: ..." and "not a Saved
 -- Build" notes wrapped to several lines over the neighbouring rows, and the
@@ -16,6 +19,9 @@
 -- come from the font models of tests/prototype/layout_geometry_support.lua;
 -- native pixel fit is NOT TESTED.
 local F=dofile('tests/prototype/format5_support.lua')
+-- The A + B prototype: Manage is a row of the editor's Options menu (its own
+-- button is gone): the real Options button, then the row's own click.
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 local checks=0;local function check(v,m)assert(v,m);checks=checks+1 end
 
@@ -43,7 +49,7 @@ end)
 for _=1,40 do H.Advance(.05,.05) end
 Nexus.WishlistEditor.Show()
 local actions,sent=#H.actions,#H.sent
-local frame=NexusEditorFrame or assert(NexusWishlistEditorSwitchButton):GetParent()
+local frame=assert(NexusEditorFrame)
 
 local tip=GameTooltip
 local saved={SetOwner=tip.SetOwner,AddLine=tip.AddLine,Show=tip.Show,Hide=tip.Hide}
@@ -98,25 +104,72 @@ local function VerifyMenu(label,menu,header)
  return shortened
 end
 
+-- The editor's Wishlist list: every shown row inside the list, no two rows
+-- overlapping, each of a row's two lines one line high inside the row, and
+-- the row's hover repeating both whole. The pager and New Wishlist are clear
+-- of the rows, and the list is clear of the Echo list beside it.
+local function VerifyRail(label,rail)
+ local m=G.model
+ local box=G.Rect(rail,frame)
+ local rows=Rows(rail)
+ check(#rows>0,label..': rows are shown')
+ local below={frame._leftArea}
+ for _,c in ipairs(frame.children) do
+  if c.kind=='Button' and c:IsVisible() and tostring(c:GetText() or '')=='+ New Wishlist' then below[#below+1]=c end
+ end
+ check(#below==2,label..': fixture: the Echo list and New Wishlist')
+ -- Twelve Wishlists fit the list at the default size; the 16 px face has
+ -- room for eleven places, so its last place is the pager.
+ check(rail.pager:IsShown()==(m==G.MODELS.px16),label..': the pager shows only when the rows do not all fit')
+ if rail.pager:IsShown() then
+  check(G.Inside(G.Rect(rail.pager,frame),box),label..': the pager is inside the list')
+  below[#below+1]=rail.pager
+ end
+ local shortened=0
+ for i,row in ipairs(rows) do
+  local r=G.Rect(row,frame)
+  check(G.Inside(r,box),label..': row '..i..' '..G.Text(r)..' inside the list '..G.Text(box))
+  for j=i+1,#rows do check(G.Apart(r,G.Rect(rows[j],frame)),label..': rows '..i..' and '..j..' do not overlap') end
+  for _,other in ipairs(below) do
+   check(G.Apart(r,G.Rect(other,frame)),label..': row '..i..' is clear of the pager, the Echo list and New Wishlist')
+  end
+  local name,sub=row._label,row._sub
+  for _,fs in ipairs({name,sub}) do
+   check(fs:GetHeight()>=m.line and fs:GetHeight()<row:GetHeight() and G.Inside(G.Rect(fs,frame),r),
+    label..': row '..i..' line is one line high inside its row ('..fs:GetHeight()..' of '..row:GetHeight()..')')
+   if G.Length(G.Visible(fs:GetText()))*m.char>fs:GetWidth() then shortened=shortened+1 end
+  end
+  check(G.Apart(G.Rect(name,frame),G.Rect(sub,frame)),label..': row '..i..' keeps its two lines apart')
+  lines=nil
+  row:GetScript('OnEnter')(row);row:GetScript('OnLeave')(row)
+  check(lines and lines[1]==name:GetText() and lines[2]==sub:GetText(),
+   label..': row '..i..' repeats both whole lines on its hover')
+ end
+ print('WISHLIST_MENU_LABEL_LAYOUT',label,'list',G.Text(box),'rows',#rows,'shortened',shortened)
+ return shortened
+end
+
 for _,m in ipairs({G.MODELS.default,G.MODELS.px16}) do
  G.UseFont(m)
- -- The Wishlist switch list: names, Saved Build notes and the index note.
- NexusWishlistEditorSwitchButton:Click()
- local menu=NexusWishlistEditorSwitchMenu
- check(menu:IsShown(),'the switch list opens')
+ -- The Wishlist list, drawn again at this text size (a reopened editor):
+ -- names, Saved Build lines and the index note.
+ frame:Hide();Nexus.WishlistEditor.Show()
+ local menu=NexusWishlistEditorRail
+ check(menu:IsVisible(),'the Wishlist list shows with the editor')
  local notes=0
  for _,row in ipairs(Rows(menu)) do
-  if (row._label:GetText() or ''):find('is not a Saved Build',1,true) then notes=notes+1 end
+  if (row._sub:GetText() or ''):find('is not a Saved Build',1,true) then notes=notes+1 end
  end
  check(notes>0,'fixture: a plan stored under an index that is not a Saved Build is listed')
- check(VerifyMenu(m.name..' / switch list',menu)>0,'fixture: long labels are shortened')
- NexusWishlistEditorSwitchButton:Click()
+ check(VerifyRail(m.name..' / Wishlist list',menu)>0,'fixture: long lines are shortened')
  -- The management list: the measured header above the rows.
- NexusWishlistEditorManageButton:Click()
+ Options.Choose('Manage')
  menu=NexusWishlistManageMenu
  check(menu:IsShown(),'the management list opens')
  VerifyMenu(m.name..' / management list',menu,menu.header)
- NexusWishlistEditorManageButton:Click()
+ -- The next click on Options closes the list.
+ Options.Rows();CloseDropDownMenus()
+ check(not menu:IsShown(),'and the next Options click closes it')
  -- The Saved Build selector rows.
  local selector
  for _,f in ipairs(H.frames) do

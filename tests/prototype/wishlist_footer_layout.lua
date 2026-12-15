@@ -129,8 +129,9 @@ c.BeginNewWishlist();r.Refresh()
 check(#visible()==0,'empty draft has no stranded rows')
 lines('Planned rolled copies: 0/79','Locked targets: 0/6  \226\128\162  0 Echo/quality entries')
 
--- #47 F2: the Plan alternatives entry stays clear of the save-result line,
--- its hover area, Assign now, Import/Export and its other neighbours. Each
+-- #47 F2: the save-result line, its hover area and Assign now stay clear of
+-- the editor's other controls. Plan alternatives, Import, Export and Display
+-- Settings are rows of the one Options button, which is held to the same. Each
 -- rectangle is resolved from the anchors of real production controls by the
 -- shared geometry support; native pixels, z-order and click precedence are
 -- NOT_RUN. A real controller save through a synthetic host boundary gives a
@@ -185,26 +186,34 @@ check(gc.AcceptApply(popup.data)==true and uploads==1,'one accepted upload throu
 gr.Refresh()
 local text,line=gresult()
 check(line~=nil and line:find('Not assigned',1,true)~=nil,'a truthful unassigned save result is shown: '..tostring(line))
-local importBtn,exportBtn=glabelled('Import'),glabelled('Export')
-local assignBtn,planBtn=gnamed('NexusWishlistAssignNowButton'),gnamed('NexusFlexiblePlanEntry')
-local importBox,exportBox=control(importBtn,'Import'),control(exportBtn,'Export')
+local Options=dofile('tests/prototype/editor_options_support.lua')
+local assignBtn,optionsBtn=gnamed('NexusWishlistAssignNowButton'),gnamed('NexusWishlistEditorOptionsButton')
+check(optionsBtn~=nil and optionsBtn==NexusWishlistEditorOptionsButton,'this editor\'s Options button is the one the menu opens from')
+for _,label in ipairs({'Import','Export','Plan alternatives','Display Settings'}) do
+ check(glabelled(label)==nil and Options.Row(label)~=nil,label..' is an Options row, not a second button')
+end
+local optionsBox=control(optionsBtn,'Options')
 local textBox=control(text,'save-result line')
 local hoverBox=control(text and ghover(text),'save-result hover area')
 local assignBox=control(assignBtn,'Assign now')
-local displayBox=control(glabelled('Display Settings'),'Display Settings')
+-- The A + B prototype: Assign now stands in the save row, right of the save
+-- button (which reads Saved), so the result line keeps its whole width.
+local savedBox=control(glabelled('Saved'),'the save button, shown as Saved')
+check(assignBox[2]==savedBox[2] and assignBox[4]==savedBox[4] and assignBox[1]>savedBox[3],
+ 'Assign now stands in the save row, right of the save button: '..G.Text(assignBox)..' / '..G.Text(savedBox))
+check(textBox[3]-textBox[1]==456,'the saved-unassigned line has the whole result width '..G.Text(textBox))
 local listBox=control(gchild(function(f)return f.scripts.OnMouseWheel and f.width==332 end),'Selected Echoes list')
 local toggleBox=control(gchild(function(f)local p=f.points[1]
  return f.kind=='CheckButton' and p~=nil and type(p[2])=='table' and p[2].kind=='Button' end),
  'locked-slot automation toggle')
-local planBox=control(planBtn,'Plan alternatives')
-importBtn:Click()
+Options.Choose('Import')
 check(H.popup~=nil and H.popup.which=='NEXUS_IMPORT_WISHLIST','Import still opens its paste dialog')
-StaticPopup_Hide();exportBtn:Click()
+StaticPopup_Hide();Options.Choose('Export')
 check(H.popup~=nil and H.popup.which=='NEXUS_EXPORT_WISHLIST','Export still opens its copy dialog')
 StaticPopup_Hide()
 local openChooser,opens=Nexus.WishlistEditor.OpenFlexiblePlanChooser,0
 Nexus.WishlistEditor.OpenFlexiblePlanChooser=function()opens=opens+1 end
-planBtn:Click();Nexus.WishlistEditor.OpenFlexiblePlanChooser=openChooser
+Options.Choose('Plan alternatives');Nexus.WishlistEditor.OpenFlexiblePlanChooser=openChooser
 check(opens==1,'Plan alternatives still opens the session chooser')
 -- A synthetic Echo Journal route boundary observes the original Assign now.
 local journal,routed=Nexus.JournalTab,nil
@@ -215,16 +224,16 @@ check(routed==true and not gframe:IsShown() and uploads==1,
 gr.ShowFrame();gr.Refresh()
 check(gresult()==text and G.Visible(text:GetText())==line and assignBtn:IsVisible(),
  'the reopened editor shows the same result and Assign now')
-print('OBSERVED Plan alternatives '..G.Text(planBox)..' result '..G.Text(textBox)..' Assign now '..G.Text(assignBox))
+print('OBSERVED Options '..G.Text(optionsBox)..' result '..G.Text(textBox)..' Assign now '..G.Text(assignBox))
 local function clear(label,box)
- check(G.Apart(planBox,box),'Plan alternatives '..G.Text(planBox)..' is clear of '..label..' '..G.Text(box))
+ check(G.Apart(optionsBox,box),'Options '..G.Text(optionsBox)..' is clear of '..label..' '..G.Text(box))
 end
-clear('Import',importBox);clear('Export',exportBox);clear('the save-result line',textBox)
+clear('the save-result line',textBox)
 clear('the save-result hover area',hoverBox);clear('Assign now',assignBox)
-clear('Display Settings',displayBox);clear('the Selected Echoes list',listBox)
+clear('the Selected Echoes list',listBox)
 clear('the locked-slot automation toggle',toggleBox)
-check(G.Apart(textBox,assignBox) and G.Apart(assignBox,importBox) and G.Apart(importBox,exportBox),
- 'the result line, Assign now, Import and Export keep separate places')
+check(G.Apart(textBox,assignBox) and G.Apart(textBox,listBox) and G.Apart(assignBox,listBox),
+ 'the result line, Assign now and the Selected Echoes list keep separate places')
 uploadOk=false;gr.SetNameText('Refused plan');gr.Refresh()
 popup=gsave()
 check(gc.AcceptApply(popup.data)==false and uploads==2,'the synthetic host refuses the second upload')
@@ -232,11 +241,11 @@ gr.Refresh()
 text,line=gresult()
 check(line~=nil and line:find('^Not saved')~=nil and not assignBtn:IsShown(),
  'a truthful not-saved result is shown without Assign now: '..tostring(line))
-check(importBtn:IsVisible() and exportBtn:IsVisible() and planBtn:IsVisible(),
- 'Import, Export and Plan alternatives stay shown beside a not-saved result')
+check(optionsBtn:IsVisible() and Options.Row('Import') and Options.Row('Export') and Options.Row('Plan alternatives'),
+ 'Options keeps Import, Export and Plan alternatives beside a not-saved result')
 textBox=control(text,'full-width save-result line')
 hoverBox=control(text and ghover(text),'full-width save-result hover area')
-check(textBox[3]>assignBox[1],'the not-saved line takes the width Assign now otherwise shares')
+check(textBox[3]-textBox[1]==456,'the not-saved line has the whole result width too '..G.Text(textBox))
 clear('the full-width save-result line',textBox);clear('the full-width save-result hover area',hoverBox)
-check(G.Apart(textBox,importBox),'the full-width result line stays clear of Import')
+check(G.Apart(textBox,listBox),'the full-width result line stays clear of the Selected Echoes list')
 print('PASS wishlist_footer_layout checks='..checks)

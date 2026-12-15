@@ -26,23 +26,27 @@ Nexus.Sync.RequestSync=function(...) requests=requests+1;return sync(...) end
 check(U.ShowPlan()==true,'Plan reports a visible destination to its panel caller')
 local plan=_G.NexusEditorFrame
 check(plan and plan:IsShown(),'Plan opens the real Wishlist editor')
-check(plan._workspaceTabs and plan._workspaceTabs.plan and plan._workspaceTabs.builds
- and plan._workspaceTabs.records,'Plan exposes all three workspace tabs')
+-- Records is a view inside Explore, not a third tab: Plan's row is Plan and
+-- Explore.
+check(plan._workspaceTabs and plan._workspaceTabs.plan:IsShown() and plan._workspaceTabs.builds:IsShown()
+ and not (plan._workspaceTabs.records and plan._workspaceTabs.records:IsShown()),
+ 'Plan exposes the Plan and Explore tabs, and no separate Records tab')
 check(plan._workspaceTabs.plan:GetText():find('Plan',1,true)~=nil,
  'active Plan tab names the workspace')
-local assign,mine=plan._workspaceAssignBtn,plan._workspaceMyBuildsBtn
-check(assign and assign:IsShown() and mine and mine:IsShown(),
- 'real Plan exposes deliberate Assign Wishlist and game My Builds controls')
-check(G.Apart(G.Rect(assign,plan),G.Rect(plan._manageBtn,plan))
- and G.Inside(G.Rect(assign,plan),G.Rect(plan,plan))
- and G.Inside(G.Rect(mine,plan),G.Rect(plan,plan)),
- 'Plan actions fit separately from Manage inside the editor')
+-- The two routes are rows of the editor's Options menu, beside Manage; the
+-- window itself offers My Builds (game) only beside a save with nowhere to go.
+local Options=dofile('tests/prototype/editor_options_support.lua')
+check(Options.Row('Assign...') and Options.Row('My Builds (game)') and Options.Row('Manage'),
+ 'real Plan exposes deliberate Assign Wishlist and game My Builds actions')
+check(plan._workspaceAssignBtn==nil and not plan._workspaceMyBuildsBtn:IsShown()
+ and G.Inside(G.Rect(NexusWishlistEditorOptionsButton,plan),G.Rect(plan,plan)),
+ 'Plan actions sit behind one Options button inside the editor')
 local originalAssign,originalMine=Nexus.Panel.OpenAssignment,Nexus.Panel.OpenMyBuilds
 local assignmentOpens,gameBuildOpens=0,0
 Nexus.Panel.OpenAssignment=function() assignmentOpens=assignmentOpens+1 end
 Nexus.Panel.OpenMyBuilds=function() gameBuildOpens=gameBuildOpens+1 end
-assign:GetScript('OnClick')(assign)
-mine:GetScript('OnClick')(mine)
+Options.Choose('Assign...')
+Options.Choose('My Builds (game)')
 check(assignmentOpens==1 and gameBuildOpens==1 and plan:IsShown(),
  'Plan actions route to the guarded Panel owners without making a choice')
 Nexus.Panel.OpenAssignment,Nexus.Panel.OpenMyBuilds=originalAssign,originalMine
@@ -91,18 +95,23 @@ plan._workspaceTabs.builds:GetScript('OnClick')(plan._workspaceTabs.builds)
 local builds=_G.NexusCommunityBuildsFrame
 check(builds and builds:IsShown() and not plan:IsShown(),
  'Explore Builds replaces Plan without leaving overlapping dialogs')
-check(builds._workspaceTabs and builds._workspaceTabs.records,
- 'Build Library has a reachable Records tab')
+check(builds._workspaceTabs.records==nil and builds._workspaceViews and builds._workspaceViews.builds:IsShown()
+ and builds._workspaceViews.records:IsShown() and builds._workspaceViews.records:IsEnabled()
+ and not builds._workspaceViews.builds:IsEnabled() and not builds._workspaceTabs.builds:IsEnabled(),
+ 'Explore holds the Builds and Records views; Builds is the selected one and Records is reachable')
 local longSearch=string.rep('LongBuildName',5)
 local search=_G.NexusBuildsSearch
 if search then search:SetText(longSearch) end
-builds._workspaceTabs.records:GetScript('OnClick')(builds._workspaceTabs.records)
+builds._workspaceViews.records:Click()
 local records=_G.NexusLeaderboardFrame
 check(records and records:IsShown() and not builds:IsShown(),
  'Explore Records opens the real leaderboard and closes Builds')
-records._workspaceTabs.builds:GetScript('OnClick')(records._workspaceTabs.builds)
+check(not records._workspaceTabs.builds:IsEnabled() and not records._workspaceViews.records:IsEnabled()
+ and records._workspaceViews.builds:IsEnabled() and records._workspaceTabs.records==nil,
+ 'in Records, Explore stays the selected tab and Records the selected view')
+records._workspaceViews.builds:Click()
 check(builds:IsShown() and not records:IsShown(),
- 'Records can return to the Build Library tab')
+ 'Records can return to the Builds view')
 check(search and search:GetText()==longSearch,
  'a long Build Library search is preserved across Explore tabs')
 Nexus.StartupStatus=function()
@@ -117,7 +126,7 @@ check(plan:IsShown() and not NexusSharedStartupFrame:IsShown(),
  'Leaderboard loading surface can return to local Plan')
 Nexus.StartupStatus=realStartup
 plan._workspaceTabs.builds:GetScript('OnClick')(plan._workspaceTabs.builds)
-builds._workspaceTabs.records:GetScript('OnClick')(builds._workspaceTabs.records)
+builds._workspaceViews.records:Click()
 records._workspaceTabs.plan:GetScript('OnClick')(records._workspaceTabs.plan)
 check(plan:IsShown() and not records:IsShown(),
  'returning to Plan restores the real Wishlist editor')
@@ -223,6 +232,9 @@ local oldWidth,oldHeight=UIParent:GetWidth(),UIParent:GetHeight()
 UIParent:SetSize(800,600)
 check(U.ShowExplore()==true,'Explore reports a visible destination to its panel caller')
 local left=G.Rect(builds._workspaceTabs.builds,builds)
+local viewLeft,viewRight=G.Rect(builds._workspaceViews.builds,builds),G.Rect(builds._workspaceViews.records,builds)
+check(viewLeft[1]>=0 and viewRight[3]<=builds:GetWidth() and G.Apart(viewLeft,viewRight) and G.Apart(viewLeft,left),
+ 'the Builds and Records views stand apart under the tabs inside the narrow window')
 local right=G.Rect(builds._helpNav,builds)
 -- Native QA test.163008: Reference (the manual) sits after Help on the row.
 local reference=G.Rect(builds._referenceNav,builds)
