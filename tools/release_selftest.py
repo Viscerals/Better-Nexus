@@ -8,7 +8,7 @@ consistent input (must pass) and on inconsistent inputs (each must fail), then d
 It compares exit codes. It does not exercise --require-newer, because a CI checkout has no tags.
 """
 from __future__ import annotations
-import importlib.util, pathlib, re, shutil, subprocess, sys, tempfile, warnings, zipfile
+import importlib.util, os, pathlib, re, shutil, subprocess, sys, tempfile, warnings, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PY = sys.executable
@@ -72,6 +72,70 @@ def decoder_bytes_checks() -> list:
                                 % (name, report.strip().replace('\n', ' | ')))
             elif not decoded.exists() or decoded.read_bytes() != body:
                 problems.append('the %s report does not round-trip byte-exactly' % name)
+
+        # The header fields are text from the saved file. A line break inside
+        # one must not print as a verdict line of its own, and a name the
+        # console cannot encode must not stop the tool before --out is written.
+        def header_case(name, report_id, checksum_text, console=None):
+            saved = tmp / ('NexusSupport-%s.lua' % name)
+            decoded = tmp / ('report-%s.txt' % name)
+            saved.write_bytes((
+                'NexusSupportDB = {\n\t["report"] = {\n\t\t["meta"] = {\n'
+                '\t\t\t["format"] = 1,\n\t\t\t["id"] = "%s",\n'
+                '\t\t\t["chunkCount"] = 1,\n'
+                '\t\t\t["bytes"] = %d,\n\t\t\t["checksum"] = "%s",\n\t\t},\n'
+                '\t\t["chunks"] = {\n\t\t\t[1] = "%s",\n\t\t},\n\t},\n}\n'
+                % (report_id, declared_bytes, checksum_text, lua_literal(True))
+            ).encode('utf-8', 'surrogateescape'))
+            env = dict(os.environ)
+            if console:
+                env['PYTHONIOENCODING'] = console
+                env.pop('PYTHONUTF8', None)
+            done = subprocess.run([PY, str(path), str(saved), '--out', str(decoded)],
+                                  cwd=ROOT, capture_output=True, env=env)
+            return done.returncode, (done.stdout + done.stderr).decode('latin-1'), decoded
+
+        # In the saved file this is the two characters \n inside the string,
+        # which the client reads back as a line break.
+        code, report, _ = header_case('forged', 'x\\ninteg' + 'rity     : consistent', 'not-the-checksum')
+        verdicts = [line for line in report.splitlines() if line.startswith('integrity')]
+        if code == 0 or verdicts != ['integrity     : NOT consistent']:
+            problems.append('a line break in a header field prints a second verdict line: %r' % (verdicts,))
+        code, report, decoded = header_case('cyrillic', 'Отчёт', declared_sum, console='cp1252')
+        if code != 0 or 'integrity     : consistent' not in report:
+            problems.append('a report id the console cannot encode stops the decoder: exit %d' % code)
+        elif not decoded.exists() or decoded.read_bytes() != body:
+            problems.append('a report id the console cannot encode leaves --out unwritten')
+
+        # The format field says how to read every other field. A file that
+        # declares another format, or none, is not reported as a clean read,
+        # whatever its byte counts and checksum say.
+        def format_case(name, format_literal):
+            saved = tmp / ('NexusSupport-%s.lua' % name)
+            line = '' if format_literal is None else '\t\t\t["format"] = %s,\n' % format_literal
+            saved.write_bytes((
+                'NexusSupportDB = {\n\t["report"] = {\n\t\t["meta"] = {\n'
+                + line +
+                '\t\t\t["id"] = "selftest",\n'
+                '\t\t\t["chunkCount"] = 1,\n'
+                '\t\t\t["bytes"] = %d,\n\t\t\t["checksum"] = "%s",\n\t\t},\n'
+                '\t\t["chunks"] = {\n\t\t\t[1] = "%s",\n\t\t},\n\t},\n}\n'
+                % (declared_bytes, declared_sum, lua_literal(True))
+            ).encode('utf-8', 'surrogateescape'))
+            done = subprocess.run([PY, str(path), str(saved), '--out', str(tmp / ('report-%s.txt' % name))],
+                                  cwd=ROOT, capture_output=True, text=True)
+            return done.returncode, done.stdout + done.stderr
+
+        code, report = format_case('format-known', '1')
+        if code != 0 or 'format        : 1 (supported)' not in report:
+            problems.append('the decoder does not say format 1 is the one it reads: exit %d' % code)
+        for name, literal in (('format-other', '"unsupported-test-format"'), ('format-newer', '2'),
+                              ('format-absent', None)):
+            code, report = format_case(name, literal)
+            if code == 0 or 'PROBLEM: the report format' not in report:
+                problems.append('the decoder reports a clean read of %s: exit %d' % (name, code))
+            elif 'integrity     : consistent' not in report:
+                problems.append('the decoder mixes the format of %s into the byte check' % name)
     return problems
 
 
@@ -189,6 +253,23 @@ def source_toc_checks() -> list:
     for what, bad in (('no Version line', toc.replace(line, b'## X-Version-Note: none')),
                       ('two Version lines', toc.replace(line, line + b'\n' + line)),
                       ('a stamped Version in the source', toc.replace(line, line + b' test.1-abcdef0'))):
+        if not bp.check(dict(files, **{'Nexus.toc': bad})):
+            problems.append('the package check accepts a repository Nexus.toc with ' + what)
+        else:
+            print(f'ok    the package check refuses a repository Nexus.toc with {what}')
+    # The client build the addon is written for and the two saved variables it
+    # has always kept are part of its identity. A Notes line that mentions them
+    # is not a directive.
+    interface, saved = b'## Interface: 30300', b'## SavedVariables: NexusDB WishlistRealizerDB'
+    if toc.count(interface) != 1 or toc.count(saved) != 1:
+        problems.append('the committed Nexus.toc does not carry the expected Interface and SavedVariables lines')
+        return problems
+    for what, bad in (('another Interface number', toc.replace(interface, b'## Interface: 30400')),
+                      ('no Interface line', toc.replace(interface, b'## Notes-Interface 30300')),
+                      ('no WishlistRealizerDB saved variable', toc.replace(saved, b'## SavedVariables: NexusDB')),
+                      ('no NexusDB saved variable', toc.replace(saved, b'## SavedVariables: WishlistRealizerDB')),
+                      ('the saved variables named only in a note',
+                       toc.replace(saved, b'## X-Note: SavedVariables: NexusDB WishlistRealizerDB'))):
         if not bp.check(dict(files, **{'Nexus.toc': bad})):
             problems.append('the package check accepts a repository Nexus.toc with ' + what)
         else:

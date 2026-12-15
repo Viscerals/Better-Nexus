@@ -75,7 +75,12 @@ This file has two parts.
     - an Orb action of this session is unresolved;
     - a game action is pending, or a non-Orb choice without a needed Echo is
       open;
-    - there is nothing to do (unless an Orb offer is open).
+    - there is nothing to do. An open Orb offer is work without Orbs or a
+      source (a needed Echo may be on it), but not for a complete Wishlist:
+      Start is then refused as complete, and a run whose Wishlist becomes
+      complete while an Orb offer is open ends normally. No redraw, and no
+      retry of an overdue redraw, is paid for a complete Wishlist; the offer
+      is left to the player.
   - **Session-only.** The run writes no receipt. After a reload, Start is a
     fresh run on the current game state.
   - **Stop and an immediate Start.** Stop ends every further action of the
@@ -106,6 +111,63 @@ This file has two parts.
     - Its loadout, lock and upload block (`BlocksOrdinary`) is unchanged until
       a Start, which keeps it as history: kept unchanged, its passive recovery
       stops, and it blocks nothing while the Orb service shows no offer.
+    - A receipt with no exit does not hold such a change
+      (`OrbRuntime.BlocksOrdinaryChange`). It has no exit when it is the
+      class Continue was made for, by what the receipt itself records -- it
+      is this character's receipt in a format this build reads, its spend was
+      observed with its offer, no choice was sent or observed for it (a
+      record of a choice that is incomplete still counts as one), and no Orb
+      offer is open -- and a Start has nothing it could do (no Orbs, a
+      complete Wishlist, no safe source); the block then returned in every
+      session. The last recovery kind does not release it: it changes with
+      later reads (a current state that could not be read still holds). The
+      gate changes no receipt state and saves and sends nothing; it makes the
+      display read Start's own admission makes (`OrbAuto.CanStart`).
+    - The gate is asked again when the change has passed every other refusal
+      and is about to be sent (`OrbRuntime.AdmitOrdinaryChange`). If the
+      receipt holds after all, the change is refused there. Otherwise the
+      receipt is kept as history first, as that Start would; nothing is saved
+      or sent for it. A change refused before that point leaves the receipt
+      as it was; that includes a lock, unlock or activate request the game
+      does not offer, and a Wishlist upload refused for a session pause seen
+      before that ask. A request the game then declines or fails, or one a
+      session pause raised during that ask stops, was admitted: the receipt
+      stays history for the session and is restored again by the next
+      reload.
+    - The same gate serves the automation's own lock, unlock and level-80
+      save, with no player action.
+    - A receipt whose offer was never seen may still be owed one, and a
+      receipt with a recorded choice is owed its result: both hold such a
+      change as before, with or without Orbs. So do an Orb offer, an unknown
+      Orb state, a check under way, a run that is ON, and a receipt a Start
+      can take on.
+    - The words name the control the window shows. For that class the
+      window's "What you can do" line names Start, which keeps the record as
+      history, and not Continue, which the window hides; a record outside
+      the class does not get that line. The refusal of a held change is
+      the same for every restored receipt (one of two sentences, by whether
+      its action may still be confirmed): it names Start under the class's
+      conditions, as it named Continue before. A record whose observed gain
+      cannot be attributed has its own refusal, which names Start too.
+      While a run started with Start is ON, the refusal for any restored
+      receipt is the run's own sentence. The headline names what the record
+      can hold (Saved Build, lock and Wishlist upload changes), not a refused
+      Orb run or ordinary roll, and where the "What you can do" line names
+      Start it names that run too. The detail sentences under `Details:`
+      name Start under the same conditions, and where the window hides
+      `Why blocked...` the action line points to the details instead. The
+      sentence for an action whose spend this client did not observe, and
+      the attribution refusal and its sentence under `Details:`, name a new
+      run started with Start: a Start can start with such a record in place
+      and keeps it as history, which ends the block; the sentence for the
+      unobserved spend says so. Other sentences still name Continue and are
+      unchanged: the two attribution sentences shown when the archive is
+      unusable (they say Continue is unavailable), and the pause and refusal
+      texts of an action submitted in this session. The sentences this
+      window shows for a record still waiting for its result, for an
+      unobserved spend and for an Orb balance the game has not reported
+      name neither Recheck nor Resume, which the window hides. They state
+      what is missing and promise no way to obtain it.
   - **The run's own wait.** While a run's own request awaits the game's
     answer, ordinary actions wait with the run's sentence ("... is paused: Orb
     refinement owns the current action."), not an older receipt's text.

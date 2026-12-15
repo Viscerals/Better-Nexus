@@ -329,7 +329,7 @@ do
   check(known==true and S.LooksUntranslated(shown)==nil,'pseudo: a composed producer text is said whole: '..tostring(shown):sub(1,80))
  end
  -- The Orb block sentence other windows show (UserText): its subject too.
- local block='A new Orb run is blocked: the observed gain cannot be attributed to this action. Open /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts.'
+ local block='A new Orb run is blocked: the observed gain cannot be attributed to this action. Open /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block. Nexus starts no run by itself.'
  local shown=Nexus.UserText.Message(block)
  check(S.LooksUntranslated(shown)==nil and shown:find(S.OPEN..'A new Orb run'..S.CLOSE,1,true)~=nil
   and shown:find(S.OPEN..'Open'..S.CLOSE,1,true)~=nil,'pseudo: an Orb block sentence in another window is said with its subject and step: '..shown)
@@ -626,8 +626,8 @@ end
 -- 7b. The offer-open paragraph: one runtime meaning, three ordered keyed
 -- paragraphs joined by one space at the receiver.
 local SEG1="The earlier Orb offer is still open. Before the reload Nexus proposed %s for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action. The record and its spending exposure are kept."
-local SEG2="For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation."
-local SEG3="Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself. Nexus will not choose or spend."
+local SEG2="If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block."
+local SEG3="Nexus starts no run by itself. Nexus will not choose or spend."
 -- The producer's own composition (core/OrbRuntime.lua RECOVERY_TEXT):
 -- its literal head, then the shared KEPT and NO_EXIT constants, then the tail.
 local ORB_SRC=S.readFile('core/OrbRuntime.lua')
@@ -672,7 +672,7 @@ end
 -- candidate is shown; selection and its neighbours unchanged.
 do
  local entries=S.PseudoEntries()
- local full=O..'Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.'..string.rep(' complete',20)..C
+ local full=O..'Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.'..string.rep(' complete',20)..C
  entries['orb.status.headline_paused_continue']=full
  Boot('wrap',entries);Plan(3);UI.Show()
  local shown=Status({state='PAUSED',recovery={},running=false,pending=true,reason='Waiting.'},{eligible=true})
@@ -684,7 +684,7 @@ do
  entries['orb.status.headline_paused_continue']=string.rep('x',1100)
  Boot('wrap',entries);Plan(3);UI.Show()
  shown=Status({state='PAUSED',recovery={},running=false,pending=true,reason='Waiting.'},{eligible=true})
- soft(shown:find('^Paused %- a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it%.\n')~=nil,'S16 headline: an invalid candidate shows the exact English headline',shown:sub(1,80))
+ soft(shown:find('^Paused %- a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history%.\n')~=nil,'S16 headline: an invalid candidate shows the exact English headline',shown:sub(1,80))
 end
 -- 7d. Recovery needs a fresh reply (RU-V4-P2-15): a complete block.
 do

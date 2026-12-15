@@ -44,9 +44,6 @@ local BUNDLE_PAYLOAD_FIELDS = {
     "communityRetentionEvictions", "loadoutEvidence", "dpsCapture",
     "dpsAuthority", "storeData", "dataRetention", "dataCompaction",
 }
-local BUNDLE_CATALOG_MAPS = {
-    communityBuilds=true, syncTombstones=true, communityRetentionEvictions=true,
-}
 local BUNDLE_MUTATION_OVERRIDES = {
     dpsCapture=true, dataRetention=true, dataCompaction=true,
 }
@@ -1003,33 +1000,9 @@ local function OrdinaryFingerprint(tuples)
     return #parts > 0 and table.concat(parts, ",") or nil
 end
 
-local function FingerprintSpells(fingerprint)
-    local spells, total = {}, 0
-    if type(fingerprint) ~= "string" then return spells, total end
-    for rawId, rawCount in fingerprint:gmatch("(%d+)x(%d+)") do
-        local id, count = tonumber(rawId), tonumber(rawCount)
-        if id and count and count > 0 then
-            spells[#spells + 1] = id
-            total = total + count
-        end
-    end
-    return spells, total
-end
-
 local function NormalizedClass(value)
     value = type(value) == "string" and value:upper() or nil
     return value and VALID_CLASS[value] and value or nil
-end
-
-local function SplitTuples(grouped)
-    local ordinary, locked = {}, {}
-    for _, row in ipairs(grouped or {}) do
-        local copy = {spellId=row.spellId, quality=row.quality, stacks=row.stacks,
-            locked=row.locked or nil}
-        if row.locked then locked[#locked + 1] = copy
-        else ordinary[#ordinary + 1] = copy end
-    end
-    return ordinary, locked
 end
 
 -- Resolve pool-only evidence through the shared evidence owner. The catalog
@@ -1583,27 +1556,10 @@ end
 
 -- The related/exact index is part of the published root, so a replacement root
 -- must not mutate the index a superseded root still references (MASTER-RC-001,
--- MASTER-RC-002). CloneIndex copies only the eight top-level maps; every bucket
--- below them is shared until a write touches it, and `owned` records the buckets
--- this index may mutate in place.
-local INDEX_MAPS = {
-    "exact", "fingerprints", "titles", "spells", "saved",
-    "ownerClasses", "authors", "memberships",
-}
-
+-- MASTER-RC-002). `owned` records the buckets this index may mutate in place.
 local function NewIndex()
     return {owned={}, exact={}, fingerprints={}, titles={}, spells={},
         saved={}, ownerClasses={}, authors={}, memberships={}}
-end
-
-local function CloneIndex(index)
-    local out = {owned={}}
-    for _, name in ipairs(INDEX_MAPS) do
-        local copy = {}
-        for key, value in pairs(index[name]) do copy[key] = value end
-        out[name] = copy
-    end
-    return out
 end
 
 -- Copy-on-write: a bucket created under an earlier index is shared with a
@@ -1635,19 +1591,6 @@ local function BetterExactCandidate(id, verdict, currentId, currentVerdict)
     return Identity.CompareTypedIds(id, currentId) < 0
 end
 
-local function RecomputeExactWinner(rows, bucket)
-    bucket.winnerKey, bucket.winnerId = nil, nil
-    for _, key in ipairs(bucket.idVector) do
-        local verdict = rows[key]
-        if verdict and verdict.snapshot then
-            if BetterExactCandidate(verdict.id, verdict, bucket.winnerId,
-                bucket.winnerKey and rows[bucket.winnerKey]) then
-                bucket.winnerKey, bucket.winnerId = key, verdict.id
-            end
-        end
-    end
-end
-
 local function AddBucket(index, map, bucketKey, key, work, rows, prepaid)
     if not bucketKey then return nil end
     local bucket = OwnBucket(index, map, bucketKey)
@@ -1676,19 +1619,6 @@ local function AddBucket(index, map, bucketKey, key, work, rows, prepaid)
         end
     end
     return bucket
-end
-
-local function RemoveBucket(index, map, bucketKey, key)
-    local bucket = bucketKey and OwnBucket(index, map, bucketKey) or nil
-    if not bucket then return end
-    if bucket.ids[key] then
-        bucket.ids[key] = nil
-        bucket.count = math.max(0, bucket.count - 1)
-        for index, existing in ipairs(bucket.idVector) do
-            if existing == key then table.remove(bucket.idVector, index); break end
-        end
-    end
-    if bucket.count == 0 then map[bucketKey] = nil end
 end
 
 ------------------------------------------------------------------------
@@ -2078,79 +2008,6 @@ local function ClassifyDurableBundle(db)
         return "exhausted", "GENERATION_EXHAUSTED", raw, generation
     end
     return "current", nil, raw, generation
-end
-
--- One complete detached bundle. Every payload field is a fresh table, so a
--- superseded bundle graph stays byte-exact after the replacement.
---
--- `source` is the exact selected authority input for the catalog domain's four
--- payload fields: the occupied bundle after bundle occupancy, and the exact
--- PR #68 legacy locations only while the bundle is absent. State machine line
--- 394 gives those locations "No Package B writer / Legacy admission only /
--- Preserved legacy input when the bundle is absent. Never used as fallback
--- after bundle occupancy."
---
--- The remaining six fields are carried forward from the bound database, because
--- their owners (Store, LegacyDataMigration, DpsCapture, DataRetention,
--- DataCompaction, and the evidence owner) are not yet routed through this
--- coordinator. That is the disclosed bootstrap remainder of MASTER-RC-001
--- recorded in the checkpoint, not an accepted end state.
-local function BuildDurableBundleCandidate(db, source, generation, overrides)
-    local bundle = {
-        schemaVersion=BUNDLE_SCHEMA_VERSION,
-        transactionGeneration=generation,
-    }
-    for _, field in ipairs(BUNDLE_PAYLOAD_FIELDS) do
-        local override = overrides and overrides[field]
-        local origin = (BUNDLE_CATALOG_MAPS[field] or field == "buildCatalog")
-            and source or db
-        if override ~= nil then
-            bundle[field] = override
-        elseif field == "dpsAuthority" then
-            -- MASTER-RC-001: DpsAuthorityOwnerV1 owns the durable DPS sidecar
-            -- and offers it through the internals seam, the same way the Store
-            -- and evidence owners offer theirs. It is never read from the
-            -- database.
-            local internals = Nexus and Nexus.MainInternals
-            local owner = type(internals) == "table"
-                and internals.DpsAuthority or nil
-            local owned = owner and type(owner.Sidecar) == "function"
-                and owner.Sidecar(db) or nil
-            bundle[field] = owned or ShallowSnapshot(nil)
-        elseif field == "storeData" then
-            -- MASTER-RC-001: the Store owner builds one detached StoreDataV1
-            -- during STORE_CHAR_MIGRATION_PENDING and offers it through the
-            -- internals seam. Asking the owner keeps one construction rule for
-            -- the domain, exactly as loadoutEvidence does below, and RAW-01
-            -- forbids `authorityDatabase.storeData` surviving as a top-level
-            -- field, so it is never read from the database.
-            local internals = Nexus and Nexus.MainInternals
-            local owner = type(internals) == "table"
-                and internals.AuthorityBootstrap or nil
-            local owned = owner
-                and type(owner.DurableStoreData) == "function"
-                and owner.DurableStoreData(db) or nil
-            bundle[field] = owned or ShallowSnapshot(nil)
-        elseif field == "loadoutEvidence" then
-            -- The evidence owner selects its own durable payload: the bundle's
-            -- field after occupancy, the preserved legacy input only while the
-            -- bundle is absent (state machine line 394). Asking the owner keeps
-            -- one selection rule for the domain instead of a second one here,
-            -- and it never reads the legacy location after occupancy. The
-            -- entries map is detached as well, so no live nested bundle field
-            -- is ever carried by reference into the replacement.
-            local owner = Nexus and Nexus.LoadoutEvidence
-            local owned = owner and type(owner.DurableStore) == "function"
-                and owner.DurableStore(db) or nil
-            if type(owned) ~= "table" then owned = rawget(origin, field) end
-            local snapshot = ShallowSnapshot(owned)
-            snapshot.entries = ShallowSnapshot(snapshot.entries)
-            bundle[field] = snapshot
-        else
-            bundle[field] = ShallowSnapshot(rawget(origin, field))
-        end
-    end
-    return bundle
 end
 
 ------------------------------------------------------------------------
@@ -3866,37 +3723,6 @@ local function BuildIndexes(handle, work)
         handle.indexIndex = handle.indexIndex + 1
     end
     return "ok"
-end
-
-local function ComputeCounts(handle)
-    local counts = {bundled=handle.mapCounts.bundled or 0,
-        overlay=0, tombstones=0, barriers=0, available=0, invalid=0, future=0}
-    for _, slot in ipairs(handle.slotVector) do
-        local verdict = handle.verdicts[slot.key]
-        if verdict.snapshot then counts.available = counts.available + 1
-        elseif verdict.state == "READ_ONLY_FUTURE_SCHEMA" then counts.future = counts.future + 1
-        elseif verdict.state == "INVALIDATED" and not verdict.tombstone then
-            counts.invalid = counts.invalid + 1
-        end
-        if verdict.tombstone then counts.tombstones = counts.tombstones + 1 end
-        if verdict.overlayRaw ~= nil then counts.overlay = counts.overlay + 1 end
-        if verdict.barrier then counts.barriers = counts.barriers + 1 end
-        Candidate.CountAdmissionOrigin(counts, verdict, 1)
-    end
-    return counts
-end
-
-local function OverlayVectors(handle)
-    local overlayKeys, tombstoneKeys, barrierKeys = {}, {}, {}
-    for _, slot in ipairs(handle.slotVector) do
-        local verdict = handle.verdicts[slot.key]
-        if verdict.source == "overlay" and verdict.snapshot then
-            overlayKeys[#overlayKeys + 1] = slot.key
-        end
-        if verdict.tombstone then tombstoneKeys[#tombstoneKeys + 1] = slot.key end
-        if verdict.barrier then barrierKeys[#barrierKeys + 1] = slot.key end
-    end
-    return overlayKeys, tombstoneKeys, barrierKeys
 end
 
 -- Known-field baseline equivalence: an overlay that duplicates its bundled
@@ -5775,80 +5601,6 @@ local function BumpRevisions(verdict, previous, id)
     ST.debugStats.commits = ST.debugStats.commits + 1
 end
 
-local function InsertSlot(root, slot)
-    root.slots[slot.key] = slot
-    local vector = root.slotVector
-    local position = #vector + 1
-    for index = 1, #vector do
-        if CompareSlots(slot, vector[index]) < 0 then position = index; break end
-    end
-    table.insert(vector, position, slot)
-    root.slotCount = #vector
-end
-
-local function RemoveSlot(root, key)
-    local vector = root.slotVector
-    for index = 1, #vector do
-        if vector[index].key == key then table.remove(vector, index); break end
-    end
-    root.slots[key] = nil
-    root.slotCount = #vector
-end
-
-local function InsertKey(vector, key, slotsByKey)
-    for index, existing in ipairs(vector) do
-        if existing == key then return end
-        if CompareSlots(slotsByKey[key], slotsByKey[existing]) < 0 then
-            table.insert(vector, index, key)
-            return
-        end
-    end
-    vector[#vector + 1] = key
-end
-
-local function RemoveKey(vector, key)
-    for index, existing in ipairs(vector) do
-        if existing == key then table.remove(vector, index); return end
-    end
-end
-
-local function RefreshVectors(root, key)
-    local verdict = root.rows[key]
-    if verdict and verdict.source == "overlay" and verdict.snapshot then
-        InsertKey(root.overlayKeys, key, root.slots)
-    else
-        RemoveKey(root.overlayKeys, key)
-    end
-    if verdict and verdict.tombstone then
-        InsertKey(root.tombstoneKeys, key, root.slots)
-    else
-        RemoveKey(root.tombstoneKeys, key)
-    end
-    if verdict and verdict.barrier then
-        InsertKey(root.barrierKeys, key, root.slots)
-    else
-        RemoveKey(root.barrierKeys, key)
-    end
-end
-
-local function ApplyCounts(root, previous, verdict)
-    local counts = root.counts
-    local function Delta(item, sign)
-        if not item then return end
-        if item.snapshot then counts.available = counts.available + sign end
-        if item.state == "READ_ONLY_FUTURE_SCHEMA" then counts.future = counts.future + sign end
-        if item.state == "INVALIDATED" and not item.tombstone then
-            counts.invalid = counts.invalid + sign
-        end
-        if item.tombstone then counts.tombstones = counts.tombstones + sign end
-        if item.overlayRaw ~= nil then counts.overlay = counts.overlay + sign end
-        if item.barrier then counts.barriers = counts.barriers + sign end
-        Candidate.CountAdmissionOrigin(counts, item, sign)
-    end
-    Delta(previous, -1)
-    Delta(verdict, 1)
-end
-
 -- One complete detached replacement of a whole candidate, published through one
 -- durable bundle write and one serving-root swap (MASTER-RC-001, MASTER-RC-002,
 -- MASTER-RC-005).
@@ -5862,27 +5614,6 @@ end
 -- The live published root's rows, slots, index, counts, and vectors are never
 -- mutated. The candidate root is invisible until the swap, and the superseded
 -- root becomes unreachable immediately after it.
-local function CloneServingCatalogRoot(root)
-    local rows, slots = {}, {}
-    for key, value in pairs(root.rows) do rows[key] = value end
-    for key, value in pairs(root.slots) do slots[key] = value end
-    local slotVector = {}
-    for index, slot in ipairs(root.slotVector) do slotVector[index] = slot end
-    local overlayKeys, tombstoneKeys, barrierKeys = {}, {}, {}
-    for index, key in ipairs(root.overlayKeys) do overlayKeys[index] = key end
-    for index, key in ipairs(root.tombstoneKeys) do tombstoneKeys[index] = key end
-    for index, key in ipairs(root.barrierKeys) do barrierKeys[index] = key end
-    return {
-        generation=root.generation, token=root.token, rows=rows, slots=slots,
-        slotVector=slotVector, slotCount=root.slotCount,
-        index=CloneIndex(root.index), counts=DeepCopy(root.counts),
-        overlayKeys=overlayKeys, tombstoneKeys=tombstoneKeys,
-        barrierKeys=barrierKeys,
-        catalogVersion=root.catalogVersion, schemaVersion=root.schemaVersion,
-        migrated=false, redundantRemoved=0,
-    }
-end
-
 local function DetachedSlot(slot)
     return {key=slot.key, id=slot.id, kind=slot.kind, overlay=slot.overlay,
         bundled=slot.bundled, tombstone=slot.tombstone, barrier=slot.barrier}

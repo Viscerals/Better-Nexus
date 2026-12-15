@@ -644,6 +644,26 @@ end
 local MENU_INSET = 5
 local menuHooked = false
 
+-- A submenu that does not fit to the right opens to the left of its row
+-- (UIDropDownMenu.lua), and a wide one (the Automation settings sentences)
+-- then ran past the screen's left edge with the start of every row cut off.
+-- While a list shows a Nexus menu it is kept on screen; it gets its earlier
+-- answer back when it stops showing one, so every other menu is as before.
+local menuClamps = setmetatable({}, {__mode = "k"})
+local function ClampMenuList(list, on)
+    if type(list.SetClampedToScreen) ~= "function" then return end
+    if on then
+        if menuClamps[list] == nil then
+            local ok, was = pcall(list.IsClampedToScreen, list)
+            menuClamps[list] = ok and T.ClientBool(was) == true or false
+            pcall(list.SetClampedToScreen, list, true)
+        end
+    elseif menuClamps[list] ~= nil then
+        pcall(list.SetClampedToScreen, list, menuClamps[list])
+        menuClamps[list] = nil
+    end
+end
+
 local function SyncMenuList(list)
     local fill = list and menuFills[list]
     if not fill then return false end
@@ -653,6 +673,7 @@ local function SyncMenuList(list)
     if not (open ~= nil and menuOwners[open] and list:IsShown()) then
         fill:Hide()
         menuLists[list] = nil
+        ClampMenuList(list, false)
         -- Its rows get the client's font objects back (LayoutMetrics.SyncMenuFace).
         if face then pcall(face, list, false) end
         return false
@@ -662,6 +683,7 @@ local function SyncMenuList(list)
     pcall(fill.SetVertexColor, fill, c[1], c[2], c[3], 1)
     fill:Show()
     menuLists[list] = open
+    ClampMenuList(list, true)
     -- Rows whose label needs the bundled face take it while this list shows
     -- the Nexus menu (a Russian session; the Russian language row anywhere).
     if face then pcall(face, list, true) end
@@ -677,6 +699,7 @@ local function HideMenuFill(list)
     local fill = menuFills[list]
     if fill then fill:Hide() end
     menuLists[list] = nil
+    ClampMenuList(list, false)
     local metrics = Nexus.LayoutMetrics
     if type(metrics) == "table" and type(metrics.SyncMenuFace) == "function" then
         pcall(metrics.SyncMenuFace, list, false)

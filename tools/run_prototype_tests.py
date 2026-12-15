@@ -581,6 +581,55 @@ NAMES += ['orb_restored_ordinary_release']
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
 NAMES += ['orb_auto_surfaces']
+# A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
+# offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.
+NAMES += ['orb_complete_wishlist_no_drain']
+# The Orb window's Stop stays offered while the Start/Stop run is ON when the earlier runtime's status read fails; a stopped run's
+# pending request is not read as answered during a loading screen, so a later Start rejoins it instead of paying a second redraw.
+NAMES += ['orb_stop_exit_and_loading']
+# Locked-slot assign mode ends with its draft: after New Wishlist or opening another Wishlist the first catalogue click adds an
+# ordinary Echo, not a locked target or the old draft's replacement; a refused open keeps the draft and its mode.
+NAMES += ['wishlist_assign_mode_reset']
+# The Journal chooser's Unassign removes only the assignment it showed: one made on that Saved Build after the chooser opened is kept,
+# the chooser closes on the current state, and no confirmation is added; a current chooser unassigns as before.
+NAMES += ['journal_stale_unassign']
+# A full role-choice history (128 records, none removed) no longer stops a designed Save & assign after its upload: the save assigns
+# with its locked target and says the history is full; any other refusal of the history still stops the save.
+NAMES += ['wishlist_role_history_full_save']
+# A requested build reaches a peer with a short (native) sender name after the addon handshake: every chunk keeps the channel instead of
+# its short final chunk moving to a whisper; qualified names, summaries and claims keep their routes. Uses the pair bridge's short-sender mode.
+NAMES += ['sync_build_bare_requester_route']
+# Sync session edges: a dropped follow-up loadout request no longer ends the whole convergence; a manual convergence left receive-only by
+# a session pause hands out no grant; an explicit Sync refused before it starts leaves the login Sync armed.
+NAMES += ['sync_session_followup_and_grant']
+# The server HUD summary is published again when only the Intensity thresholds change (they were missing from its signature).
+NAMES += ['server_status_threshold_refresh']
+# A shared-catalog root refusal that is not a capacity refusal is final: start-up stops asking instead of binding the Store every frame.
+NAMES += ['startup_root_refusal_latched']
+# A run boundary seen under a session pause sends nothing while paused; after Resume the adapter asks for the new run's owned Echoes.
+NAMES += ['owned_request_after_paused_boundary']
+# The hand-off of a first-run Wishlist to a populated Saved Build applies the lock-evidence gate its two sibling reads apply.
+NAMES += ['wishlist_promotion_lock_evidence']
+# The Share Build form's Echo preview scrolls with the mouse wheel when its rows do not fit (it had the wheel enabled and no handler).
+NAMES += ['share_preview_wheel_scroll']
+# A restored Orb receipt no longer holds loadout, lock and upload changes when a Start has nothing to do.
+NAMES += ['orb_restored_receipt_exit']
+# The default prepared report file carries the start-up facts of the summary, not the extended-only lines.
+NAMES += ['support_report_startup_extended']
+# The Orb window's instruction and refusals name Start, the control it shows; the empty Run history says what it does not list.
+NAMES += ['orb_start_surface_wording']
+# The Locked Echoes log page lists an entry that asks for more copies than the room left under the 79 cap.
+NAMES += ['diagnostics_locked_overflow']
+# The Community detail panel's buttons act only on the build the panel shows (after a failed refresh it is not the selection).
+NAMES += ['community_detail_actions_shown_build']
+# Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
+NAMES += ['community_edit_stale_draft']
+# An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
+NAMES += ['autosave_spacing_retry']
+# Roll recorder: Reset clears the last error, and the export reads the saved history once.
+NAMES += ['roll_recorder_reset_export']
+# Guided setup: a listed Wishlist set aside for the paste field is not reported as chosen by the step's result box.
+NAMES += ['guided_setup_set_aside_status']
 # Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
 # session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
 NAMES += ['reference_auto_repeat_open']
@@ -631,6 +680,15 @@ NAMES += ['guide_early_open_language']
 NAMES += ['panel_header_label_widths', 'panel_empty_build_cells']
 # First-player reading cuts (owner decision after the reading audit).
 NAMES += ['first_player_reading_cuts']
+# The texts the Orb window shows name neither Recheck nor Resume, the two controls it hides.
+NAMES += ['orb_hidden_control_wording']
+# A chat line the seam worded shows a Wishlist or Saved Build name as given; raw lines keep the legacy rewrite.
+NAMES += ['chat_keyed_literal_names']
+# The rows Nexus adds to another player's tooltip take the bundled face in a Russian or Polish session and are given back when the lines are cleared.
+NAMES += ['unit_tooltip_row_faces']
+# Private 9907 playtest dead ends: a saved Plan draft no longer blocks another Wishlist (with the
+# genuine block said beside the control), the Auto words explain themselves, a one-copy Echo's count.
+NAMES += ['plan_draft_lock_clean', 'plan_draft_block_library', 'panel_auto_state_hover', 'editor_copy_count_of_max']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
@@ -688,6 +746,7 @@ def main() -> int:
     ap.add_argument('--runtime',choices=['auto','luajit','lua54'],default='auto')
     ap.add_argument('--output',type=pathlib.Path,default=pathlib.Path('prototype-test-results.json'))
     ap.add_argument('--only',help='Comma-separated existing test names for a bounded shard; omitted runs every test')
+    ap.add_argument('--progress',action='store_true',help='Write current Lua test to stderr as it starts')
     ns=ap.parse_args()
     unlisted=sorted(set(TEST_TIMEOUT_SECONDS)-set(NAMES))
     if unlisted: ap.error('TEST_TIMEOUT_SECONDS names a test that is not listed: '+', '.join(unlisted))
@@ -704,6 +763,8 @@ def main() -> int:
     results=[]
     # Every listed test runs; none needs a separate checkout or archive.
     for name in names:
+        if ns.progress:
+            print(f'CI Lua start: {name}', file=sys.stderr, flush=True)
         # 'seconds' is the measured elapsed time, also for TIMEOUT; 'timeout_seconds' is the configured limit.
         timeout=timeout_for(name);start=time.monotonic()
         try:

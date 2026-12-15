@@ -39,9 +39,6 @@ local virtualStats = {
 }
 
 local ROW_H = 38
--- Rows shown after ranking and filtering the whole board (ViewProjections
--- applies the same limit; this copy serves the no-projection fallback).
-local LEADERBOARD_DISPLAY_LIMIT = 100
 local LIST_W = 590
 local CLASS_COLOR = {
     DEATHKNIGHT={0.77,0.12,0.23}, DRUID={1.00,0.49,0.04}, HUNTER={0.67,0.83,0.45},
@@ -303,14 +300,6 @@ local function ExactRecordKey(row)
     return player .. "|string:" .. row.fingerprint
 end
 
-local function CombinedRecordKey(row)
-    if type(row) ~= "table" or type(row.fingerprint) ~= "string"
-        or row.fingerprint == "" then return nil end
-    local ownerKey = Identity.VerifiedOwnerKey(row)
-    if not ownerKey then return nil end
-    return ownerKey .. "|string:" .. row.fingerprint
-end
-
 local function DeepCopy(value, seen)
     if type(value) ~= "table" then return value end
     seen = seen or {}
@@ -328,104 +317,6 @@ local function CommonTypedIdentity(left, right)
         and tostring(left) == tostring(right) and left or nil
 end
 
-local function EvidenceRecord(row)
-    row=type(row)=="table" and row or {}
-    return {
-        player=row.player,fingerprint=row.fingerprint,
-        buildId=row.buildId,resolvedBuildId=row.resolvedBuildId,
-        ownerKey=row.ownerKey,ownerVerified=row.ownerVerified==true,
-        claimedOwnerKey=row.claimedOwnerKey,relaySender=row.relaySender,
-        buildIdentityMismatch=row.buildIdentityMismatch,
-        recordIdentityMismatch=row.recordIdentityMismatch,
-        resolvedIdentityMismatch=row.resolvedIdentityMismatch,
-    }
-end
-
-local function Board(cat)
-    local D = Nexus.DpsCapture
-    if not (D and D.GetDpsBoard) then return {} end
-    local ok, rows = pcall(D.GetDpsBoard, cat)
-    return ok and type(rows) == "table" and rows or {}
-end
-
-local CurrentCopyBuild
-
-local function CombinedRows()
-    local dummy, lk = Board("dummy"), Board("lk")
-    local out = {}
-    for _, pair in ipairs(CandidateEvidence.RealDpsPairs(dummy, lk)) do
-        local drow, lrow, avg = pair.dummy, pair.lk, pair.average
-            local ordinary = lrow.echoes or drow.echoes
-            local locked = CandidateEvidence.ResolveLocked({
-                ordinaryEchoes=ordinary,
-                allowOrdinaryOverflow=true,
-                buildId=CommonTypedIdentity(drow.resolvedBuildId,
-                    lrow.resolvedBuildId)
-                    or CommonTypedIdentity(drow.buildId,lrow.buildId),
-                fingerprint=lrow.fingerprint or drow.fingerprint,
-                dummyRecord=drow,lkRecord=lrow,
-            })
-            local ownerKey = Identity.VerifiedOwnerKey(lrow)
-            out[#out+1] = {
-                player=lrow.player,displayPlayer=lrow.displayPlayer,
-                displayName=lrow.displayName,
-                publicIdentityKey=lrow.publicIdentityKey,
-                publicIdentityVerified=lrow.publicIdentityVerified,
-                dps=pair.bestDps,bestDps=pair.bestDps,average=avg,
-                dummyDps=drow.dps,lkDps=lrow.dps,
-                dummyDuration=drow.duration, lkDuration=lrow.duration,
-                level=math.max(tonumber(drow.level) or 0, tonumber(lrow.level) or 0),
-                ts=math.min(tonumber(drow.ts) or 0, tonumber(lrow.ts) or 0),
-                category="combined", fingerprint=lrow.fingerprint or drow.fingerprint,
-                ownerKey=ownerKey,ownerVerified=true,
-                dummyEvidence=EvidenceRecord(drow),
-                lkEvidence=EvidenceRecord(lrow),
-                echoes=ordinary,
-                lockedEchoes=locked.status=="ok" and locked.lockedEchoes or nil,
-                lockedEvidenceStatus=locked.status,
-                lockedEvidenceReason=locked.reason,
-                lockedEvidenceSource=locked.source,
-                lockedFingerprint=locked.fingerprint,
-                buildId=lrow.buildId or drow.buildId,
-                build=select(1,CurrentCopyBuild({
-                    resolvedBuildId=CommonTypedIdentity(
-                        drow.resolvedBuildId,lrow.resolvedBuildId),
-                    buildId=CommonTypedIdentity(drow.buildId,lrow.buildId),
-                    fingerprint=CommonTypedIdentity(
-                        drow.fingerprint,lrow.fingerprint),
-                })) or lrow.build or drow.build,
-                protocolVersion=lrow.protocolVersion or drow.protocolVersion,
-                resolvedBuildId=lrow.resolvedBuildId==drow.resolvedBuildId
-                    and lrow.resolvedBuildId or nil,
-                resolvedFingerprintEpoch=
-                    lrow.resolvedFingerprintEpoch==drow.resolvedFingerprintEpoch
-                    and lrow.resolvedFingerprintEpoch or nil,
-                resolvedFingerprintRevision=
-                    lrow.resolvedFingerprintRevision==drow.resolvedFingerprintRevision
-                    and lrow.resolvedFingerprintRevision or nil,
-                resolvedIdentityMismatch=lrow.resolvedBuildId~=drow.resolvedBuildId
-                    and (lrow.resolvedBuildId~=nil or drow.resolvedBuildId~=nil)
-                    or lrow.resolvedFingerprintEpoch~=drow.resolvedFingerprintEpoch
-                    or lrow.resolvedFingerprintRevision~=
-                        drow.resolvedFingerprintRevision or nil,
-                buildIdentityMismatch=lrow.buildIdentityMismatch
-                    or drow.buildIdentityMismatch or nil,
-                recordIdentityMismatch=lrow.recordIdentityMismatch
-                    or drow.recordIdentityMismatch or nil,
-                lockedEvidenceMismatch=locked.status=="conflict" or nil,
-            }
-    end
-    table.sort(out,function(a,b)
-        if a.dps ~= b.dps then return a.dps > b.dps end
-        local leftPlayer, rightPlayer = tostring(a.player):lower(),
-            tostring(b.player):lower()
-        if leftPlayer ~= rightPlayer then return leftPlayer < rightPlayer end
-        return tostring(a.publicIdentityKey or "")
-            < tostring(b.publicIdentityKey or "")
-    end)
-    return out
-end
-
 local function ProjectionFilters()
     return {
         search=searchBox and searchBox:GetText() or "",
@@ -441,32 +332,16 @@ local function ProjectionCurrent()
 end
 
 local function Rows()
+    -- ViewProjections ranks, filters and cuts the board; the TOC loads it
+    -- before this file.
     local projections = Nexus and Nexus.ViewProjections
-    if projections and type(projections.Leaderboard) == "function" then
-        local reader = projections.RequestLeaderboard or projections.Leaderboard
-        local rows, summary, err = reader(
-            category, ProjectionFilters())
-        if type(rows) == "table" then return rows, summary end
-        return nil, nil, err or "Leaderboard projection failed"
+    if not (projections and type(projections.Leaderboard) == "function") then
+        return nil, nil, "Leaderboard projection failed"
     end
-    local rows = category == "combined" and CombinedRows() or Board(category)
-    local query = searchBox and tostring(searchBox:GetText() or ""):lower() or ""
-    local out = {}
-    for _, row in ipairs(rows) do
-        -- The same display limit as ViewProjections: the board is already in
-        -- rank order, so the first 100 rows that pass the filters are shown.
-        if #out >= LEADERBOARD_DISPLAY_LIMIT then break end
-        local build = row.build or {}
-        local class = type(row.resolvedClass) == "string"
-            and row.resolvedClass:upper() or nil
-        local classOk = classFilter == "ALL" or class == classFilter
-        local searchOk = query == ""
-            or tostring(row.displayPlayer or row.player or ""):lower():find(query,1,true)
-            or tostring(build.title or ""):lower():find(query,1,true)
-            or tostring(build.author or ""):lower():find(query,1,true)
-        if classOk and searchOk then out[#out+1] = row end
-    end
-    return out
+    local reader = projections.RequestLeaderboard or projections.Leaderboard
+    local rows, summary, err = reader(category, ProjectionFilters())
+    if type(rows) == "table" then return rows, summary end
+    return nil, nil, err or "Leaderboard projection failed"
 end
 
 local function ReleaseRows()
@@ -579,7 +454,7 @@ local function ResolveRowLocked(row)
     return CandidateEvidence.ResolveLocked(options)
 end
 
-CurrentCopyBuild = function(row)
+local function CurrentCopyBuild(row)
     local catalog = Nexus and Nexus.BuildCatalog
     if type(row) ~= "table" or not (catalog
         and type(catalog.Get) == "function") then
@@ -1040,8 +915,10 @@ local function EnsureDetail(parent)
             SetDetailStatus(UnavailableText("copy",detail.copyReason))
             return
         end
-        local opened=Nexus.WishlistEditor.OpenForCandidate(validated)
-        if opened~=false then M.Hide() end
+        local opened,why=Nexus.WishlistEditor.OpenForCandidate(validated)
+        if opened~=false then M.Hide()
+        -- The editor keeps an unsaved Plan draft: say so here, not only in chat.
+        elseif why=="Plan draft suspended" then SetDetailStatus(T("editor.chat.plan_draft_suspended")) end
     end)
     detail.open=CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.open:SetSize(138,24); detail.open:SetPoint("LEFT",detail.copy,"RIGHT",8,0); detail.open:SetText(T("leaderboard.button.open_build"))
     detail.open:SetScript("OnClick",function()

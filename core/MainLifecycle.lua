@@ -32,8 +32,8 @@ function Lifecycle.New(options)
         "MainLifecycle requires automation binding")
     local Print = assert(options.print, "MainLifecycle requires print")
     -- Full-UI localization, chat family: options.printText(text, source)
-    -- shows a translated (candidate) line without the English-only
-    -- UserText rewrite and English exactly as Print does; without it, Print.
+    -- shows a line the seam worded (candidate or base) as it is, without
+    -- the UserText rewrite of raw English; without it, Print.
     local PrintText = type(options.printText) == "function" and options.printText
         or function(text) return Print(text) end
     -- The seam's text and source for a reviewed key, looked up at call time
@@ -808,6 +808,8 @@ function Lifecycle.New(options)
         if initFailure then return false end
         -- B-12: the authority factory already failed: terminal as well.
         if factoryFailure then return false end
+        -- The shared catalog already gave its final refusal: terminal too.
+        if startupTiming.rootRefused then return false end
         dependencies = BindDependencies()
         if not dependencies then return false end
 
@@ -840,6 +842,10 @@ function Lifecycle.New(options)
             -- against the same refused root), the failure and its reason stay
             -- reported, and nothing is written, evicted or migrated.
             if not CAPACITY_REFUSALS[startupTiming.coreFailure] then
+                -- Any other refusal is a verdict on the saved data too, and
+                -- asking again cannot change it. Only a root that is still
+                -- being admitted is asked again on a later frame.
+                startupTiming.rootRefused=not tostring(root.state):find("_PENDING$")
                 return false
             end
         end
@@ -882,7 +888,7 @@ function Lifecycle.New(options)
                     -- without rewriting, quarantining or removing it.
                     persist=not CAPACITY_REFUSALS[startupTiming.coreFailure],
                     -- Updates words the notice through the seam and passes
-                    -- its source, so a translation skips the English rewrite.
+                    -- its source, so the notice is shown as worded.
                     notify=function(version, _, message, source)
                         if type(message) == "string" then
                             PrintText(message, source)
@@ -1586,7 +1592,8 @@ function Lifecycle.New(options)
                             startupTiming.readySeconds = startupTiming.readyAt
                                 - startupTiming.worldEnteredAt
                         end
-                    elseif failed or initFailure or factoryFailure then
+                    elseif failed or initFailure or factoryFailure
+                        or startupTiming.rootRefused then
                         -- Terminal authority failure, a required
                         -- initialization owner failed, or (B-12) the authority
                         -- factory raised an error. The attributed reason was

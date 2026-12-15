@@ -848,6 +848,10 @@ local save = {
     -- 80 or a run boundary resets it. Never a success: savedThisVisit, the
     -- verification fields and lastSaveStatus are not touched. Memory only.
     unavailableVisit=false,
+    -- The reason of the last approved save the adapter did not send, so an
+    -- audit record is written when that reason changes, not on every retry
+    -- (SaveNotSent). Reset with unavailableVisit. Memory only.
+    refusedReason=nil,
     unavailableStatus="Automatic saving is not available with this game client -- finished run not saved",
     unavailableNotice="Automatic saving is not available with this game client. "
         .. "This finished run was not saved and Nexus will not keep retrying; "
@@ -1167,14 +1171,6 @@ local function WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist
         lockedOwned, designTargets, wishlist)
 end
 
-local function LockTargetCopies(value, expectedSpellId)
-    return options.wishlistModel.TargetCopies(value, expectedSpellId)
-end
-
-local function LockTargetReplacement(value, expectedSpellId)
-    return options.wishlistModel.TargetReplacement(value, expectedSpellId)
-end
-
 local function FamilyCountsFromEchoes(echoes, catalog)
     local out = {}
     for i = 1, #(echoes or {}) do
@@ -1337,14 +1333,12 @@ local function SaveChangeSummary(owned, incumbentEchoes, plan, catalog, diag)
     local wished = (plan and plan.wishedFamilies) or {}
     local targets = (plan and plan.targets) or {}
     local gained, shed = {}, {}
-    local beforeProgress, afterProgress, gainedCopies, fewerCopies = 0, 0, 0, 0
+    local gainedCopies, fewerCopies = 0, 0
 
     for fam in pairs(wished) do
         local famExact = Ratchet.TargetExact(targets[fam])
         local b = Ratchet.ExactCoverage(famExact, before)
         local a = Ratchet.ExactCoverage(famExact, after)
-        beforeProgress = beforeProgress + b
-        afterProgress = afterProgress + a
         local d = a - b
         local name = catalog and catalog.familyName and catalog.familyName[fam] or tostring(fam)
         if d > 0 then
@@ -1358,7 +1352,6 @@ local function SaveChangeSummary(owned, incumbentEchoes, plan, catalog, diag)
     end
 
     table.sort(gained); table.sort(shed)
-    local net = afterProgress - beforeProgress
     local lead = "Matching Wishlist copies: +"..gainedCopies.." / -"..fewerCopies.." compared with the previous saved build"
     local out
     if #gained > 0 and #shed > 0 then
@@ -3863,6 +3856,20 @@ local function StepRun(level, plan, slots, owned, flags, disabledLevers, static,
     end
 end
 
+-- An approved save the adapter did not send. It is recorded when its reason
+-- changes within a level-80 visit. "spacing" is the adapter's shared 3-second
+-- window of build actions (the Wishlist Editor uploads and then assigns in
+-- one step): the save is looked at again when that window has passed. Before,
+-- it waited for an unrelated game event, and a quiet game left the finished
+-- run unsaved.
+local function SaveNotSent(level, slot, reason)
+    if save.refusedReason ~= reason then
+        save.refusedReason = reason
+        AppendAudit("SAVE_REFUSED", { level = level, targetSlot = slot, reason = tostring(reason) })
+    end
+    if reason == "spacing" then RequestStepAt(GetTime() + 3) end
+end
+
 local function StepSave(level, plan, slots, owned, static, locked)
     MeasurePhase("overlayRender", RenderIdlePanel,
         plan, owned, slots, static.catalog, static, locked)
@@ -3945,6 +3952,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
                 Print(save.unavailableNotice)
                 return
             end
+            if not saved then SaveNotSent(level, incumbent.slot, saveErr) end
             if saved then
                 -- send != success: SS-541 FAIL (combat/dead) is consumed
                 -- invisibly. Block re-save, but only CONFIRM after a fresh
@@ -4022,7 +4030,6 @@ local function StepSave(level, plan, slots, owned, static, locked)
                 incumbentSlot = incumbent.slot,
             }
             if not save.noChangeReportedVisit then
-                local incumbentOwned = { byFamily = FamilyCountsFromEchoes(incumbent.echoes, catalog) }
                 Print(string.format("No improvement run — not saving. Still needed: %s.",
                     MissingEchoSummary(plan, owned, catalog)))
                 save.noChangeReportedVisit = true
@@ -4070,6 +4077,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
                     Print(save.unavailableNotice)
                     return
                 end
+                if not saved then SaveNotSent(level, target, saveErr) end
                 if saved then
                     save.savedThisVisit = true
                     local lockedNow = Adapter.LockedOwned and Adapter.LockedOwned() or nil
@@ -4164,6 +4172,7 @@ local function ResetRunBoundary()
     save.noChangeReportedVisit = false
     save.gateAuditedVisit = false
     save.unavailableVisit = false
+    save.refusedReason = nil
     fillerFishState.guaranteedId = nil
     fillerFishState.consecutive = 0
     fillerFishState.bracket = nil
@@ -4206,6 +4215,7 @@ local function HandleLevelTransition(level, boundaryGeneration)
         if level ~= 80 then
             save.savedThisVisit = false
             save.unavailableVisit = false
+            save.refusedReason = nil
         end
         save.lastLevelSeen = level
     end

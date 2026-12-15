@@ -2,7 +2,7 @@
 -- Adds a non-intrusive Nexus badge and leaderboard rank to the unit
 -- tooltip (GameTooltip) when you mouse over another player.
 --
--- Based on the confirmed-working EbonBuilds pattern for 3.3.5:
+-- Based on the confirmed-working pattern in Vook's Addon for 3.3.5:
 --   • GameTooltip:HookScript("OnTooltipSetUnit", fn) — fn receives only
 --     the tooltip frame as self, NOT the unit token
 --   • tooltip:GetUnit() returns name, unitToken — that's how we get the unit
@@ -113,7 +113,8 @@ local function AugmentUnitTooltip(tooltip)
     -- unit: only the tooltip's current lines count, and only the badge marks
     -- them, so a cleared and reused tooltip keeps nothing from its last unit.
     local BADGE = Badge()
-    for i = 1, (tooltip.NumLines and tooltip:NumLines() or 0) do
+    local shown = tooltip.NumLines and tooltip:NumLines() or 0
+    for i = 1, shown do
         local fs = _G[(tooltip:GetName() or "GameTooltip") .. "TextLeft" .. i]
         local text = fs and tostring(fs:GetText() or "") or ""
         if text:sub(1, #BADGE) == BADGE then return end
@@ -159,8 +160,27 @@ local function AugmentUnitTooltip(tooltip)
             "Nexus user seen on the build-sharing network") .. "|r", 1, 1, 1)
     end
 
+    -- In a session with its own face the rows added above take it; the
+    -- client's own rows do not (LayoutMetrics.FaceAddedTooltipRows). Under
+    -- pcall: the Show below follows whatever happens here.
+    local metrics = Nexus.LayoutMetrics
+    if metrics and metrics.FaceAddedTooltipRows then
+        pcall(metrics.FaceAddedTooltipRows, tooltip, shown + 1)
+    end
+
     -- Required: AddLine alone doesn't resize the tooltip on 3.3.5
     tooltip:Show()
+end
+
+-- The unit script. First, a row that took the face earlier and is no longer
+-- among the lines, or no longer shows what Nexus wrote, gives it back: the
+-- client may have filled the tooltip again under the same owner with nothing
+-- in between that a hook sees (LayoutMetrics.FaceAddedTooltipRows without a
+-- first row).
+local function OnUnitTooltip(tooltip)
+    local metrics = Nexus.LayoutMetrics
+    if metrics and metrics.FaceAddedTooltipRows then pcall(metrics.FaceAddedTooltipRows, tooltip) end
+    pcall(AugmentUnitTooltip, tooltip)
 end
 
 ------------------------------------------------------------------------
@@ -174,15 +194,12 @@ function M.Init()
     if not GameTooltip then return end
 
     -- Primary hook: OnTooltipSetUnit fires whenever a unit tooltip is
-    -- populated. This is the same approach EbonBuilds uses and is
+    -- populated. This is the same approach Vook's Addon uses and is
     -- confirmed working on this 3.3.5 core.
     if GameTooltip.HookScript then
-        local ok, err = pcall(
+        local ok = pcall(
             GameTooltip.HookScript, GameTooltip,
-            "OnTooltipSetUnit",
-            function(self)
-                pcall(AugmentUnitTooltip, self)
-            end)
+            "OnTooltipSetUnit", OnUnitTooltip)
         if ok then
             hooked = true
             return
@@ -196,7 +213,7 @@ function M.Init()
         local orig = GameTooltip.SetUnit
         GameTooltip.SetUnit = function(self, unit, ...)
             pcall(orig, self, unit, ...)
-            if unit then pcall(AugmentUnitTooltip, self) end
+            if unit then OnUnitTooltip(self) end
         end
         hooked = true
     end

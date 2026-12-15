@@ -289,13 +289,20 @@ end
 -- colour and alignment, so the colour and alignment the string shows now (a
 -- Theme colour, a left-aligned row label) are read first and set again: only
 -- the face changes back.
+-- The font the string had is set on it first, also when it had a font
+-- object. On the 3.3.5 client a string with a font set on it still holds its
+-- font object, and setting the object it holds changes nothing (reported
+-- from a live client, 2026-12-11: tooltip rows kept the bundled face in
+-- every later tooltip). There the string keeps the exact file, size and
+-- flags it had; where setting the object does take effect, it follows its
+-- object again as before.
 local function HandBack(region, held)
     local r, g, b, a, horizontal, vertical
     if type(region.GetTextColor) == "function" then r, g, b, a = region:GetTextColor() end
     if type(region.GetJustifyH) == "function" then horizontal = region:GetJustifyH() end
     if type(region.GetJustifyV) == "function" then vertical = region:GetJustifyV() end
-    if held.object then region:SetFontObject(held.object)
-    else region:SetFont(held.file, held.size, held.flags or "") end
+    region:SetFont(held.file, held.size, held.flags or "")
+    if held.object then region:SetFontObject(held.object) end
     if type(r) == "number" and type(g) == "number" and type(b) == "number" then
         region:SetTextColor(r, g, b, type(a) == "number" and a or 1)
     end
@@ -406,6 +413,51 @@ local function SyncTooltipFace(tip)
     end
 end
 
+-- Rows Nexus adds to a tooltip another frame owns: the badge and rank rows
+-- ui/Nameplate.lua appends to another player's unit tooltip. That tooltip is
+-- not Nexus's, so the rule above leaves its lines alone, and those rows were
+-- drawn in the client's own font object ("?" for Cyrillic on a client whose
+-- face has none). Each added row (the left string of line `first` and below)
+-- keeps its size and flags and takes the session's face on itself. What it
+-- had is recorded and given back when the tooltip's lines are cleared
+-- (OnTooltipCleared, a ClearLines call, a new owner, a hide) and at the next
+-- unit the tooltip is filled with: before that unit's rows take the face, or,
+-- called without `first`, once the row is no longer among the lines or no
+-- longer shows what Nexus wrote. A later Show does not give it back. No
+-- other row is read or changed, nor any row of another tooltip, and nothing
+-- in a session without a face.
+local addedRows = {}
+
+-- With `shown`, the tooltip's line count, a row that is still among the
+-- lines and still shows what Nexus wrote keeps the face.
+local function RestoreAddedRows(shown)
+    for line, held in pairs(addedRows) do
+        if not (shown and held.index <= shown and line:GetText() == held.text) then
+            addedRows[line] = nil
+            HandBack(line, held)
+        end
+    end
+end
+
+function M.FaceAddedTooltipRows(tip, first)
+    local face = M.SessionFace()
+    if not face or tip ~= GameTooltip or not M.EnsureTooltipFace() then return end
+    local shown = tonumber(tip:NumLines()) or 0
+    -- A fill no hook saw may have left the rows of the last one faced.
+    if not first then return RestoreAddedRows(shown) end
+    RestoreAddedRows()
+    for index = first, shown do
+        local line = _G["GameTooltipTextLeft" .. index]
+        local file, size, flags
+        if line then file, size, flags = line:GetFont() end
+        if size and file ~= face then
+            addedRows[line] = {file = file, size = size, flags = flags, object = line:GetFontObject(),
+                index = index, text = line:GetText()}
+            line:SetFont(face, size, flags or "")
+        end
+    end
+end
+
 -- Menus. A Nexus menu (Options and its submenus, the hubs, Appearance) is
 -- shown by the client in its shared DropDownList<n> frames, whose rows hold
 -- the client's own font objects, so a Russian session showed "?" for their
@@ -500,12 +552,20 @@ function M.EnsureTooltipFace()
         and type(hooksecurefunc) == "function") then return false end
     tooltipHooked = true
     local function Sync(self) pcall(SyncTooltipFace, self) end
+    local function Cleared() pcall(RestoreAddedRows) end
+    local function Released() pcall(RestoreTooltip); Cleared() end
     -- Post-hooks: a new owner first gives every line its own font back (the
     -- lines are then filled anew); each Show faces the lines of a Nexus owner.
-    hooksecurefunc(tip, "SetOwner", function() pcall(RestoreTooltip) end)
+    hooksecurefunc(tip, "SetOwner", Released)
     hooksecurefunc(tip, "Show", Sync)
     tip:HookScript("OnShow", Sync)
-    tip:HookScript("OnHide", function() pcall(RestoreTooltip) end)
+    tip:HookScript("OnHide", Released)
+    -- The rows of M.FaceAddedTooltipRows go back when the lines are cleared.
+    -- The client's tooltip template declares OnTooltipCleared; no client was
+    -- run here, so the hook is under pcall: a refusal of that script must not
+    -- fail the caller, which sets up the session's fonts.
+    hooksecurefunc(tip, "ClearLines", Cleared)
+    pcall(tip.HookScript, tip, "OnTooltipCleared", Cleared)
     return true
 end
 
@@ -1746,6 +1806,12 @@ local function ControlWidth(name, label, scale, available)
         -- (7 px per character) text model so the fixed label always fits.
         estimated = 26 + #tostring(label or "") * 7 * scale
         maximum = 380
+    elseif name == "class" or name == "sort" then
+        -- The two selectors keep 9 px before their label and 22 px for the
+        -- arrow after it (StyleSelectorButton). Under the 6 px model with 22
+        -- px of padding "Current Class Only" and "Sort: Highest DPS" ended
+        -- under the arrow; the wider text model holds them.
+        estimated = 31 + #tostring(label or "") * 7 * scale
     end
     return math.min(available, math.max(base, math.min(maximum,estimated)))
 end
@@ -1855,8 +1921,10 @@ function M.Community(spec)
     end
     Add(layout,"list",20,bodyTop,listWidth,bodyHeight)
     Add(layout,"detail",20+listWidth+bodyGap,bodyTop,detailWidth,bodyHeight)
+    -- Eight lines: the empty list that names the DPS-records checkbox says
+    -- that checkbox's own explanation too (CommunityRenderer's empty state).
     Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,
-        math.min(bodyHeight-gap*2,small*5),false)
+        math.min(bodyHeight-gap*2,small*8),false)
     layout.height = height
     -- The window shown on screen (see COMMUNITY_VIEWPORT_MARGIN): the whole
     -- layout while it fits the UI height less the margin, otherwise that

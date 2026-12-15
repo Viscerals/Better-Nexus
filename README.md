@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <strong>Project Ebonhold · WoW 3.3.5a · Experimental public beta</strong>
+  <strong>Project Ebonhold · WoW 3.3.5a</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?include_prereleases&amp;sort=date&amp;label=Public%20beta&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public beta release"></a>
+  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?sort=date&amp;label=Release&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public release"></a>
   <a href="https://github.com/Viscerals/Better-Nexus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/Viscerals/Better-Nexus/ci.yml?branch=main&amp;label=CI&amp;labelColor=151821&amp;logo=github&amp;logoColor=c4b5fd&amp;style=flat-square" alt="CI status on main"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-Source--Available-8b5cf6?labelColor=151821&amp;style=flat-square" alt="License: Source-Available"></a>
   <a href="https://viscerals.github.io/Better-Nexus/"><img src="https://img.shields.io/badge/WoW-3.3.5a-4f86c6?labelColor=151821&amp;style=flat-square" alt="WoW: 3.3.5a"></a>
@@ -30,7 +30,7 @@ Set the qualities and copies you want, assign your Wishlist to a Saved Build, an
 
 ## Download & status
 
-The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. Every public build is an experimental prerelease; GitHub marks a release as “Latest” only when it is not a prerelease, so use the Releases list rather than that shortcut.
+The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. The GitHub release label is separate from the in-game update channel: a `test.<number>` build still uses the public-test notification channel.
 
 Check [Releases](https://github.com/Viscerals/Better-Nexus/releases) for newer public tests and their specific limitations. The `main` branch is the maintained development line and may differ from a published package; a source checkout is not a player release. Download the packaged ZIP rather than GitHub's automatic source archives.
 
@@ -59,7 +59,7 @@ To roll back, close the game and restore the matching old addon folders **and** 
 
 ## What you can do
 
-| Area | Tools in the public beta |
+| Area | Tools in the public release |
 | --- | --- |
 | **Wishlists & Saved Builds** | Create or import plans with exact qualities and copy counts, distinguish rolled copies from permanent-slot targets, and assign a plan to the intended Saved Build. |
 | **Rolling** | Review Take, Freeze, Banish, and Reroll recommendations, then choose which automatic actions to permit. The experimental adaptive strategy is the current public default; the previous strategy remains selectable. |

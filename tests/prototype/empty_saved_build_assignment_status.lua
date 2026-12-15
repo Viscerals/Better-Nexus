@@ -142,7 +142,32 @@ do
  local texts=shown(NexusPanel)
  check(not contains(texts,'Assigned Wishlist is unavailable'),'the HUD does not say the Assigned Wishlist is unavailable')
  check(not contains(texts,NAME),'the HUD does not show the first-run plan as this slot\'s Wishlist')
- check(has(texts,'Assign a wishlist to this loadout'),'the HUD invites an assignment for this loadout')
+ -- (9907 playtest: that invitation led to a chooser that could only refuse.
+ -- The HUD names the empty Saved Build and its button is the game's My Builds
+ -- page, where saving Echoes into it makes assigning possible.)
+ check(has(texts,'Empty Saved Build slot') and not has(texts,'Assign a wishlist to this loadout'),
+  'the HUD names the empty Saved Build instead of inviting an assignment it would refuse')
+ do
+  local action
+  for _,f in ipairs(H.frames)do
+   if f.kind=='Button' and f:IsVisible() and f:GetParent()==NexusPanel and f._nexusMyBuilds~=nil then action=f end
+  end
+  check(action and action._nexusMyBuilds==true and action:GetText()=='My Builds',
+   'the setup action over an empty Saved Build is My Builds: '..tostring(action and action:GetText()))
+  local tip,realAdd={},GameTooltip.AddLine
+  GameTooltip.AddLine=function(_,text) tip[#tip+1]=tostring(text) end
+  action:GetScript('OnEnter')(action)
+  GameTooltip.AddLine=realAdd
+  check(contains(tip,'save your current Echoes into it there') and contains(tip,'Nexus never saves a Saved Build for you'),
+   'its hover says what to do there and that Nexus saves nothing: '..table.concat(tip,' / '))
+  local opened,assigned=0,0
+  local realBuilds,realAssign=Nexus.Panel.OpenMyBuilds,Nexus.Panel.OpenAssignment
+  Nexus.Panel.OpenMyBuilds=function() opened=opened+1 end
+  Nexus.Panel.OpenAssignment=function() assigned=assigned+1 end
+  action:Click()
+  Nexus.Panel.OpenMyBuilds,Nexus.Panel.OpenAssignment=realBuilds,realAssign
+  check(opened==1 and assigned==0,'its click opens My Builds, not the chooser: '..opened..' '..assigned)
+ end
  Nexus.OrbPanel.Show()
  check(NexusOrbPanel.plan:GetText()~=NAME and not NexusOrbPanel.start:IsEnabled(),
   'Orb mode shows no target and cannot start: '..tostring(NexusOrbPanel.plan:GetText()))

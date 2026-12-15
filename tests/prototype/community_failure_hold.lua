@@ -1948,6 +1948,14 @@ C.scenario(withLibrary and 'popup-scope-poll-hide' or 'popup-scope-poll-before-l
  local outcome,popup=S.Post('PERSISTENT-POPUP-STATUS-HOLD');local id=outcome.id
  CB.ShowPostBuild()
  S.T.Until(H,function() return CB.ShareStatus(id).localSaved==true and not CB.ShareStatus(id).localPending end)
+ -- Let the Share-triggered Library refresh finish before injecting the
+ -- popup-only fault. With the DPS filter off, the new row can be rendered.
+ if withLibrary then
+  if not C.setup(S.T.Until(H,function()
+   local d=CB.DiagnosticSnapshot()
+   return d.projectionCurrent and not d.projectionPending and not d.projectionDirty
+  end)~=nil,'Share-triggered Library refresh is settled') then return end
+ end
  H.Advance(.6,.05)
  local status=popup._shareStatus;local setter=status.SetText;local correctText=status:GetText()
  local poll=popup:GetScript('OnUpdate');local calls,escaped={},0

@@ -37,7 +37,7 @@ local function scenario(name,fn)
 end
 
 local TRUST='Waiting for current rolled and locked Echo data from the server.'
-local BALANCE="Waiting for the server's Orb balance. Use Recheck once it is available."
+local BALANCE="Waiting for the server's Orb balance. The game has not reported it yet."
 local VERIFY='Echo ownership could not be verified.'
 local FIRST_RUN='Orb test'   -- the first-run plan of orbs_support.lua (H.OrbPlan)
 local PLAN='ZQ plan alpha'

@@ -19,6 +19,20 @@ local function Number(value, fallback)
     return number
 end
 
+-- A source entry Materialize takes: a number spellId and a table with
+-- maxStack. Every other entry is skipped everywhere.
+local function IsSourceRow(spellId, row)
+    return type(spellId) == "number" and Number(spellId) ~= nil
+        and type(row) == "table" and row.maxStack
+end
+
+-- The scalar fields of a row, in canonical order, and the value each takes
+-- when the provider gives none. Materialize and VerifyRow both read a row
+-- through this list, so a field and its default are stated once.
+local ROW_NUMBERS = {
+    {"maxStack", 1}, {"classMask", 0}, {"minLevel", 1}, {"quality", 0}, {"groupId", 0},
+}
+
 local function Encode(value)
     local kind = type(value)
     local text
@@ -68,10 +82,7 @@ end
 -- bounded row verifier (VerifyRow) sees every row that can.
 local function TomeContract(database)
     for spellId, row in pairs(database) do
-        if type(spellId) == "number" and Number(spellId) ~= nil
-            and type(row) == "table" and row.maxStack and row.isTome == true then
-            return true
-        end
+        if IsSourceRow(spellId, row) and row.isTome == true then return true end
     end
     return false
 end
@@ -87,10 +98,7 @@ local function MaterializeUnsafe(database, resolveSpell)
 
     local spellIds = {}
     for spellId, row in pairs(database) do
-        if type(spellId) == "number" and Number(spellId) ~= nil
-            and type(row) == "table" and row.maxStack then
-            spellIds[#spellIds + 1] = spellId
-        end
+        if IsSourceRow(spellId, row) then spellIds[#spellIds + 1] = spellId end
     end
     table.sort(spellIds)
 
@@ -101,11 +109,6 @@ local function MaterializeUnsafe(database, resolveSpell)
         local normalized = {
             spellId=spellId,
             name=EchoName(row, spellId, resolveSpell),
-            maxStack=Number(row.maxStack, 1),
-            classMask=Number(row.classMask, 0),
-            minLevel=Number(row.minLevel, 1),
-            quality=Number(row.quality, 0),
-            groupId=Number(row.groupId, 0),
             requiredSpell=tomeGate,
             talentSpell=talentGate,
             -- The row's own isTome mark, kept apart from its normalized gates
@@ -113,6 +116,9 @@ local function MaterializeUnsafe(database, resolveSpell)
             -- changes no gate, yet it alone can decide the whole contract.
             tomeMark=row.isTome == true,
         }
+        for _, field in ipairs(ROW_NUMBERS) do
+            normalized[field[1]] = Number(row[field[1]], field[2])
+        end
         rows[spellId] = normalized
         if normalized.groupId > 0 then
             groupCount[normalized.groupId] = (groupCount[normalized.groupId] or 0) + 1
@@ -204,8 +210,7 @@ end
 -- normalizes to the published row (name and lever tome name resolved again),
 -- false when it differs. Reads one row, at most two names. Never publishes.
 local function VerifyRowUnsafe(catalog, spellId, row, resolveSpell)
-    if not (type(spellId) == "number" and Number(spellId) ~= nil
-        and type(row) == "table" and row.maxStack) then return "skip" end
+    if not IsSourceRow(spellId, row) then return "skip" end
     local published = catalog.rows[spellId]
     if type(published) ~= "table" then return false end
     if EchoName(row, spellId, resolveSpell) ~= published.name then return false end
@@ -222,14 +227,12 @@ local function VerifyRowUnsafe(catalog, spellId, row, resolveSpell)
     if (row.isTome == true) ~= (published.tomeMark == true) then return false end
     local requiredSpell, talentSpell = Gates(row, catalog.tomeContract == true)
     if not SameNumber(talentSpell, tonumber(published.talentSpell) or 0) then return false end
-    if not (SameNumber(Number(row.maxStack, 1), published.maxStack)
-        and SameNumber(Number(row.classMask, 0), published.classMask)
-        and SameNumber(Number(row.minLevel, 1), published.minLevel)
-        and SameNumber(Number(row.quality, 0), published.quality)
-        and SameNumber(Number(row.groupId, 0), published.groupId)
-        and SameNumber(requiredSpell, published.requiredSpell)) then
-        return false
+    for _, field in ipairs(ROW_NUMBERS) do
+        if not SameNumber(Number(row[field[1]], field[2]), published[field[1]]) then
+            return false
+        end
     end
+    if not SameNumber(requiredSpell, published.requiredSpell) then return false end
     if requiredSpell ~= 0 then
         local lever = catalog.levers[requiredSpell]
         if type(lever) ~= "table" then return false end

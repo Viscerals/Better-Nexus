@@ -53,12 +53,6 @@ local function DeepCopy(value, seen)
     return out
 end
 
-local function Count(source)
-    local n = 0
-    for _ in pairs(type(source) == "table" and source or {}) do n = n + 1 end
-    return n
-end
-
 local function Part(value)
     local kind = type(value)
     local text = tostring(value == nil and "" or value)
@@ -123,7 +117,7 @@ local function NormalizeBuildFilters(filters)
         search=search, classFilter=classFilter, scope=scope,
         sortMode=sortMode, player=player, ownerKey=ownerKey,
         currentClassOnly=currentClassOnly,currentClass=currentClass,
-        qualifiedOnly=filters.qualifiedOnly ~= false,
+        qualifiedOnly=filters.qualifiedOnly == true,
         page=page,pageSize=20,
     }
 end
@@ -373,14 +367,6 @@ local function RecordKey(row)
         .. "|" .. TypedIdentity(row and (row.fingerprint or row.buildId))
 end
 
-local function CombinedRecordKey(row)
-    if type(row) ~= "table" or type(row.fingerprint) ~= "string"
-        or row.fingerprint == "" then return nil end
-    local ownerKey = Identity.VerifiedOwnerKey(row)
-    if not ownerKey then return nil end
-    return ownerKey .. "|" .. TypedIdentity(row.fingerprint)
-end
-
 local function CommonTypedIdentity(left, right)
     return left ~= nil and right ~= nil and type(left) == type(right)
         and tostring(left) == tostring(right) and left or nil
@@ -579,22 +565,6 @@ local function LeaderboardBefore(left, right, combined, countComparison)
     if leftPlayer ~= rightPlayer then return leftPlayer < rightPlayer end
     return tostring(left.publicIdentityKey or "")
         < tostring(right.publicIdentityKey or "")
-end
-
-local function InsertOrdered(rows, row, before, limit, countComparison)
-    local position = #rows + 1
-    for index = 1, #rows do
-        if before(row, rows[index], countComparison) then
-            position = index
-            break
-        end
-    end
-    if limit and position > limit then return false end
-    local last = limit and math.min(#rows + 1, limit) or (#rows + 1)
-    for index = last, position + 1, -1 do rows[index] = rows[index - 1] end
-    rows[position] = row
-    if limit and #rows > limit then rows[#rows] = nil end
-    return true
 end
 
 -- The job consumes BuildCatalog rows through the generation-bound summary

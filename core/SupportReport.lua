@@ -23,7 +23,6 @@ local FORMAT = 1
 local SUMMARY_MAX_BYTES = 8000
 local CHUNK_BYTES = 8 * 1024
 local TOTAL_BYTES = 1024 * 1024
-local STEP_LINES = 60
 
 M.FORMAT = FORMAT
 M.SUMMARY_MAX_BYTES = SUMMARY_MAX_BYTES
@@ -1796,7 +1795,9 @@ function M.Step(job)
                 local status = M.StartupSnapshot() or {}
                 local out = {"-- startup --"}
                 -- The scalars this section has always carried, then the same
-                -- retained failure facts the copyable summary shows.
+                -- retained failure facts the copyable summary shows. The
+                -- owner's error text, the selection row, the legacy class and
+                -- the saved-format field are for the extended report only.
                 for _, key in ipairs({"state", "coreReady", "storeReady", "reason"}) do
                     -- A healthy start-up has no reason, and the owner states
                     -- that as false rather than nil. coreReady = false is a
@@ -1806,7 +1807,7 @@ function M.Step(job)
                         out[#out + 1] = key .. "=" .. safeText(status[key], 96)
                     end
                 end
-                for _, line in ipairs(M.StartupLines(status, true)) do
+                for _, line in ipairs(M.StartupLines(status, job.extended)) do
                     out[#out + 1] = line
                 end
                 return out

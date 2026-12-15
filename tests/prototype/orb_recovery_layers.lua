@@ -9,8 +9,8 @@
 -- Categories (view_regression_support): EXPECT marks behaviour introduced
 -- with its check, GUARD marks earlier behaviour that must keep holding, and
 -- SETUP marks the fixture.
--- M7 oracle-only update: where an explicit Continue is offered the headline
--- also names continuing past the result (HEADLINE_CONTINUE), and a restored
+-- M7 oracle-only update: where a new run can keep the record as history the
+-- headline also names that run and Start (HEADLINE_CONTINUE), and a restored
 -- record that stays PAUSED reads in the same layers under its own label. L1
 -- and L3 compare the headline to the Continue state shown. L1b keeps its GUARD
 -- (the reason whole, no guessed target) and adds one EXPECT for the layered
@@ -31,9 +31,9 @@ local V=dofile('tests/prototype/view_regression_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 local C=V.Checker('orb_recovery_layers')
 local R=dofile('tests/prototype/orb_recovery_support.lua');local S=R.S
-local HEADLINE='Previous result is unresolved: no new Orb run or ordinary roll until it settles.'
-local HEADLINE_CONTINUE='Previous result is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.'
-local PAUSED_HEADLINE_CONTINUE='Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.'
+local HEADLINE='Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.'
+local HEADLINE_CONTINUE='Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.'
+local PAUSED_HEADLINE_CONTINUE='Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.'
 -- The headline for the Continue state actually offered.
 local function Headline(cv)
  return (cv.eligible==true or cv.stage=='checking' or cv.stage=='ready') and HEADLINE_CONTINUE or HEADLINE
@@ -97,9 +97,9 @@ C.scenario('L1 eligible restored record: layered status; Continue stays explicit
  local saved=H.Clone(R.Saved());local sent=#H.sent
  SlashCmdList.NEXUS('orbs');local f=assert(NexusOrbPanel);H.Advance(.5)
  local lines=Layered(f,M,'L1',HEADLINE_CONTINUE)
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.','L1: the action names the eligible Continue',lines[2])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.','L1: the action names Start, the control the window shows',lines[2])
  C.guard(not f.cont:IsShown(),'L1: no Continue opener (Start/Stop rework: no recovery buttons)')
- C.guard(M.BlocksOrdinary(),'L1: ordinary rolling is blocked, as the headline says')
+ C.guard(M.BlocksOrdinary(),'L1: the record holds Saved Build, lock and upload changes, as the headline says')
  f.cont:Click();local w=assert(NexusOrbContinue);H.Advance(.5)
  C.setup(M.RunLog('current').runId==nil,'L1: fixture: this session has no run history')
  C.expect(w.history:GetText()==Nexus.OrbHistory.RELOAD_CLEARED_NOTE,'L1: the Continue window says the earlier steps are not listed',w.history:GetText())
@@ -131,11 +131,11 @@ C.scenario('L1b loadout-uncertain restored record: paused, no guessed target, no
  local text=f.status:GetText()
  C.guard(text:sub(-#s.reason)==s.reason and not text:find('Resume would use',1,true) and not text:find('Resume uses',1,true),
   'L1b: the window shows the runtime reason whole, with no guessed Resume target',text)
- C.expect(text==PAUSED_HEADLINE_CONTINUE..'\nWhat you can do: Continue... below checks the game, then asks you to confirm.\nDetails: '..s.reason,
-  'L1b: the restored paused record reads in layers under its own label, Continue named',text)
+ C.expect(text==PAUSED_HEADLINE_CONTINUE..'\nWhat you can do: start a new run with Start when it is available. The new run keeps this record as history.\nDetails: '..s.reason,
+  'L1b: the restored paused record reads in layers under its own label, Start named',text)
  local lines=Layered(f,M,'L1b',PAUSED_HEADLINE_CONTINUE)
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.',
-  'L1b: the paused restored record names its actual explicit Continue action',lines[2])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.',
+  'L1b: the paused restored record names Start, the control the window shows',lines[2])
  C.guard(cv.explanation==true and not s.running and not s.canResume and not c.canResume,
   'L1b: restored explanation is independent of the blocked Resume target')
  C.guard(not f.cont:IsShown() and not f.resume:IsShown() and M.BlocksOrdinary(),
@@ -250,7 +250,7 @@ C.scenario('L2 unobservable record: layered status keeps every earlier fact',fun
  Nexus.OrbPanel.Show()
  local f=NexusOrbPanel
  local lines=Layered(f,M,'L2',HEADLINE)
- C.expect(lines[2]=='What you can do: follow the details; Why blocked... below explains this record.','L2: the action names the explanation shown',lines[2])
+ C.expect(lines[2]=='What you can do: follow the details below.','L2: the action names no Why blocked..., a control the window does not show',lines[2])
  C.guard(not f.cont:IsShown(),'L2: no explanation opener (Start/Stop rework: no recovery buttons)')
  local text=f.status:GetText()
  C.guard(text:find('does not prove that the server spent nothing',1,true)~=nil and text:find('Nothing is retried, refunded or deleted',1,true)~=nil,
@@ -270,7 +270,8 @@ C.scenario('L3 recorded Echo after a reload: the exact name stays visible',funct
  local lines=Layered(f,M,'L3')
  C.guard(f.status:GetText():find('Desired A',1,true)~=nil and f.status:GetText():find('different Echo',1,true)~=nil,
   'L3: the shown status keeps the exact Echo name and its condition')
- C.expect(lines[2]:find(f.cont:GetText(),1,true)~=nil,'L3: the action line names the button actually shown',lines[2])
+ C.expect(lines[2]=='What you can do: follow the details below.' and not f.cont:IsShown() and lines[2]:find(f.cont:GetText(),1,true)==nil,
+  'L3: the action line names no hidden button',lines[2])
  C.guard(H.Count('orb-spend')==1,'L3: only the original Orb spend reached the game')
 end)
 

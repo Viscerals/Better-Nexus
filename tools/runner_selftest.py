@@ -19,7 +19,7 @@ decoded as cp1252 at this test's process boundary, also under python -X utf8. Ea
 prints one "ok" line; any wrong result prints WRONG and the exit status is 1.
 """
 from __future__ import annotations
-import contextlib, importlib.util, io, json, pathlib, subprocess, sys, tempfile, types
+import contextlib, importlib.util, io, json, os, pathlib, subprocess, sys, tempfile, types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LONG = {'catalog_root_capacity': 120, 'sync_admission_traffic_acceptance': 120,
@@ -208,6 +208,45 @@ def ci_check_call(report: dict, *args: str, python=None, prepare=None, runner_ex
             except ValueError:
                 written = None
     return types.SimpleNamespace(code=code, out=out.getvalue().splitlines(), calls=calls, report=written)
+
+
+def relative_output_call(report: dict, shard):
+    """Call tools/ci_check.py main() from another working directory with a relative --output.
+
+    The stand-in runner resolves its --output argument as a real child process does: against the
+    working directory ci_check starts it in. It writes the report only inside the temporary
+    directory, so a wrong destination writes nothing into the repository. Returns the exit status,
+    the stdout lines, the path the runner was asked to write (resolved) and the path the caller
+    named (resolved)."""
+    ci = load_ci_check()
+    asked = []
+    with tempfile.TemporaryDirectory() as tmp:
+        home = pathlib.Path(tmp).resolve()
+        named = home / 'out' / 'report.json'
+
+        def fake_run(command, **kwargs):
+            target = pathlib.Path(command[command.index('--output') + 1])
+            if not target.is_absolute():
+                target = pathlib.Path(kwargs['cwd']) / target
+            target = target.resolve()
+            asked.append(target)
+            if home in target.parents:
+                target.write_text(json.dumps(report), encoding='utf-8')
+            return subprocess.CompletedProcess(command, 0, stdout='runner out', stderr='runner err')
+        ci.subprocess = types.SimpleNamespace(run=fake_run, TimeoutExpired=subprocess.TimeoutExpired)
+        out = io.StringIO()
+        saved_argv, saved_cwd = sys.argv, os.getcwd()
+        sys.argv = ['ci_check.py', '--output', os.path.join('out', 'report.json'), '--only', ','.join(shard)]
+        os.chdir(home)
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                code = ci.main()
+        except Exception as exc:
+            code = f'raised {exc!r}'
+        finally:
+            os.chdir(saved_cwd)
+            sys.argv = saved_argv
+    return code, out.getvalue().splitlines(), (asked or [None])[0], named
 
 
 def run_ci_check(report: dict, *args: str):
@@ -814,6 +853,15 @@ def main() -> int:
            and not any(line.startswith(('python: ', 'passed ')) or line in ('runner out', 'runner err')
                        for line in result.out),
            f'exit {result.code!r}, last {result.out[-4:]!r}, decoders {started!r}')
+
+    # ci_check started in another directory with a relative --output: the runner, which ci_check
+    # starts in the repository root, must be given the file the caller named.
+    relative_shard = ['parse', 'boot']
+    code, out, asked, named = relative_output_call(controlled_report(relative_shard, {}), relative_shard)
+    expect('ci_check started in another directory with a relative --output hands the runner the file the'
+           ' caller named, reads the report there and passes the shard',
+           code == 0 and asked == named and 'RESULT: the runner wrote no report; nothing is counted as passed' not in out,
+           f'exit {code!r}, runner was asked to write {str(asked)!r}, caller named {str(named)!r}, last {out[-1:]!r}')
 
     if failures:
         print('RESULT: FAILED:', '; '.join(failures))

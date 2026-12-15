@@ -1011,14 +1011,12 @@ function Controller.New(options)
 
     -- An explicit filter choice also stores the defaults and the legacy
     -- fields older readers expect, in place, so legacy and future preference
-    -- fields keep their table identity: current-class and qualification
-    -- restrictions stay on unless explicitly false, the page size is 20 and
-    -- the legacy class field is current. The view derives the same values
-    -- without writing them (M.Filters).
+    -- fields keep their table identity. Current Class defaults on; the DPS
+    -- requirement defaults off. Existing saved choices are unchanged.
     local function SaveFilterDefaults(settings)
         local currentClass = CurrentClass()
         if settings.currentClassOnly == nil then settings.currentClassOnly = true end
-        if settings.qualifiedOnly == nil then settings.qualifiedOnly = true end
+        if settings.qualifiedOnly == nil then settings.qualifiedOnly = false end
         settings.pageSize = 20
         if currentClass and settings.classFilter ~= currentClass then
             settings.classFilter = currentClass
@@ -1026,8 +1024,7 @@ function Controller.New(options)
     end
 
     -- The view's filters: a copy of the saved choices with the defaults
-    -- derived (page at least 1, page size 20, current-class and
-    -- qualification restrictions on unless explicitly false). Issue #144
+    -- derived (page at least 1, page size 20). Issue #144
     -- passivity: reading them never creates, normalizes or writes the saved
     -- filters; only SetFilter does.
     function M.Filters()
@@ -1039,7 +1036,7 @@ function Controller.New(options)
         out.page = page and page >= 1 and math.floor(page) or 1
         out.pageSize = 20
         out.currentClassOnly = settings.currentClassOnly ~= false
-        out.qualifiedOnly = settings.qualifiedOnly ~= false
+        out.qualifiedOnly = settings.qualifiedOnly == true
         if out.currentClassOnly then out.classFilter = currentClass
         else out.classFilter = "ALL" end
         return out
@@ -1211,10 +1208,6 @@ function Controller.New(options)
 
     function M.PostDraft()
         return postDraft.wishlist, postDraft.class
-    end
-
-    function M.BeginEditDraft(id, title, description, link)
-        editDraft = {id=id,title=title,description=description,link=link}
     end
 
     function M.UpdateEditDraft(title, description, link)
@@ -2061,7 +2054,7 @@ function Controller.New(options)
             filterScope=settings.scope == "mine" and "mine" or "all",
             filterClass=filterClass,
             filterCurrentClassOnly=currentClassOnly,
-            filterQualifiedOnly=settings.qualifiedOnly ~= false,
+            filterQualifiedOnly=settings.qualifiedOnly == true,
             filterSearchActive=type(settings.search) == "string"
                 and settings.search:find("%S") ~= nil or false,
             filterSort=sortMode,
@@ -3602,10 +3595,18 @@ function Controller.New(options)
         end
         editName = (editName and editName ~= "")
             and editName or "Untitled Build"
-        M.BeginEditDraft(
-            id, editName, build.description or "", build.link)
+        local description = build.description or ""
+        -- The seeds are the stored text the dialog was opened with. A field
+        -- that still equals its seed at Save was shown, not edited
+        -- (CommitEditDraft). A shown name the build does not store has no
+        -- seed and is submitted as before.
+        editDraft = {
+            id=id,title=editName,description=description,link=build.link,
+            seedTitle=editName == build.title and editName or nil,
+            seedDescription=description,
+        }
         return {
-            id=id,title=editName,description=build.description or "",
+            id=id,title=editName,description=description,
             link=build.link,locked=HasLeaderboardRecord(build),
         }
     end
@@ -4298,8 +4299,16 @@ function Controller.New(options)
     function M.CommitEditDraft()
         if not editDraft then return false, "not found" end
         local draft = editDraft
+        -- The dialog outlives the Library window, and a Saved import can
+        -- rewrite the build's generated text while it is open. A field the
+        -- owner did not edit is submitted as unchanged (an empty title and no
+        -- description keep the stored ones), so the seeded text is not stored
+        -- over the current text as the owner's.
+        local title, description = draft.title, draft.description
+        if title == draft.seedTitle then title = "" end
+        if description == draft.seedDescription then description = nil end
         local ok, err, outcome = M.EditBuild(
-            draft.id, draft.title, draft.description, draft.link)
+            draft.id, title, description, draft.link)
         if ok then editDraft = nil end
         return ok, err, outcome
     end

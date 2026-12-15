@@ -375,9 +375,11 @@ function Model.EffectiveWishedQuality(plan, catalog, family, ownedFamCount, owne
     -- the first tier whose exact quota remains incomplete. Callers validating
     -- one offer use QualityOfferNeeded below.
     if MultiTierTarget(t) then
+        -- One answer for the whole target: nothing in the loop changes it.
+        local exact = ExactTierTarget(t)
         for _, tier in ipairs(t.qualityTiers) do
             local need = math.max(0, tonumber(tier.n) or 0)
-            local have = ExactTierTarget(t)
+            local have = exact
                 and ExactOwned(ownedBySpell, tonumber(tier.spellId))
                 or CountFamilyAtQuality(
                     catalog, family, ownedBySpell, tonumber(tier.q) or 0)

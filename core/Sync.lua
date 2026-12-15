@@ -408,7 +408,6 @@ local Protocol = ProtocolFactory.New({
 })
 local EscapedLen = Protocol.EscapedLen
 local FiniteNumber = Protocol.FiniteNumber
-local ValidText = Protocol.ValidText
 local ValidField = Protocol.ValidField
 local ValidIdentifier = Protocol.ValidIdentifier
 local ValidTransferIdentifier = Protocol.ValidTransferIdentifier
@@ -418,7 +417,6 @@ local ValidVersion = Protocol.ValidVersion
 local ValidIntegerText = Protocol.ValidIntegerText
 local SplitHashes = Protocol.SplitHashes
 local CompactEncode = Protocol.CompactEncode
-local CompactDecode = Protocol.CompactDecode
 local ValidateNetworkPayload = Protocol.ValidateNetworkPayload
 local ValidateNetworkDpsPayload = Protocol.ValidateNetworkDpsPayload
 
@@ -659,12 +657,6 @@ local function LocalOwnsStoredBuild(record)
     return type(record) == "table" and record.isMine == true
         and localOwner ~= nil
         and Identity.LocalOwnsBuild(record, localOwner)
-end
-
-local function OwnerKeyIsLocal(ownerKey)
-    local localOwner = CurrentOwnerKey()
-    return localOwner ~= nil
-        and Identity.CanonicalOwnerKey(ownerKey) == localOwner
 end
 
 -- Exact owner traffic may replace evidence that was retained without durable
@@ -969,12 +961,8 @@ Compatibility = CompatibilityFactory.New({
         Reconciler.NoteStat(name, amount)
     end,
 })
-local BuildBucket = Compatibility.BuildBucket
 local TombStamp = Compatibility.TombStamp
 local TombAuthor = Compatibility.TombAuthor
-local function TombOwnerKey(value)
-    return Identity.VerifiedOwnerKey(value)
-end
 local function LocalOwnsTomb(value)
     return LocalOwnsVerifiedTomb(value)
 end

@@ -160,7 +160,7 @@ one Orb less than the receipt, ownership equal to the receipt with or without
 the named source, unchanged permanent Echoes, and the original loadout. A manual
 choice observed in that offer, then the exact fresh ownership delta, settles the
 action. An action that ended while unobserved stays unresolved; the visible
-text says that it cannot be confirmed and that Recheck cannot settle it.
+text says that it cannot be confirmed.
 The offer and the choice are also recorded at the moment of a manual choice
 (event-driven, through the same read-only observer), so the observation does not
 depend on the timed reads. Besides the exact matching result, the player's explicit Continue has two narrow
@@ -220,7 +220,7 @@ is not newer than the recovery baseline. When that is the only missing
 requirement, recovery asks the game once per load for a newer ownership
 response: the same read-only request as Recheck. It sends no Orb and no choice
 and changes no requirement. If no newer response arrives, the status says that
-the request was made and that Recheck requests one more.
+the request was made. It does not name Recheck, which the Start/Stop window hides.
 
 A loading screen holds a running Orb action in `WAIT_WORLD`, retaining only
 its existing session approval. Once the game is readable the owner reconciles
@@ -309,11 +309,15 @@ then. The mini panel and the strip never resume a new target; they point to
 this window.
 
 An unresolved earlier result reads in layers in the window's status: first
-what it blocks ("Previous result is unresolved: no new Orb run or ordinary roll
-until it settles."), then what you can do now, by the Continue state actually
-shown (**Continue...**, **Why blocked...**, **Review check...**, or finishing or
-cancelling a check in the Continue window), then `Details:` with the runtime's
-own reason, unshortened, so recorded Echo names and earlier facts stay exact. A
+what it can hold ("Previous result is unresolved: Saved Build, lock and
+Wishlist upload changes can wait until it settles."; it does not hold a new
+Orb run or ordinary rolling), then what you can do now (a new run with Start
+where one can keep the record as history, otherwise the details below; the
+window hides **Continue...**, **Why blocked...** and **Review check...**),
+then `Details:` with the runtime's
+own reason, unshortened, so recorded Echo names and earlier facts stay exact.
+The Start/Stop window hides **Continue...**, so for an eligible record that
+line names **Start**, which keeps the record as history. A
 status longer than its box is complete on hover. The layers are shown in
 RECOVERY and also while a record restored after a reload is held in another
 state, for example paused by its saved loadout hold. Such a paused record names
@@ -455,9 +459,10 @@ assignment it reads at that moment.
 ### Unresolved records
 
 In the full window, an unresolved earlier result reads in layers. First comes
-what it blocks. Next comes what the player can do now, from the actual Continue
-state: **Continue...**, **Why blocked...**, **Review check...** or the open
-check. Last come the details: the runtime reason, unshortened. This layout
+what it can hold. Next comes what the player can do now: a new run with Start
+where one can keep the record as history, otherwise the details below (the
+window hides **Continue...**, **Why blocked...** and **Review check...**).
+Last come the details: the runtime reason, unshortened. This layout
 applies in `RECOVERY`. It also applies to a receipt restored after a reload that
 the runtime keeps `PAUSED` (for example by the loadout hold), and to another
 pending, nonrunning record whose Continue view offers its explanation. Only the
@@ -469,10 +474,10 @@ guessed for such a record. A run paused in this session without such a record
 keeps its phase line, such as "Paused", with its reason.
 
 Paused, restored, already selected and settling records do not all have an
-eligible Continue. The headline says "until it settles or you continue past it"
-only where an explicit Continue is offered, meaning the record is eligible or
-its check is running or ready. Otherwise it says "until it settles". A record
-with only an explanation offers **Why blocked...**, which starts no check. An
+eligible Continue. The headline says "until it settles or a new run started
+with Start keeps it as history" only where the record is eligible or its
+check is running or ready. Otherwise it says "until it settles". For a record
+with only an explanation the action line points to the details below. An
 eligible Continue first makes its read-only check and asks the player to
 confirm. It then archives the original receipt unchanged as unconfirmed
 (`ORB_RECOVERY_CONTINUE.md`). That is not settlement, retry, refund or deletion.

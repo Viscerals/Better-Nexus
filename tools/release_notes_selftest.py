@@ -19,7 +19,7 @@ class ReleaseNotesChecks(unittest.TestCase):
     def setUpClass(cls):
         cls.template = DEFAULT_TEMPLATE.read_bytes()
         cls.prefix = normalized(cls.template).partition(BODY_SLOT)[0]
-        cls.body = b"## Experimental test\n\nUnrelated release notes remain unchanged.\n"
+        cls.body = b"## Better Nexus 9907\n\nUnrelated release notes remain unchanged.\n"
         cls.notes = cls.prefix + cls.body
 
     def setUp(self):
@@ -81,7 +81,7 @@ class ReleaseNotesChecks(unittest.TestCase):
 
     def test_each_branding_element_is_required(self):
         elements = [b"readme-banner.webp", b"Plan your Echoes. Shape your build.",
-                    b"Experimental public beta", b"Latest public beta release",
+                    b"Latest public release", b"label=Release",
                     b"CI status on main", b"License: Source-Available", b"WoW: 3.3.5a",
                     b"Downloads &amp; release notes", b"Documentation", b"Report a problem",
                     b"Support on Ko-fi", b"Project links and live badges"]

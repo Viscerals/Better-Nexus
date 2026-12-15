@@ -199,7 +199,6 @@ function AUTO.Phrase(text)
     if shown then return shown, true end
     return text, false
 end
-Nexus.MainAutoPhrase = AUTO.Phrase
 function Nexus.MainAutoBook() return AUTO end
 
 -- Full-UI localization (v3): the /nexus status lines below that Print
@@ -254,7 +253,6 @@ local function StatusPhrase(text)
     end
     return L.Phrase(text, statusBook)
 end
-Nexus.MainStatusPhrase = StatusPhrase
 -- The chat lines core/AutomationRuntime.lua and core/GameAdapter.lua print
 -- through Print (options.print / OnStatus), after an optional coloured
 -- "Nexus:" tag of their own that stays code-owned. An Auto hold reason is
@@ -318,7 +316,6 @@ local function RuntimePhrase(text)
     if known then return tag .. shown, true end
     return text, false
 end
-Nexus.MainRuntimePhrase = RuntimePhrase
 function Nexus.MainRuntimeBook()
     RuntimePhrase("")
     return runtimeBook
@@ -383,7 +380,6 @@ local function RuntimeStatusPhrase(text)
     end
     return L.Phrase(text, runtimeStatusBook)
 end
-Nexus.MainRuntimeStatusPhrase = RuntimeStatusPhrase
 function Nexus.MainRuntimeStatusBook()
     RuntimeStatusPhrase("")
     return runtimeStatusBook
@@ -398,15 +394,16 @@ if Nexus.UserText and type(Nexus.UserText.AddPhraseSource) == "function" then
 end
 
 -- Full-UI localization, chat family. A reviewed chat line resolves through
--- the Nexus.Localization seam, looked up at call time. Its English (base)
--- text takes Print's path exactly as the former literal did, the
--- UserText.Message rewrite included, so English output keeps its bytes. A
--- translated (candidate) text follows the same code-owned prefix and never
--- runs through that English-only rewrite. Slash command words, setting
--- values, codes, versions and names enter only through text slots or as
--- literal command text and are never translated.
+-- the Nexus.Localization seam, looked up at call time. A line whose source
+-- is a translation (candidate) or the English (base) follows the code-owned
+-- prefix as it is. It does not take Print's path: UserText.Message rewrites
+-- a producer's raw English, and would rewrite its phrases inside a slot
+-- value such as a player's Wishlist name. Any other source (none, or the
+-- seam's unavailable status) takes Print's path. Slash command words,
+-- setting values, codes, versions and names enter only through text slots
+-- or as literal command text and are never translated.
 local function PrintText(text, source)
-    if source == "candidate" then
+    if source == "candidate" or source == "base" then
         DEFAULT_CHAT_FRAME:AddMessage(CHAT_PREFIX .. tostring(text))
     else
         Print(text)
@@ -440,10 +437,11 @@ local function Say(key) PrintText(UiText(key)) end
 
 -- `legacy`, when given, is the exact English line for a slot value the
 -- template cannot carry (a name above the text-slot bound): it keeps the
--- line instead of the seam's unavailable status.
+-- line instead of the seam's unavailable status, and is shown as the
+-- English (base) text of the key is.
 local function SayFormat(key, arguments, legacy)
     local text, source = UiFormat(key, arguments)
-    if source == "unavailable" and legacy ~= nil then return Print(legacy) end
+    if source == "unavailable" and legacy ~= nil then text, source = legacy, "base" end
     PrintText(text, source)
 end
 
@@ -496,12 +494,13 @@ local function SayPack(text, english)
 end
 
 -- "candidate" while a translation is active, for data lines (names) that
--- may hold translated labels; "base" (Print's path) in English.
+-- may hold translated labels; nil in English, where such a line is a raw
+-- line (Print's path).
 local function ActiveSource()
     local localization = Nexus.Localization
     local active = type(localization) == "table" and type(localization.ActiveLanguage) == "function"
         and localization.ActiveLanguage() or nil
-    return (active ~= nil and active ~= localization.DEFAULT_LANGUAGE) and "candidate" or "base"
+    return (active ~= nil and active ~= localization.DEFAULT_LANGUAGE) and "candidate" or nil
 end
 
 local function DisplayUntrusted(value, maxBytes, allowEmpty, allowLineBreaks)
@@ -664,12 +663,6 @@ local function WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist
     local runtime = Automation()
     if not runtime then return 0, 0, {}, {} end
     return runtime.WishlistProgress(plan, owned, catalog, lockOnlyFamilies, wishlist)
-end
-
-local function LoadoutCoverage(activeRow, plan, catalog)
-    local viewModel = EnsureMainViewModel and EnsureMainViewModel()
-    if not viewModel then return {}, nil, {} end
-    return viewModel.LoadoutCoverage(activeRow, plan, catalog)
 end
 
 -- Builds the one progress table every render site feeds to the panel:
@@ -954,9 +947,9 @@ local function HudPhaseFinish(name, startedAt)
     if performance and performance.Finish then performance.Finish(name, startedAt) end
 end
 
--- Main owns every service read used by the adaptive HUD. Panel receives only
--- this defensive display snapshot and never reaches back into data services
--- while rendering it.
+-- Main gathers the adapter and Wishlist reads of the adaptive HUD into this
+-- defensive display snapshot. The panel still reads the Callboard summary,
+-- the session pause and its own settings itself while rendering.
 -- `base` is always lastPanelInput: Main's private copy of the panel input,
 -- which nothing mutates, so it is read here without another copy. The view
 -- model takes its own snapshot of the complete input.

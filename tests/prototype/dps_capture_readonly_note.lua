@@ -63,7 +63,7 @@ print=function(...) local parts={} for i=1,select('#',...) do parts[i]=tostring(
 capture()
 print=realPrint
 local note=tostring(Nexus.lastDpsNote)
-check(note:find('deferred',1,true)==nil and note:find('ignored',1,true)==nil,'the capture is recorded for the session: '..note)
+check(note:find('not recorded',1,true)==nil and note:find('ignored',1,true)==nil,'the capture is recorded for the session: '..note)
 local best=D.GetCurrentPersonalBest('dummy')
 check(best and (best.dps or 0)>0,'the session shows the new best: '..tostring(best and best.dps))
 check(note:find('session only',1,true)~=nil,'the DPS note says the record is kept for this session only: '..note)

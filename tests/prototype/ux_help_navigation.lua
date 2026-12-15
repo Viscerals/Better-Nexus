@@ -205,8 +205,13 @@ C.scenario('H4 the panel and Welcome routes open the chooser; the empty Saved Bu
  H.perks.serverBuildSlots=rows;H.perks.serverActiveSlot=2;H.Notify();A.Poll();H.Advance(1)
  if Chooser() then NexusActiveWishlistSelector:Click() end
  journal:Hide()
- button=PanelButton('Assign Wishlist')
- if button then button:Click() end
+ -- Private 9907 playtest: there the panel's setup button led a new player to
+ -- a chooser that could only refuse. Over an empty Saved Build it is now the
+ -- game's My Builds page (empty_saved_build_assignment_status pins that
+ -- button); the assignment route itself, which the Plan hub also offers,
+ -- still opens the chooser that says so.
+ C.expect(PanelButton('Assign Wishlist')==nil,'H4: over an empty Saved Build the panel shows no Assign Wishlist button')
+ Nexus.Panel.OpenAssignment()
  shown,title=Chooser()
  C.expect(shown and title=='Empty Saved Build: assigning is refused','H4: an empty Saved Build\'s chooser says assigning is refused',title)
  local row

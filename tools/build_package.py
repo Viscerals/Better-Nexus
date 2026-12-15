@@ -157,6 +157,27 @@ def stamp_toc_version(toc: bytes, value: str) -> bytes:
     return ''.join(lines).encode('utf-8', 'surrogateescape')
 
 
+# The client build Nexus is written for, and the saved variables every earlier
+# version wrote. Losing either line breaks loading or the player's saved data.
+NEXUS_INTERFACE = '30300'
+NEXUS_SAVED_VARIABLES = ('NexusDB', 'WishlistRealizerDB')
+
+
+def nexus_toc_identity_problems(toc: str) -> list[str]:
+    """Nexus.toc must name the 3.3.5a interface and both saved variables, each
+    read from its own directive so prose in another line cannot satisfy it."""
+    problems = []
+    interface = toc_directive(toc, 'Interface')
+    if interface != NEXUS_INTERFACE:
+        problems.append(f'Nexus.toc must declare Interface: {NEXUS_INTERFACE}; found {interface}')
+    saved = toc_directive(toc, 'SavedVariables')
+    names = saved.replace(',', ' ').split() if saved else []
+    for name in NEXUS_SAVED_VARIABLES:
+        if name not in names:
+            problems.append(f'Nexus.toc must declare SavedVariables: {name}')
+    return problems
+
+
 def companion_toc_problems(toc: str, toc_name: str) -> list[str]:
     """Rules the storage-only component must satisfy, each read from its own
     directive so prose in a Notes line cannot satisfy them."""
@@ -265,6 +286,7 @@ def check(files: dict[str, bytes]) -> list[str]:
     for entry in listed:
         if entry not in files:
             problems.append(f'Nexus.toc loads a file that is not packaged: {entry}')
+    problems.extend(nexus_toc_identity_problems(toc))
     for entry in toc_texture_entries(toc):
         problems.append(f'Nexus.toc must not load a texture as code: {entry}')
     for entry in toc_font_entries(toc):

@@ -104,7 +104,13 @@ local box=frame._qualifiedBtn
 check(box.kind=='CheckButton','the DPS-record qualifier is a check box: '..tostring(box.kind))
 local label=assert(frame._qualifiedLabel,'the check box has its own label')
 check(label:GetText()=='Require both DPS records','the label is fixed: '..tostring(label:GetText()))
-check(Filter()==true and Checked(),'the saved default (require both records) is shown checked')
+check(Filter()==false and not Checked(),'the unset DPS requirement is unchecked')
+check(not NexusDB.buildFilters or NexusDB.buildFilters.qualifiedOnly==nil,'opening leaves the preference unset')
+check(Diag().filterCurrentClassOnly,'the default class requirement is unchanged')
+Expect(UNCHECKED,'unset default')
+Click(box)
+check(Filter()==true and Checked() and NexusDB.buildFilters.qualifiedOnly==true,
+ 'opt-in checks the control and saves the choice')
 -- Fixed controls for the rest of the file: every class, All Shared, no search.
 if frame._classDropBtn:GetText()~='All Classes' then Click(frame._classDropBtn) end
 if frame._scopeBtn:IsEnabled() then Click(frame._scopeBtn) end
@@ -113,6 +119,17 @@ check(frame._classDropBtn:GetText()=='All Classes' and not frame._scopeBtn:IsEna
 check((frame._searchBox:GetText() or '')=='','fixture: no search text')
 local _,shown=Expect(CHECKED,'checked')
 check(not shown[Id('PrototypeTester')],'checked: the local build without records is not shown')
+
+for _,on in ipairs({true,false}) do
+ Boot({version=2,mutate=function(db) db.buildFilters={qualifiedOnly=on} end})
+ check(Filter()==on and Checked()==on,'stored DPS choice survives boot')
+end
+Boot({version=2,mutate=function(db) db.buildFilters={qualifiedOnly=true} end})
+box=frame._qualifiedBtn
+label=frame._qualifiedLabel
+if frame._classDropBtn:GetText()~='All Classes' then Click(frame._classDropBtn) end
+if frame._scopeBtn:IsEnabled() then Click(frame._scopeBtn) end
+check(NexusDB.buildFilters.qualifiedOnly==true,'changing another filter preserves true')
 
 -- 2. Toggling: the label never changes; the check follows the filter; the
 -- rows follow the check. Repeated toggles.
@@ -146,6 +163,23 @@ do
  search:SetText('Nodps');search:GetScript('OnTextChanged')(search,true)
  Settle()
  check(Remote(Shown())=='' and frame._emptyState:IsShown(),'checked with a search for the build without records: empty result shown')
+ -- 9907 playtest: the default checkbox hid every build behind "No builds
+ -- match the current scope, class, DPS-record, or search filters." When only
+ -- the DPS-records requirement empties the list, the list names it.
+ do
+  local said=frame._emptyState:GetText()
+  check(said:find('No builds have both Training Dummy and Lich King records yet.',1,true)
+   and said:find('Require both DPS records',1,true) and said:find('Unchecked: no DPS-record requirement.',1,true),
+   'the empty list names the DPS-records checkbox and what unchecking does: '..said)
+  check(not said:find('No builds match the current scope',1,true),'not the four-filter sentence: '..said)
+  search:SetText('Zzznomatch');search:GetScript('OnTextChanged')(search,true)
+  Settle()
+  check(frame._emptyState:IsShown() and frame._emptyState:GetText()
+   =='No builds match the current scope, class, DPS-record, or search filters.',
+   'control: a search nothing matches keeps the general sentence: '..tostring(frame._emptyState:GetText()))
+  search:SetText('Nodps');search:GetScript('OnTextChanged')(search,true)
+  Settle()
+ end
  Click(box)
  local p=Diag()
  check(p.projectionPending==true,'fixture: the unchecked projection is pending')

@@ -1,11 +1,11 @@
 -- Nexus: core/Codec.lua
 -- Self-contained base64 + minimal JSON encode/decode, adapted from
--- EbonBuilds' own ExportImport.lua (confirmed via direct inspection of
+-- the ExportImport.lua in Vook's Addon (see UPSTREAM.md for the source; confirmed by inspection of
 -- their source, 2026-07-24) -- same standard base64 alphabet, same
 -- minimal JSON grammar. No external library dependency either way.
 --
 -- Used for two things: (1) our own sync wire format (peer-shared posted
--- builds), and (2) decoding a manually-pasted EbonBuilds export string,
+-- builds), and (2) decoding a manually-pasted export string from Vook's Addon,
 -- since their format uses this exact same encoding.
 
 Nexus = Nexus or {}

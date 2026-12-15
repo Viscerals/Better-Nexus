@@ -264,10 +264,22 @@ local function Route(payload,metadata)
         and Nexus.Identity.ValidWireText(metadata.transferId,160,false)
         and transfer==metadata.transferId and requester==target
         and requestId==metadata.requestId and bucket==tostring(metadata.bucket)
+    -- A build response to a short requester splits the same way: its full
+    -- chunks take the channel and only a short final chunk fits the addon
+    -- limit, so the receiver sees one transfer under two sender authorities
+    -- and drops it. Every chunk of that build keeps the channel, bound as
+    -- narrowly as the DPS case: the build named by the packet is the
+    -- transfer this metadata describes.
+    local build=payload:match("^WLRB|[^|]+|([^|]+)|[^|]+|%d+/%d+|")
+    local nativeBuildResponse = build~=nil and type(metadata)=="table"
+        and target and not target:find("-",1,true)
+        and Nexus.Identity and Nexus.Identity.ValidPlayer(target)
+        and type(metadata.transferId)=="string" and metadata.transferId~=""
+        and build==metadata.transferId and metadata.buildId==metadata.transferId
     -- The addon route needs this side's handshake reply. When the saved Sync
     -- mode refuses handshakes, the peer never confirms this side and would
     -- reject the whisper, so directed traffic keeps the legacy route.
-    if not nativeDpsResponse and p and p.addon and Now()-(p.confirmedAt or 0)<=PEER_TTL and HasAddonApi()
+    if not nativeDpsResponse and not nativeBuildResponse and p and p.addon and Now()-(p.confirmedAt or 0)<=PEER_TTL and HasAddonApi()
         and ModeAllows("handshake")
         and #Wire.PREFIX+1+3+#escaped<=254 then
         return "addon",target,"P7:"..escaped

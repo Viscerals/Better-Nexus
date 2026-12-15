@@ -816,6 +816,16 @@ local function WideFits()
     return screenW >= ((tonumber(scale) or 1) >= 1.2 and WIDE.needLarge or WIDE.need)
 end
 
+-- The one Wishlist the Wishlist step shows as chosen: the chosen card's own
+-- record, except a listed choice set aside while the paste field is the
+-- chosen way. The step's status (result box, rail, checklist), its status
+-- line and the footer's Selected name all read this, so they can never
+-- disagree about whether a Wishlist is chosen.
+local function ShownWishlist(s)
+    local w = s.wishlist
+    return w and not (view.import.open and w.source ~= 'saved') and w or nil
+end
+
 ------------------------------------------------------------------------
 -- Step status (one vocabulary for the rail, checklist, chip and summary).
 ------------------------------------------------------------------------
@@ -826,7 +836,7 @@ local function StepStatus(g, s, ctx, id)
         if s.path then return 'verified', wd.chosen end
         return w
     elseif id == 'wishlist' then
-        if s.wishlist then return 'verified', wd.chosen end
+        if ShownWishlist(s) then return 'verified', wd.chosen end
         if s.draft then return 'waiting', wd.draft end
         local seen = s.saveSeen and s.saveSeen.saveKind
         if seen == 'uncertain' then return 'unavailable' end
@@ -891,15 +901,6 @@ local function Head(title, y)
         y = y - Text(why, PAD, y, CW, 'body', TEXT) - GAP
     end
     return y - Text(c.doLabel or 'DO THIS', PAD, y, CW, 'small', MUTED) - 4
-end
-
--- The one Wishlist this step shows as chosen: the chosen card's own record,
--- except a listed choice set aside while the paste field is the chosen way.
--- The status line and the footer's Selected name both read this, so they can
--- never name different Wishlists.
-local function ShownWishlist(s)
-    local w = s.wishlist
-    return w and not (view.import.open and w.source ~= 'saved') and w or nil
 end
 
 function VIEW.welcome(g, s, ctx, c, y)

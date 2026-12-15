@@ -16,6 +16,7 @@ stays inside the whole-process limit; each mutant must fail for its intended rea
 offline evidence only: no translation quality, rights, native glyph, layout or reload claim.
 """
 import hashlib, importlib.util, io, json, pathlib, re, sys, tempfile, unittest, zipfile
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -456,6 +457,150 @@ class PackCoverageMutants(unittest.TestCase):
         self.assertEqual(report['problems'], [])
         self.assertIn(key, self.product(report, 'plPL')['categories']['legitimately_identical'])
 
+    def test_english_with_only_an_unseen_difference_is_still_a_placeholder(self):
+        text_key, template_key = 'panel.button.my_builds', 'panel.label.more_count'
+        block_key = next(key for key, d in REDUCED_MODEL['declarations'].items() if d['kind'] == 'block')
+        english = REDUCED_MODEL['active']
+        words = english[text_key]
+        self.assertEqual(words, 'My Builds')
+        cases = [
+            ('trailing space', text_key, words + ' '),
+            ('leading space', text_key, ' ' + words),
+            ('trailing no-break space', text_key, words + '\u00a0'),
+            ('inner space doubled', text_key, 'My  Builds'),
+            ('inner space as a no-break space', text_key, 'My\u00a0Builds'),
+            ('inner space as an ideographic space', text_key, 'My\u3000Builds'),
+            ('zero width space appended', text_key, words + '\u200b'),
+            ('soft hyphen inside', text_key, 'My Bu\u00adilds'),
+            ('byte order mark first', text_key, '\ufeff' + words),
+            ('word joiner appended', text_key, words + '\u2060'),
+            ('left-to-right mark first', text_key, '\u200e' + words),
+            ('template with a trailing space', template_key, english[template_key] + ' '),
+            ('block with a line feed for a space', block_key, english[block_key].replace(' ', '\n', 1)),
+        ]
+        for name, key, text in cases:
+            with self.subTest(name=name):
+                self.assertNotEqual(text, english[key])
+                def mutate(packs):
+                    packs['esES'][1][key] = text
+                report = G.evaluate(composed(mutate))
+                self.assertEqual(codes(report), ['entry-english-placeholder'])
+                row = self.product(report, 'esES')
+                self.assertEqual(row['categories']['english_placeholder'], [key])
+                self.assertEqual(row['invalidReasons'], {})
+                self.assertFalse(row['complete'])
+                self.assertTrue(self.product(report, 'frFR')['complete'])
+
+    def test_a_whole_pack_of_english_plus_a_space_is_not_complete(self):
+        def mutate(packs):
+            packs['esES'] = (packs['esES'][0], {key: text + ' ' for key, text in REDUCED_MODEL['active'].items()})
+        report = G.evaluate(composed(mutate))
+        self.assertEqual(codes(report), ['entry-english-placeholder'])
+        row = self.product(report, 'esES')
+        self.assertEqual(row['counts']['english_placeholder'], len(REDUCED_MODEL['active']))
+        self.assertFalse(row['complete'])
+
+    def test_no_declaration_covers_english_with_an_unseen_difference(self):
+        key = 'panel.button.my_builds'
+        for decision, expected in (
+                ('translated', ['entry-english-placeholder']),
+                ('legitimately_identical', ['entry-english-placeholder', 'entry-review-contradiction'])):
+            with self.subTest(decision=decision):
+                packs = synthetic_packs()
+                text = REDUCED_MODEL['active'][key] + ' '
+                packs['plPL'][1][key] = text
+                release = json.loads(synthetic_release(packs))
+                release['entryReview']['declarations'].append({
+                    'productId': 'plPL', 'key': key,
+                    'translatedTextSha256': hashlib.sha256(text.encode()).hexdigest(),
+                    'reviewer': 'x', 'decision': decision, 'evidenceReference': 'https://e.invalid',
+                    'status': 'declared'})
+                report = G.evaluate(dict(REDUCED, packs=packs_source(packs),
+                                         release=json.dumps(release).encode('utf-8')))
+                self.assertEqual(codes(report), expected)
+                self.assertEqual(self.product(report, 'plPL')['categories']['english_placeholder'], [key])
+
+    def test_an_entry_of_only_whitespace_and_format_characters_is_blank(self):
+        text_key = 'panel.button.my_builds'
+        block_key = next(key for key, d in REDUCED_MODEL['declarations'].items() if d['kind'] == 'block')
+        for key, text in ((text_key, '\u00a0'), (text_key, '\u3000'), (text_key, '\u200b'),
+                          (text_key, '\u00a0 \u200b\ufeff'), (block_key, '\u00a0\n\u3000')):
+            with self.subTest(key=key, text=ascii(text)):
+                # The runtime contract still admits it (only ASCII whitespace alone is refused
+                # there), so it is not `invalid`.
+                self.assertIsNone(G.entry_problem(REDUCED_MODEL['declarations'][key], text))
+                def mutate(packs):
+                    packs['deDE'][1][key] = text
+                report = G.evaluate(composed(mutate))
+                self.assertEqual(codes(report), ['entry-blank'])
+                row = self.product(report, 'deDE')
+                self.assertEqual(row['categories']['blank'], [key])
+                self.assertEqual(row['invalidReasons'], {})
+                self.assertFalse(row['complete'])
+                self.assertTrue(self.product(report, 'frFR')['complete'])
+
+    def test_no_declaration_covers_a_blank_entry(self):
+        key, text = 'panel.button.my_builds', '\u00a0'
+        packs = synthetic_packs()
+        packs['plPL'][1][key] = text
+        release = json.loads(synthetic_release(packs))
+        release['entryReview']['declarations'].append({
+            'productId': 'plPL', 'key': key,
+            'translatedTextSha256': hashlib.sha256(text.encode()).hexdigest(),
+            'reviewer': 'x', 'decision': 'translated', 'evidenceReference': 'https://e.invalid',
+            'status': 'declared'})
+        report = G.evaluate(dict(REDUCED, packs=packs_source(packs),
+                                 release=json.dumps(release).encode('utf-8')))
+        self.assertEqual(codes(report), ['entry-blank'])
+        row = self.product(report, 'plPL')
+        self.assertEqual(row['categories']['blank'], [key])
+        self.assertNotIn(key, row['categories']['declared_translated'])
+
+    def test_a_different_text_stays_a_draft_whatever_its_spacing(self):
+        key = 'panel.button.my_builds'
+        other = synthetic_packs()['esES'][1][key]
+        self.assertEqual(REDUCED_MODEL['active'][key], 'My Builds')
+        self.assertNotEqual(other.casefold(), 'my builds')
+        # The last two are the English with its space removed and with a combining accent
+        # added: neither is a difference _shown sets aside.
+        for text in (other + ' ', ' ' + other, other.replace(' ', '\u00a0'), other + '\u200b',
+                     'MyBuilds', 'My Builds\u0301'):
+            with self.subTest(text=ascii(text)):
+                def mutate(packs):
+                    packs['esES'][1][key] = text
+                report = G.evaluate(composed(mutate))
+                self.assertEqual(report['problems'], [])
+                self.assertIn(key, self.product(report, 'esES')['categories']['draft'])
+
+    def test_english_in_another_letter_case_is_reported_as_a_draft(self):
+        # What the gate does today, recorded and not decided: shipped packs hold entries that
+        # differ from their English by letter case only, and whether such an entry is a
+        # translation is an open owner question. This test changes with that decision.
+        key = 'panel.button.my_builds'
+        self.assertEqual(REDUCED_MODEL['active'][key], 'My Builds')
+        def mutate(packs):
+            packs['esES'][1][key] = 'MY BUILDS'
+        report = G.evaluate(composed(mutate))
+        self.assertEqual(report['problems'], [])
+        self.assertIn(key, self.product(report, 'esES')['categories']['draft'])
+
+    def test_the_summary_says_that_complete_is_not_a_review(self):
+        def pack_lines(sources):
+            report = G.evaluate(sources)
+            report.pop('model', None)
+            return [line for line in G.summary_lines(dict(
+                report, sourceIdentity={}, runtime={}, verdict='PASS', notEvidenceOf='',
+                archive={'status': 'NOT_SUPPLIED'})) if line.startswith('pack ')]
+        lines = pack_lines(composed())
+        self.assertEqual(len(lines), len(REDUCED_MODEL['products']))
+        for line in lines:
+            self.assertIn(': complete (no entry in a failing category; no wording reviewed); draft ', line)
+        def mutate(packs):
+            del packs['deDE'][1]['panel.button.my_builds']
+        line = next(line for line in pack_lines(composed(mutate)) if line.startswith('pack deDE:'))
+        self.assertIn(': INCOMPLETE; draft ', line)
+        self.assertNotIn('reviewed', line)
+
     def test_stale_or_contradicting_declaration_is_refused(self):
         packs = synthetic_packs()
         release = json.loads(synthetic_release(packs))
@@ -715,6 +860,22 @@ class ReceiverControls(unittest.TestCase):
         own = {row['result'] for row in report['runtime']['probes'] if row['probe'] in ORPHAN_IDS} - {'PASS'}
         self.assertEqual(sorted(own), ['receiver-error', 'receiver-not-localized', 'receiver-wrong-key'])
         self.assertLessEqual(set(own), set(codes(report)))
+
+    def test_a_run_that_prints_no_receiver_rows_fails_the_gate(self):
+        # The driver with its receiver line removed still ends cleanly. Before, that passed
+        # with no receiver observed (Codex audit, worker-l10n-real-receiver-omission.txt).
+        line = "    out('X', run.id, probe.id, ok and 'ok' or 'error', hex(shown))\n"
+        self.assertEqual(G.DRIVER.count(line), 1)
+        with mock.patch.object(G, 'DRIVER', G.DRIVER.replace(line, '')):
+            problems, evidence = G.runtime_check(ROOT, MODEL)
+        self.assertEqual(evidence['status'], 'RAN')
+        self.assertEqual(evidence['probes'], [])
+        self.assertEqual({p['code'] for p in problems}, {'receiver-not-run'})
+        self.assertEqual(len(problems), len(evidence['runs']) * len(G.RECEIVER_PROBES))
+        # Control: the unchanged driver reports every receiver and no such problem.
+        problems, evidence = G.runtime_check(ROOT, MODEL)
+        self.assertEqual(problems, [])
+        self.assertEqual(len(evidence['probes']), len(evidence['runs']) * len(G.RECEIVER_PROBES))
 
     def test_missing_runtime_fails_the_gate(self):
         problems, evidence = G.runtime_check(ROOT, MODEL, luajit=str(ROOT / 'no-such-luajit'))

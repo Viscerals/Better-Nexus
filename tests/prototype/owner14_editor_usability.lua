@@ -318,7 +318,9 @@ for _,model in ipairs({G.MODELS.default,G.MODELS.px16,G.MODELS.double}) do
  G.UseFont(model);search:SetText('');search:SetText('Zyzzyva');Refresh();pick=PickRow()
  local tag='E4 plan row, '..model.name
  local note=pick.count and Plain(pick.count:GetText()) or ''
- check(note=='x2',tag..': the planned copies are shown on their own: '..note)
+ -- (9907 playtest: the copies are said of the most the Echo holds, "x2/5",
+ -- so a one-copy Echo's "x1/1" explains why it has no + / -.)
+ check(note=='x2/5',tag..': the planned copies of the Echo\'s most are shown on their own: '..note)
  if pick.count then
   check(G.Length(note)*model.char<=pick.count:GetWidth(),tag..': the copies fit their place')
   local tr,cr,mr=G.Rect(pick.text,f),G.Rect(pick.count,f),G.Rect(pick.minus,f)

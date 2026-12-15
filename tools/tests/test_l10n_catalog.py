@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("ef54bf5c6b17b6e2df577f94dbe5b8348db154890e3f468c3f84e5647353e06a", 3463235),
-        "blob": "178f0a94d8da3fc79864a487a8f9a550f331e842",
+        "canonical": ("e45317bbecc628a0caeaf3926ac2c3b27979401f62bd07d810eb74d769320a12", 3458464),
+        "blob": "a4c62a9e72bc6f6e070b60a428d85e6458df6f53",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -367,8 +367,42 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "no longer says \"a single\" redraw in esES, plPL, ptBR and ruRU (each unanswered redraw "
                        "may be sent once more, not one per run), and deDE writes its Orb as masculine there; then 2d4634e5 renames Random Roll in six packs, "
                        "and its successor removes six unused Changelog keys; then e698f790 restores "
-                       "the two German Journal estimate variants; the French Wishlist header is then shortened to fit",
-        "physical": ("57f1c2cefc5ddd81ac6c5aae4590e5e33415075e78813dd1e444c2e4a4707023", 3488936)},
+                       "the two German Journal estimate variants; the French Wishlist header is then shortened to fit; then "
+                       "(was blob 178f0a94..., canonical ef54bf5c..., 3463235 bytes) four Orb texts name Start, the "
+                       "run control the Orb window shows, in every pack: orb.status.action_continue, "
+                       "orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm no longer "
+                       "name the hidden Continue, and orb.status.history_none_started says a run started with "
+                       "Start is not recorded on the Run history page; then "
+                       "(was blob 6e428322..., canonical 5dd3b702..., 3464167 bytes) the Orb window's "
+                       "first line and its Details follow the Start/Stop window in every pack: the four "
+                       "orb.status.headline_* texts name what an unresolved record can hold (Saved Build, "
+                       "lock and Wishlist upload changes), not a refused Orb run or ordinary roll, and "
+                       "where they named continuing past it they name a new run started with Start; "
+                       "orb.runtime.no_exit and orb.recovery.offer_open_proposed_exits name that run in "
+                       "place of the hidden Continue, orb.recovery.offer_open_proposed_route no longer "
+                       "sends the player to a hidden explanation, and orb.recovery.unobservable no "
+                       "longer claims a block on new Orb runs and ordinary rolling; then "
+                       "(was blob 02b7ac73..., canonical a3d545e8..., 3460671 bytes) orb.runtime.no_exit and "
+                       "orb.recovery.offer_open_proposed_route end \"Nexus starts no run by itself\" in every "
+                       "pack (a change can itself keep such a record as history, so \"does not clear it\" "
+                       "was untrue there), and the four ruRU orb.status.headline_* texts say the changes "
+                       "can wait, as the other packs do; then "
+                       "(was blob 9e838623..., canonical 4d93a337..., 3460805 bytes) three more Orb texts name "
+                       "a new run started with Start in place of the hidden Continue in every pack, for records "
+                       "a Start can start with and keeps as history: orb.recovery.attribution, "
+                       "orb.runtime.blocked_unattributable_next and orb.runtime.unobserved; then "
+                       "(was blob 0d646355..., canonical 0e33dc25..., 3460705 bytes) orb.runtime.unobserved "
+                       "says that the new run ends the block, with each pack's own clause from "
+                       "orb.runtime.no_exit; then (was blob d48982ba..., canonical 2f2701d5..., "
+                       "3460873 bytes) eight texts the Orb window shows stop naming Recheck and "
+                       "Resume, which that window hides: seven lose the clause that named the "
+                       "control, and orb.error.balance_waiting_recheck closes with each pack's "
+                       "own second sentence of orb.error.orb_state_unreadable; then (was blob "
+                       "e535e251..., canonical 0dd427bf..., 3458430 bytes) that key says instead "
+                       "that the game has not reported the balance yet: frFR, deDE, plPL, ptBR and "
+                       "ruRU with their verb of readout.tooltip.charges_legend_unknown, esES with "
+                       "\"comunicar\" (its \"informar de\" there takes no object pronoun)",
+        "physical": ("1a562eeb628ab634f1a1112270fc68c9180bd9959ad2c940d8c3a35b462f0fcd", 3484165)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -473,13 +507,25 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # b0502026, 54a9fecd, 7a63c807, 22081f5b; frFR unchanged): orb.status.run_until_goal says "an
 # unanswered redraw", not "a single" one, in esES, plPL, ptBR and ruRU, and "einen weiteren
 # Orb" in deDE.
+# 2026-12-10 (the Orb window names the control it shows): all six maps changed (were 8f6456fd,
+# ddc65a79, b1e1c997, 8b6fc5d5, 8a40885b, c817226c): orb.status.action_continue,
+# orb.runtime.blocked_observes_after_reload and orb.runtime.blocked_cannot_confirm name Start
+# instead of the hidden Continue, and orb.status.history_none_started says a run started with
+# Start is not recorded on the Run history page.
+# 2026-12-10 (the Orb window's texts name no hidden Recheck or Resume): all six maps changed
+# (were 3855ec9b, 8764e6a0, 87f6c573, 041885b4, 7deba67c, 2a433011, the maps after the later
+# Start wording that derivedFrom above records): orb.recovery.unobservable, .wait_result,
+# .ownership, .charges, .board and .wait_fresh_asked and orb.runtime.unobserved lose the clause
+# that named the control, and orb.error.balance_waiting_recheck says that the game has not
+# reported the balance yet (between the two, were 4c3117b8, 0943a647, 23bfd929, e40410fd,
+# e948d4bd, 862509a9, it closed as orb.error.orb_state_unreadable does).
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "8f6456fdd9fb61afd67950b993139437f7ac83e0721d57381debadd096c1a521",
-    "deDE": "ddc65a7921a2fd0516b3b08cd54497c94c3ae80e392566e3a5c46f4d574db420",
-    "esES": "b1e1c9979d3966842626f03e00b79c6f6d680b354702b64a81732182b584b817",
-    "plPL": "8b6fc5d51ffdc2780571623f01af2473573e6e7b6b5d8dd769c4bc30f7c9c53f",
-    "ptBR": "8a40885baa2a108f35f4555a33d8ec3f8808f62326c0afca4333e1c4545d7a4a",
-    "ruRU": "c817226c484ac457efd7e8cf5777a6f16498d102b4b3ecf51817c232c52883e3",
+    "frFR": "8cbf5902e8fac9b82a524eba17cf11d53ead823c3e3af4b79d73cb5ef1f55c4c",
+    "deDE": "eead4b96d1e15c47c70750aa3bb99f0122b20ca21e384b65b7c6224304295208",
+    "esES": "c4af11fb36982a908b696c56fa1d9e022cdbd173fbd6c3323038b5c41aadfd48",
+    "plPL": "12c9dc904a37892057344e9ef150cb22a0397ae4ceb4c86508ca88da5895a36c",
+    "ptBR": "ec996e5ef80a89feb01272b0d293037d79f8f7a2adfd0e025147ea59878f9354",
+    "ruRU": "bf77bdf4759f7ee1e34bd68be38110f213d5877df8a1502563bfef44ef43eedb",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

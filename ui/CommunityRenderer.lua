@@ -725,11 +725,6 @@ function Renderer.New(options)
         return ok and publishedId or nil
     end
 
-    local function IsBuildFullyLoaded(build)
-        return build and type(build.echoes) == "table"
-            and #build.echoes > 0
-    end
-
     local function DeleteBuild(id, onComplete)
         return ControllerInstance().DeleteBuild(id, onComplete)
     end
@@ -1449,7 +1444,6 @@ function Renderer.New(options)
 
 local postPopup, editPopup
 local postTitleBox, postDescBox, editTitleBox, editDescBox
-local postPreviewIcons = {}
 local postWishlistBtn, postClassBtn, postWishlistMenu, postClassMenu
 local RefreshPostPopupPreview
 
@@ -1730,6 +1724,12 @@ local function EnsurePostPopup()
     local previewClip=CreateFrame("Frame",nil,p); previewClip:SetPoint("TOPLEFT",374,-112); previewClip:SetSize(370,390); pcall(function() previewClip:SetClipsChildren(true) end); p._previewClip=previewClip
     local previewScroll=CreateFrame("ScrollFrame",nil,previewClip); previewScroll:SetAllPoints(previewClip); previewScroll:EnableMouseWheel(true); p._previewScroll=previewScroll
     local previewChild=CreateFrame("Frame",nil,previewScroll); previewChild:SetWidth(360); previewChild:SetHeight(1); previewScroll:SetScrollChild(previewChild); p._previewChild=previewChild
+    -- One row a notch, between the first and the last row of the preview.
+    previewScroll:SetScript("OnMouseWheel", function(self, delta)
+        local range = math.max(0, previewChild:GetHeight() - previewClip:GetHeight())
+        local offset = (tonumber(self:GetVerticalScroll()) or 0) - (tonumber(delta) or 0) * 22
+        self:SetVerticalScroll(math.max(0, math.min(range, offset)))
+    end)
     p._previewRows={}
     for i=1,100 do
         local row=CreateFrame("Frame",nil,previewChild); row:SetSize(355,22)
@@ -2023,6 +2023,14 @@ end
 local function EnsureDetailPanel(parent)
     if detailPanel then return detailPanel end
     local p = CreateFrame("Frame", nil, parent)
+    -- The selected build, when it is the one this panel shows. After a
+    -- refresh that failed the panel still shows the earlier build: its
+    -- buttons then act on nothing, as Save Link does.
+    local function ShownSelected()
+        local selected = SelectedId()
+        if selected ~= nil and p._nexusShownId == selected then return selected end
+        return nil
+    end
     p:SetSize(500, 570)
     p:SetPoint("TOPLEFT", parent, "TOPLEFT", 520, -60)
     p:SetFrameLevel(parent:GetFrameLevel() + 2)
@@ -2095,7 +2103,7 @@ local function EnsureDetailPanel(parent)
     p.desc:SetJustifyV("TOP")
 
     -- "Build Link" — a copyable URL field. The admin (or original author)
-    -- can paste a URL (EbonBuilds page, video, sim link, etc.) and viewers
+    -- can paste a URL (a page for Vook's Addon, video, sim link, etc.) and viewers
     -- get a box they can copy out in one click. Field is hidden when empty.
     local linkLabel = body:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
     linkLabel:SetText("|cff888888"..T("library.label.discord_link").."|r")
@@ -2281,9 +2289,10 @@ local function EnsureDetailPanel(parent)
     p.lockBtn:SetPoint("BOTTOMLEFT",8,8)
     p.lockBtn:SetText(T("library.button.copy_into_editor"))
     p.lockBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
+        if not selected then return end
         local projection = EnsureCommunityProjection()
-        local detail = selected and projection
+        local detail = projection
             and projection.Detail(selected, ProjectionContext()) or nil
         local b = detail and detail.build or nil
         if not b then
@@ -2312,7 +2321,7 @@ local function EnsureDetailPanel(parent)
                 return
             end
             local opened = Nexus.WishlistEditor.OpenForCandidate(validated)
-            if opened ~= false then parent:Hide() end
+            if opened ~= false then parent:Hide() else M.Refresh() end
         end
     end)
     p.lockBtn:SetScript("OnEnter", function(self)
@@ -2331,7 +2340,7 @@ local function EnsureDetailPanel(parent)
     p.editBtn:SetPoint("LEFT",p.lockBtn,"RIGHT",6,0)
     p.editBtn:SetText(T("library.button.edit_build"))
     p.editBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if selected then M.ToggleEditPopup(selected) end
     end)
 
@@ -2342,7 +2351,7 @@ local function EnsureDetailPanel(parent)
     p.retryShareBtn:Hide()
     p.retryShareBtn:SetScript("OnClick", function(self)
         if self._nexusRetryConsumed then return end
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if not selected then return end
         self._nexusRetryConsumed = true
         self:Disable()
@@ -2393,7 +2402,7 @@ local function EnsureDetailPanel(parent)
     p.deleteBtn:SetPoint("BOTTOMRIGHT",-8,8)
     p.deleteBtn:SetText(T("library.button.delete"))
     p.deleteBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         local build = selected and LoadBuild(selected)
         if build and IsOwnBuild(build) then
             local displayTitle = build.displayTitle or DisplayRemoteText(
@@ -2566,7 +2575,7 @@ local function EnsureDetailPanel(parent)
     p.shareBtn:SetText(T("library.button.share_saved_build"))
     p.shareBtn:Hide()
     p.shareBtn:SetScript("OnClick", function()
-        local selected = SelectedId()
+        local selected = ShownSelected()
         if selected == nil or pendingUploads[selected] then return end
         local build = LoadBuild(selected)
         local identity = ShareIdentity(build)
@@ -2725,7 +2734,8 @@ local function RefreshDetailPanel(buildId, listPending)
     if detailPanel._nexusShownId ~= buildId and detailPanel.bodyScroll then
         detailPanel.bodyScroll:SetVerticalScroll(0)
     end
-    detailPanel._nexusShownId = buildId
+    -- Shown only once drawn: set again at the end of this function.
+    detailPanel._nexusShownId = nil
 
     local c = CLASS_COLOR[(build.class or ""):upper()] or {1,1,1}
     detailPanel.title:SetTextColor(c[1],c[2],c[3])
@@ -2956,6 +2966,14 @@ local function RefreshDetailPanel(buildId, listPending)
         detailPanel.retryShareBtn._nexusRetryConsumed = false
         detailPanel.retryShareBtn._nexusRetryContext = nil
     end
+    -- Copy into Editor would replace an unsaved Plan draft, which the editor
+    -- refuses: the reason stands beside the button, not only in chat.
+    local editor = Nexus.WishlistEditor
+    if hasLoadout and detailPanel.lockBtn:IsShown() and editor and editor.SuspendedPlanDraft
+        and editor.SuspendedPlanDraft() then
+        detailPanel.editState:SetText("|cffffd200" .. T("editor.chat.plan_draft_suspended") .. "|r")
+        detailPanel.editState:Show()
+    end
     if IsSavedMirror(build) then
         local pending = pendingUploads[SelectedId()] ~= nil
         detailPanel.shareBtn:SetText(pending and T("library.button.sharing_pending")
@@ -3014,6 +3032,7 @@ local function RefreshDetailPanel(buildId, listPending)
 
     LayoutDetailPanel(detailPanel)
     detailPanel:Show()
+    detailPanel._nexusShownId = buildId
 end
 
 ------------------------------------------------------------------------
@@ -3853,7 +3872,7 @@ local function EnsureFrame()
     local function ToggleQualified()
         local filters = FilterSettings()
         ControllerInstance().SetFilter("qualifiedOnly",
-            filters.qualifiedOnly == false)
+            not filters.qualifiedOnly)
         ControllerInstance().ClearSelection()
         CloseDropdowns()
         pump.RefreshContext()
@@ -4309,7 +4328,7 @@ function M.DiagnosticSnapshot()
         filterScope=base.filterScope or "all",
         filterClass=base.filterClass or "UNAVAILABLE",
         filterCurrentClassOnly=base.filterCurrentClassOnly ~= false,
-        filterQualifiedOnly=base.filterQualifiedOnly ~= false,
+        filterQualifiedOnly=base.filterQualifiedOnly == true,
         filterSearchActive=base.filterSearchActive == true,
         filterSort=base.filterSort or "dps",filterCategory="builds",
         projectionError=viewDiagnostic.projectionError == true,
@@ -4371,7 +4390,7 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         end
     end
     if qualifiedBtn then
-        qualifiedBtn:SetChecked(fs.qualifiedOnly ~= false)
+        qualifiedBtn:SetChecked(fs.qualifiedOnly == true)
         -- Mine does not apply the requirement, so its control is not shown
         -- there; the saved choice is kept for All Shared.
         local box = frame and frame._qualifiedBox
@@ -4438,9 +4457,6 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         return false, "pending"
     end
 
-    -- Build browser contains builds only. DPS rankings are rendered in the
-    -- dedicated Leaderboard window.
-    local boardRows = nil
     local pendingBuildRevision, pendingDpsRevision = viewDiagnostic.pump.Revisions()
     local builds, projectionSummary, projectionError =
         Measure("community.projection", SortedBuilds)
@@ -4849,6 +4865,12 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
             msg = T("library.status.list_unreadable")
         elseif total == 0 then
             msg = T("library.heading.list_empty") .. "\n\n" .. T("library.body.list_empty")
+        elseif projectionSummary and (tonumber(projectionSummary.filterMatchedCount) or 0) > 0 then
+            -- Scope, class and search matched builds; only the DPS-records
+            -- requirement left none. The empty list names that checkbox
+            -- with its own explanation instead of four possible filters.
+            msg = T("leaderboard.body.no_both_records") .. "\n\n|cffffd200"
+                .. T("library.label.require_both_records") .. "|r\n" .. T("library.tooltip.require_both_records")
         else
             msg = T("library.status.list_no_match")
         end

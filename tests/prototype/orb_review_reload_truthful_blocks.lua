@@ -8,9 +8,10 @@
 -- manually", because nothing can resolve it.
 -- N2: for a restored receipt the blocked reasons of the real mutators must not
 -- say "owns the current action" or "Stop and settle". They must say what the
--- conditional exit is: the player's explicit Continue (035) applies only to its
--- bounded class, not every restored record. (Before
--- 035 they said that no exit exists and that a settlement path is only a proposal.)
+-- conditional exit is: a new run started with Start keeps the record as
+-- history, for its bounded class only, not every restored record. (Before 035
+-- they said that no exit exists and that a settlement path is only a proposal;
+-- until the Start/Stop window they named Continue, a control it does not show.)
 local H=dofile('tests/prototype/orbs_support.lua');local M,A,O=H.M,H.A,H.O
 local checks=0;local function check(v,m)assert(v,m);checks=checks+1 end
 H.OrbPlan({{spellId=410002,quality=2,stacks=2}});H.Approve(3,false)
@@ -26,10 +27,12 @@ M=Nexus.OrbRuntime;check(M.Status().state=='RECOVERY','passive recovery');H.Adva
 local s=M.Status()
 check(s.reason:find('Desired A',1,true)~=nil,'the instruction names the proposed Echo: '..s.reason)
 check(s.reason:find('only if you choose that same Echo',1,true)~=nil,'the instruction limits what can be confirmed')
-check(s.reason:find('different Echo',1,true)~=nil and s.reason:find('Continue is available only after a reload',1,true)~=nil
- and s.reason:find('client-observed spend',1,true)~=nil and s.reason:find('no usable recorded choice and no open offer',1,true)~=nil
- and s.reason:find('/nexus orbs',1,true)~=nil and not s.reason:find('only exit',1,true),
- 'the instruction states the different-choice consequence and conditional Continue eligibility')
+check(s.reason:find('different Echo',1,true)~=nil and s.reason:find('retains an observation of this spend and has no usable recorded choice, and no offer is open',1,true)~=nil
+ and s.reason:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block',1,true)~=nil
+ and s.reason:find('Nexus starts no run by itself',1,true)~=nil and not s.reason:find('does not clear it',1,true)
+ and not s.reason:find('only exit',1,true),
+ 'the instruction states the different-choice consequence and the conditional Start exit')
+check(not s.reason:find('Continue',1,true),'the instruction names no Continue, a control the Orb window does not show: '..s.reason)
 check(s.recovery.kind=='OFFER_OPEN' and s.recovery.proposed==true,'open offer with a proposed key')
 -- While the action can still progress, the blocked reasons say so.
 local function reasons()
@@ -51,10 +54,11 @@ s=M.Status()
 check(s.pending and s.state=='PAUSED','the action pauses unresolved')
 check(not s.reason:find('Resolve it manually',1,true),'the text does not tell the player to resolve what cannot be resolved')
 check(s.reason:find('cannot confirm',1,true)~=nil and s.reason:find('kept',1,true)~=nil
- and s.reason:find('Continue is available only after a reload',1,true)~=nil
- and s.reason:find('client-observed spend',1,true)~=nil and s.reason:find('no usable recorded choice and no open offer',1,true)~=nil
+ and s.reason:find('retains an observation of this spend and has no usable recorded choice, and no offer is open',1,true)~=nil
+ and s.reason:find('a new run started with Start in /nexus orbs keeps the record as history and ends this block',1,true)~=nil
  and not s.reason:find('only exit',1,true) and not s.reason:find('only a proposal',1,true),
- 'the text states: cannot confirm, record kept, Continue is conditional')
+ 'the text states: cannot confirm, record kept, the Start exit is conditional')
+check(not s.reason:find('Continue',1,true),'after the different choice the text names no Continue: '..s.reason)
 local out=H.Clone(H.granted);local removed=false
 for _,es in pairs(out)do for i=#es,1,-1 do if not removed and es[i].spellId==source then table.remove(es,i);removed=true end end end
 assert(removed);out['Desired B']={{spellId=410004,quality=3}};H.granted=out
@@ -78,7 +82,7 @@ for name,why in pairs(reasons())do
  if rolling[name] then
   check(why==nil or (type(why)=='string' and not why:find('cannot be confirmed',1,true) and not why:find('Orb',1,true)),name..': not blocked by the receipt: '..tostring(why))
  else
-  check(type(why)=='string' and why:find('cannot be confirmed',1,true)~=nil and why:find('Continue in /nexus orbs',1,true)~=nil
+  check(type(why)=='string' and why:find('cannot be confirmed',1,true)~=nil and why:find('Start in /nexus orbs',1,true)~=nil and why:find('Continue',1,true)==nil
    and why:find('does not clear it by itself',1,true)~=nil and not why:find('only a proposal',1,true),name..': block reason names the exit: '..tostring(why))
   check(not why:find('owns the current action',1,true) and not why:find('Stop and settle',1,true),name..': no false instruction')
  end
@@ -91,7 +95,7 @@ check(same and M.Status().pending,'the receipt is kept unchanged: nothing is att
 check(M.BlocksOrdinary() and not M.Resume() and not M.Prepare(),'the loadout, lock and upload block and the Resume and Start refusals are unchanged')
 for name,call in pairs({Prepare=function()return M.Prepare()end,UseAssignedWishlist=function()return M.UseAssignedWishlist()end,SuggestSources=function()return M.SuggestSources()end})do
  local ok,refusal=call()
- check(not ok and type(refusal)=='string' and refusal:find('Continue in /nexus orbs',1,true)~=nil
+ check(not ok and type(refusal)=='string' and refusal:find('Start in /nexus orbs',1,true)~=nil and refusal:find('Continue',1,true)==nil
   and not refusal:find('settle it',1,true) and not refusal:find('Stop and settle',1,true),name..': refusal names the only exit: '..tostring(refusal))
 end
 local allowed,why=A.Activate(1)
@@ -119,8 +123,8 @@ for name,call in pairs({lock=function()return AU.LockPerk(410001)end,
  upload=function()return AU.UploadWishlist(0,'x',{{spellId=410002,quality=2,stacks=1}})end})do
  local ok,refusal=call();check(not ok and type(refusal)=='string',name..': missing history still blocks mutation')
  check(refusal:find('this record retains an observation',1,true) and refusal:find('no offer is open',1,true)
-  and refusal:find('check passes',1,true) and not refusal:find('if this client observed',1,true)
-  and not refusal:find('only exit',1,true),name..': refusal conditions Continue on retained evidence and a passing check')
+  and refusal:find('Start in /nexus orbs',1,true) and not refusal:find('Continue',1,true) and not refusal:find('if this client observed',1,true)
+  and not refusal:find('only exit',1,true),name..': refusal conditions the Start exit on retained evidence and no open offer')
 end
 check(#HU.actions==actions and #HU.sent==sends and OU.requests==reqs and R.Same(R.Saved(),base),
  'explanation and refused mutators make no action/request/receipt changes')

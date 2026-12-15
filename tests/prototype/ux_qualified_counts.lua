@@ -197,20 +197,7 @@ end
 local PAST_SCOPE_AND_CLASS={['missing Dummy and Lich King records']=true,['missing Dummy record']=true,
  ['missing Lich King record']=true,['qualification unavailable']=true}
 
--- First run (checks/m4-initial-new-01 and the accepted-M3 control): the card
--- list was empty on both runtimes. Source trace (DIAGNOSIS_BEFORE_EDITS.md):
--- the Build Library's documented default filter "Require both DPS records"
--- (on unless explicitly turned off; it also applies under the Mine scope,
--- community_dps_filter.lua) leaves out a Saved Build with no DPS record, and
--- this fixture has none. The scenario now turns that filter off with its own
--- check box, as a player does. Its preconditions are checked through the
--- Build Library's own rules: the mirror is this character's verified Saved
--- Build (IsOwnBuild) and, under the default filters, it passes the Mine scope
--- and class rules and stops at the DPS-record stage. "qualification
--- unavailable" at that stage is an unknown DPS-record verdict, not by itself
--- proof that missing records alone excluded the card; the card itself decides.
--- Timing: the original single card wait (Until 2000) is kept and now starts
--- after the last real control (the check box); no extra settle wait is added.
+-- Opt in before choosing Mine. A Saved Build without paired DPS records must still appear.
 C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Saved Build',function()
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusCommunityBuildsFrame=nil;NexusPanel=nil
  H=F.Boot(F.Database(),function(h)
@@ -227,11 +214,12 @@ C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Sav
  C.setup(mirror.id~=nil and CB.IsOwnBuild(mirror.id)==true,
   'Q5: fixture: the mirror is this character\'s verified Saved Build (the Build Library\'s own ownership rule)',tostring(mirror.id))
  local frame=NexusCommunityBuildsFrame
+ if frame then frame._qualifiedBtn:Click() end
  local scope=frame and frame._myBuildsBtn
  if scope then scope:Click() end
  C.setup(Diag().filterScope=='mine' and not Diag().filterSearchActive,'Q5: fixture: the window lists the Mine scope with no search',tostring(Diag().filterScope))
  local why=Explain(mirror.id)
- print('OBSERVED','Q5 default filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
+ print('OBSERVED','Q5 selected filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
  -- Mine does not apply the DPS-records requirement (it left Mine empty until
  -- both records existed) and shows no box for it, so the mirror is listed
  -- with the requirement still ticked.

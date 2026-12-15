@@ -14,7 +14,7 @@ local menuTransition = false
 local attachedMenuFrames = {}
 local missingNamesCache, shedNamesCache, unknownTomesCache, toLockNamesCache = {}, {}, {}, {}
 
-local buildHeaderText, switchBtn, wishlistMenu
+local buildHeaderText, switchBtn
 local rollArea, statusText, cardTexts, recText, rollDivider = nil, nil, {}, nil, nil
 local progressLabel, progressValue, needLabel, needText, needHit
 local tomesLabel, tomesValue, tomesHit
@@ -1199,6 +1199,22 @@ function M.CreateContextHeader(parent)
     parent._contextAutoState:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -slots.auto, -(slots.top + 2))
     parent._contextAutoState:SetSize(slots.autoWidth, 18)
     parent._contextAutoState:SetJustifyH("RIGHT")
+    -- The words had no hover, so a hidden Auto control looked like a dead
+    -- label: this one says the state and why no control is offered.
+    local autoHit = CreateFrame("Frame", nil, parent)
+    autoHit:SetAllPoints(parent._contextAutoState)
+    autoHit:EnableMouse(true)
+    autoHit:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(LT("panel.tooltip.auto_title"), 1, 1, 1)
+        for _, line in ipairs(M.AutoStateLines(M._lastModel)) do
+            GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true)
+        end
+        GameTooltip:Show()
+    end)
+    autoHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    autoHit:Hide()
+    parent._contextAutoStateHit = autoHit
     parent._contextChange = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     parent._contextChange:SetText(LT("panel.button.change_wishlist"))
     parent._contextChange:SetScript("OnClick", function(self)
@@ -1327,6 +1343,33 @@ function M.AutoStateWords(model)
     if type(model) == "table" then auto = model.auto end
     return auto == nil and LT("panel.label.auto_state_unknown")
         or (auto and LT("panel.label.auto_state_on") or LT("panel.label.auto_state_off"))
+end
+
+-- The hover of those words: the state, then why the panel offers no Auto
+-- control. Without an assigned Wishlist Nexus only recommends (over an empty
+-- Saved Build the adapter's own note says what assigning waits for), and the
+-- last line is where everything Auto may do is explained. It reads the last
+-- committed model only and changes nothing.
+function M.AutoStateLines(model)
+    local auto, assignment
+    if type(model) == "table" then auto, assignment = model.auto, model.assignment end
+    local lines = {}
+    if auto == nil then
+        lines[1] = LT("panel.tooltip.auto_unknown_state")
+        lines[2] = LT("panel.tooltip.auto_unknown_action")
+        return lines
+    end
+    lines[1] = LT(auto and "panel.tooltip.auto_on_state" or "panel.tooltip.auto_off_state")
+    if type(assignment) == "table" and assignment.state == "unassigned" then
+        lines[#lines + 1] = LT("reason.no_wishlist_advisor")
+        local note = assignment.emptySlot == true and type(assignment.note) == "string" and assignment.note or nil
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        lines[#lines + 1] = note or LT("reason.assign_wishlist_targets")
+    end
+    lines[#lines + 1] = LT("panel.tooltip.auto_full_details")
+    return lines
 end
 
 -- Those words in the slot (`width`): when their own line is wider than the
@@ -1641,9 +1684,11 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     end
     if autoShown then
         state:Hide()
+        frame._contextAutoStateHit:Hide()
     else
         state:SetText(autoState)
         state:Show()
+        frame._contextAutoStateHit:Show()
     end
     frame._nexusHeaderKey = key
     frame._nexusHeaderLine = rows
@@ -4037,7 +4082,12 @@ local function EnsureFrame()
     setupGetStartedBtn:SetSize(126, 24)
     setupGetStartedBtn:SetText((Nexus.Localization.Text("panel.button.assign_wishlist")))
     -- The assignment route (M.OpenAssignment), also offered by the Plan hub.
-    setupGetStartedBtn:SetScript("OnClick", function() M.OpenAssignment() end)
+    -- Over an empty Saved Build, which refuses an assignment, the button is
+    -- the game's My Builds page instead (the setup view sets _nexusMyBuilds):
+    -- saving Echoes into that Saved Build there is what makes assigning work.
+    setupGetStartedBtn:SetScript("OnClick", function(self)
+        if self._nexusMyBuilds then M.OpenMyBuilds() else M.OpenAssignment() end
+    end)
     setupGetStartedBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         -- Issue #143: the complete label first while it is shortened (see My Builds).
@@ -4045,8 +4095,13 @@ local function EnsureFrame()
         if metrics and metrics.Shortened and metrics.Shortened(self:GetFontString()) then
             GameTooltip:AddLine(tostring(self:GetText() or ""), 1, 1, 1, true)
         end
-        GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_heading"), 1, 1, 1)
-        GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_chooser"), 0.9, 0.9, 0.9, true)
+        if self._nexusMyBuilds then
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.open_my_builds"), 1, 1, 1)
+            GameTooltip:AddLine(Nexus.Localization.Text("guide.body.target_c_empty_save"), 0.9, 0.9, 0.9, true)
+        else
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_heading"), 1, 1, 1)
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_chooser"), 0.9, 0.9, 0.9, true)
+        end
         GameTooltip:Show()
     end)
     setupGetStartedBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -8273,12 +8328,6 @@ local function PlaceCallboardBox(box, layout)
     if frame._callboardDivider then frame._callboardDivider:Hide() end
 end
 
-local function RenderCallboard(summary, top)
-    if FillCallboard(summary) then
-        PlaceCallboardManual(top)
-    end
-end
-
 -- The DPS RECORDS section's words, visibility and hover facts for this
 -- render (M.FillPerformance): only the rows of records that exist are
 -- shown, and none while the section is off.
@@ -9435,8 +9484,14 @@ local function ApplyModel(model, signatures, roll)
         SetPoint(setupText, "TOP", frame, "TOP", 0, contentTop - 18)
         local assignment=model.assignment or {}
         local restoring=assignment.state=="restoring" or assignment.state=="loading"
+        -- An empty Saved Build is named as one: "Assign a wishlist" there
+        -- led to a chooser that could only refuse.
+        local emptySlot=assignment.emptySlot==true
         setupText:SetText(LT(restoring and "panel.status.setup_restoring"
-            or (assignment.state=="unavailable" and "panel.status.setup_unavailable" or "panel.status.setup_assign")))
+            or (assignment.state=="unavailable" and "panel.status.setup_unavailable")
+            or (emptySlot and "journal.label.empty_saved_build") or "panel.status.setup_assign"))
+        setupGetStartedBtn._nexusMyBuilds=emptySlot
+        setupGetStartedBtn:SetText(LT(emptySlot and "panel.button.my_builds" or "panel.button.assign_wishlist"))
         SetPoint(setupHint, "TOP", frame, "TOP", 0, contentTop - 48)
         -- The adapter's raw note (restoring, loading, unavailable, or an
         -- empty Saved Build), said through its key when a phrase source
@@ -9446,7 +9501,7 @@ local function ApplyModel(model, signatures, roll)
             note = Nexus.UserText.Recognized(note) or note
         end
         setupHint:SetText((restoring or assignment.state=="unavailable") and (note or LT("panel.body.setup_waiting"))
-            or (assignment.emptySlot and note)
+            or (emptySlot and note)
             or LT("panel.body.setup_assign_or_create"))
         if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide()end
         setupGetStartedBtn:ClearAllPoints()

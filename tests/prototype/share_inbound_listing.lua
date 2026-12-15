@@ -24,6 +24,7 @@ local function Click(button)
  assert(button:IsVisible() and button:IsEnabled(),'normal visible enabled library control')
  button:Click()
 end
+Click(frame._qualifiedBtn)
 if frame._myBuildsBtn:IsEnabled() then Click(frame._myBuildsBtn) end
 assert(not frame._myBuildsBtn:IsEnabled() and frame._scopeBtn:IsEnabled(),'disabled scope button marks selected My Builds')
 -- Mine lists the player's own builds whatever "Require both DPS records" says

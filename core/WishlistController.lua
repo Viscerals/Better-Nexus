@@ -507,6 +507,8 @@ function Controller.New(options)
         createdNames = {},
         -- The identity of the draft in the editor (see NewDraftIdentity).
         draftSerial = 0,
+        -- The draft as a saved Wishlist holds it (see NoteDraftSaved).
+        savedDraft = nil,
     }
     local metrics = {
         lockedSkipped = 0,
@@ -689,6 +691,15 @@ function Controller.New(options)
             and CurrentDraftToken() ~= before then
             state.saveResult = nil
         end
+    end
+
+    -- The shown draft is what a saved Wishlist holds: one was opened, or a
+    -- save of this draft succeeded. An edit changes the draft token and a
+    -- replaced draft has another identity, so neither needs to clear it.
+    -- `names` (a new plan only): the names that save went by.
+    local function NoteDraftSaved(names)
+        state.savedDraft = {serial = state.draftSerial, names = names,
+            tokens = {[CurrentDraftToken()] = true}}
     end
 
     -- The assignment-action epoch: it changes with the Store owner, so a
@@ -1521,13 +1532,16 @@ function Controller.New(options)
         -- A passive reconciliation (an Echo became locked) is not an edit: a
         -- draft a Create already sent stays that draft, so the reconciled
         -- token joins the tokens it was sent under (never a fresh copy).
-        local created = state.createdDraft
-        local before = created and CurrentDraftToken() or nil
+        -- The same holds for a draft that is as it was saved (NoteDraftSaved).
+        local created, saved = state.createdDraft, state.savedDraft
+        local before = (created or saved) and CurrentDraftToken() or nil
         state.pending, state.pendingLock, state.fulfilledDraftTargets =
             DraftModel.ReconcileLocked(state.pending, state.pendingLock,
                 state.fulfilledDraftTargets, lockedBySpell)
-        if before ~= nil and created == state.createdDraft and created.draftTokens[before] then
-            created.draftTokens[CurrentDraftToken()] = true
+        if before ~= nil then
+            local after = CurrentDraftToken()
+            if created and created.draftTokens[before] then created.draftTokens[after] = true end
+            if saved and saved.tokens[before] then saved.tokens[after] = true end
         end
         TouchPresentation()
     end
@@ -1580,6 +1594,9 @@ function Controller.New(options)
         state.candidateContext = nil
         state.candidateApplyToken = nil
         state.applyRetry = nil
+        -- Locked-slot assign mode arms the next catalogue click of the draft
+        -- it was started in; it does not carry into another draft.
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         TouchPresentation()
     end
 
@@ -1690,6 +1707,7 @@ function Controller.New(options)
         state.createTargetContext = nil
         state.awaitingWishlist = nil
         state.pendingSeeded = true
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         -- The Saved Build this editor is opened for: its identity and its
         -- name are taken from ONE read of its slot, made here. The caller's
         -- name can be older than that read (a Journal chooser left open over
@@ -1758,6 +1776,7 @@ function Controller.New(options)
             end
         end
         M.LoadPendingEchoes(wishlist.echoes or {}, false,wishlist.designTargets)
+        NoteDraftSaved()
         return true
     end
 
@@ -1867,7 +1886,6 @@ function Controller.New(options)
             state.pending = ready.pending
             state.pendingLock = ready.pendingLock
             state.fulfilledDraftTargets = ready.fulfilledTargets
-            state.assigningLockSlot, state.replacingSpellId = false, nil
             consumed = true
             return true
         end}
@@ -2146,8 +2164,13 @@ function Controller.New(options)
                 if echo.locked then hasLocked=true end
             end
             if hasLocked then
-                local saved,why=Adapter.RememberWishlistRoles(designed)
-                if not saved then return false,why end
+                local saved,why,code=Adapter.RememberWishlistRoles(designed)
+                -- A full history removes nothing and adds nothing. This plan's
+                -- design is already stored above and goes on its assignment,
+                -- so the save goes on and says so; stopping here left the
+                -- Wishlist uploaded and unassigned. Any other refusal stops it.
+                if not saved and code=="limit" then notify("|cffffd200Nexus:|r "..tostring(why))
+                elseif not saved then return false,why end
             end
         end
         state.currentLockKey = nextKey
@@ -3186,6 +3209,8 @@ function Controller.New(options)
             return ok, reason
         end
         if ok then
+            NoteDraftSaved(IsCreate(slot) and {[DraftModel.NameKey(name)] = true,
+                [DraftModel.NameKey(result.requestedName or name)] = true} or nil)
             local outcome = trace.outcome
             if outcome == "assigned" or outcome == "firstRun" then
                 result.kind = outcome
@@ -3651,6 +3676,25 @@ function Controller.New(options)
     end
 
     function M.IsApplyPending() return state.applyRetry ~= nil end
+
+    -- Read-only: whether replacing the shown draft would lose work. A blank
+    -- new draft (no Echo, no typed name), a Wishlist opened and left as it
+    -- is, and a draft as its last save uploaded it have nothing unsaved; a
+    -- copied or imported draft does until it is saved. `nameText`: the name
+    -- typed now (a new plan only; an opened Wishlist keeps its saved name).
+    function M.HasUnsavedEdits(nameText)
+        local typed = DraftModel.NameKey(nameText)
+        if not state.editingContext and not state.candidateContext
+            and typed == "" and DraftUntouched() then
+            return false
+        end
+        local saved = state.savedDraft
+        if not saved or saved.serial ~= state.draftSerial
+            or not saved.tokens[CurrentDraftToken()] then
+            return true
+        end
+        return not state.editingContext and not (saved.names and saved.names[typed])
+    end
 
     -- Read-only: the name the shown new draft was already sent under (and
     -- whether an error left that send unconfirmed), or nil. The apply control

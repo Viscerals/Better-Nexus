@@ -453,7 +453,7 @@ end
 function M.Header(view)
     if not view or not view.runId then
         return { empty = true, title = "Orb history",
-            status = "No run has been started in this session.",
+            status = "No run is listed here for this session. A run started with Start is not recorded on this page.",
             sessionNote = M.SESSION_NOTE }
     end
     local spent, limit = tonumber(view.spent) or 0, tonumber(view.limit) or 0

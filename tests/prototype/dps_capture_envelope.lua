@@ -150,24 +150,38 @@ check(lateSnapshot==79,
 -- A pool derived from the saved loadout's own role marks is not RECORDED:
 -- those marks may be from an earlier loadout, and a record built on them
 -- would be filed under a fingerprint that may be missing a copy. The
--- capture waits, and says what it is waiting for.
+-- combat is not recorded, and the note says what the next one needs.
 support.Clear()
+local function bestDps() local row=D.GetCurrentPersonalBest('dummy');return row and row.dps or nil end
+local dpsBeforeUnrecorded=bestDps()
 combat.total=200000
 capture()
 check((Nexus.lastDpsNote or ''):find('PERMANENT_ROLES_UNVERIFIED',1,true)~=nil
  or (Nexus.lastDpsNote or ''):find('has not arrived yet',1,true)~=nil,
- 'an unconfirmed locked list defers instead of recording a key it cannot trust: '
+ 'an unconfirmed locked list records nothing instead of a key it cannot trust: '
  ..tostring(Nexus.lastDpsNote))
 check(support.Latest() and support.Latest().reason=='PERMANENT_ROLES_UNVERIFIED',
  'and the incident names that reason: '..tostring(support.Latest() and support.Latest().reason))
-check((Nexus.lastDpsNote or ''):find('kept until it does',1,true)~=nil,
- 'and says it clears itself: '..tostring(Nexus.lastDpsNote))
--- As soon as the permanent list arrives, the same loadout records.
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1
+ and (Nexus.lastDpsNote or ''):find('a combat fought after the list arrives can be recorded',1,true)~=nil,
+ 'and says this combat is not recorded and what the next one needs: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+ 'and does not call it deferred: nothing of it is written later: '..tostring(Nexus.lastDpsNote))
+check(select(2,(Nexus.lastDpsNote or ''):gsub('not recorded',''))==1,
+ 'and says "not recorded" once: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('kept until',1,true)==nil,
+ 'and does not say the combat is kept: '..tostring(Nexus.lastDpsNote))
+-- The list arriving records nothing from that combat: no capture is held.
+local unrecordedNote=Nexus.lastDpsNote
 applyOwned(ordinary,permanent)
 applySlot(ordinary,permanent)
+H.Advance(30)
+check(bestDps()==dpsBeforeUnrecorded and Nexus.lastDpsNote==unrecordedNote,
+ 'the list arriving does not record the earlier combat: '..tostring(bestDps())..' / '..tostring(Nexus.lastDpsNote))
+-- A combat fought once the permanent list is there records.
 combat.total=250000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a correct 79 + 6 loadout records once the locked list is there: '
  ..tostring(Nexus.lastDpsNote))
 -- 1f. The three envelope sentences are prose the player reads in /nexus dps,
@@ -226,7 +240,7 @@ check(noneSnapshot==79,'the ordinary pool is the 79 copies held: '..noneSnapshot
 local bestBeforeNone=D.GetCurrentPersonalBest('dummy')
 combat.total=300000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a character with zero locked Echoes records normally: '..tostring(Nexus.lastDpsNote))
 check(support.Latest()==nil or support.Latest().reason~='PERMANENT_ROLES_UNVERIFIED',
  'and is never told to wait for a list that already arrived: '
@@ -248,8 +262,8 @@ applySlot(ordinary,stalePermanent)
 local bestBeforeContest=D.GetCurrentPersonalBest('dummy')
 combat.total=400000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)~=nil,
- 'a contested locked role defers the capture: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1 and (Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+ 'a contested locked role is not recorded: '..tostring(Nexus.lastDpsNote))
 check((Nexus.lastDpsNote or ''):find('save the loadout again',1,true)~=nil,
  'and says how to resolve it: '..tostring(Nexus.lastDpsNote))
 local contestIncident=support.Latest()
@@ -267,7 +281,7 @@ support.Clear()
 applySlot(ordinary,permanent)
 combat.total=500000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'agreeing sources record normally: '..tostring(Nexus.lastDpsNote))
 local best=D.GetCurrentPersonalBest('dummy')
 check(best~=nil,'a coherent capture is recorded: '..tostring(Nexus.lastDpsNote))
@@ -297,8 +311,8 @@ applySlot(stale,permanent)
 combat.total=900000
 capture()
 local after=D.GetCurrentPersonalBest('dummy')
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)~=nil,
- 'an impossible ordinary pool defers the capture: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded: ',1,true)==1 and (Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+ 'an impossible ordinary pool is not recorded: '..tostring(Nexus.lastDpsNote))
 check((Nexus.lastDpsNote or ''):find('previous record is unchanged',1,true)~=nil,
  'and says the previous record stands: '..tostring(Nexus.lastDpsNote))
 check(after==nil or after.fingerprint==beforeKey,
@@ -343,7 +357,7 @@ check(support.History()[1].occurrences>=2,
 applySlot(ordinary,permanent)
 combat.total=1200000
 capture()
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,
  'a coherent capture is not deferred: '..tostring(Nexus.lastDpsNote))
 local recovered=D.GetCurrentPersonalBest('dummy')
 check(recovered and recovered.dps>(before and before.dps or 0),
@@ -433,4 +447,4 @@ GuidRecords('English Lich King fallback, unknown legacy entry','lk','0xF13000FFF
 local dummyAfterLk=D.GetCurrentPersonalBest('dummy')
 check(dummyAfterLk and dummyAfterLk.dps==230000,'the dummy best is unchanged by the Lich King sessions: '..tostring(dummyAfterLk and dummyAfterLk.dps))
 UnitName,UnitGUID=fixtureUnitName,priorUnitGUID
-print('PASS dps_capture_envelope: the saved slot\'s locked rows stay locked, and an impossible snapshot defers instead of being refused checks='..checks)
+print('PASS dps_capture_envelope: the saved slot\'s locked rows stay locked, and an impossible snapshot is not recorded instead of being refused checks='..checks)

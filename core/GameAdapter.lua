@@ -1,8 +1,9 @@
 -- Nexus: core/GameAdapter.lua
--- THE ONLY module that reads or writes ProjectEbonhold.* or
--- _G["ProjectEbonholdOptionsService"]. Every getter deep-copies (the client
--- returns live internal tables by reference -- GetActiveEchoLoadout hands out
--- the persisted SavedVariables wishlist itself). Owns the availability
+-- The adapter for the Echo services of ProjectEbonhold.* and for
+-- _G["ProjectEbonholdOptionsService"]. The Orb adapter and runtime and the
+-- Callboard, Journal, server status and panel windows read their own parts
+-- of ProjectEbonhold directly. Every getter here deep-copies (the client
+-- returns live internal tables by reference). Owns the availability
 -- predicates, the charge ledger, the whole-loop in-flight gate (released by
 -- polling the client's private pending* latches -- freeze success emits no
 -- signal at all, banish lands via PerkUI.UpdateSinglePerk), the per-LEVER
@@ -1056,7 +1057,7 @@ function A.Charges()
 end
 
 ------------------------------------------------------------------------
--- Owned (current-run granted ∪ recorded picks; trust model)
+-- Owned (the current run's granted Echoes; trust model)
 ------------------------------------------------------------------------
 
 -- Diagnostics only (A.LockedShapeView): the anonymous structure of the last
@@ -1510,8 +1511,9 @@ function A.Owned()
              generation = ownedGeneration }
 end
 
--- Run boundary (each visit to level 1): the previous run's recorded picks
--- are void, and we re-request granted so the fresh run's owned set loads.
+-- Run boundary (a level below 80 seen after level 80): the previous run's
+-- recorded picks are void, and we re-request granted so the fresh run's
+-- owned set loads.
 -- Sync trust is handled per-level in A.Owned (no fragile snapshot compare).
 function A.RunBoundaryReset()
     -- The dead run's own Select is void, not granted: its wait ends with its
@@ -1995,7 +1997,8 @@ function WishlistRoles.Remember(echoes, source)
         end
     end
     if not replacement and #old>=WishlistRoles.MAX_RECORDS then
-        return false,"Saved role-choice limit reached; no existing choices were removed"
+        -- "limit": the one refusal a caller may go on after (nothing is malformed or lost).
+        return false,"Saved role-choice limit reached; no existing choices were removed","limit"
     end
     local ok,why=UpdateStoreState(function(state)
         local current=state.wishlistRoleChoices
@@ -3855,6 +3858,12 @@ function A.Wishlist(slots, context)
     local starter = not kept and IsPopulatedLoadout(activeSlot, slots)
         and ResolveFirstRunWishlist(slots, context) or nil
     if starter then
+        -- The same gate as the first-run read above: a record that still
+        -- needs its locked targets confirmed is no target here either.
+        if WishlistRequiresLockEvidence(starter) then
+            A._wishlistNote = "Wishlist needs locked targets. Open the Wishlist Editor to choose and confirm them."
+            return nil
+        end
         local record = StoredWishlistRecord(starter)
         if record then
             UpdateStoreState(function(state)
@@ -4757,7 +4766,7 @@ end
 
 -- called from the poll: clear pending entries the client mirror has confirmed
 -- or that expired with no match. Confirmation is NOT an aura or spell buff
--- check: it re-reads ProjectEbonholdOptionsService:IsTomeEchoDisabled for
+-- check: it re-reads the Perk service's IsTomeEchoDisabled for
 -- each lever member (the same client catalog mirror DisabledLevers uses).
 -- Expiry is not proof that resubmission is safe: ToggleTomeEcho is a
 -- non-idempotent toggle, so a late first effect can be undone by a second
@@ -5240,6 +5249,25 @@ function A.OrbBlockReason(subject)
     return nil
 end
 
+-- The Orb gate of a loadout, lock or upload change, by a player or by the
+-- automation: nil, or the refusal to return. Each such action asks twice.
+-- First on entry, where nothing changes. Then with `sending`, when it has
+-- passed every other refusal and is about to be sent: a restored Orb receipt
+-- with no exit is then kept as history (OrbRuntime.AdmitOrdinaryChange).
+-- That ask reads the game, which can run other code: a session pause raised
+-- meanwhile still stops the send.
+function A.OrbChangeRefusal(sending)
+    local orb = Nexus.OrbRuntime
+    if not orb then return nil end
+    local held
+    if sending then held = not orb.AdmitOrdinaryChange() else held = orb.BlocksOrdinaryChange() end
+    if held then
+        return A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked"
+    end
+    if sending and Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return "Nexus paused for this session" end
+    return nil
+end
+
 -- Updated client (wow.export 0.2.19 capture, 3.3.5 / 12340). Every read
 -- below is memory only (rawget on the client's own Perks table and its rows;
 -- no metamethod, service or client callout), so the same reads can be made
@@ -5263,8 +5291,6 @@ ledger.SpecDrawOf = function(perks)
     end
     return "choosing"
 end
-ledger.SpecDraw = function() return (ledger.SpecDrawOf(PerksTbl())) end
-ledger.SPEC_REASON = "the specialization choice is left to the player"
 ledger.MEMORY_GIVEN_UP = "the memory card would be given up"
 ledger.MEMORY_UNKNOWN = "the memory card state is not known; the choice is left to the player"
 -- The updated provider: flag 3 (isGuaranteed) is the MEMORY card, an Echo of
@@ -6224,18 +6250,21 @@ end
 ------------------------------------------------------------------------
 
 function A.Activate(slot)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     local level = UnitLevel("player") or 0
     if level ~= 1 and level ~= 80 then return false, "not level 1/80" end
     if (GetTime() - lastBuildOpAt) < 3 then return false, "spacing" end
     local svc = PS()
-    local ok = svc and SafeCall(svc.ActivateServerBuildSlot, slot)
+    local activate = svc and svc.ActivateServerBuildSlot
+    if type(activate) ~= "function" then return false, "refused" end
+    orbHeld = A.OrbChangeRefusal(true)
+    if orbHeld then return false, orbHeld end
+    local ok = SafeCall(activate, slot)
     if ok then
         lastBuildOpAt = GetTime()
-        A._pendingWishlistSlot = tonumber(slot) or slot
-        A._pendingWishlistAt = GetTime()
         A.RequestSlots()
         return true
     end
@@ -6243,7 +6272,8 @@ function A.Activate(slot)
 end
 
 function A.Save(slot, name)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     if (UnitLevel("player") or 0) ~= 80 then return false, "not level 80" end
@@ -6257,6 +6287,8 @@ function A.Save(slot, name)
     local saveFn = svc and svc.SaveServerBuildSlot
     if type(svc) == "table" and saveFn == nil then return false, "save_unavailable" end
     if (GetTime() - lastBuildOpAt) < 3 then return false, "spacing" end
+    orbHeld = A.OrbChangeRefusal(true)
+    if orbHeld then return false, orbHeld end
     local ok = svc and SafeCall(saveFn, slot, name)
     if ok then lastBuildOpAt = GetTime(); return true end
     return false, "refused"
@@ -6316,7 +6348,8 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- Session pause transitions at admission (issue #171): a Pause, or a Pause
     -- and Resume, inside a later callback is seen even when it is over.
     local pauseMark = Nexus.SessionPause and Nexus.SessionPause.Status().epoch or 0
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
+    local orbHeld = A.OrbChangeRefusal()
+    if orbHeld then return false, orbHeld end
     if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
     if type(echoes) ~= "table" or #echoes == 0 then return false, "no echoes" end
@@ -6383,9 +6416,17 @@ function A.UploadWishlist(slot, name, echoes, expected)
     -- list are treated as after a send. (Only this call; SafeCall is unchanged.)
     local upload = svc and svc.UploadServerBuildSlot
     if type(upload) ~= "function" then return false, "refused" end
-    -- Final boundary: the catalog and slot reads above can run other code.
-    if Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
-        or Nexus.SessionPause.Status().epoch ~= pauseMark) then return false, "Nexus paused for this session" end
+    -- Final boundary: the catalog and slot reads above can run other code, and
+    -- so can the Orb ask, so it is checked on both sides of that ask. A pause
+    -- seen before it leaves a restored Orb receipt as it was.
+    local function paused()
+        return Nexus.SessionPause and (Nexus.SessionPause.IsPaused()
+            or Nexus.SessionPause.Status().epoch ~= pauseMark)
+    end
+    if paused() then return false, "Nexus paused for this session" end
+    orbHeld = A.OrbChangeRefusal(true)
+    if orbHeld then return false, orbHeld end
+    if paused() then return false, "Nexus paused for this session" end
     local called, ok = pcall(upload, tonumber(slot) or 0, tostring(name or "Nexus"), clean)
     if not called then
         lastBuildOpAt = GetTime()
@@ -6411,46 +6452,39 @@ end
 -- than competing with wishlist saves for the same window.
 ------------------------------------------------------------------------
 
-local lastLockOpAt = -10
+-- Both directions go through one sender, so each refusal is stated once and
+-- a lock and an unlock share one spacing window. `action` is the Perk
+-- service's own name for the request.
+do
+    local lastLockOpAt = -10
 
-function A.LockPerk(spellId)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
-    if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
-    if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
-    spellId = tonumber(spellId)
-    if not spellId then return false, "invalid spellId" end
-    if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
-    local svc = PS()
-    local ok = svc and SafeCall(svc.LockPerk, spellId)
-    if ok then
-        lastLockOpAt = GetTime()
-        lockedProjectionRevision = lockedProjectionRevision + 1
-        -- A synchronous callback may have paused the session: the accepted
-        -- action stands, only this new ownership read is not sent.
-        if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
-        return true
+    local function ChangeLock(action, spellId)
+        local orbHeld = A.OrbChangeRefusal()
+        if orbHeld then return false, orbHeld end
+        if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
+        if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
+        spellId = tonumber(spellId)
+        if not spellId then return false, "invalid spellId" end
+        if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
+        local svc = PS()
+        local change = svc and svc[action]
+        if type(change) ~= "function" then return false, "refused" end
+        orbHeld = A.OrbChangeRefusal(true)
+        if orbHeld then return false, orbHeld end
+        local ok = SafeCall(change, spellId)
+        if ok then
+            lastLockOpAt = GetTime()
+            lockedProjectionRevision = lockedProjectionRevision + 1
+            -- A synchronous callback may have paused the session: the accepted
+            -- action stands, only this new ownership read is not sent.
+            if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
+            return true
+        end
+        return false, "refused"
     end
-    return false, "refused"
-end
 
-function A.UnlockPerk(spellId)
-    if Nexus.OrbRuntime and Nexus.OrbRuntime.BlocksOrdinary() then return false, A.OrbBlockReason("This change") or "An Orb refinement action is active or unresolved; this change is blocked" end
-    if A.DIAGNOSTIC_PASSIVE then return false, "internal.6 passive diagnostic: write blocked" end
-    if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "Nexus paused for this session" end
-    spellId = tonumber(spellId)
-    if not spellId then return false, "invalid spellId" end
-    if (GetTime() - lastLockOpAt) < 3 then return false, "spacing" end
-    local svc = PS()
-    local ok = svc and SafeCall(svc.UnlockPerk, spellId)
-    if ok then
-        lastLockOpAt = GetTime()
-        lockedProjectionRevision = lockedProjectionRevision + 1
-        -- A synchronous callback may have paused the session: the accepted
-        -- action stands, only this new ownership read is not sent.
-        if svc and svc.RequestGrantedPerks and not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then SafeCall(svc.RequestGrantedPerks) end
-        return true
-    end
-    return false, "refused"
+    function A.LockPerk(spellId) return ChangeLock("LockPerk", spellId) end
+    function A.UnlockPerk(spellId) return ChangeLock("UnlockPerk", spellId) end
 end
 
 ------------------------------------------------------------------------
@@ -7287,7 +7321,7 @@ end
 -- Nexus's automatic ToggleTomeEcho traffic while that confirmation is visible
 -- and for a settling window after it closes. The popup remains stock-owned;
 -- inspection below is read-only. Carried bag copies are NOT a pause reason:
--- lever arming uses ProjectEbonholdOptionsService:ToggleTomeEcho (a service
+-- lever arming uses the Perk service's ToggleTomeEcho (a service
 -- call), so an inventory "Tome of Echo" would otherwise block level-1 wishlist
 -- enable/disable forever whenever one sits in bags.
 --
@@ -7953,9 +7987,12 @@ function A.Poll()
     if not (Nexus.SessionPause and Nexus.SessionPause.IsPaused()) then ReconcileLegacyAssignments() end
     -- owned-sync retry loop: keep re-requesting granted until non-empty
     -- data has been seen at least once (handles the empty-{} window after a
-    -- reset/reload); bounded so it never spins
-    if not ownedSeen and pewDone and ownedRequestAt
-        and (now - ownedRequestAt) > 5 and ownedRetries < 5 then
+    -- reset/reload); bounded so it never spins. A run boundary seen under a
+    -- session pause armed no request at all: that first request is sent here
+    -- once the session resumes (A.RequestGranted refuses while paused).
+    if not ownedSeen and pewDone and ownedRetries < 5
+        and (ownedRequestAt and (now - ownedRequestAt) > 5
+            or not ownedRequestAt and ownedRequestGeneration ~= ownedGeneration) then
         A.RequestGranted()
     end
     -- Keep the active Echo Wishlist selection fresh. The player can switch

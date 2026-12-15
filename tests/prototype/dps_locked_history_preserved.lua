@@ -111,7 +111,7 @@ end
 -- 1. A record captured while the character held six locked Echoes.
 holds(permanent)
 capture(100000)
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,'fixture: the capture records: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,'fixture: the capture records: '..tostring(Nexus.lastDpsNote))
 local entry=localEntry()
 check(entry~=nil,'fixture: the local record is on the board')
 local capturedSpells=lockedSpells(entry)
@@ -133,7 +133,7 @@ check(#broadcasts==0,'no record was published by a read: '..#broadcasts)
 -- locked Echoes later does not add them to that record.
 holds({})
 capture(200000)
-check((Nexus.lastDpsNote or ''):find('deferred',1,true)==nil,'fixture: the zero-locked capture records: '..tostring(Nexus.lastDpsNote))
+check((Nexus.lastDpsNote or ''):find('not recorded',1,true)==nil,'fixture: the zero-locked capture records: '..tostring(Nexus.lastDpsNote))
 entry=localEntry()
 check(entry and lockedCount(entry)==0,'fixture: the new best carries no locked copy: '..lockedCount(entry))
 holds(permanent)

@@ -219,16 +219,6 @@ local function BetterRow(left, right)
     return Identity.CompareTypedIds(left.key, right.key) < 0
 end
 
--- MASTER-RC-012: the one canonical encoder, shared from core/Identity.lua.
-local TypedIdentity = Identity.TypedIdentity
-
-local function RowIdentity(row)
-    if type(row) ~= "table" then return nil end
-    if row.fingerprint ~= nil then return TypedIdentity(row.fingerprint) end
-    if row.buildId ~= nil then return TypedIdentity(row.buildId) end
-    return nil
-end
-
 local function ClassKey(value)
     local key = tostring(value or "UNKNOWN"):upper():gsub("%s+", "")
     return key ~= "" and key or "UNKNOWN"
@@ -981,8 +971,6 @@ function Retention.Enforce(database, reason)
         local dummyCount = Count(type(character) == "table"
             and character.dummy or nil)
         local lkCount = Count(type(character) == "table" and character.lk or nil)
-        local personalCount = Count(type(dps) == "table" and dps.personalBest or nil)
-        local buildBestCount = Count(type(dps) == "table" and dps.buildBest or nil)
         local overlayCount = Count(overlaySource)
         local evictionCount = Count(DurablePayload(database,
             "communityRetentionEvictions"))

@@ -5,7 +5,7 @@
 -- Dummy + Lich King pairs before the cut.
 -- Healthy behaviour (EXPECT, fails at d14fa7eb): every Leaderboard path --
 -- ViewProjections.Leaderboard (synchronous), RequestLeaderboard/PumpLeaderboard
--- (resumable), the real window and its no-projection fallback -- returns
+-- (resumable) and the real window -- returns
 -- exactly the first 100 rows of the old full output for that filter, in the
 -- same order, with contiguous displayed ranks 1..100. A tie that straddles
 -- position 100 is cut by the existing order (score, earlier record, name,
@@ -152,22 +152,6 @@ C.scenario('S3 the real window shows the first 100 with contiguous ranks',functi
   'S3: the Priest filter lists its first 100 Priests, the last from overall position '..positions[LIMIT],total)
  LB.SetClassFilter('ALL')
  LB.Hide()
-end)
-
-C.scenario('S4 the window fallback without ViewProjections',function()
- local saved=Nexus.ViewProjections
- Nexus.ViewProjections=nil
- local ok,err=pcall(function()
-  LB.Show('combined')
-  for _=1,40 do H.Advance(.05,.05) end
-  local rendered,total=L.RenderedRows(H)
-  local want=Slice((Expected('combined','ALL','')),LIMIT)
-  local ids={};for i=1,total do local r=rendered[i];ids[i]=r and Id(r.data.player,r.data.dps) or '?' end
-  C.expect(total==LIMIT and Join(ids)==Join(want),'S4: the fallback also lists the first 100 combined rows',total)
- end)
- Nexus.ViewProjections=saved
- LB.Hide()
- assert(ok,err)
 end)
 
 C.scenario('S5 the full board and tooltip ranks are not cut',function()

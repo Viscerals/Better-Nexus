@@ -1,6 +1,6 @@
 # Contributing to Better Nexus
 
-Better Nexus is in public prerelease stabilization. Keep contributions focused, evidence-based, and compatible with the existing addon and player data.
+Better Nexus is focused on stability. Keep contributions focused, evidence-based, and compatible with the existing addon and player data.
 
 ## Compatibility
 
@@ -31,7 +31,7 @@ Do not force-push, rebase, or otherwise rewrite a head that is already under exa
 ## Reports and requests
 
 - Use the repository's GitHub Issue Forms for bugs, performance or stutter reports, and Sync or multiplayer reports.
-- Feature requests are deferred while public prerelease stabilization is active.
+- Feature requests are deferred while stability work is the priority.
 - Report vulnerabilities through [private vulnerability reporting](https://github.com/Viscerals/Better-Nexus/security/advisories/new), not a public issue.
 
 ## Pull-request evidence

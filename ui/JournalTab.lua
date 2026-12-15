@@ -97,6 +97,15 @@ local function EmptySlotSelector()
     return T("journal.tooltip.empty_slot_no_assign") .. " " .. T("journal.tooltip.empty_slot_name_first_run")
         .. " " .. AssignNote()
 end
+-- An Edit or New Wishlist that would replace an unsaved Plan draft is refused
+-- by the editor. The reason is the last line of the hover of the control that
+-- asks for it, so the refusal is not only a chat line.
+local function AddDraftBlockLine()
+    local editor = Nexus and Nexus.WishlistEditor
+    if editor and type(editor.SuspendedPlanDraft) == "function" and editor.SuspendedPlanDraft() then
+        GameTooltip:AddLine(T("editor.chat.plan_draft_suspended"), 1, .82, .25, true)
+    end
+end
 
 -- UX-05: an assignment to a numbered Saved Build while Auto is selected (ON,
 -- also while held) asks first, naming the Wishlist, the target captured when
@@ -1434,19 +1443,6 @@ function M.Invalidate()
 end
 
 
-local function MenuOpen(items, anchor)
-    if type(EasyMenu) ~= "function" then return end
-    M._menuFrame = M._menuFrame or CreateFrame("Frame", "NexusJournalAssociationMenu", UIParent, "UIDropDownMenuTemplate")
-    -- Theme.OpenMenu: the same EasyMenu call, with the shared list opaque
-    -- while it shows this Nexus menu.
-    local theme = Nexus.Theme
-    if theme and type(theme.OpenMenu) == "function" then
-        theme.OpenMenu(items, M._menuFrame, anchor, 0, 0)
-    else
-        EasyMenu(items, M._menuFrame, anchor, 0, 0, "MENU")
-    end
-end
-
 local function FrameText(frame)
     local out = {}
     local function Walk(f, depth)
@@ -1827,6 +1823,7 @@ local function EnsureAssociationPanel(journal)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(T("journal.button.new_wishlist"), 0.35, 0.8, 1)
             GameTooltip:AddLine(T("journal.tooltip.new_wishlist"), 0.82, 0.82, 0.82, true)
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.newWishlist:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1840,6 +1837,7 @@ local function EnsureAssociationPanel(journal)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned_heading"), 0.35, 0.8, 1)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned"), 0.82, 0.82, 0.82, true)
             end
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.design:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1854,7 +1852,6 @@ local function EnsureAssociationPanel(journal)
 
         associationPanel:SetScript("OnHide", function()
             HideWishlistPicker()
-            if M._menuFrame then M._menuFrame:Hide() end
         end)
         SessionFace(associationPanel)
     end
@@ -2004,7 +2001,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 row.gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
                 row.gear:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1); GameTooltip:Show()
+                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1)
+                    AddDraftBlockLine()
+                    GameTooltip:Show()
                 end)
                 row.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 wishlistPickerRows[i] = row
@@ -2123,10 +2122,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 if asked == nil then GuideAssign(numbered, active, false, why, cSnapshot, origin) end
             end
             local function OpenWishlistEditorOnly()
-                HideWishlistPicker()
                 local editor = Nexus and Nexus.WishlistEditor
                 if editor and type(editor.OpenForWishlist) == "function" then
-                    editor.OpenForWishlist({
+                    local opened, why = editor.OpenForWishlist({
                         slot = cSlot,
                         name = cName,
                         key = cKey,
@@ -2137,7 +2135,11 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                         assignmentId=c.assignmentId,designTargets=c.designTargets,
                         loadoutName = loadoutName,
                     }, (tonumber(active) and tonumber(active) > 0) and active or nil)
+                    -- A refused replacement of an unsaved Plan draft keeps this
+                    -- chooser open; the gear's hover says why (AddDraftBlockLine).
+                    if opened ~= false or why ~= "Plan draft suspended" then HideWishlistPicker() end
                 else
+                    HideWishlistPicker()
                     print("|cffff6060Nexus:|r " .. T("journal.chat.editor_unavailable"))
                 end
             end
@@ -2190,8 +2192,19 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
         row.emptySlot = emptySlot
         row:ClearAllPoints(); row:SetPoint("TOPLEFT",6,-24-count*rowH); row:SetPoint("RIGHT",-6,0)
+        -- Unassign removes the assignment this chooser showed. An assignment
+        -- action on the same destination since it opened (another Wishlist
+        -- assigned there, a restore) is the newer choice: its token differs,
+        -- nothing is removed, and the chooser closes on the current state
+        -- with the reason it already gives for a Wishlist that changed.
+        local numbered = tonumber(active) and tonumber(active) > 0
+        local destination = numbered and active or "first"
+        local shownToken = A.AssignmentActionToken(destination)
         row:SetScript("OnClick", function()
-            if tonumber(active) and tonumber(active) > 0 then A.ClearLoadoutWishlist(active)
+            if A.AssignmentActionToken(destination) ~= shownToken then
+                print("|cffff6060Nexus:|r "
+                    .. tostring(Nexus.UserText.Recognized("wishlist changed; refresh and try again")))
+            elseif numbered then A.ClearLoadoutWishlist(active)
             elseif A.ClearFirstRunWishlist then A.ClearFirstRunWishlist() end
             HideWishlistPicker(); M.RefreshAssociations()
         end)
@@ -2591,29 +2604,32 @@ local function EnsureLifecycleHooks()
     hooked = any
 end
 
+-- A clickable frame under `frame` whose name contains the Echoes menu-bar
+-- button's name, at most six levels down, or nil. Reads names only.
+local function FindEchoesButtonUnder(frame, depth)
+    if not frame or depth > 6 then return nil end
+    local name = frame.GetName and frame:GetName() or nil
+    if type(name) == "string" then
+        local lower = string.lower(name)
+        if string.find(lower, "echojournalmicrobutton", 1, true)
+            and type(frame.Click) == "function" then
+            return frame
+        end
+    end
+    local children = { frame.GetChildren and frame:GetChildren() }
+    for i = 1, #children do
+        local found = FindEchoesButtonUnder(children[i], depth + 1)
+        if found then return found end
+    end
+    return nil
+end
+
 -- The live menu-bar button that opens Character Progression -> Echoes, or nil.
 -- Read-only: it finds the button and clicks nothing.
 local function FindEchoesMicroButton()
     local button = _G["EchoJournalMicroButton"]
     if button and type(button.Click) == "function" then return button end
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-    return walk(_G["UIParent"], 0)
+    return FindEchoesButtonUnder(_G["UIParent"], 0)
 end
 
 -- Whether the Echoes page can be opened now (read-only). Callers check this
@@ -2668,25 +2684,7 @@ local function ClickCurrentEchoesMicroButton()
 
     -- Be tolerant of a renamed/reparented button while still refusing to open
     -- the obsolete standalone frame. Search only actual clickable buttons.
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-
-    local found = walk(_G["UIParent"], 0)
+    local found = FindEchoesButtonUnder(_G["UIParent"], 0)
     if found and type(found.Click) == "function" then
         local ok = pcall(found.Click, found)
         if ok then return true end
