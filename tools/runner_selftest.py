@@ -24,7 +24,8 @@ import contextlib, importlib.util, io, json, os, pathlib, subprocess, sys, tempf
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LONG = {'catalog_root_capacity': 120, 'sync_admission_traffic_acceptance': 120,
         'orb_bounded_recovery': 90, 'automation': 90, 'community_failure_hold': 90,
-        'auto_reason_languages': 90, 'orb_reason_languages': 90}
+        'auto_reason_languages': 90, 'orb_reason_languages': 90,\
+        'community_auto_share_public_best': 150}
 # The registered Python tests, and the scope wording of tools/ci_check.py's Python lines.
 PY = 'tools/tests/test_l10n_inventory.py'
 CATALOG_PY = 'tools/tests/test_l10n_catalog.py'
@@ -296,7 +297,7 @@ def main() -> int:
     expect('the default per-test timeout is 45 s',
            getattr(runner, 'DEFAULT_TIMEOUT_SECONDS', None) == 45,
            f'DEFAULT_TIMEOUT_SECONDS={getattr(runner, "DEFAULT_TIMEOUT_SECONDS", None)!r}')
-    expect('the timeout map is exactly catalog_root_capacity=120, sync_admission_traffic_acceptance=120, orb_bounded_recovery=90, automation=90, community_failure_hold=90, auto_reason_languages=90 and orb_reason_languages=90',
+    expect('the timeout map is exactly catalog_root_capacity=120, sync_admission_traffic_acceptance=120, orb_bounded_recovery=90, automation=90, community_failure_hold=90, auto_reason_languages=90, orb_reason_languages=90 and community_auto_share_public_best=150',
            getattr(runner, 'TEST_TIMEOUT_SECONDS', None) == LONG,
            f'TEST_TIMEOUT_SECONDS={getattr(runner, "TEST_TIMEOUT_SECONDS", None)!r}')
 
@@ -314,7 +315,7 @@ def main() -> int:
            'not 45: ' + ', '.join(f'{n}={passed.get(n)}' for n in ordinary if passed.get(n) != 45))
     raised = {n: t for n, t in fake.calls if t != 45}
     expect('exactly catalog_root_capacity and sync_admission_traffic_acceptance get 120 s and orb_bounded_recovery,'
-           ' automation, community_failure_hold, auto_reason_languages and orb_reason_languages 90 s, nothing else',
+           ' automation, community_failure_hold, auto_reason_languages and orb_reason_languages 90 s, and community_auto_share_public_best 150 s, nothing else',
            raised == LONG, f'tests not at 45 s: {raised}')
     r = rows(report)
     expect('each row records the timeout passed to subprocess.run as timeout_seconds',
@@ -407,7 +408,8 @@ def main() -> int:
               'timing: catalog_root_capacity PASS 71.25 s (limit 120 s)',
               'timing: sync_admission_traffic_acceptance PASS 88.5 s (limit 120 s)',
               'timing: orb_reason_languages PASS 0.25 s (limit 90 s)',
-              'timing: auto_reason_languages PASS 0.25 s (limit 90 s)',
+              'timing: auto_reason_languages PASS 0.25 s (limit 90 s)',\
+              'timing: community_auto_share_public_best PASS 0.25 s (limit 150 s)',
               'timing: startup_budget PASS 40.75 s (limit unknown s)',
               'timing: boot PASS 30.5 s (limit 45 s)',
               'timing: orbs PASS 20.25 s (limit 45 s)']
