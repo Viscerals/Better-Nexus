@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("3d2d1809e860054aec8e69e61c9faeb9eed518b7ef97f33b062c951927a0d511", 3487132),
-        "blob": "8fa8b2fdcf005142a7d02a4cb5e9921b07e959e6",
+        "canonical": ("cfd3c40bf6e9b0795d4a1cb64e2c5af3539a10509d40ac16b0f2fc69065cf8ca", 3487154),
+        "blob": "f6c0b627792fe754e0f83cf62bac29569f341fbe",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -445,7 +445,7 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "Share, and a loadout is sent only with at least 31 ordinary Echo copies (draft "
                        "translations; in ruRU the neighbouring sentences of four of them are shorter so "
                        "that each stays within the 1024-byte block)",
-        "physical": ("457c22d06d1f7c2f8dde92153f75ddd8b8db16e5d4d6da1445d7d3e8c5e8f761", 3512977)},
+        "physical": ("6b7eed2a64dbea9849cea56abcded49c5650254b0cc1999ffdba40dea7457cdd", 3512999)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -591,11 +591,11 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-16: six sharing Help and tooltip values were updated in every pack.
 # Previous value-map prefixes: 6ec6e203, 018d326b, 39306ebb, af5b1376, fb057365, 26d867af.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "d4b892b42b3c2a71f6f109d19feb3acbabd09009abbc4483c1382e7c114b1ca9",
+    "frFR": "533f653d78939ebf9895a12482f91ec4dd43258dcbc8d786ce12a16a3509b8b2",
     "deDE": "23bcb987eb0e7e007d5def1f5abc99d9d978f9c324e27e910fa4e188dcda029f",
-    "esES": "5db0a8f31e30787aa9658db5376352672cd7c72438c1f4da6287a23d3c4ae957",
+    "esES": "1c0c07ea6638279196980b512f44204f44c0d04192e375fa0a6ad8030e79f4b1",
     "plPL": "3e12d4b361aef7f6931b94d04701d4f6b218e950a9903e3d05ad306fbe511786",
-    "ptBR": "d444a466974d0fdb9ba193507616fbca8909bafeff463f0714972b56911e35f0",
+    "ptBR": "ca834ebf6205257dcfb09f23604adc95aa467d8cc456bb7e116791e6915fbe76",
     "ruRU": "fac6245f190ea6ab7645954a89987be1b5798d65120ca6ca059777bbe9c39e52",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
