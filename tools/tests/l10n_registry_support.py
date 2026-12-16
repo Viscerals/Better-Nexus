@@ -708,7 +708,7 @@ REFERENCE_SHORT_NEW_ROWS = (
     ("help.label.short_faq_sends_question", "text",
      "What does Nexus send to other players?", (), None),
     ("help.body.short_faq_sends_answer", "block",
-     "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.", (), None),
+     "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. On a loadout you have not shared before, a first best waits until both character bests are on that exact loadout or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.", (), None),
     ("help.label.short_faq_orb_start_question", "text",
      "Why can't I start an Orb run?", (), None),
     ("help.body.short_faq_orb_start_answer", "block",

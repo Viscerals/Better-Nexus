@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("6c5ad6178ddb6f514c86970c27763d35150e0aa8176c0c130cec88b775d54b58", 3479228),
-        "blob": "e44fad1204a35820fed327dbad8b3364c51f8994",
+        "canonical": ("25ba0d6251db3b044c50958b8405a9937c0d1c7d08b4159366d0c63660a012de", 3487001),
+        "blob": "7e55541220b938199a86b4f735b00160b87132ea",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -435,8 +435,17 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "one Sync text of the manual and gains its 16 draft entries of "
                        "REFERENCE_SHORT_NEW_KEYS, appended last; then (2026-12-15, was blob d7a84dbc..., "
                        "canonical 55fd5422..., 3478519 bytes) all six packs gain their draft entry of the Share "
-                       "minimum (SHARE_MINIMUM_NEW_KEYS), appended last",
-        "physical": ("ccab6875d4439fc81d51de257a464f8eb9ba1744f7f05461eb92e1e34b13d817", 3505073)},
+                       "minimum (SHARE_MINIMUM_NEW_KEYS), appended last; then (2026-12-16, was blob "
+                       "e44fad12..., canonical 6c5ad617..., 3479228 bytes) six existing texts in every "
+                       "pack follow the automatic Share of a record page (help.body.sharing_library_steps_4, "
+                       "help.body.sharing_sync_sends_3 and _4, help.body.short_faq_sends_answer, "
+                       "library.tooltip.sync_now_automatic_dps and "
+                       "leaderboard.tooltip.sync_automatic_record_sends): a first character best on a "
+                       "loadout not shared before waits for both bests on that exact loadout or its "
+                       "Share, and a loadout is sent only with at least 31 ordinary Echo copies (draft "
+                       "translations; in ruRU the neighbouring sentences of four of them are shorter so "
+                       "that each stays within the 1024-byte block)",
+        "physical": ("6dfa1504c79f71594eee574b7ab4d54bb48f5f3e0ff949ba8570c6e66d87a30d", 3512846)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -579,13 +588,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-15 (Share minimum): all six maps changed (were
 # 4771f80b, ae8555e9, f0ecae1e, fe85d601, 3706a5c4, 135c7b94): each pack gains its draft entry
 # of SHARE_MINIMUM_NEW_KEYS, appended last.
+# 2026-12-16: six sharing Help and tooltip values were updated in every pack.
+# Previous value-map prefixes: 6ec6e203, 018d326b, 39306ebb, af5b1376, fb057365, 26d867af.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "6ec6e203efbfcf014db3296039d2265a868baf97ad645baf953fc395e623aed9",
-    "deDE": "018d326b069e1e4fd0fe141a15abe537e5467cf67e60fbb2081de83f43ef02b2",
-    "esES": "39306ebb5dd455680bcb2fe179b3b3ddb76c147f68e70dc1f42e2c15405be70c",
-    "plPL": "af5b1376e8791ccaa843580c08e7076060595b03f1a7be15ae468d72fd541f8f",
-    "ptBR": "fb057365aa757b9ad4b7d65623241b374a10a603170f2ef15a05c0350e5d4729",
-    "ruRU": "26d867afa47c6ec66e34d06d6ab37ec9a836f001ad5385877770784995d7a13e",
+    "frFR": "1e66a7e2e5be0dba003708236782214e87eceefb15531c8dc9f225ac06f5a3dc",
+    "deDE": "23bcb987eb0e7e007d5def1f5abc99d9d978f9c324e27e910fa4e188dcda029f",
+    "esES": "6b61c823490cd41ea724e1b486341c4c832fbe3acd44b0c65392d00af4fc7adf",
+    "plPL": "3e12d4b361aef7f6931b94d04701d4f6b218e950a9903e3d05ad306fbe511786",
+    "ptBR": "6d71509ebf7468c596243621d51b00f3f9ee71d2511ae827a183e4191741c213",
+    "ruRU": "fac6245f190ea6ab7645954a89987be1b5798d65120ca6ca059777bbe9c39e52",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

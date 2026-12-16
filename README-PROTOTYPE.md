@@ -316,7 +316,7 @@ When it is blocked:
    **Share Build...** on your own Saved Build asks you to confirm first. It then
    saves its title, description and Echo list as your shared listing on this
    client and queues a short summary for other Nexus users only if your saved
-   Sync mode (**Sync mode...** beside **Sync Now**) and the summary's size
+   Sync mode (**Build Library > Actions > Sync mode...**) and the summary's size
    allow; with Sync Off nothing is queued. The summary has no Echo list or
    description. The full listing, with its description and Echo list, can be
    sent in answers to other Nexus users' requests. An answer can go on the
@@ -329,7 +329,13 @@ When it is blocked:
    even if the summary is not queued. A personal best for these exact Echoes
    that is lower than your character's best for that encounter stays on this
    client. Receiving such a DPS record alone can give a player a Record
-   Loadout page with its Echoes that they can view and copy. The Manual and
+   Loadout page with its Echoes that they can view and copy. On a loadout you
+   have not shared before, a first Training Dummy or Lich King character best
+   also stays on this client until both character bests are on the exact same
+   loadout or you share that loadout yourself. A loadout is shared only with
+   at least 31 ordinary Echo copies; locked copies do not count. Your Sync mode
+   and the existing checks still apply. Records and pages already sent are
+   not affected. The Manual and
    Off Sync modes refuse these automatic DPS sends. Queued is not sent, and
    receipt by other players is not confirmed. A shared build cannot be
    recalled. Sharing is separate from saving a Wishlist or a Saved Build.

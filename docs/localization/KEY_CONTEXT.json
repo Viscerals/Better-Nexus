@@ -8315,7 +8315,7 @@
     {
       "key": "help.body.sharing_library_steps_4",
       "kind": "block",
-      "english": "With Sync set to Automatic, an eligible new character best for Training Dummy or Lich King may send without a click: a DPS record with your ordinary and any locked Echoes and player info, plus a separate automatic \"Record Loadout\" summary without the Echo list. That DPS record carries its Echo list. The DPS record does not need a request or that summary: receivers may create a viewable, copyable page from the record alone.",
+      "english": "With Sync set to Automatic, an eligible new character best for Training Dummy or Lich King may send without a click: a DPS record with your ordinary and any locked Echoes and player info, plus a separate automatic \"Record Loadout\" summary without the Echo list. That DPS record carries its Echo list. The DPS record does not need a request or that summary: receivers may create a viewable, copyable page from the record alone. A first best on a loadout you have not shared before waits until both bests are on that loadout or you share it.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 4 of 5 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8403,7 +8403,7 @@
     {
       "key": "help.body.sharing_sync_sends_3",
       "kind": "block",
-      "english": "- Sync is Automatic: Nexus may send without a click. After login it asks other Nexus users for shared builds and DPS records, and it answers their requests with the shared builds and records this client holds. A Training Dummy result lasting at least 30 seconds, or a Lich King result lasting at least 20 seconds, may send a DPS record when it becomes this character's best for that encounter and passes the existing checks.",
+      "english": "- Sync is Automatic: Nexus may send without a click. After login it asks other Nexus users for shared builds and DPS records, and it answers their requests with the shared builds and records this client holds. A Training Dummy result lasting at least 30 seconds, or a Lich King result lasting at least 20 seconds, may send a DPS record when it becomes this character's best for that encounter and passes the existing checks. On a loadout you have not shared before, a first best waits until both encounter bests are on the exact same loadout or you share that loadout.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 3 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8414,7 +8414,7 @@
     {
       "key": "help.body.sharing_sync_sends_4",
       "kind": "block",
-      "english": "A personal best for another Echo set below that encounter best stays local. The record includes your character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID. It can leave without a request, independently of its separate Record Loadout summary, and receivers may create a viewable, copyable page from the record alone.",
+      "english": "A loadout is sent only with at least 31 ordinary Echo copies; locked copies do not count. Records and pages already sent are not affected. A personal best for another Echo set below that encounter best stays local. The record includes your character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID. It can leave without a request, independently of its separate Record Loadout summary, and receivers may create a viewable, copyable page from the record alone.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 4 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -19845,7 +19845,7 @@
     {
       "key": "library.tooltip.sync_now_automatic_dps",
       "kind": "block",
-      "english": "With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery.",
+      "english": "With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. A first best on a loadout you have not shared before waits until both bests are on the exact same loadout or you share it. Every loadout needs at least 31 ordinary Echo copies to be sent; locked copies do not count. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery.",
       "placeholders": [],
       "group": "library",
       "meaning": "Sync Now tooltip: what Automatic mode may send by itself. \"Record Loadout\" is the name of an auto-created build page. One wrapped tooltip line (no line breaks).",
@@ -32069,7 +32069,7 @@
     {
       "key": "leaderboard.tooltip.sync_automatic_record_sends",
       "kind": "block",
-      "english": "With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery.",
+      "english": "With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. A first best on a loadout you have not shared before waits until both bests are on the exact same loadout or you share it. Every loadout needs at least 31 ordinary Echo copies to be sent; locked copies do not count. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery.",
       "placeholders": [],
       "group": "leaderboard",
       "meaning": "Hover paragraph: what Automatic Sync may send for a new personal DPS best. 'Record Loadout' is a page name; 'admission' = this client's own send limits allowing it. Keep the meaning of 'Sending is not delivery'. The game's NPC names: 'Training Dummy' is the practice target, 'Lich King' the raid boss. Use the client's own localized names for these NPCs when known. They name the record categories here; Nexus detects the category from NPC IDs, not from this text.",
@@ -54969,7 +54969,7 @@
     {
       "key": "help.body.short_faq_sends_answer",
       "kind": "block",
-      "english": "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.",
+      "english": "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. On a loadout you have not shared before, a first best waits until both character bests are on that exact loadout or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.",
       "placeholders": [],
       "group": "help",
       "meaning": "Answer 4, a privacy disclosure that must stay complete: the three things the Automatic Sync mode sends, that Off sends nothing, and that with the setting settings.label.community_on_request (the pack's own label) no request goes out until Community Builds are loaded. Automatic and Off are the pack's own Sync mode names.",
