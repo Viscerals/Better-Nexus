@@ -63,7 +63,7 @@ local ENGLISH={
   'Save the Wishlist, then choose the Saved Build it should follow. A Saved Build that holds no Echoes cannot be assigned yet.',
   'Why is Auto OFF?','Auto starts OFF each session. Turn it on from the Nexus panel.',
   'What does Nexus send to other players?',
-  'With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. On a loadout you have not shared before, a first best waits until both character bests are on that exact loadout or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.',
+  'Sync on Automatic (not Auto): login requests, replies, and best DPS with its Echoes. A first best on a previously unshared loadout stays local until both bests are on it or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests before loading.',
   "Why can't I start an Orb run?",
   "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced."},
  about={'Your installed Nexus version and build:','The Log viewer shows what Nexus recorded. Opening it changes nothing.'},
