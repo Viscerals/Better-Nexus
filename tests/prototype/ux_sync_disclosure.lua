@@ -66,7 +66,7 @@ local C=V.Checker('ux_sync_disclosure')
 local AUTOMATIC="Sync is Automatic: may send without a click (login requests, answers to other users, eligible character-best DPS with Echoes and player info)."
 local SYNC_NOW='Asks other Nexus users for shared builds and DPS records.'
 local WORDS='Sent means it left this client, not that anyone stored it. Received means it arrived here; stored means this client kept it.'
-local DPS_PAGE="With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery."
+local DPS_PAGE="With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. A first best on a loadout you have not shared before waits until both bests are on the exact same loadout or you share it. Every loadout needs at least 31 ordinary Echo copies to be sent; locked copies do not count. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery."
 -- The former categorical line (2e34bce8, c34fa248): no longer in either tooltip.
 local CATEGORICAL_DPS_PAGE='With Automatic, a new personal DPS best also shares its Record Loadout build page: a summary first, the Echo list only to players who ask.'
 -- The Store facade as the preimage exports it (the architecture text counts
@@ -341,6 +341,10 @@ local function Run(tag,database,mode,line)
    'Training Dummy result lasting at least 30 seconds','Lich King result lasting at least 20 seconds',
    "when it becomes this character's best for that encounter",
    'A personal best for another Echo set below that encounter best stays local',
+   'A first best on a loadout you have not shared before waits until both bests are on that loadout or you share it.',
+   'On a loadout you have not shared before, a first best waits until both encounter bests are on the exact same loadout or you share that loadout.',
+   'A loadout is sent only with at least 31 ordinary Echo copies; locked copies do not count.',
+   'Records and pages already sent are not affected.',
    'character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time',
    'character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID',
    'It can leave without a request, independently of its separate Record Loadout summary',
