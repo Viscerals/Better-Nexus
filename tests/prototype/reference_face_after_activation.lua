@@ -17,8 +17,10 @@
 -- early opens run at the end of the TOC load, before ADDON_LOADED sets the
 -- saved Russian language (checked).
 -- EXPECT (fails at ef39a6aa): in both modes, Reference > Orbs opened early
--- and opened again after the language is set shows every body part and the
--- topic title and text in the bundled face, in Russian, at the sizes and
+-- and opened again after the language is set shows every body part (the
+-- short article the topic opens as, and the page's complete text once Show
+-- details is clicked) and the topic heading and action label in the bundled
+-- face, in Russian, at the sizes and
 -- wrapped heights of a session that opened it only after the language was
 -- set; the Orb window opened early and left open shows its Russian lines in
 -- the bundled face from its next refresh (on 9131 and 9132 alike it kept
@@ -166,9 +168,13 @@ local function Boot(language,early)
  return H
 end
 
--- What the Reference window shows: each shown body part and the topic card.
-local function Reference()
+-- What the Reference window shows: each shown body part, the topic heading
+-- and the label before its action. A topic opens as its short article;
+-- `details` clicks Show details first (the player's click), so the parts are
+-- the short article and then the page's complete text.
+local function Reference(details)
  local w=assert(NexusHelpWindow,'the Reference window')
+ if details and not w.detailsOpen then w.details:GetScript('OnClick')(w.details,'LeftButton') end
  local out={parts={},topic={}}
  for i,part in ipairs(w.parts or {}) do
   local text=part:GetText() or ''
@@ -177,7 +183,7 @@ local function Reference()
    out.parts[#out.parts+1]={i=i,text=text,face=path,size=size,height=part:GetHeight()}
   end
  end
- for _,key in ipairs({'topicTitle','topicText'}) do
+ for _,key in ipairs({'topicTitle','inGame'}) do
   local fs=w[key]
   if fs and (fs:GetText() or '')~='' then
    local path,size=fs:GetFont()
@@ -205,9 +211,11 @@ for _,m in ipairs({'client','elvui'}) do
  -- language is set.
  Boot('ruRU')
  Nexus.Help.OpenReference('orbs')
- local control=Reference()
+ local short=Reference()
+ local control=Reference(true)
  Nexus.Help.Hide()
- check(#control.parts>=3,m..': fixture: the Orbs page shows its parts',#control.parts)
+ check(#short.parts>=1 and #control.parts>=#short.parts+3,
+  m..': fixture: the Orbs page shows its short article, then its complete text in parts',#short.parts..' / '..#control.parts)
 
  -- Early: opened while the language is still English, then again after.
  local early
@@ -225,7 +233,14 @@ for _,m in ipairs({'client','elvui'}) do
   early and (tostring(early.initialized)..' '..tostring(early.reference)..' '..tostring(early.orb)))
  check(Nexus.Localization.ActiveLanguage()=='ruRU',m..': the saved Russian language is active afterwards')
  Nexus.Help.OpenReference('orbs')
- local again=Reference()
+ local brief=Reference()
+ check(#brief.parts==#short.parts,m..': the reopened page opens as the short article of the control',#brief.parts..' / '..#short.parts)
+ for n,part in ipairs(brief.parts) do
+  local want=short.parts[n]
+  check(part.face==BUNDLED and Cyrillic(part.text) and want and part.text==want.text and part.size==want.size and part.height==want.height,
+   m..': reopened short part '..part.i..' is the control\'s, Russian in the bundled face',tostring(part.face))
+ end
+ local again=Reference(true)
  check(#again.parts==#control.parts,m..': the reopened page shows the parts of the control',#again.parts..' / '..#control.parts)
  for n,part in ipairs(again.parts) do
   local want=control.parts[n]
@@ -234,9 +249,14 @@ for _,m in ipairs({'client','elvui'}) do
    m..': reopened part '..part.i..' has the control\'s text, size and wrapped height',
    want and (tostring(part.height)..' / '..tostring(want.height)..', size '..tostring(part.size)..' / '..tostring(want.size))) then break end
  end
+ -- The label before the action is window chrome: like the list labels it
+ -- gets its words once, when the window is built (here before the language
+ -- was set), so only its face and height are the control's; the heading is
+ -- written on every render.
  for key,want in pairs(control.topic) do
   local got=again.topic[key]
-  check(got and got.face==BUNDLED and Cyrillic(got.text)==Cyrillic(want.text) and got.text==want.text and got.height==want.height,
+  check(got and got.face==BUNDLED and got.height==want.height
+   and Cyrillic(got.text)==Cyrillic(want.text) and got.text==want.text,
    m..': the reopened topic '..key..' has the control text in the bundled face, wrapped as the control',got and (tostring(got.face)..' h='..tostring(got.height)..'/'..tostring(want.height)))
  end
  -- Opening it again without a change sets no font.
@@ -265,7 +285,8 @@ for _,m in ipairs({'client','elvui'}) do
  local tab=w and type(w.tabs)=='table' and w.tabs[2]
  if check(tab and tab:GetScript('OnClick'),m..': fixture: Reference has a second page tab') then
   tab:GetScript('OnClick')(tab,'LeftButton')
-  local page=Reference()
+  local page=Reference(true)
+  check(#page.parts>=2,m..': fixture: the page opened by the tab shows its short article and its complete text',#page.parts)
   local russian=0
   for _,part in ipairs(page.parts) do
    if Cyrillic(part.text) then russian=russian+1 end
@@ -303,7 +324,7 @@ end
 mode='client'
 Boot(nil,function() pcall(Nexus.Help.OpenReference,'orbs');if NexusHelpWindow then NexusHelpWindow:Hide() end end)
 Nexus.Help.OpenReference('orbs')
-local english=Reference()
+local english=Reference(true)
 for _,part in ipairs(english.parts) do
  if not check(part.face==CLIENT_FACE,'english: part '..part.i..' keeps the client face',part.face) then break end
 end

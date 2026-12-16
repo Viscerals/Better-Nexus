@@ -41,6 +41,20 @@ Earlier builds (test.9033 and older, and up to the change above) wrote a catalog
 
 Details: `docs/ADAPTIVE_ROLLING.md`.
 
+## Pending Saved Build edits (`pendingShareEdit`)
+
+A local mirror can carry one optional string of up to 320 bytes. Edit Build
+records which text fields changed, the mirror revision, the typed public ID
+and its revision. Reimport carries a matching marker to the new mirror
+revision. A confirmed Share clears it in the same commit as the listing.
+A different public ID or revision makes the marker inapplicable. Ownership
+and source binding still require independent verification.
+
+Older builds treat this field as unknown data. Mirrors without the marker
+keep their local text. A plain update preserves the verified public text
+because earlier mirror fields cannot establish which edits are pending.
+No version changes, migration or Sync payload changes are required.
+
 ## Saved Build mirror description provenance (`generatedDescriptionWitness`)
 
 The Build Library mirror of a server Saved Build gets a generated description of its assigned Wishlist and progress. An owner edit marks the mirror (`userTitle`), and the Saved import then keeps the mirror's text. A mirror row can now carry one optional field, `generatedDescriptionWitness`: the exact description this build generated (or kept as generated), together with the `userTitle` the mirror carried when it was written.

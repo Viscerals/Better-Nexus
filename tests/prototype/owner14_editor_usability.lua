@@ -14,7 +14,7 @@
 --     leads the footer's first line, which fits; the catalog status column is
 --     as wide as its text; a long name does not hide a plan row's copy count.
 -- E6  The destination row has the editor's full content width, and the
---     Editing selector's hover says the opened Wishlist is not a claim that it
+--     Editing line's hover says the opened Wishlist is not a claim that it
 --     is assigned now.
 -- Every scenario opens, reads, hovers and closes only: the saved roots,
 -- assignment, Auto settings, actions and sends are unchanged, and the main
@@ -66,8 +66,10 @@ local function Region(text) return Find(f.regions,function(r) return Plain(r:Get
 local label=f._autoLockLabel
 local box=label and label.points[1] and label.points[1][2]
 local locked=f._nexusLockedSlot(1).points[1][2]
-local myBuilds=f._workspaceMyBuildsBtn
-local plan=NexusFlexiblePlanEntry
+-- My Builds (game) and Plan alternatives are Options rows now; the strip's
+-- row ends at the editor's right content edge, under the Options button.
+local options=NexusWishlistEditorOptionsButton
+local edge=f:GetWidth()-34
 local pickTitle=Region('Selected Echoes')
 local search=NexusEditorSearch
 local class=Find(f.children,function(c) local p=c.points[1]
@@ -75,8 +77,10 @@ local class=Find(f.children,function(c) local p=c.points[1]
 check(label and type(box)=='table' and box.kind=='CheckButton' and box:GetParent()==f,
  'E3 fixture: the caption is anchored to its own check box')
 check(label._nexusFullText=='Auto-manage locked Echo slots','E3: the whole caption is kept for the hover')
-check(locked and myBuilds and plan and pickTitle and search and class and class.text,
- 'E3 fixture: the strip, My Builds, Plan alternatives, Selected Echoes, search and class filter')
+check(locked and options and pickTitle and search and class and class.text,
+ 'E3 fixture: the strip, Options, Selected Echoes, search and class filter')
+check(not f._workspaceMyBuildsBtn:IsShown() and NexusFlexiblePlanEntry==nil,
+ 'E3: neither My Builds (game) nor Plan alternatives stands beside the strip')
 check(box:GetChecked()==false and before.autoLock==false,'E3 fixture: the separate option starts OFF')
 
 local function Lines(text)
@@ -89,8 +93,8 @@ local function Fit(model,n)
  locked:SetText(string.format('Locked (%d/%d):',n,n))
  f._fitAutoLock(n)
  local tag='E3 '..model.name..', '..n..' slots'
- local lr,cr,mr=G.Rect(label,f),G.Rect(box,f),G.Rect(myBuilds,f)
- return tag,lr,cr,mr
+ local lr,cr=G.Rect(label,f),G.Rect(box,f)
+ return tag,lr,cr
 end
 local function Clear(a,b) return G.Apart(a,b) end
 -- The harness gives every frame a 100 px box; the class filter keeps its
@@ -100,7 +104,7 @@ local function Clear(a,b) return G.Apart(a,b) end
 class:SetSize(32,32)
 
 local header=Find(f.regions,function(r) return Plain(r:GetText()):find('^Choose up to 79')~=nil end)
-local leftArea0=Find(f.children,function(c) return c.scripts.OnMouseWheel and c:GetWidth()==600 end)
+local leftArea0=Find(f.children,function(c) return c.scripts.OnMouseWheel and c:GetWidth()==408 end)
 local pickArea0=Find(f.children,function(c) return c.scripts.OnMouseWheel and c:GetWidth()==332 end)
 check(header and leftArea0 and pickArea0,'E3 fixture: the header line and both lists')
 -- Every supported model, the largest included: the caption is shown and
@@ -110,7 +114,7 @@ check(header and leftArea0 and pickArea0,'E3 fixture: the header line and both l
 -- their titles moved below it.
 for _,model in ipairs({G.MODELS.default,G.MODELS.px16,G.MODELS.double}) do
  for _,n in ipairs({6,8}) do
-  local tag,lr,cr,mr=Fit(model,n)
+  local tag,lr,cr=Fit(model,n)
   check(label:IsShown(),tag..': the caption is shown')
   local shown=Plain(label:GetText())
   local words=shown:gsub('\n',' '):lower()
@@ -120,15 +124,15 @@ for _,model in ipairs({G.MODELS.default,G.MODELS.px16,G.MODELS.double}) do
    check(G.Length(line)*model.char<=label:GetWidth()+0.5,tag..': a shown line fits its room: '..line)
   end
   check(#Lines(label:GetText())*model.line<=label:GetHeight()+0.5,tag..': every shown line has height room')
-  check(lr[1]>=cr[3] and lr[3]<=mr[1]-8+0.5,tag..': the caption follows its box, left of My Builds')
-  check(cr[3]<=mr[1]-8+0.5 and G.Apart(cr,mr) and f._autoLockClear==true,tag..': the box is clear of My Builds')
-  local neighbours={plan=plan,pickTitle=pickTitle,myBuilds=myBuilds,header=header,search=search,
+  check(lr[1]>=cr[3] and lr[3]<=edge+0.5,tag..': the caption follows its box, inside the right content edge')
+  check(cr[3]<=edge+0.5 and f._autoLockClear==true,tag..': the box is inside the right content edge')
+  local neighbours={options=options,pickTitle=pickTitle,header=header,search=search,
    class=class,lockedCaption=locked,catalog=leftArea0,selected=pickArea0}
   for i=1,n do neighbours['slot'..i]=f._nexusLockedSlot(i) end
   for name,other in pairs(neighbours) do
    local r=G.Rect(other,f)
    check(Clear(lr,r),tag..': the caption is clear of '..name..' '..G.Text(lr)..' / '..G.Text(r))
-   if name~='myBuilds' then check(Clear(cr,r),tag..': the box is clear of '..name..' '..G.Text(cr)..' / '..G.Text(r)) end
+   check(Clear(cr,r),tag..': the box is clear of '..name..' '..G.Text(cr)..' / '..G.Text(r))
   end
   -- The strip starts after the class filter's caption.
   local tr=G.Rect(class.text,f)
@@ -201,7 +205,7 @@ H.locked={};Refresh()
 ------------------------------------------------------------------------
 H.granted[LONG_ECHO]={{spellId=299001,quality=1}}
 search:SetText('Zyzzyva');Refresh()
-local leftArea=Find(f.children,function(c) return c.scripts.OnMouseWheel and c:GetWidth()==600 end)
+local leftArea=Find(f.children,function(c) return c.scripts.OnMouseWheel and c:GetWidth()==408 end)
 local function CatalogRow()
  return leftArea and Find(leftArea.children,function(r) return r:IsShown() and r.data and r.data.spellId==299001 end)
 end
@@ -216,14 +220,16 @@ for _,model in ipairs({G.MODELS.default,G.MODELS.px16,G.MODELS.double}) do
  check(G.Length(status)*model.char<=row.status:GetWidth(),tag..': the whole status fits its column')
  local tr,sr,rr=G.Rect(row.text,f),G.Rect(row.status,f),G.Rect(row,f)
  check(tr[3]<=sr[1] and G.Inside(sr,rr),tag..': the name ends before the status, inside the row')
- check(row.text:GetWidth()>=200,tag..': the name keeps most of the row')
+ -- A third of the row at least, as before (200 of the former 600; the
+ -- list is 408 wide beside the Wishlist list).
+ check(row.text:GetWidth()>=row:GetWidth()/3,tag..': the name keeps a third of the row or more: '..row.text:GetWidth())
  check(Plain(row.text:GetText()):find('Zyzzyva R\195\169serve',1,true)==1,tag..': the name text itself is unchanged')
 end
 G.UseFont(G.MODELS.default)
 search:SetText('');Refresh()
 
 ------------------------------------------------------------------------
--- E6: room for the destination row; the Editing selector's hover
+-- E6: room for the destination row; the Editing line's hover
 ------------------------------------------------------------------------
 local tip,lines=GameTooltip,nil
 local saved={SetOwner=tip.SetOwner,AddLine=tip.AddLine,Show=tip.Show,Hide=tip.Hide}
@@ -252,9 +258,10 @@ for i,cell in ipairs(row.cells) do
  end
 end
 check(shownCells>=3,'E6: the character, Saved Build and Wishlist cells are shown ('..shownCells..')')
-local switch=NexusWishlistEditorSwitchButton
-local editing=Plain(switch:GetText())
-check(editing:find('^Editing: ')~=nil,'E6 fixture: a saved Wishlist is open for editing: '..editing)
+local switch=f._editingHit
+local editing=Plain(f._editingName:GetText())
+check(f._editingName:IsShown() and switch:IsShown() and editing:find('^Editing: ')~=nil,
+ 'E6 fixture: a saved Wishlist is open for editing: '..editing)
 switch:GetScript('OnEnter')(switch)
 local said=table.concat(lines or {},' ')
 check(said:find('opened',1,true) and said:find('not checked',1,true),
@@ -283,8 +290,9 @@ Nexus.Panel.Show()
 -- (AutoSelectedNow) is OFF.
 check(Nexus.Panel.AutoSelectedNow()==false,'fixture: the runtime reports Auto OFF')
 Nexus.Panel.SetAuto(Nexus.Panel.AutoSelectedNow())
-local autoText=Plain(NexusPanel._autoBtn:GetText())
-check(autoText=='Auto OFF','the main panel still says Auto OFF: '..autoText)
+-- The A + B prototype: the header's plain state words say it; the control beside them names its click.
+local autoText=Plain(NexusPanel._contextAutoState:GetText())
+check(autoText=='Auto OFF' and NexusPanel._autoBtn:GetText()=='Start','the main panel still says Auto OFF: '..autoText)
 local function NoColon(frame)
  for _,r in ipairs(frame.regions or {}) do check(not Plain(r:GetText()):find('Auto: Off',1,true),'no Auto: Off label') end
  for _,c in ipairs(frame.children or {}) do NoColon(c) end

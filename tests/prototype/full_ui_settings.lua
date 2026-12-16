@@ -18,7 +18,7 @@ check(settings.IsShown(),'the panel opens the actual Settings window')
 local baseline=F.Serialize(NexusDB)
 local actions=#H.actions
 local sends=#H.sent
-UIParent:SetSize(420,600) -- compact viewport; native pixels/125% font remain unverified
+UIParent:SetSize(800,600) -- the smallest client screen; native pixels/125% font remain unverified
 for _,category in ipairs(settings.Categories()) do
     local rows=settings.Rows(category)
     check(type(rows)=='table' and #rows>0,category..' has real content')
@@ -29,16 +29,41 @@ check(F.Serialize(NexusDB)==baseline,'opening/navigating Settings does not write
 check(#H.actions==actions and #H.sent==sends,'opening Settings does not automate or send')
 check(settings.IsShown(),'Settings is an actual visible window')
 local window=assert(NexusSettingsWindow)
-check(window:GetWidth()<=420 and window:GetHeight()<=600,'window geometry fits compact viewport')
-local syncTab
-for _,child in ipairs(window.children) do if child:GetText()=='Sync' then syncTab=child end end
-check(syncTab and syncTab:GetWidth()==118,'compact Sync category is reachable')
+check(window:GetWidth()*window:GetScale()<=800 and window:GetHeight()*window:GetScale()<=600,
+    'window geometry fits the smallest client screen')
+UIParent:SetSize(640,480)
+settings.Show()
+check(window:GetScale()<1 and window:GetWidth()*window:GetScale()<=640 and window:GetHeight()*window:GetScale()<=480,
+    'a smaller screen shows the window smaller through the shared fit helper')
+UIParent:SetSize(800,600)
+settings.Show()
+check(window:GetScale()==1,'the window has its own size back on a screen that holds it')
+-- The lines a page shows now: every shown owner of a wrapped label, the
+-- section buttons apart.
+local function Lines(root,out)
+    out=out or {}
+    for _,child in ipairs(root.children) do
+        if child:IsShown() then
+            if rawget(child,'_nexusFullLabel') and rawget(child,'_nexusFullText') then out[#out+1]=child end
+            Lines(child,out)
+        end
+    end
+    return out
+end
+local sharingTab
+for _,child in ipairs(window.children) do
+    local label=rawget(child,'_nexusFullLabel')
+    if label and label:GetText()=='Sharing & notices' then sharingTab=child end
+end
+check(sharingTab and sharingTab:GetObjectType()=='Button','the Sharing & notices section is reachable')
 local tabCopy={}
 local originalAddLine=GameTooltip.AddLine
 GameTooltip.AddLine=function(_,line) tabCopy[#tabCopy+1]=line end
-syncTab.scripts.OnEnter(syncTab)
+sharingTab.scripts.OnEnter(sharingTab)
 GameTooltip.AddLine=originalAddLine
-check(tabCopy[1]=='Share & Sync','short category tab exposes its complete label')
+check(tabCopy[1]=='Sharing & notices' and tabCopy[2]==Nexus.Localization.Text('settings.note.category_sync')
+    and tabCopy[3]==Nexus.Localization.Text('settings.note.category_notices'),
+    'a section button names its section whole and says what each of its categories does')
 check(settings.ShowSection('sync') and settings.IsShown(),'Manage can open a named section')
 check(settings.Select('not-a-section')==false,'unknown section does not invoke a setting')
 local sync=settings.Rows('sync')
@@ -75,7 +100,7 @@ do
 end
 check(F.Serialize(NexusDB)==baseline and #H.actions==actions,'reading the leveling row writes and does nothing')
 settings.Select('automation')
-check(settings.Activate(levelingRow,automation[levelingRow].text),'the explicit row click runs its setter')
+check(settings.Activate('automation',levelingRow,automation[levelingRow].text),'the explicit row click runs its setter')
 check(Nexus.Store.Settings().autoPickLeveling==true and not Nexus.RecomputeStats().autoEnabled and #H.actions==actions,
     'the leveling row turns only that option on; Auto stays OFF and nothing is performed')
 SlashCmdList.NEXUS('leveling off')
@@ -89,7 +114,7 @@ end
 check(selected,'Appearance includes the owned style choice')
 settings.Select('appearance')
 check(F.Serialize(NexusDB)==baseline,'mere style selection page is read only')
-check(settings.Activate(selected,appearance[selected].text),'only explicit style click invokes owner')
+check(settings.Activate('appearance',selected,appearance[selected].text),'only explicit style click invokes owner')
 check(Nexus.Theme.Current().style=='slate','owned setter applied selected style')
 local helpRows=settings.Rows('support')
 check(helpRows[1].text=='Guided setup' and helpRows[2].text=='Welcome information',
@@ -98,7 +123,7 @@ local guideOpened=0
 local realGuide=Nexus.Help.OpenGuide
 Nexus.Help.OpenGuide=function() guideOpened=guideOpened+1 end
 settings.Select('support')
-check(settings.Activate(1,helpRows[1].text) and guideOpened==1,
+check(settings.Activate('support',1,helpRows[1].text) and guideOpened==1,
     'guided setup action uses the actual Help coach route')
 Nexus.Help.OpenGuide=realGuide
 local longLabel='Français - '..string.rep('Écho mémorisé ',5)
@@ -112,16 +137,15 @@ Nexus.Panel.LanguageMenuItems=function()
 end
 settings.ShowSection('language')
 local shown={}
-for _,child in ipairs(window.children) do
-    if child._nexusFullLabel then shown[#shown+1]=child end
+for _,line in ipairs(Lines(window)) do
+    if line._nexusFullText:find('cho m',1,true) or line._nexusFullText:find('tat inconnu',1,true) then shown[#shown+1]=line end
 end
-check(#shown==3,'three roomy rows per page rather than four clipped rows')
-check(shown[1]._nexusFullLabel:GetText()==longLabel..'1',
+table.sort(shown,function(a,b) return a._nexusIndex<b._nexusIndex end)
+check(#shown==5,'every long row of the page is shown at once: '..#shown)
+check(shown[1]._nexusFullLabel:GetText()==longLabel..'1' and shown[4]._nexusFullLabel:GetText()==longLabel..'4',
     'full localized label is rendered without truncation')
-check(shown[1]:GetHeight()>=50 and shown[1]._nexusFullLabel:GetWidth()>=330,
-    'action row gives large text two lines')
-check(shown[1]._nexusDetail:GetHeight()>=30 and shown[1]._nexusDetail:GetWidth()>=330,
-    'wrapped consequence text has reserved vertical room')
+check(shown[1]._nexusFullLabel:GetWidth()<=188 and shown[1]._nexusFullLabel:GetHeight()>=12,
+    'a row label wraps inside its column')
 local captured={}
 local oldAddLine=GameTooltip.AddLine
 GameTooltip.AddLine=function(_,line) captured[#captured+1]=line end
@@ -129,20 +153,14 @@ shown[1].scripts.OnEnter(shown[1])
 GameTooltip.AddLine=oldAddLine
 check(captured[1]==longLabel..'1' and captured[2]==longDetail,
     'hover exposes complete label and consequence text')
-local next
-for _,child in ipairs(window.children) do if child:GetText()=='Next' then next=child end end
-check(next and next:IsEnabled(),'long options expose a second page')
-next.scripts.OnClick(next)
-check(shown[1]._nexusFullLabel:GetText()==longLabel..'4',
-    'fourth long option is reachable by paging')
-check(shown[2]._nexusInfoHover:IsShown() and not shown[2]:IsEnabled(),
-    'long informational row is disabled but has an inspectable hover overlay')
+check(shown[5]:GetObjectType()=='Frame' and shown[5].scripts.OnClick==nil,
+    'a long informational row is plain text, not a control')
 captured={}
 GameTooltip.AddLine=function(_,line) captured[#captured+1]=line end
-shown[2]._nexusInfoHover.scripts.OnEnter(shown[2]._nexusInfoHover)
+shown[5].scripts.OnEnter(shown[5])
 GameTooltip.AddLine=oldAddLine
-check(captured[1]==shown[2]._nexusFullText and captured[2]==longDetail,
-    'disabled long status exposes complete localized text')
+check(captured[1]==shown[5]._nexusFullText and captured[2]==longDetail,
+    'long status exposes complete localized text')
 Nexus.Panel.LanguageMenuItems=previousLanguage
 settings.Hide()
 check(not settings.IsShown(),'Settings closes without resetting state')

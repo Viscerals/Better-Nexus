@@ -26,6 +26,7 @@
 -- Offline: synthetic widget and read counts, not native frame time.
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 
 local failures={}
 local function check(ok,what,detail)
@@ -58,8 +59,8 @@ local function Settle()
  end
  return false
 end
-if frame._classDropBtn:GetText()~='All Classes' then frame._classDropBtn:Click() end
-if frame._scopeBtn:IsEnabled() then frame._scopeBtn:Click() end
+LF.Set(frame,'class',false)
+LF.Set(frame,'mine',false)
 check(Settle(),'SETUP: the Community projection settles')
 check((tonumber(CB.VirtualStats().results) or 0)>=20,'SETUP: a 20-result page',CB.VirtualStats().results)
 CB.Hide();CB.Show();Settle();CB.ScrollTo(0)

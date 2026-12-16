@@ -12,7 +12,7 @@
 --    no cap), and DropDownList1 gets one opaque BACKGROUND fill of its own,
 --    over the stock MenuBackdrop's background area and under every row, with
 --    the list's stock surface, size, anchors, strata and level unchanged;
--- M2 its submenus (Appearance, Language) reuse DropDownList2 with the same
+-- M2 its submenus (Automation settings, Language) reuse DropDownList2 with the same
 --    root identity: filled while shown, unfilled when a plain row closes it;
 -- M3 a dynamically created third level, the stock row click (handler and its
 --    arguments, checked state), tooltip ownership through the stock row hover,
@@ -401,12 +401,12 @@ end)
 
 C.scenario('M2 Options submenus reuse DropDownList2 with the root identity; filled while shown',function()
  local before=Effects()
- local appearance=Row(1,'Appearance: ')
- if not C.setup(appearance~=nil and appearance.hasArrow and type(appearance.menuList)=='table','M2: fixture: the Appearance row opens a list') then return end
- appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if not C.setup(automation~=nil and automation.hasArrow and type(automation.menuList)=='table','M2: fixture: the Automation settings row opens a list') then return end
+ automation:GetScript('OnEnter')(automation)
  local list2=List(2)
- if not C.setup(list2:IsShown(),'M2: fixture: hovering Appearance shows DropDownList2') then return end
- C.guard(UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu and list2.parent==List(1) and RowsMatch(2,appearance.menuList),
+ if not C.setup(list2:IsShown(),'M2: fixture: hovering Automation settings shows DropDownList2') then return end
+ C.guard(UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu and list2.parent==List(1) and RowsMatch(2,automation.menuList),
   'M2: the submenu keeps the root identity, its stock parent link and its own rows and handlers')
  Opaque(2,'M2')
  Stock(2,'MENU','M2')
@@ -484,10 +484,10 @@ C.scenario('M4 another addon and a game menu reuse the lists: no fill, their own
  local before=Effects()
  local btn=NexusPanel._menuBtn
  btn:GetScript('OnClick')(btn)
- local appearance=Row(1,'Appearance: ')
- if not C.setup(appearance~=nil,'M4: fixture: the Options menu shows') then return end
- appearance:GetScript('OnEnter')(appearance)
- C.setup(FillShown(1) and FillShown(2),'M4: fixture: the Options menu and its Appearance list are filled')
+ local automation=Row(1,'Automation settings')
+ if not C.setup(automation~=nil,'M4: fixture: the Options menu shows') then return end
+ automation:GetScript('OnEnter')(automation)
+ C.setup(FillShown(1) and FillShown(2),'M4: fixture: the Options menu and its Automation settings list are filled')
  local regions1,regions2=#List(1).regions,#List(2).regions
  local other=CreateFrame('Frame','FixtureOtherAddonMenu',UIParent)
  local otherGot={}
@@ -585,9 +585,9 @@ C.scenario('M7 the Options button toggles its own shown menu; any other state op
  click(btn)
  C.expect(OptionsShown() and FillShown(1) and RowsMatch(1,D.easy[#D.easy].list) and #D.easy[#D.easy].list==#items,
   'M7: a third click opens it again with every row and handler and its fill')
- local appearance=Row(1,'Appearance: ')
- if C.setup(appearance~=nil,'M7: fixture: the Appearance row') then
-  appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if C.setup(automation~=nil,'M7: fixture: the Automation settings row') then
+  automation:GetScript('OnEnter')(automation)
   C.setup(List(2):IsShown() and UIDROPDOWNMENU_MENU_LEVEL==2,'M7: fixture: its submenu shows (menu level 2)')
   click(btn)
   C.expect(not List(1):IsShown() and not List(2):IsShown() and not FillShown(1) and not FillShown(2),
@@ -638,9 +638,9 @@ C.scenario('M8 ordinary HUD renders between Options clicks keep the toggle; a fo
   'M8: closed, open, closed, open with a render before and after each click; one EasyMenu per opening',
   table.concat(seq,' ')..' opens='..(#D.easy-opens))
  click(btn)
- local appearance=Row(1,'Appearance: ')
- if C.setup(appearance~=nil,'M8: fixture: the Appearance row') then
-  appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if C.setup(automation~=nil,'M8: fixture: the Automation settings row') then
+  automation:GetScript('OnEnter')(automation)
   P.Render(Model())
   C.guard(List(2):IsShown() and FillShown(1) and FillShown(2),'M8: a render keeps an open submenu and both fills')
   click(btn)

@@ -62,6 +62,7 @@ local function NormalizeFilters(filters)
         sortMode=mode,
         currentClassOnly=filters.currentClassOnly ~= false,
         qualifiedOnly=filters.qualifiedOnly == true,
+        recentOnly=filters.recentOnly == true,
         page=page,pageSize=20,
     }
 end
@@ -71,6 +72,7 @@ local function FilterKey(filters)
         Part(filters.search), Part(filters.classFilter),
         Part(filters.scope), Part(filters.sortMode),
         Part(filters.currentClassOnly), Part(filters.qualifiedOnly),
+        Part(filters.recentOnly),
         Part(filters.page), Part(filters.pageSize),
     }, "|")
 end

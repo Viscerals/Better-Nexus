@@ -36,7 +36,7 @@ local WRITERS={'SetLoadoutWishlist','SetFirstRunWishlist','SetLoadoutWishlistIde
 local function Boot(o)
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
- NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil
+ NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil
  NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil
  NexusWishlistEditorLoadoutMenu=nil
  H=dofile('tests/prototype/harness.lua')
@@ -115,11 +115,13 @@ local function ClickCatalog(id)
  for _,f in ipairs(H.frames)do if f.kind=='Button' and f:IsVisible() and f.status and f.data and f.data.spellId==id then f:Click();return true end end
  error('visible catalog row absent: '..id)
 end
+-- A saved Wishlist's row of the editor's list (the draft's own row takes no click).
 local function menuRow(label)
  for _,f in ipairs(H.frames)do
-  if f.kind=='Button' and f:IsVisible() and f._label and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
+  if f.kind=='Button' and f:IsVisible() and f._label and f:GetScript('OnClick')
+   and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
  end
- error('visible switch-menu row absent: '..label)
+ error('visible Wishlist row absent: '..label)
 end
 local function Uploads() local n,last=0,nil;for _,a in ipairs(H.actions)do if a[1]=='upload' then n=n+1;last=a end end;return n,last end
 local function Others() local n=0;for _,a in ipairs(H.actions)do if a[1]~='upload' then n=n+1 end end;return n end
@@ -498,7 +500,7 @@ end)
 
 C.scenario('unbound Save names no Saved Build and promises no assignment',function()
  BoundWorld(6)
- NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+ menuRow('W-Free'):Click()
  C.setup(Ctx().name=='W-Free' and Ctx().loadoutSlot==nil,'U: fixture: W-Free (no Saved Build) is open')
  SaveClick(201174)
  local asked=Asked() or ''
@@ -546,7 +548,7 @@ C.scenario('A13 Auto ON consequence wording; open and cancel change nothing',fun
  C.guard(Auto() and Others()==others and Uploads()==uploads and spends==0,'A13: the Create confirmation and its cancel change nothing')
  Close()
  SlashCmdList.NEXUS('editor')
- NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+ menuRow('W-Free'):Click()
  C.setup(Ctx().name=='W-Free','A13: fixture: W-Free is open')
  SaveClick(201174)
  asked=Asked() or ''
@@ -612,7 +614,7 @@ C.scenario('A10 a replaced editor context retires the result',function()
  -- Choose Saved Build 1 with the editor's real Saved Build selector.
  local selector
  for _,f in ipairs(H.frames) do
-  if f.kind=='Button' and f:GetParent()==NexusEditorFrame and f._arrow~=nil and f~=NexusWishlistEditorSwitchButton then selector=f end
+  if f.kind=='Button' and f:GetParent()==NexusEditorFrame and f._arrow~=nil then selector=f end
  end
  C.setup(selector~=nil,'A10: fixture: the Saved Build selector exists')
  if not selector then return end

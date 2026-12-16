@@ -58,3 +58,38 @@ No gameplay resource use, Orb submission, installed-file patch, native test or
 distribution is part of this writer correction. Existing Orb confirmation
 limits remain: an ambiguous same-ID result stays pending with its spending
 exposure; no retry or refund is inferred from missing confirmation.
+
+## Saved Build sources in the general Share form
+
+A Saved Build in the player's class uses the same confirmation and local
+publication as the action in My Builds. The first Share binds the listing to
+the verified owner's mirror of that server slot. Update Shared Build keeps
+the listing ID, original posting date and public link. The form starts with
+the public text on an update. Edits apply to the listing only. A change to
+the selection, owner, listing, draft or Sync mode can invalidate an open
+confirmation. Select the source again to review the current data.
+If a stored title exceeds 80 bytes or a description exceeds 2,000 bytes,
+the form cannot show that field. It refuses a blank replacement and leaves
+the listing unchanged.
+
+The form can open by itself and stay open after the Library closes. Opening
+it does not start a Library import. A first Share can propose a vacant mirror
+ID. Accept checks the live slot and prepares only that mirror. The mirror and
+listing commit together. If the import is saving the mirror, wait for it to
+finish and submit the unchanged selection again.
+
+An update names the existing listing and shows a different incoming title.
+Reusing a slot can replace the Echoes of an earlier build. Cancel leaves the
+listing intact. If another Share finishes while the form is open, unchanged
+fields take the new public text. The form keeps edits made during the save.
+
+A plain My Builds update keeps the public title, description and link.
+Explicit Edit Build changes on a mirror apply by field on the next confirmed
+My Builds update of that public revision. A newer public edit or a confirmed
+form supersedes those pending changes. The first My Builds Share still uses
+the mirror text.
+
+Wishlist posts and posts explicitly made for another class stay independent.
+Old form posts without a source binding stay separate. Neither the title
+nor a matching set of Echoes proves which slot produced a listing. No
+historical listing is adopted, migrated or removed.

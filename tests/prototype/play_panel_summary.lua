@@ -118,7 +118,8 @@ end
 -- words the row shows after its star while the whole tag (the code-owned
 -- mark and the words) stays the row's own for its hover.
 local function AutoSays(on)
- local chip,head,cell=NexusPanel._autoBtn,NexusPanel._rollStatus,NexusPanel._offerSlot
+ -- The A + B prototype: the header's state words say the Auto state (the control beside them names its click).
+ local chip,head,cell=NexusPanel._contextAutoState,NexusPanel._rollStatus,NexusPanel._offerSlot
  local card=NexusPanel._offerCards and NexusPanel._offerCards[1]
  if not (chip and head and card) then return false end
  local heading=V.Plain(head:GetText() or '')
@@ -846,8 +847,8 @@ C.scenario('S11 level 80 block and Auto OFF; Details grows downward from a held 
   C.expect(open and open:IsShown() and G.Inside(G.Rect(open,NexusPanel),roll,0.5) and open._nexusPrimary==true,
    'S11: Open Orbs... is inline in the block and is the primary action',open and tostring(open._nexusPrimary))
  end
- local auto=NexusPanel._autoBtn
- if C.setup(auto and auto:IsShown(),'S11: fixture: the Auto control is shown') then
+ local auto=NexusPanel._contextAutoState
+ if C.setup(auto and auto:IsShown() and NexusPanel._autoBtn:IsShown(),'S11: fixture: the Auto control is shown') then
   local text=auto:GetText() or ''
   C.expect(V.Plain(text)=='Auto OFF' and text:find('|cffd9d9d9',1,true)~=nil and not text:find('|cffe63c3c',1,true),
    'S11: Auto OFF is said in words, in a neutral light grey',text)
@@ -1156,7 +1157,7 @@ C.scenario('S14 an Auto change updates the chip, the offer heading and the tag t
   recommendation='Take Frostwake Sigil.'})
  m.progress.activeSlot=2
  C.setup(P.Render(m)==true,'S14: fixture: an offer with Auto OFF renders')
- local chip,head=NexusPanel._autoBtn,NexusPanel._rollStatus
+ local chip,head=NexusPanel._contextAutoState,NexusPanel._rollStatus
  local tag=NexusPanel._offerCards and NexusPanel._offerCards[1] and NexusPanel._offerCards[1].tag
  -- The approved compact panel (AutoSays above): with Auto OFF the heading
  -- is the player's "Your offers" (the Auto state is the chip's own word)
@@ -1702,12 +1703,13 @@ end
 -- on: no record at all means no section, heading, "-" placeholder or reserved
 -- block; a record of yours alone shows only its row; a record measured as 0
 -- shows as 0; a best known record alone is shown under its target's name;
--- every shown text is whole. The toggle is the real Options row; it is put
+-- every shown text is whole. The toggle is the real row (of the whole list
+-- the Settings window reads; the short Options menu leaves it there); it is put
 -- back afterwards. EXPECT fails before the change by design (a fixed block
 -- with a dash for every missing record).
 C.scenario('S20 the opt-in DPS RECORDS section shows only records that exist; none means no section',function()
  local function Toggle()
-  for _,item in ipairs(P.MoreMenuItems()) do if item.nexusId=='dps_records' then item.func();return true end end
+  for _,item in ipairs(P.MoreMenuItems(nil,true)) do if item.nexusId=='dps_records' then item.func();return true end end
  end
  local function Shown(perf,o)
   o=o or {}
@@ -1718,7 +1720,7 @@ C.scenario('S20 the opt-in DPS RECORDS section shows only records that exist; no
  local ok,err=pcall(function()
   G.UseFont(G.MODELS.default)
   local _,_,offH=Shown(nil)
-  if not C.setup(Toggle()==true and P.SavedLayoutRoot().uiShowPerformance==true,'S20: fixture: Options > Show DPS records turned the section on') then return end
+  if not C.setup(Toggle()==true and P.SavedLayoutRoot().uiShowPerformance==true,'S20: fixture: Show DPS records turned the section on') then return end
   local text,box,h=Shown(nil)
   C.expect(box==nil and h==offH and not text:find('DPS RECORDS',1,true) and not text:find('—',1,true),
    'S20: without any record there is no section, heading, placeholder or reserved block',tostring(h)..' / '..offH..' '..text)
@@ -2837,7 +2839,7 @@ C.scenario('S28 a display refresh from before an Auto change keeps the actual se
   local s={};for k,v in pairs(stats()) do s[k]=v end
   s.autoEnabled=actual;return s
  end
- local chip,head=NexusPanel._autoBtn,NexusPanel._rollStatus
+ local chip,head=NexusPanel._contextAutoState,NexusPanel._rollStatus
  local function Shown()
   local tag=NexusPanel._offerCards[1].tag
   return V.Plain(chip:GetText())..' / '..Plain(head)..' / '..Plain(tag)

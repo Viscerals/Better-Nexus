@@ -13,13 +13,21 @@ for _,b in ipairs(H.frames)do if b.kind=='Button' and b:GetParent()==f then
  assert(b:GetFrameLevel()>f:GetFrameLevel(),'Help navigation must render and receive clicks above the parent')
  navigation[b:GetText()]=b
 end end
+-- A page opens as its short article (f.body, part 1) over its Show details
+-- button; the click shows the page's complete text in place, in the parts
+-- after the article's.
 for i=1,7 do
- assert(f.body:IsVisible() and #f.body:GetText()>300,'complete Help body visible on page '..i)
- assert(f.body:GetWidth()>400 and f.body:GetHeight()>0,'Help body has explicit dimensions')
- assert(child:GetHeight()>=f.body:GetHeight(),'scroll child cannot clip its text')
- navigation.Next:Click()
+ assert(not f.detailsOpen and f.body:IsVisible() and #f.body:GetText()>60,'the short article is visible on page '..i)
+ assert(f.details:IsVisible() and f.details:GetParent()==child and f.details:GetFrameLevel()>scroll:GetFrameLevel(),
+  'Show details stands in the scrolled text, above the viewport, on page '..i)
+ f.details:Click()
+ local first=f.parts[f.document.shortCount+1]
+ assert(f.detailsOpen and first:IsVisible() and #first:GetText()>300,'complete Help body visible under Show details on page '..i)
+ assert(f.body:GetWidth()>400 and f.body:GetHeight()>0 and first:GetWidth()>400 and first:GetHeight()>0,'Help body has explicit dimensions')
+ assert(child:GetHeight()>=f.body:GetHeight()+first:GetHeight(),'scroll child cannot clip its text')
+ f.tabs[i+1]:Click()
 end
-navigation.Previous:Click();navigation.Close:Click();assert(not f:IsShown())
+f.tabs[7]:Click();navigation.Close:Click();assert(not f:IsShown())
 SlashCmdList.NEXUS('reference');assert(f:IsShown() and f.body:IsVisible())
 assert(#H.actions==0 and #H.sent==0,'Help is passive before readiness')
 -- v28 r3 representation (read seam only): the Reference document is every
@@ -28,12 +36,23 @@ assert(#H.actions==0 and #H.sent==0,'Help is passive before readiness')
 -- VISIBLE ones, read as they store their text (GetText), joined at part
 -- boundaries by a line break. With all=true every document FontString is
 -- listed, shown or not (for fixtures that must reach each one).
+-- 2026-12-15 (short topics): a page opens as its short article, and its
+-- document (the page's complete text) is shown in place by the topic's Show
+-- details button. So the shown document is read as the player reaches it: the
+-- Show details click when the details are still closed, then the visible
+-- FontStrings after the short article's (pool parts 1..f.document.shortCount).
+-- The button's own label is not a document FontString.
 local function DocumentParts(all)
- local out={}
+ local out,short={},{}
+ if not all then
+  if not f.detailsOpen then f.details:Click() end
+  for i=1,f.document.shortCount do short[f.parts[i]]=true end
+ end
  local function walk(o)
+  if o==f.details then return end
   if o.kind=='FontString' then
    local okV,vis=pcall(function() return o:IsVisible() end)
-   if all or (okV and vis) then out[#out+1]=o end
+   if all or (okV and vis and not short[o]) then out[#out+1]=o end
   end
   for _,c in ipairs(type(o.children)=='table' and o.children or {}) do walk(c) end
  end
@@ -44,6 +63,14 @@ local function DocumentText()
  local t={}
  for i,fs in ipairs(DocumentParts()) do t[i]=fs:GetText() or '' end
  return table.concat(t,'\n')
+end
+-- Every FontString the open topic shows: its document parts and the parts of
+-- its short article. Any other document FontString is hidden.
+local function ShownSet()
+ local set={}
+ for _,fs in ipairs(DocumentParts()) do set[fs]=true end
+ for i=1,f.document.shortCount do set[f.parts[i]]=true end
+ return set
 end
 -- v23 (A), refined per ROOT_TEST_DISPOSITION: every full manual page reads
 -- like Questions (FAQ). Each of the seven non-FAQ pages opens its body with
@@ -242,12 +269,11 @@ do
   expect(f.body:IsVisible() and inViewport and partCount>0 and child:GetParent()==scroll,p.id..': the page scrolls inside its own viewport')
  end
  expect(groupsSeen>=30,'SETUP: the manual has its paragraphs ('..groupsSeen..')')
- -- Every route between pages: page buttons, Next to the end, Previous back,
- -- Start page, and Close. None writes, acts or sends.
- for _,t in ipairs(f.tabs or {}) do t:Click() end
- for _=1,#Help.Pages do navigation.Next:Click() end
- for _=1,#Help.Pages do navigation.Previous:Click() end
- navigation['Start page']:Click();navigation.Close:Click()
+ -- Every route between pages: each topic list entry, down the list and back
+ -- up, and Close. None writes, acts or sends.
+ for _,t in ipairs(f.tabs) do t:Click() end
+ for i=#f.tabs,1,-1 do f.tabs[i]:Click() end
+ navigation.Close:Click()
  for _,p in ipairs(Help.Pages) do Help.PageText(p);Help.Show(p.id) end
  Help.Hide()
  expect(Serialize(NexusDB)==saved,'showing, reading and navigating every page writes no saved data')
@@ -493,10 +519,14 @@ do
   return fr
  end
  -- The real call site, twice (another page first forces a fresh SetText).
- Help.Show('orbs');Help.Show('rolling')
+ -- The page's document is shown by its Show details click, after the short
+ -- article's parts (which are not the document).
+ Help.Show('orbs');Help.Show('rolling');f.details:Click()
+ local short={}
+ for i=1,f.document.shortCount do short[f.parts[i]]=true end
  local parts,stored={},0
  Walk(content,function(o)
-  if o.kind=='FontString' then
+  if o.kind=='FontString' and not short[o] and o:GetParent()~=f.details then
    local okV,vis=pcall(function() return o:IsVisible() end)
    local okT,text=pcall(function() return o:GetText() end)
    if okV and vis and okT and type(text)=='string' and text~='' then parts[#parts+1]=text;stored=stored+#text end
@@ -543,8 +573,7 @@ do
  local faqDoc=DocumentText()
  expect(faqDoc==Help.FormatQuestions(Help.PageText(byId.faq)),
   'D: after the Orbs page, Questions shows exactly its own document ('..#faqDoc..' bytes)')
- local visible={}
- for _,fs in ipairs(DocumentParts()) do visible[fs]=true end
+ local visible=ShownSet()
  local stale=0
  for _,fs in ipairs(DocumentParts(true)) do
   if not visible[fs] and (fs:GetText() or '')~='' then stale=stale+1 end
@@ -687,8 +716,7 @@ do
  supplied=maxLines
  Help.Show('rolling');Help.Show('faq')
  expect(DocumentText()==Help.FormatQuestions(Help.PageText(byId.faq)),'E shrink: after the largest Auto page, Questions shows exactly its own document')
- local visible={}
- for _,fs in ipairs(DocumentParts()) do visible[fs]=true end
+ local visible=ShownSet()
  local stale=0
  for _,fs in ipairs(DocumentParts(true)) do if not visible[fs] and (fs:GetText() or '')~='' then stale=stale+1 end end
  expect(stale==0,'E shrink: no hidden document FontString keeps earlier text ('..stale..')')
@@ -806,9 +834,15 @@ do
  end
  local helpFramesBefore=HelpFrames()
  -- Every Help.Show in F goes through this counter (other fields: the module).
+ -- 2026-12-15 (short topics): F is about the page's whole shown text, so each
+ -- Show here is followed at once, inside the counted span, by the topic's
+ -- Show details click (the short article, the details row and the document
+ -- then settle together, as they do for the player who clicks it).
  local Module,showGrowth=Help,0
  Help=setmetatable({Show=function(id)
-  local n=#H.frames;Module.Show(id);showGrowth=showGrowth+(#H.frames-n)
+  local n=#H.frames;Module.Show(id)
+  if not f.detailsOpen then f.details:Click() end
+  showGrowth=showGrowth+(#H.frames-n)
  end},{__index=Module})
  -- The queued-layout stand-in. SetText also keeps C's modelled storage (at
  -- most 8189 bytes stored per FontString), so F text checks the stored
@@ -836,10 +870,18 @@ do
   rawset(fs,'GetStringHeight',stand[fs])
  end
  -- The shown layout: each visible part's height, its settled wrapped text
- -- height and its top in the content (parts stand one under the other).
+ -- height and its top in the content (parts stand one under the other). The
+ -- shown parts are the short article's and then the document's (the pool in
+ -- order); a part stands below the one before it by its own anchor offset
+ -- (the Show details row between the article and the document, else none).
  local function Layout()
   local rows,y={},0
-  for i,fs in ipairs(DocumentParts()) do
+  for i,fs in ipairs(f.parts) do
+   if not fs:IsShown() then break end
+   if i>1 then
+    local _,_,_,_,dy=fs:GetPoint(1)
+    y=y-(tonumber(dy) or 0)
+   end
    local h=tonumber(fs:GetHeight()) or 0
    rows[i]={h=h,native=Native(fs:GetText() or '',fs:GetWidth()),top=y}
    y=y+h
@@ -948,8 +990,18 @@ do
  local OLD_LAST='Close this window (Close or Escape). Reading these pages changed no setting, assignment or Auto.'
  local FIRST_NEW="Why doesn't an Echo I can see count for my Wishlist?"
  local LAST='An assigned Wishlist always uses the normal rules instead.'
- Help.Show('start');Help.Show('faq');H.Advance(0.5)
+ -- 2026-12-15 (short topics): Questions opens as five short questions; the
+ -- fifteen groups are its complete text, shown in place by Show details in
+ -- the parts after the short article's.
  local w=assert(NexusHelpWindow,'v39 SETUP: the Help window')
+ Help.Show('start');Help.Show('faq')
+ local shortGold=0
+ for line in (w.body:GetText()..'\n'):gmatch('(.-)\n') do
+  if line:sub(1,10)=='|cffffd100' and line:sub(-2)=='|r' then shortGold=shortGold+1 end
+ end
+ expect(not w.detailsOpen and w.document.shortCount==1 and shortGold==5,
+  'v39 FAQ: Questions opens as five gold question lines ('..shortGold..')')
+ w.details:Click();H.Advance(0.5)
  local pool=w.parts or {w.body}
  local order,hidden,shown=true,nil,{}
  for i,fs in ipairs(pool) do
@@ -966,7 +1018,7 @@ do
  end
  expect(order and #shown>0,'v39 FAQ: the shown parts are a prefix of the pool, each under the one before')
  local texts={}
- for i,fs in ipairs(shown) do texts[i]=fs:GetText() or '' end
+ for i=w.document.shortCount+1,#shown do texts[#texts+1]=shown[i]:GetText() or '' end
  local doc=table.concat(texts,'\n')
  local gold=0
  for line in (doc..'\n'):gmatch('(.-)\n') do

@@ -106,7 +106,7 @@ function Renderer.New(options)
     local trackingText, candidateButtons
     local titleText, editContextText
     local wishlistNameLabel, wishlistNameBox
-    local wishlistSwitchBtn, newWishlistBtn, wishlistSwitchMenu
+    local newWishlistBtn, wishlistRail
     local loadoutSwitchBtn, loadoutSwitchMenu
     local lockedLabel, lockedIcons, lockedNeedIcons
     local autoLockCheck
@@ -425,7 +425,8 @@ function M.ShowManageWishlistsMenu(anchor, offset)
     local top = 8 + (metrics and metrics.WrapHeight(menu.header, 340, 12) or 14) + 4
     menu:SetSize(360, top + visible * 24 + 8)
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -3)
+    -- Under the Options button, which stands at the editor's right edge.
+    menu:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -3)
 
     for i = 1, visible do
         local row = menu.rows[i]
@@ -582,17 +583,13 @@ function M.ShowManageWishlistsMenu(anchor, offset)
     return menu
 end
 
-local function HideWishlistSwitchMenu()
-    if wishlistSwitchMenu then wishlistSwitchMenu:Hide() end
-end
-
--- Auto-pick by rarity, the alternative to using a Wishlist: Plan's button
--- (frame._rarityBtn) and the row under the saved Wishlists in the chooser
--- (M.RarityModeRow). The choice, its confirmation and every check belong to
--- the Echo Journal's assignment owner (JournalTab.UseRarityAutoPick); here
--- are only the two controls and their hover. Reading the status (a hover, an
--- opened chooser, a refresh) changes nothing, and the editor's draft, its
--- pending Save and its context are never touched by the choice.
+-- Auto-pick by rarity, the alternative to using a Wishlist: a row of the
+-- Options menu (M.OptionsMenuItems). The choice, its confirmation and every
+-- check belong to the Echo Journal's assignment owner
+-- (JournalTab.UseRarityAutoPick); here are only the row and its hover.
+-- Reading the status (a hover, an opened menu, a refresh) changes nothing,
+-- and the editor's draft, its pending Save and its context are never touched
+-- by the choice.
 function M.RarityStatus()
     local journal = Nexus.JournalTab
     if not (journal and type(journal.RarityAutoPickStatus) == "function") then return nil end
@@ -615,18 +612,14 @@ function M.RarityFingerprint()
         .. tostring(model.level) .. "|" .. tostring(okRun and running == true)
 end
 
--- One status read, kept for the two places Plan shows the mode with the
--- chooser closed: the button is lit while the mode is what this destination
--- uses, and frame._rarityMode holds its words and exact destination for the
+-- One status read, kept for the place Plan shows the mode with its menus
+-- closed: frame._rarityMode holds its words and exact destination for the
 -- destination row (M.RarityDestination). Run on each view refresh, right
 -- after a choice, and when the cheap facts above changed (M.RarityFollow).
-function M.RarityButtonState()
-    local button = frame and frame._rarityBtn
-    if not button then return end
+function M.ReadRarityMode()
+    if not frame then return end
     local status = M.RarityStatus()
     local selected = status ~= nil and status.mode.selected == true
-    if selected then button:LockHighlight() else button:UnlockHighlight() end
-    button._nexusSelected = selected
     local destination = selected and type(status.destination) == "table" and status.destination or nil
     frame._rarityMode = destination and {kind = destination.kind, slot = tonumber(destination.slot),
         text = TF("panel.value.wishlist_rarity_mode", {state =
@@ -637,17 +630,15 @@ end
 -- Warm or cold: read the status again only when Auto, the pause, the level,
 -- a setting or the runtime's fact changed since the last read.
 function M.RarityFollow()
-    if frame and frame._rarityBtn and frame._rarityFingerprint ~= M.RarityFingerprint() then
-        M.RarityButtonState()
-    end
+    if frame and frame._rarityFingerprint ~= M.RarityFingerprint() then M.ReadRarityMode() end
 end
 
 -- The destination row's Wishlist cell says the mode and its state instead of
 -- "None assigned" / "Not known", only for the very destination the mode was
 -- read for (the same Saved Build slot, or the first run) and never over an
 -- assigned Wishlist or a preview. The descriptor is the controller's; only
--- its display field is added. "Editing: <name>" on the chooser button stays
--- what the editor holds, which is a different fact.
+-- its display field is added. "Editing: <name>" over the lists stays what
+-- the editor holds, which is a different fact.
 function M.RarityDestination(descriptor)
     local held = frame and frame._rarityMode
     if type(descriptor) ~= "table" or type(held) ~= "table" then return descriptor end
@@ -662,77 +653,12 @@ function M.RarityDestination(descriptor)
 end
 
 function M.ChooseRarityMode()
-    HideWishlistSwitchMenu()
     local journal = Nexus.JournalTab
     if not (journal and type(journal.UseRarityAutoPick) == "function") then return nil end
     return journal.UseRarityAutoPick(function()
-        M.RarityButtonState()
+        M.ReadRarityMode()
         requestRefresh()
     end)
-end
-
-function M.RarityTooltip(owner)
-    if not GameTooltip then return end
-    -- The words, in the session's language where its pack has them
-    -- (Readout.RarityTip): the heading alone while the status cannot be read.
-    local status = M.RarityStatus()
-    local heading, rule, reason, click = Nexus.Readout.RarityTipLines(status and status.mode,
-        status and status.target, status and status.place)
-    GameTooltip:SetOwner(owner, "ANCHOR_TOP")
-    GameTooltip:AddLine(heading, 1, 0.8, 0.3)
-    if status then
-        GameTooltip:AddLine(rule, 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(reason, 1, 1, 1, true)
-        GameTooltip:AddLine(click, 0.8, 0.8, 0.8, true)
-    end
-    GameTooltip:Show()
-end
-
--- The chooser's last row, set apart below the saved Wishlists (their rows
--- and pager are as they were): checked while the mode is what this
--- destination uses, with its state in a few words while the option is on.
-function M.RarityModeRow(menu, rowsAbove)
-    local row = menu.modeRow
-    if not row then
-        row = CreateFrame("Button", "NexusWishlistEditorRarityRow", menu)
-        row:SetSize(270, 22)
-        row:EnableMouse(true)
-        row:RegisterForClicks("LeftButtonUp")
-        row:SetFrameLevel(menu:GetFrameLevel() + 2)
-        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        local check = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        check:SetPoint("LEFT", 7, 0)
-        check:SetText("+")
-        check:SetTextColor(0.3, 1, 0.5)
-        check:Hide()
-        local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        label:SetPoint("LEFT", check, "RIGHT", 7, 0)
-        label:SetPoint("RIGHT", row, "RIGHT", -7, 0)
-        label:SetJustifyH("LEFT")
-        if Nexus.LayoutMetrics then Nexus.LayoutMetrics.OneLineLabel(label, row, 22) end
-        row._check, row._label = check, label
-        row:SetScript("OnClick", function() M.ChooseRarityMode() end)
-        row:SetScript("OnEnter", function(self) M.RarityTooltip(self) end)
-        row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-        menu.modeRow = row
-    end
-    row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", 8, -10 - rowsAbove * 24)
-    local status = M.RarityStatus()
-    local selected = status and status.mode.selected
-    row._label:SetText((status and status.option)
-        and TF("editor.menu.rarity_mode_state", {state =
-            Nexus.Readout.RarityShortShown(status.mode.state, status.mode.short)})
-        or T("editor.menu.rarity_mode"))
-    if selected then
-        row._check:Show()
-        row._label:SetTextColor(1, 0.82, 0.2)
-    else
-        row._check:Hide()
-        row._label:SetTextColor(0.6, 0.85, 1)
-    end
-    row:Show()
-    return row
 end
 
 local function CandidateEvidenceSuffix(candidate)
@@ -745,123 +671,200 @@ local function CandidateEvidenceSuffix(candidate)
     return ""
 end
 
--- How many rows the menu shows at once, and where the visible window starts.
--- The offset survives between openings so a player who paged forward and
--- clicked a row does not start from the top again.
-local WISHLIST_MENU_ROWS = 10
-local wishlistSwitchOffset = 0
+-- The saved Wishlists, always in view on the editor's left (design C): one
+-- row each, the name over what Saved Build uses it. The one this editor holds
+-- is marked, and a new draft has the first row. As many rows as fit are
+-- shown; with more, the last place is the pager and the wheel moves the list
+-- a row at a time. Where the list starts is kept on the list, so a refresh
+-- or a save never moves it; it moves by itself only to bring a newly opened
+-- Wishlist into view. A row's click is openForWishlist, with its draft guard.
+local RAIL_TOP, RAIL_ROOM = 26, 540
 
-local function ShowWishlistSwitchMenu(anchor, offset)
-    if wishlistSwitchMenu and frame and wishlistSwitchMenu:GetParent() ~= frame then wishlistSwitchMenu:SetParent(frame) end
+function M.RailTooltip(row)
+    local name = row._label:GetText()
+    if not GameTooltip or not name or name == "" then return end
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(name, 1, 1, 1, true)
+    local sub = row._sub:GetText()
+    if sub and sub ~= "" then GameTooltip:AddLine(sub, 0.8, 0.8, 0.8, true) end
+    if row._hintHeading then GameTooltip:AddLine(row._hintHeading, 1, 0.8, 0.3) end
+    if row._hint then GameTooltip:AddLine(row._hint, 0.8, 0.8, 0.8, true) end
+    GameTooltip:Show()
+end
+
+-- One rail row: a name line over a smaller line, each cut at the row's width
+-- and whole on the row's hover. `inert` rows (the draft's) take no click.
+function M.NewRailRow(rail, inert)
+    local row = CreateFrame("Button", nil, rail)
+    row:SetSize(190, 34)
+    row:EnableMouse(true)
+    row:RegisterForClicks("LeftButtonUp")
+    row:SetFrameLevel(rail:GetFrameLevel() + 2)
+    if not inert then row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight") end
+    local mark = row:CreateTexture(nil, "BACKGROUND")
+    mark:SetAllPoints(row)
+    mark:SetTexture(1, 0.82, 0.2, 0.16)
+    mark:Hide()
+    local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    label:SetPoint("TOPLEFT", 8, -5)
+    local sub = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    sub:SetPoint("TOPLEFT", 8, -19)
+    for _, line in ipairs({label, sub}) do
+        line:SetSize(176, 12)
+        line:SetJustifyH("LEFT")
+        line:SetJustifyV("TOP")
+        if type(line.SetWordWrap) == "function" then pcall(line.SetWordWrap, line, false) end
+    end
+    row._mark, row._label, row._sub = mark, label, sub
+    row:EnableMouseWheel(true)
+    row:SetScript("OnMouseWheel", function(_, delta) rail._wheel(delta) end)
+    row:SetScript("OnEnter", M.RailTooltip)
+    row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Nexus.LayoutMetrics.ApplySessionFace(row)
+    return row
+end
+
+-- One text line's measured height in the rail's font: 12 at the default
+-- sizes, more only at a larger text size.
+function M.RailLineHeight(rail)
+    local line = rail.draftRow._label
+    local text = line:GetText()
+    line:SetText("Xg")
+    local ok, height = pcall(line.GetStringHeight, line)
+    line:SetText(text)
+    return math.max(12, math.ceil(ok and tonumber(height) or 0))
+end
+
+-- A new draft's row: the typed name (New Wishlist until there is one).
+-- Follows the name box on every refresh; it reads the box only.
+function M.RenderRailDraft()
+    local row = wishlistRail and wishlistRail.draftRow
+    if not (row and row:IsShown()) then return end
+    local typed = wishlistNameBox and tostring(wishlistNameBox:GetText() or ""):match("^%s*(.-)%s*$") or ""
+    local name = typed ~= "" and typed or T("editor.button.new_wishlist")
+    if row._label:GetText() ~= name then row._label:SetText(name) end
+end
+
+local function RenderWishlistRail(offset)
+    local rail = wishlistRail
+    if not rail then return end
     local candidates = (View and View.GetWishlistCandidates and View.GetWishlistCandidates()) or {}
     local editingContext = EditingContext()
-    if not wishlistSwitchMenu then
-        wishlistSwitchMenu = CreateFrame("Frame", "NexusWishlistEditorSwitchMenu", frame or UIParent)
-        wishlistSwitchMenu:SetFrameStrata("TOOLTIP")
-        wishlistSwitchMenu:SetFrameLevel((frame and frame:GetFrameLevel() or 50) + 100)
-        wishlistSwitchMenu:SetToplevel(true)
-        wishlistSwitchMenu:EnableMouse(true)
-        wishlistSwitchMenu.rows = {}
-        pcall(function()
-            wishlistSwitchMenu:SetBackdrop({
-                bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-                tile = true, tileSize = 16, edgeSize = 16,
-                insets = { left = 4, right = 4, top = 4, bottom = 4 },
-            })
-            wishlistSwitchMenu:SetBackdropColor(0.015, 0.02, 0.03, 0.99)
-            wishlistSwitchMenu:SetBackdropBorderColor(0.48, 0.42, 0.25, 1)
-        end)
-    end
-    -- More candidates than rows: the last row becomes the pager, so nine are
-    -- listed per page and every one of them is reachable by paging.
-    local total = #candidates
-    local paged = total > WISHLIST_MENU_ROWS
-    local perPage = paged and (WISHLIST_MENU_ROWS - 1) or WISHLIST_MENU_ROWS
-    if offset ~= nil then wishlistSwitchOffset = tonumber(offset) or 0 end
-    if not paged or wishlistSwitchOffset >= total or wishlistSwitchOffset < 0 then
-        wishlistSwitchOffset = 0
-    end
-    local first = wishlistSwitchOffset
-    local shown = math.min(perPage, total - first)
-    local visible = shown + (paged and 1 or 0)
-    -- One more row below the saved Wishlists: the alternative to using one
-    -- (M.RarityModeRow, placed after them).
-    wishlistSwitchMenu:SetSize(286, 18 + math.max(1, visible) * 24 + 26)
-    wishlistSwitchMenu:ClearAllPoints()
-    wishlistSwitchMenu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -3)
-    for i = 1, math.max(1, visible) do
-        local row = wishlistSwitchMenu.rows[i]
-        if not row then
-            -- Real template buttons stay visibly enabled and reliably clickable
-            -- above the editor on 3.3.5 clients.
-            row = CreateFrame("Button", nil, wishlistSwitchMenu)
-            row:SetSize(270, 22)
-            row:SetPoint("TOPLEFT", 8, -8 - ((i - 1) * 24))
-            row:EnableMouse(true)
-            row:RegisterForClicks("LeftButtonUp")
-            row:SetFrameLevel(wishlistSwitchMenu:GetFrameLevel() + 2)
-            row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-            local check = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-            check:SetPoint("LEFT", 7, 0)
-            check:SetText("+")
-            check:Hide()
-            local label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            label:SetPoint("LEFT", check, "RIGHT", 7, 0)
-            label:SetPoint("RIGHT", row, "RIGHT", -7, 0)
-            label:SetJustifyH("LEFT")
-            if Nexus.LayoutMetrics then Nexus.LayoutMetrics.OneLineLabel(label, row, 22) end
-            row._check = check
-            row._label = label
-            wishlistSwitchMenu.rows[i] = row
+    -- The one row of the Wishlist opened here. A plan with an assignment
+    -- identity is its own row; one opened without it is the row of its
+    -- stored record, else the first of its contents. A plan that has an
+    -- identity but no row of its own (it was opened through its Saved Build)
+    -- is the stored record it saves to: the same place and contents.
+    local opened
+    if editingContext then
+        local id, key, slot = editingContext.assignmentId, editingContext.key, tonumber(editingContext.slot)
+        local function Find(match)
+            for i, c in ipairs(candidates) do
+                if match(c) then return i end
+            end
         end
-        -- The pager occupies the last row when there is more than one page.
-        local pagerRow = paged and i == visible
-        local c = (not pagerRow) and candidates[first + i] or nil
-        if pagerRow then
-            local nextFirst = first + shown
-            if nextFirst >= total then nextFirst = 0 end
-            row._check:Hide()
-            row._label:SetTextColor(0.85, 0.75, 0.45)
-            row._label:SetText(TF("editor.menu.switch_more",
-                {first = N(first + 1), last = N(first + shown), total = N(total)}) .. "  |cff777777"
-                .. TF("editor.menu.pager_next", {count = N(math.min(perPage, total - nextFirst))}) .. "|r")
-            row:Enable()
-            row:SetScript("OnClick", function()
-                ShowWishlistSwitchMenu(anchor, nextFirst)
-            end)
-            row:Show()
-        elseif c then
+        local function Stored(c) return not c.assignmentId and slot ~= nil and tonumber(c.slot) == slot end
+        if id then
+            opened = Find(function(c) return c.assignmentId == id end)
+                or Find(function(c) return Stored(c) and c.key == key end)
+        else
+            opened = Find(Stored)
+                or Find(function(c) return not c.assignmentId and key ~= nil and c.key == key end)
+        end
+    end
+    -- Two text lines and their margins to a row: 36 units at the default
+    -- sizes. The draft's row takes the first place, the pager the last.
+    local lineHeight = M.RailLineHeight(rail)
+    local pitch = math.max(36, 2 * lineHeight + 12)
+    local places = math.max(3, math.floor(RAIL_ROOM / pitch))
+    local top = editingContext and 0 or 1
+    local total = #candidates
+    local paged = total > places - top
+    local perPage = places - top - (paged and 1 or 0)
+    if offset ~= nil then rail._offset = tonumber(offset) or 0 end
+    local first = rail._offset or 0
+    if not paged or first >= total or first < 0 then first = 0 end
+    local held = editingContext
+        and tostring(editingContext.assignmentId or editingContext.key or editingContext.slot) or nil
+    if paged and opened and held ~= rail._held and (opened <= first or opened > first + perPage) then
+        first = math.max(0, math.min(opened - 1, total - perPage))
+    end
+    rail._held, rail._offset, rail._total, rail._perPage = held, first, total, perPage
+    local function Wrap(line, on)
+        if type(line.SetWordWrap) == "function" then pcall(line.SetWordWrap, line, on) end
+    end
+    local function Place(row, place)
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 4, -RAIL_TOP - (place - 1) * pitch)
+        row:SetHeight(pitch - 2)
+        row._label:SetHeight(lineHeight)
+        Wrap(row._label, false)
+        row._sub:SetHeight(lineHeight)
+        row._sub:ClearAllPoints()
+        row._sub:SetPoint("TOPLEFT", 8, -(7 + lineHeight))
+    end
+    -- A row with nothing to say on its second line gives the first both, so
+    -- a longer translation wraps there before it is cut.
+    local function BothLines(row)
+        row._label:SetHeight(2 * lineHeight)
+        Wrap(row._label, true)
+        row._sub:SetText("")
+    end
+    local draft = rail.draftRow
+    if editingContext then
+        draft:Hide()
+    else
+        Place(draft, 1)
+        draft._label:SetTextColor(1, 0.82, 0.2)
+        draft._sub:SetText(T("guide.label.word_draft"))
+        -- What the dropdown's button read for a new Wishlist.
+        draft._hint = T("editor.button.new_wishlist_choose")
+        draft._mark:Show()
+        draft:Show()
+        M.RenderRailDraft()
+    end
+    local shown = math.min(perPage, total - first)
+    for i = 1, math.max(1, shown) do
+        local row = rail.rows[i]
+        if not row then
+            row = M.NewRailRow(rail)
+            rail.rows[i] = row
+        end
+        Place(row, top + i)
+        local c = candidates[first + i]
+        if c then
             local assignedSlot, assignedName = CandidateAssignment(c)
-            local current=editingContext and ((editingContext.assignmentId and c.assignmentId
-                and editingContext.assignmentId==c.assignmentId) or (not editingContext.assignmentId
-                and not c.assignmentId and ((editingContext.key and c.key==editingContext.key)
-                    or (c.slot and tonumber(editingContext.slot)==tonumber(c.slot)))))
-            local wishlistLabel = DisplayUntrusted(c.name, 1024, false)
-                or TF("editor.value.wishlist_index_fallback", {index = tostring(c.slot)})
+            local current = first + i == opened
             local displayAssignedName = assignedName
                 and DisplayUntrusted(assignedName, 1024, false) or nil
-            local suffix = displayAssignedName
-                and ("  |cff777777" .. TF("editor.menu.switch_saved_build", {name = displayAssignedName}) .. "|r")
-                or ("  |cff666666" .. T("editor.menu.switch_saved_build_none") .. "|r")
+            local sub = displayAssignedName
+                and TF("editor.menu.switch_saved_build", {name = displayAssignedName})
+                or T("editor.menu.switch_saved_build_none")
             -- A stored record whose map index names no Saved Build is
             -- shown and labelled here too, not only in the management
             -- list: it can be opened and saved, but it cannot be an
             -- assignment target.
             if c.associationUsable == false then
-                suffix = suffix .. "  |cffff9040" .. TF("editor.menu.switch_index_not_saved_build",
+                sub = sub .. "  |cffff9040" .. TF("editor.menu.switch_index_not_saved_build",
                     {index = tostring(c.associationIndex)}) .. "|r"
             end
-            row._label:SetText(wishlistLabel
-                .. CandidateEvidenceSuffix(c) .. suffix)
-            if current then
-                row._check:SetText("+")
-                row._check:SetTextColor(0.3,1,0.5)
-                row._check:Show()
-                row._label:SetTextColor(1,0.82,0.2)
+            row._label:SetText(DisplayUntrusted(c.name, 1024, false)
+                or TF("editor.value.wishlist_index_fallback", {index = tostring(c.slot)}))
+            row._sub:SetText(sub .. CandidateEvidenceSuffix(c))
+            if displayAssignedName then
+                row._sub:SetTextColor(0.62, 0.62, 0.62)
             else
-                row._check:Hide()
-                row._label:SetTextColor(0.92,0.92,0.92)
+                row._sub:SetTextColor(0.5, 0.5, 0.5)
+            end
+            if current then
+                row._mark:Show()
+                row._label:SetTextColor(1, 0.82, 0.2)
+                row._hintHeading, row._hint = nil, T("editor.tooltip.switch_editing")
+            else
+                row._mark:Hide()
+                row._label:SetTextColor(0.92, 0.92, 0.92)
+                -- The dropdown button's own hover: its heading over what a click does.
+                row._hintHeading, row._hint = T("editor.tooltip.switch_heading"), T("editor.tooltip.switch_body")
             end
             row:Enable()
             -- Snapshot this row's values so each click opens the intended wishlist.
@@ -875,26 +878,49 @@ local function ShowWishlistSwitchMenu(anchor, offset)
             }
             local openAssignedSlot = assignedSlot
             row:SetScript("OnClick", function()
-                HideWishlistSwitchMenu()
                 openForWishlist(openCandidate, openAssignedSlot)
             end)
-            row:Show()
         else
             row._label:SetText(T("editor.menu.switch_empty"))
-            row._label:SetTextColor(0.55,0.55,0.55)
-            row._check:Hide()
+            row._label:SetTextColor(0.55, 0.55, 0.55)
+            -- Alone in the list, it has the room of two rows: four lines.
+            BothLines(row)
+            row._label:SetHeight(4 * lineHeight)
+            row:SetHeight(2 * pitch - 2)
+            row._mark:Hide()
+            row._hintHeading, row._hint = nil, nil
             row:SetScript("OnClick", nil)
-            row:SetScript("OnMouseDown", nil)
             row:Disable()
-            row:Show()
         end
+        row:Show()
     end
-    for i = math.max(1, visible) + 1, #wishlistSwitchMenu.rows do
-        wishlistSwitchMenu.rows[i]:Hide()
+    for i = math.max(1, shown) + 1, #rail.rows do
+        rail.rows[i]:Hide()
     end
-    M.RarityModeRow(wishlistSwitchMenu, math.max(1, visible))
-    Nexus.LayoutMetrics.ApplySessionFace(wishlistSwitchMenu)
-    wishlistSwitchMenu:Show()
+    local pager = rail.pager
+    if paged then
+        local nextFirst = first + shown
+        if nextFirst >= total then nextFirst = 0 end
+        Place(pager, places)
+        pager._label:SetTextColor(0.85, 0.75, 0.45)
+        pager._label:SetText(TF("editor.menu.switch_more",
+            {first = N(first + 1), last = N(first + shown), total = N(total)}))
+        -- What a click shows is the second line; where the range is wider
+        -- than the row (a longer translation, a larger text), the range has
+        -- both lines and the click is on the hover.
+        local nextLine = TF("editor.menu.pager_next", {count = N(math.min(perPage, total - nextFirst))})
+        if Nexus.LayoutMetrics.Shortened(pager._label) then
+            BothLines(pager)
+            pager._hint = nextLine
+        else
+            pager._sub:SetText(nextLine)
+            pager._hint = nil
+        end
+        pager:SetScript("OnClick", function() RenderWishlistRail(nextFirst) end)
+        pager:Show()
+    else
+        pager:Hide()
+    end
 end
 
 
@@ -1020,7 +1046,6 @@ local function ShowLoadoutSwitchMenu(anchor)
                     -- being edited. It intentionally does not activate the server
                     -- loadout; that action is level-gated and not required here.
                     HideLoadoutSwitchMenu()
-                    HideWishlistSwitchMenu()
                     Controller.ClearPendingLoadoutOpen()
                     LoadEditorForLoadout(targetSlot)
                 end
@@ -1302,9 +1327,9 @@ end
 
 -- Where the Display Settings popup opens, relative to the editor (native QA
 -- test.163008). Anchored under its button, the 300 px TOOLTIP-strata popup
--- covered the editor's upper-right control band (Import / Export, My Builds,
--- the locked Echo slots with their Auto-manage checkbox and Plan
--- alternatives), so those could not be clicked while it was open. It now
+-- covered the editor's upper-right control band (now the Options button and
+-- the locked Echo slots with their Auto-manage checkbox), so those could not
+-- be clicked while it was open. It now
 -- opens beside the editor where the screen has room for it, else inside the
 -- editor with its top below that band (over the Selected Echoes list). Pure:
 -- spec.editor {left, top, right, bottom} in UIParent units (y up, as
@@ -1313,8 +1338,8 @@ end
 -- spec.width the popup width. Returns {where, point, relativePoint, x, y}
 -- for popup:SetPoint(point, editor, relativePoint, x, y); offsets are in the
 -- popup's own (UIParent) units.
-M.DISPLAY_POPUP_BAND_BOTTOM = 182 -- editor units: Plan alternatives' bottom (154 + 22) and a 6 px gap
-M.DISPLAY_POPUP_BUTTON_BOTTOM = 94 -- editor units: Display Settings' bottom (66 + 22) and a 6 px gap
+M.DISPLAY_POPUP_BAND_BOTTOM = 182 -- editor units: the lists' top (180) and a 2 px gap
+M.DISPLAY_POPUP_BUTTON_BOTTOM = 94 -- editor units: the Options button's bottom (66 + 22) and a 6 px gap
 function M.DisplayPopupPlacement(spec)
     local e, ratio = spec.editor, tonumber(spec.ratio) or 1
     local width, gap = tonumber(spec.width) or 300, 6
@@ -1359,14 +1384,112 @@ local function ToggleDisplayPopup(anchorTo)
 end
 
 ------------------------------------------------------------------------
+-- The Options menu
+------------------------------------------------------------------------
+
+-- The game routes Plan offers (the Echo Journal's Wishlist chooser, the My
+-- Builds page), through the workspace's guarded route: a refusal is said in
+-- chat, and the editor and its draft stay.
+function M.OpenPlanRoute(kind)
+    if not Nexus.FullUIWorkspaces then return end
+    local ok, reason = Nexus.FullUIWorkspaces.OpenPlanAction(kind)
+    if not ok then print("|cffffd200Nexus:|r " .. tostring(Nexus.UserText.Recognized(reason))) end
+end
+
+-- The editor's one menu: the occasional actions its own buttons used to
+-- hold, each row with the label, the hover and the click that button had.
+-- Choosing, naming, searching, editing the chosen Echoes and saving stay on
+-- the window. `anchor` is the Options button: the Manage list and the Display
+-- Settings popup open from it. Building the list only reads (the rarity row
+-- reads the mode's status).
+function M.OptionsMenuItems(anchor)
+    local items = {}
+    local function Row(text, click, heading, body)
+        local item = {text = text, notCheckable = true, tooltipTitle = heading, tooltipText = body,
+            func = function()
+                if type(CloseDropDownMenus) == "function" then CloseDropDownMenus() end
+                click()
+            end}
+        items[#items + 1] = item
+        return item
+    end
+    local function Title(text) items[#items + 1] = {text = text, isTitle = true, notCheckable = true} end
+    Row(T("editor.button.import"), function() StaticPopup_Show("NEXUS_IMPORT_WISHLIST") end)
+    Row(T("editor.button.export"), function() StaticPopup_Show("NEXUS_EXPORT_WISHLIST") end)
+    Row(T("editor.button.plan_alternatives"), function() Nexus.WishlistEditor.OpenFlexiblePlanChooser() end)
+    Row(T("editor.button.manage"), function() M.ShowManageWishlistsMenu(anchor) end,
+        T("editor.tooltip.manage_heading"), T("editor.tooltip.manage_body"))
+    -- The assignment chooser makes no choice on opening, and both routes are
+    -- refused while a Save confirmation or retry could be cancelled by them.
+    Row(T("editor.button.assign_menu"), function() M.OpenPlanRoute("assignment") end,
+        T("editor.tooltip.assign_heading"), T("editor.tooltip.assign_body"))
+    Row(T("editor.button.my_builds_game"), function() M.OpenPlanRoute("mybuilds") end,
+        T("editor.tooltip.my_builds_heading"), T("editor.tooltip.my_builds_body"))
+    Title(T("panel.menu.section_settings"))
+    Row(T("editor.button.display_settings"), function() ToggleDisplayPopup(anchor) end,
+        T("editor.tooltip.display_heading"),
+        T("editor.tooltip.display_body_start") .. " " .. T("editor.tooltip.display_body_end"))
+    -- Ticked while the mode is what this destination uses. Its click asks
+    -- the Journal's owner (M.ChooseRarityMode); nothing is chosen by showing
+    -- or hovering the row.
+    local status = M.RarityStatus()
+    local heading, rule, reason, click = Nexus.Readout.RarityTipLines(status and status.mode,
+        status and status.target, status and status.place)
+    local rarity = Row(T("editor.button.rarity_mode"), function() M.ChooseRarityMode() end, heading,
+        status and (rule .. "\n" .. reason .. "\n" .. click) or nil)
+    rarity.notCheckable, rarity.checked = nil, status ~= nil and status.mode.selected == true
+    Title(T("panel.menu.section_help"))
+    -- Reference is the manual's Wishlists page (Help, the guided setup coach,
+    -- is in the header). The editor stays open below it (HIGH under its
+    -- DIALOG); nothing is saved or discarded.
+    Row(T("editor.button.reference"), function()
+        if Nexus.Help and Nexus.Help.OpenReference then Nexus.Help.OpenReference("wishlists") end
+    end)
+    return items
+end
+
+-- A click on Options: the menu, through the Panel's opener (Theme.OpenMenu,
+-- the client's EasyMenu); a second click while it shows closes it, as the
+-- panel's own Options does. The editor's own lists close first.
+function M.ToggleOptionsMenu(anchor)
+    if type(EasyMenu) ~= "function" then return end
+    HideLoadoutSwitchMenu()
+    M.HideManageWishlistsMenu()
+    local panel = Nexus.Panel
+    local shown = panel.MenuShownFrom(M._optionsMenu, anchor)
+    if type(CloseDropDownMenus) == "function" then CloseDropDownMenus() end
+    if shown then return end
+    M._optionsMenu = M._optionsMenu
+        or CreateFrame("Frame", "NexusWishlistEditorOptionsMenu", UIParent, "UIDropDownMenuTemplate")
+    panel.OpenMenu(M.OptionsMenuItems(anchor), M._optionsMenu, anchor)
+end
+
+-- The button's hover names what the menu holds, so nothing in it has to be
+-- found by opening it.
+function M.OptionsTooltip(owner)
+    local names = {}
+    for _, item in ipairs(M.OptionsMenuItems(owner)) do
+        if not item.isTitle then names[#names + 1] = item.text end
+    end
+    GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+    GameTooltip:AddLine(tostring(owner:GetText() or ""), 1, 1, 1)
+    GameTooltip:AddLine(table.concat(names, ", "), 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+end
+
+------------------------------------------------------------------------
 -- Frame construction
 ------------------------------------------------------------------------
 
 local function HideEditorTransients()
     DismissSaveConfirmation()
     HideDisplayPopup()
-    HideWishlistSwitchMenu()
     HideLoadoutSwitchMenu()
+    -- The Options menu's rows act on this editor: it closes with it.
+    if frame and Nexus.Panel.MenuShownFrom(M._optionsMenu, frame._optionsBtn)
+        and type(CloseDropDownMenus) == "function" then
+        CloseDropDownMenus()
+    end
     -- The Manage list, and a removal confirmation opened from it, state the
     -- facts read when the list was drawn. They close with the editor, so a
     -- reopened editor needs a new Manage click and shows current facts.
@@ -1586,11 +1709,17 @@ local function EnsureFrame()
     frame._destinationRow:SetSize(972, 18)
 
     wishlistNameLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    wishlistNameLabel:SetPoint("TOPLEFT", 34, -96)
+    wishlistNameLabel:SetPoint("TOPLEFT", 232, -71)
+    wishlistNameLabel:SetJustifyH("LEFT")
+    if type(wishlistNameLabel.SetWordWrap) == "function" then
+        pcall(wishlistNameLabel.SetWordWrap, wishlistNameLabel, false)
+    end
     wishlistNameLabel:SetText(Nexus.Localization.Text("editor.label.wishlist_name"))
 
     wishlistNameBox = CreateFrame("EditBox", "NexusWishlistNameInput", frame, "InputBoxTemplate")
-    wishlistNameBox:SetSize(260, 22)
+    -- Its width is what the label leaves of the name's place
+    -- (M.UpdateSaveSteps).
+    wishlistNameBox:SetSize(246, 22)
     wishlistNameBox:SetPoint("LEFT", wishlistNameLabel, "RIGHT", 10, 0)
     wishlistNameBox:SetAutoFocus(false)
     -- M4 (PRIORITY.N14): the field admits 96 letters; a display-only
@@ -1667,23 +1796,17 @@ local function EnsureFrame()
     wishNav:SetPoint("LEFT", boardNav, "RIGHT", 4, 0)
     wishNav:SetText("|cffffd200" .. Nexus.Localization.Text("editor.button.wishlists_nav") .. "|r")
     wishNav:Disable()
-    -- Help is the guided setup coach (Help.OpenHelp; native QA test.163008);
-    -- Reference, at the top right clear of the centred title, is the manual's
-    -- Wishlists page. The editor stays open below either (HIGH under their
-    -- DIALOG); nothing is saved or discarded.
+    -- Help is the guided setup coach (Help.OpenHelp; native QA test.163008),
+    -- at its place in the shared header as in Explore and Records. The
+    -- editor stays open below it (HIGH under its DIALOG); nothing is saved
+    -- or discarded. Reference (the manual's Wishlists page) is a row of the
+    -- Options menu (M.OptionsMenuItems).
     frame._helpNav = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame._helpNav:SetSize(56, 22)
     frame._helpNav:SetPoint("LEFT", wishNav, "RIGHT", 4, 0)
     frame._helpNav:SetText(Nexus.Localization.Text("editor.button.help"))
     frame._helpNav:SetScript("OnClick", function()
         if Nexus.Help and Nexus.Help.OpenHelp then Nexus.Help.OpenHelp("wishlists") end
-    end)
-    frame._referenceNav = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame._referenceNav:SetSize(84, 22)
-    frame._referenceNav:SetPoint("TOPRIGHT", -40, -12)
-    frame._referenceNav:SetText(Nexus.Localization.Text("editor.button.reference"))
-    frame._referenceNav:SetScript("OnClick", function()
-        if Nexus.Help and Nexus.Help.OpenReference then Nexus.Help.OpenReference("wishlists") end
     end)
     if Nexus.FullUIWorkspaces then
         Nexus.FullUIWorkspaces.BindTabs(frame, "plan", {
@@ -1699,23 +1822,20 @@ local function EnsureFrame()
             Nexus.LoadingStatus.BindSharedButton(boardNav,
                 (recordsLabel ~= nil and recordsLabel ~= "") and recordsLabel or "Records")
         end
-        -- The tabs, Help, Reference and the title at the shared header's
-        -- anchors, as in Explore and Records.
-        Nexus.FullUIWorkspaces.ApplyHeader(frame, frame, {
-            title = titleText, help = frame._helpNav, reference = frame._referenceNav,
-        })
+        -- The tabs, Help and the title at the shared header's anchors, as
+        -- in Explore and Records.
+        Nexus.FullUIWorkspaces.ApplyHeader(frame, frame, {title = titleText, help = frame._helpNav})
     end
 
     loadoutSwitchBtn = CreateFrame("Button", nil, frame)
     loadoutSwitchBtn:SetSize(230, 22)
-    loadoutSwitchBtn:SetPoint("TOPLEFT", 34, -66)
+    loadoutSwitchBtn:SetPoint("TOPLEFT", 602, -66)
     loadoutSwitchBtn:SetText(Nexus.Localization.Text("editor.button.saved_build_choose"))
     StyleWishlistSelector(loadoutSwitchBtn)
     loadoutSwitchBtn:Enable()
     local loadoutFont = loadoutSwitchBtn:GetFontString()
     if loadoutFont then loadoutFont:SetTextColor(0.92, 0.92, 0.92) end
     loadoutSwitchBtn:SetScript("OnClick", function(self)
-        HideWishlistSwitchMenu()
         if loadoutSwitchMenu and loadoutSwitchMenu:IsShown() then
             HideLoadoutSwitchMenu()
         else
@@ -1733,104 +1853,82 @@ local function EnsureFrame()
     end)
     loadoutSwitchBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- Named like the other editor controls, so the switch list can be driven
-    -- by the prototype suite the way a player drives it.
-    wishlistSwitchBtn = CreateFrame("Button", "NexusWishlistEditorSwitchButton", frame)
-    wishlistSwitchBtn:SetSize(270, 22)
-    wishlistSwitchBtn:SetPoint("LEFT", loadoutSwitchBtn, "RIGHT", 8, 0)
-    wishlistSwitchBtn:SetText(Nexus.Localization.Text("editor.button.wishlist_choose"))
-    StyleWishlistSelector(wishlistSwitchBtn)
-    wishlistSwitchBtn:SetScript("OnClick", function(self)
-        HideLoadoutSwitchMenu()
-        if wishlistSwitchMenu and wishlistSwitchMenu:IsShown() then
-            HideWishlistSwitchMenu()
-        else
-            ShowWishlistSwitchMenu(self)
-        end
-    end)
-    wishlistSwitchBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        if Nexus.LayoutMetrics and Nexus.LayoutMetrics.Shortened(self:GetFontString()) then
-            GameTooltip:AddLine(self:GetText(), 1, 1, 1, true)
-        end
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.switch_heading"), 1, 0.8, 0.3)
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.switch_body"), 0.8, 0.8, 0.8, true)
+    -- An opened Wishlist's name, where a new one's name is typed (the game
+    -- gives a saved Wishlist no rename here). RefreshView sets it; its hover
+    -- has the whole line and what Editing means.
+    frame._editingName = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    frame._editingName:SetPoint("TOPLEFT", 232, -70)
+    frame._editingName:SetSize(358, 14)
+    frame._editingName:SetJustifyH("LEFT")
+    if type(frame._editingName.SetWordWrap) == "function" then
+        pcall(frame._editingName.SetWordWrap, frame._editingName, false)
+    end
+    frame._editingName:Hide()
+    frame._editingHit = CreateFrame("Frame", nil, frame)
+    frame._editingHit:SetAllPoints(frame._editingName)
+    frame._editingHit:EnableMouse(true)
+    frame._editingHit:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(frame._editingName:GetText() or "", 1, 1, 1, true)
         -- Displayed item 6 (#173): Editing names what this editor opened and
         -- holds; it is not a statement about the current assignment, which
         -- this hover does not read.
-        if Controller.EditingContext and Controller.EditingContext() then
-            GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.switch_editing"), 0.8, 0.8, 0.8, true)
-        end
+        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.switch_editing"), 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    wishlistSwitchBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame._editingHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame._editingHit:Hide()
 
-    frame._manageBtn = CreateFrame("Button", "NexusWishlistEditorManageButton",
-        frame, "UIPanelButtonTemplate")
-    frame._manageBtn:SetSize(88, 22)
-    frame._manageBtn:SetText(Nexus.Localization.Text("editor.button.manage"))
-    frame._manageBtn:SetScript("OnClick", function(self)
-        HideWishlistSwitchMenu()
-        if M._manageMenu and M._manageMenu:IsShown() then
-            M.HideManageWishlistsMenu()
-        else
-            M.ShowManageWishlistsMenu(self)
-        end
-    end)
-    frame._manageBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.manage_heading"), 1, 0.8, 0.3)
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.manage_body"), 0.8, 0.8, 0.8, true)
+    -- The saved Wishlists, on the left for as long as the editor is open
+    -- (RenderWishlistRail fills it): the heading, the rows, and New Wishlist
+    -- under them.
+    wishlistRail = CreateFrame("Frame", "NexusWishlistEditorRail", frame)
+    wishlistRail:SetPoint("TOPLEFT", 18, -60)
+    wishlistRail:SetSize(198, 602)
+    wishlistRail.rows = {}
+    wishlistRail._wheel = function(delta)
+        local from = wishlistRail._offset or 0
+        local last = math.max(from, (wishlistRail._total or 0) - (wishlistRail._perPage or 0))
+        local to = math.max(0, math.min(last, from - (tonumber(delta) or 0)))
+        if to ~= from then RenderWishlistRail(to) end
+    end
+    wishlistRail:EnableMouseWheel(true)
+    wishlistRail:SetScript("OnMouseWheel", function(self, delta) self._wheel(delta) end)
+    wishlistRail._heading = wishlistRail:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    wishlistRail._heading:SetPoint("TOPLEFT", 8, -6)
+    wishlistRail._heading:SetWidth(182)
+    wishlistRail._heading:SetJustifyH("LEFT")
+    wishlistRail._heading:SetText(Nexus.Localization.Text("editor.button.wishlists_nav"))
+    -- One line. Its hover has it whole, where a larger text cuts it, over
+    -- what the list is for, in the words of the dropdown button it replaces.
+    Nexus.LayoutMetrics.OneLineLabel(wishlistRail._heading, nil, 14)
+    wishlistRail._headingHit = CreateFrame("Frame", nil, wishlistRail)
+    wishlistRail._headingHit:SetAllPoints(wishlistRail._heading)
+    wishlistRail._headingHit:EnableMouse(true)
+    wishlistRail._headingHit:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(wishlistRail._heading:GetText(), 1, 0.82, 0, true)
+        GameTooltip:AddLine(Nexus.Localization.Text("editor.button.wishlist_choose"), 0.8, 0.8, 0.8, true)
         GameTooltip:Show()
     end)
-    frame._manageBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    wishlistRail._headingHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    wishlistRail.draftRow = M.NewRailRow(wishlistRail, true)
+    wishlistRail.draftRow:Hide()
+    wishlistRail.pager = M.NewRailRow(wishlistRail)
+    wishlistRail.pager:Hide()
+    Nexus.LayoutMetrics.ApplySessionFace(wishlistRail._heading)
 
     newWishlistBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    newWishlistBtn:SetSize(112, 22)
-    newWishlistBtn:SetPoint("LEFT", wishlistSwitchBtn, "RIGHT", 8, 0)
-    frame._manageBtn:SetPoint("LEFT", newWishlistBtn, "RIGHT", 6, 0)
+    newWishlistBtn:SetSize(190, 22)
+    newWishlistBtn:SetPoint("BOTTOMLEFT", 22, 24)
     newWishlistBtn:SetText("+ " .. Nexus.Localization.Text("editor.button.new_wishlist"))
-    newWishlistBtn:SetScript("OnClick", function()
-        HideWishlistSwitchMenu()
-        newWishlist()
-    end)
-    -- Plan's deliberate game routes remain visible alongside the editor.
-    -- The assignment chooser makes no choice on opening, and navigation is
-    -- refused while a Save confirmation/retry could be cancelled by OnHide.
-    frame._workspaceAssignBtn = CreateFrame("Button", nil, frame,
-        "UIPanelButtonTemplate")
-    frame._workspaceAssignBtn:SetSize(94, 22)
-    frame._workspaceAssignBtn:SetPoint("LEFT", frame._manageBtn, "RIGHT", 4, 0)
-    frame._workspaceAssignBtn:SetText(Nexus.Localization.Text("editor.button.assign_menu"))
-    frame._workspaceAssignBtn:SetScript("OnClick", function()
-        if Nexus.FullUIWorkspaces then
-            local ok, reason = Nexus.FullUIWorkspaces.OpenPlanAction("assignment")
-            if not ok then print("|cffffd200Nexus:|r " .. tostring(Nexus.UserText.Recognized(reason))) end
-        end
-    end)
-    frame._workspaceAssignBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.assign_heading"), 1, .82, .2)
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.assign_body"), .8, .8, .8, true)
-        GameTooltip:Show()
-    end)
-    frame._workspaceAssignBtn:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
-    -- The alternative to using a Wishlist at all, on the row of the Create
-    -- and Save buttons and left of them (the header row above is full to
-    -- Display Settings): the same height and baseline, under the left list
-    -- and short of the divider. Its click asks the Journal's owner
-    -- (M.ChooseRarityMode); nothing is chosen by showing or hovering it.
-    frame._rarityBtn = CreateFrame("Button", "NexusWishlistEditorRarityButton", frame,
-        "UIPanelButtonTemplate")
-    frame._rarityBtn:SetSize(150, 26)
-    frame._rarityBtn:SetPoint("BOTTOMLEFT", 496, 24)
-    frame._rarityBtn:SetText(Nexus.Localization.Text("editor.button.rarity_mode"))
-    frame._rarityBtn:SetScript("OnClick", function() M.ChooseRarityMode() end)
-    frame._rarityBtn:SetScript("OnEnter", function(self) M.RarityTooltip(self) end)
-    frame._rarityBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
+    newWishlistBtn:SetScript("OnClick", function() newWishlist() end)
+    -- The label stays inside the button; whole on its hover while cut.
+    local newWishlistLabel = newWishlistBtn:GetFontString()
+    if newWishlistLabel then
+        newWishlistLabel:SetWidth(178)
+        Nexus.LayoutMetrics.OneLineLabel(newWishlistLabel, newWishlistBtn, 22)
+    end
     -- Locked Echoes strip: one slot per occupied locked record the game
     -- reports (RefreshView shows at least the six authored target cells, and
     -- more, up to eight, for more records or a higher live capacity), plus an
@@ -1843,7 +1941,7 @@ local function EnsureFrame()
     -- and its checks. This is the dedicated slot picker requested in place of
     -- a lock toggle scattered across every row of the pick list.
     lockedLabel = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    lockedLabel:SetPoint("TOPLEFT", 540, -130)
+    lockedLabel:SetPoint("TOPLEFT", 678, -130)
     lockedLabel:SetText(Nexus.Localization.Text("editor.label.locked_initial"))
     lockedLabel:Hide()
 
@@ -1884,31 +1982,6 @@ local function EnsureFrame()
     autoLockLabel:SetText(Nexus.Localization.Text("editor.label.autolock_full"))
     frame._autoLockLabel = autoLockLabel
 
-    -- Nexus-native EBH1 import/export. Closures deliberately reference only
-    -- the global StaticPopup_Show and a string literal -- no module-level
-    -- upvalues added to this function (see the EnsureFrame upvalue-limit
-    -- crash, Dev Test 17; Create() gets the same treatment on principle).
-    local exportBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    exportBtn:SetSize(70, 22)
-    exportBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -34, -100)
-    exportBtn:SetText(Nexus.Localization.Text("editor.button.export"))
-    exportBtn:SetScript("OnClick", function() StaticPopup_Show("NEXUS_EXPORT_WISHLIST") end)
-
-    local importBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    importBtn:SetSize(70, 22)
-    importBtn:SetPoint("RIGHT", exportBtn, "LEFT", -4, 0)
-    importBtn:SetText(Nexus.Localization.Text("editor.button.import"))
-    importBtn:SetScript("OnClick", function() StaticPopup_Show("NEXUS_IMPORT_WISHLIST") end)
-
-    local planBtn = CreateFrame("Button", "NexusFlexiblePlanEntry", frame, "UIPanelButtonTemplate")
-    planBtn:SetSize(148, 22)
-    -- Above the Selected Echoes list it can replace, right-aligned with that
-    -- pane and Export: clear of the save-result line, its hover area, Assign
-    -- now, Import and Export in the row above.
-    planBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -34, -154)
-    planBtn:SetText(Nexus.Localization.Text("editor.button.plan_alternatives"))
-    planBtn:SetScript("OnClick", function() Nexus.WishlistEditor.OpenFlexiblePlanChooser() end)
-
     -- Tracking status: shows EXACTLY what the addon currently believes
     -- the active wishlist is, rather than a bare "no wishlist" that reads
     -- as "you have none" when really it can also mean "you have several
@@ -1936,28 +2009,24 @@ local function EnsureFrame()
         candidateButtons[i] = b
     end
 
-    -- Overlay controls, moved to the top-right where they're actually
-    -- visible instead of buried at the bottom of a long window.
-    local displayBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    displayBtn:SetSize(150, 22)
-    displayBtn:SetPoint("TOPRIGHT", -34, -66)
-    displayBtn:SetText(Nexus.Localization.Text("editor.button.display_settings"))
-    displayBtn:SetScript("OnClick", function(self) ToggleDisplayPopup(self) end)
-    displayBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.display_heading"), 1, 1, 1)
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.display_body_start"), 0.8, 0.8, 0.8, true)
-        GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.display_body_end"), 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    displayBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Options: the editor's one menu (M.OptionsMenuItems), where Display
+    -- Settings stood, under the reviewed name of an Options menu
+    -- (term.options). Named like the other editor controls.
+    frame._optionsBtn = CreateFrame("Button", "NexusWishlistEditorOptionsButton", frame,
+        "UIPanelButtonTemplate")
+    frame._optionsBtn:SetSize(110, 22)
+    frame._optionsBtn:SetPoint("TOPRIGHT", -34, -66)
+    frame._optionsBtn:SetText(Nexus.Localization.Text("term.options"))
+    frame._optionsBtn:SetScript("OnClick", function(self) M.ToggleOptionsMenu(self) end)
+    frame._optionsBtn:SetScript("OnEnter", function(self) M.OptionsTooltip(self) end)
+    frame._optionsBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     searchBox = CreateFrame("EditBox", "NexusEditorSearch", frame,
         "InputBoxTemplate")
-    -- 250 units (was 330) leave the locked-slot strip and its automation
-    -- caption room to the left of My Builds; see frame._fitAutoLock.
-    searchBox:SetSize(250, 22)
-    searchBox:SetPoint("TOPLEFT", 34, -126)
+    -- 190 units leave the locked-slot strip and its automation caption room
+    -- to the content's right edge beside the rail; see frame._fitAutoLock.
+    searchBox:SetSize(190, 22)
+    searchBox:SetPoint("TOPLEFT", 232, -126)
     searchBox:SetAutoFocus(false)
     searchBox:SetText(Controller.FilterState().search)
     searchBox:SetScript("OnTextChanged", function(self)
@@ -1989,20 +2058,17 @@ local function EnsureFrame()
         requestRefresh()
     end)
 
-    -- The native My Builds route is distinct from the Nexus Build Library
-    -- (the Explore tab above). It used to be hidden here, which made the
-    -- Plan footer's promise unreachable inside the real workspace.
-    frame._workspaceMyBuildsBtn = CreateFrame("Button", nil, frame,
+    -- The game's My Builds page, beside the save button and only while the
+    -- captured Saved Build holds no Echoes (M.RenderIntentControls): saving
+    -- Echoes into that Saved Build there is what makes assigning work. At
+    -- any other time it is a row of the Options menu.
+    frame._workspaceMyBuildsBtn = CreateFrame("Button", "NexusWishlistEditorMyBuildsButton", frame,
         "UIPanelButtonTemplate")
-    frame._workspaceMyBuildsBtn:SetSize(140, 22)
-    frame._workspaceMyBuildsBtn:SetPoint("TOPRIGHT", -34, -126)
+    frame._workspaceMyBuildsBtn:SetSize(140, 26)
+    frame._workspaceMyBuildsBtn:SetPoint("BOTTOMLEFT", 866, 24)
     frame._workspaceMyBuildsBtn:SetText(Nexus.Localization.Text("editor.button.my_builds_game"))
-    frame._workspaceMyBuildsBtn:SetScript("OnClick", function()
-        if Nexus.FullUIWorkspaces then
-            local ok, reason = Nexus.FullUIWorkspaces.OpenPlanAction("mybuilds")
-            if not ok then print("|cffffd200Nexus:|r " .. tostring(Nexus.UserText.Recognized(reason))) end
-        end
-    end)
+    frame._workspaceMyBuildsBtn:SetScript("OnClick", function() M.OpenPlanRoute("mybuilds") end)
+    frame._workspaceMyBuildsBtn:Hide()
     frame._workspaceMyBuildsBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.my_builds_heading"), 1, .82, .2)
@@ -2014,12 +2080,12 @@ local function EnsureFrame()
     end)
     -- Displayed item 3 (#173): the separate, default-OFF locked-slot
     -- automation option says what it is for without a hover. Its caption
-    -- ends 8 units left of My Builds (game) in the closed state, at every
+    -- ends at the content's right edge (My Builds stood there), at every
     -- slot count and Locked (n/m) width; its room is worked out from the same
     -- anchors (18-unit slots 4 apart, the checkbox 12 right of the last). The
     -- strip starts 12 units after the "Current class only" caption (never
-    -- right of the former x 540), so the caption has the room the narrower
-    -- search box leaves. The whole caption is shown on one line, else on up
+    -- right of x 678), so the caption has the room the narrower search box
+    -- leaves. The whole caption is shown on one line, else on up
     -- to three measured lines (as many 14-unit-high lines as fit 42 units
     -- beside the strip), else "Auto-manage locked slots" the same way; each
     -- shown form names locked slots. With no room for either beside the
@@ -2030,12 +2096,12 @@ local function EnsureFrame()
     local autoLockHit = Nexus.LayoutMetrics and Nexus.LayoutMetrics.FullTextTooltip
         and Nexus.LayoutMetrics.FullTextTooltip(autoLockLabel, frame) or nil
     -- The check box itself is placed here too: 12 units after the last slot
-    -- while that leaves it 8 units left of My Builds, otherwise closer (never
-    -- nearer than 6), so a long Locked (n/m) text or larger font cannot push
-    -- the box under My Builds while only its label is hidden. The Locked
-    -- (n/m) caption itself is the one part that grows with text: it is cut
-    -- (whole on its own hover) where the box would come nearer than 6 units
-    -- to the last slot, so the box ends 8 units left of My Builds at every
+    -- while that leaves it inside the content's right edge, otherwise closer
+    -- (never nearer than 6), so a long Locked (n/m) text or larger font
+    -- cannot push the box past that edge while only its label is hidden. The
+    -- Locked (n/m) caption itself is the one part that grows with text: it
+    -- is cut (whole on its own hover) where the box would come nearer than 6
+    -- units to the last slot, so the box ends inside that edge at every
     -- slot count and font size. _autoLockClear says whether it does.
     -- The caption's hover always repeats the whole current caption, cut or
     -- not: whether a cut shows depends on the client's width measurement,
@@ -2046,16 +2112,16 @@ local function EnsureFrame()
         local full = Nexus.Localization.Text("editor.label.autolock_full")
         local short = Nexus.Localization.Text("editor.label.autolock_short")
         local n = math.max(1, math.min(8, math.floor(tonumber(slots) or 6)))
-        local right = (tonumber(frame:GetWidth()) or 1040) - 34 - 140 - 8
+        local right = (tonumber(frame:GetWidth()) or 1040) - 34
         -- The strip's left edge: after the class filter's caption, as that
         -- caption is anchored (search box, 12, check box, -2), never right of
-        -- the former fixed x 540.
-        local origin = 540
+        -- x 678.
+        local origin = 678
         local okC, cw = pcall(classCheck.text.GetStringWidth, classCheck.text)
         cw = okC and tonumber(cw) or nil
         local sw, bw = tonumber(searchBox:GetWidth()), tonumber(classCheck:GetWidth())
         if cw and sw and bw then
-            origin = math.min(540, math.ceil(34 + sw + 12 + bw - 2 + cw + 12))
+            origin = math.min(678, math.ceil(232 + sw + 12 + bw - 2 + cw + 12))
         end
         lockedLabel:ClearAllPoints()
         lockedLabel:SetPoint("TOPLEFT", origin, -130)
@@ -2120,7 +2186,7 @@ local function EnsureFrame()
             -- its caption take their own line under the strip, from the
             -- strip's left edge, and the lists and their titles move down
             -- by that line (frame._applyContentDrop). The caption still
-            -- follows its box and ends 8 units left of My Builds.
+            -- follows its box and ends at the content's right edge.
             local top = 130 + math.max(22, lineHeight) + 4
             room = math.floor(right - (origin + 22 + 2))
             maxLines = 3
@@ -2143,13 +2209,20 @@ local function EnsureFrame()
     frame._fitAutoLock(6)
 
     local header = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    header:SetPoint("TOPLEFT", 34, -158)
+    -- Two lines over the Echo list, as wide as it is beside the rail; whole
+    -- on its hover where a longer or larger text does not fit them.
+    header:SetPoint("TOPLEFT", 232, -154)
+    header:SetSize(408, 24)
+    header:SetJustifyH("LEFT")
+    header:SetJustifyV("BOTTOM")
     header:SetText(Nexus.Localization.Text("editor.label.list_header"))
+    frame._listHeader = header
+    frame._listHeaderHit = Nexus.LayoutMetrics.FullTextTooltip(header, frame)
 
     -- Left: browsable catalog -----------------------------------------
     local leftArea = CreateFrame("Frame", nil, frame)
-    leftArea:SetPoint("TOPLEFT", 34, -180)
-    leftArea:SetSize(600, MAX_ROWS * ROW_HEIGHT)
+    leftArea:SetPoint("TOPLEFT", 232, -180)
+    leftArea:SetSize(408, MAX_ROWS * ROW_HEIGHT)
     frame._leftArea = leftArea
     leftArea:EnableMouseWheel(true)
     leftArea:SetScript("OnMouseWheel", function(_, delta)
@@ -2160,7 +2233,7 @@ local function EnsureFrame()
     rows = {}
     for i = 1, MAX_ROWS do
         local row = CreateFrame("Button", nil, leftArea)
-        row:SetSize(600, ROW_HEIGHT)
+        row:SetSize(408, ROW_HEIGHT)
         row:SetPoint("TOPLEFT", 0, -((i - 1) * ROW_HEIGHT))
         row:EnableMouse(true)
         row:EnableMouseWheel(true)
@@ -2176,7 +2249,7 @@ local function EnsureFrame()
 
         row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         row.text:SetPoint("LEFT", row.icon, "RIGHT", 8, 0)
-        row.text:SetSize(420, ROW_HEIGHT)
+        row.text:SetSize(250, ROW_HEIGHT)
         row.text:SetJustifyH("LEFT")
 
         row.status = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -2212,8 +2285,13 @@ local function EnsureFrame()
     end
 
     footerText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    footerText:SetPoint("BOTTOMLEFT", 34, 26)
+    footerText:SetPoint("BOTTOMLEFT", 232, 26)
     footerText:SetJustifyH("LEFT")
+    -- One line under the Echo list, ending before the save row; its hover
+    -- repeats it whole (RefreshView keeps the whole text for it).
+    footerText:SetSize(412, 14)
+    if type(footerText.SetWordWrap) == "function" then pcall(footerText.SetWordWrap, footerText, false) end
+    frame._footerHit = Nexus.LayoutMetrics.FullTextTooltip(footerText, frame)
 
     -- Right: pending picks ----------------------------------------------
     local pickTitle = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -2393,9 +2471,15 @@ local function EnsureFrame()
         divider:SetSize(1, 456)
         divider:SetPoint("TOPLEFT", 652, -180)
         frame._divider = divider
+        -- Between the rail and the editing side, the height of both.
+        local railEdge = frame:CreateTexture(nil, "ARTWORK")
+        railEdge:SetTexture(0.35, 0.35, 0.35, 0.65)
+        railEdge:SetSize(1, 598)
+        railEdge:SetPoint("TOPLEFT", 222, -62)
+        frame._railEdge = railEdge
     end)
 
-    -- The lists, their titles, Plan alternatives and the divider move down
+    -- The lists, their titles and the divider move down
     -- by `drop` units while the locked-slot caption has its own line
     -- (frame._fitAutoLock; 0 otherwise, the original places). Both lists
     -- are sized at refresh: the catalog to the whole rows above its former
@@ -2403,13 +2487,11 @@ local function EnsureFrame()
     frame._applyContentDrop = function(drop)
         drop = math.max(0, math.floor(tonumber(drop) or 0))
         header:ClearAllPoints()
-        header:SetPoint("TOPLEFT", 34, -158 - drop)
+        header:SetPoint("TOPLEFT", 232, -154 - drop)
         pickTitle:ClearAllPoints()
         pickTitle:SetPoint("TOPLEFT", 674, -158 - drop)
-        planBtn:ClearAllPoints()
-        planBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -34, -154 - drop)
         leftArea:ClearAllPoints()
-        leftArea:SetPoint("TOPLEFT", 34, -180 - drop)
+        leftArea:SetPoint("TOPLEFT", 232, -180 - drop)
         local pitch = frame._rowPitch or ROW_HEIGHT
         leftArea:SetHeight(math.max(1, math.min(MAX_ROWS, math.floor(
             (MAX_ROWS * ROW_HEIGHT - drop) / pitch))) * pitch)
@@ -2850,29 +2932,27 @@ local function RefreshView(catalogRevision)
         end
     end
 
-    if wishlistSwitchBtn then
-        if editingContext then
-            wishlistSwitchBtn:SetText(TF("editor.button.editing",
-                {name = DisplayUntrusted(editingContext.name, 1024, false) or T("editor.value.wishlist_fallback")}))
-        else
-            wishlistSwitchBtn:SetText(T("editor.button.new_wishlist_choose"))
-        end
-    end
-    M.RarityButtonState()
+    M.ReadRarityMode()
 
+    -- The name's place: a new Wishlist's name box, or the opened one's name.
     if wishlistNameLabel and wishlistNameBox then
         if editingContext then
             wishlistNameLabel:Hide()
             wishlistNameBox:Hide()
-            trackingText:Hide()
-            for _, b in ipairs(candidateButtons or {}) do b:Hide() end
+            frame._editingName:SetText(TF("editor.button.editing",
+                {name = DisplayUntrusted(editingContext.name, 1024, false) or T("editor.value.wishlist_fallback")}))
+            frame._editingName:Show()
+            frame._editingHit:Show()
         else
             wishlistNameLabel:Show()
             wishlistNameBox:Show()
-            trackingText:Hide()
-            for _, b in ipairs(candidateButtons or {}) do b:Hide() end
+            frame._editingName:Hide()
+            frame._editingHit:Hide()
         end
+        trackingText:Hide()
+        for _, b in ipairs(candidateButtons or {}) do b:Hide() end
     end
+    RenderWishlistRail()
 
     RefreshDisplayControls()
 
@@ -2941,6 +3021,7 @@ local function RefreshView(catalogRevision)
         first = N(math.min(scrollOffset + 1, #available)),
         last = N(math.min(#available, scrollOffset + catalogVisible)), total = N(#available)})
         .. "  \226\128\162  " .. TF("editor.label.catalog_footer_names", {count = N(uniqueAvailable)}))
+    footerText._nexusFullText = footerText:GetText()
 
     local list = {}
     local designedCount = 0
@@ -3181,8 +3262,10 @@ end
         applyBtn:SetText(saving and T("editor.button.saving") or saved and T("editor.button.saved") or label)
         if saving or blocked or saved then applyBtn:Disable() else applyBtn:Enable() end
         M.RenderIntentControls(applyBtn, saving or saved, blocked)
+        M.RenderSaveGuide(not (saving or saved) and blocked or nil, saving or saved)
         -- Every refresh, warm or not: the result row survives it unchanged.
-        M.RenderSaveResult()
+        M.RenderSaveResult(applyBtn)
+        M.RenderRailDraft()
     end
     M.RefreshApplyControl = RefreshTimerStatus
 
@@ -3589,6 +3672,65 @@ end
         else
             frame._saveChoice = Controller.SaveAndAssignTarget ~= nil and Controller.SaveAndAssignTarget() ~= nil
         end
+        M.UpdateSaveSteps()
+    end
+
+    -- The A + B prototype: Name, Pick Echoes and Save read as one path. A new
+    -- plan's three places carry their step numbers (the name label, the line
+    -- over the Echo list and a mark beside the save row); an opened Wishlist
+    -- has no name to type, so it shows none. The numbers are code-owned
+    -- digits beside the reviewed labels; no label is reworded. Also kept for
+    -- the step line (M.RenderSaveGuide): the captured Saved Build while the
+    -- cold refresh's own Slots observation shows it holds no Echoes, which
+    -- is why such a plan is saved unassigned (the controller's pure
+    -- DestinationPresentation, as the destination row reads it: no read is
+    -- added, and an unknown list is not called empty). Cold refresh path
+    -- only, with the intent choice above.
+    function M.UpdateSaveSteps()
+        local creating = not Controller.IsEditing()
+        wishlistNameLabel:SetText((creating and "1. " or "") .. T("editor.label.wishlist_name"))
+        -- The label is as wide as its text, up to 228 units (cut there at
+        -- the largest text sizes), and the box takes the rest of the name's
+        -- place, so it always ends 12 units before the Saved Build selector.
+        local okWidth, labelWidth = pcall(wishlistNameLabel.GetStringWidth, wishlistNameLabel)
+        labelWidth = math.min(228, math.ceil(okWidth and tonumber(labelWidth) or 102))
+        wishlistNameLabel:SetWidth(labelWidth)
+        wishlistNameBox:SetWidth(590 - 232 - 10 - labelWidth)
+        frame._listHeader:SetText((creating and "2. " or "") .. T("editor.label.list_header"))
+        if creating then frame._saveStepMark:Show() else frame._saveStepMark:Hide() end
+        local row = frame._destinationRow
+        local destination = row and Controller.DestinationPresentation(row._nexusEditorSlots, nil, row._nexusEditorSelected)
+        frame._emptyDestination = destination and destination.kind == "savedBuild"
+            and destination.empty == true and M.DestinationLabel(destination) or nil
+    end
+
+    -- The step line under the save row. While the controller blocks the
+    -- save, its reason in the words the button's hover has, read without a
+    -- hover. While nothing blocks it, an empty captured Saved Build is named
+    -- as the reason the plan is saved unassigned, with how to make it usable
+    -- on the hover.
+    -- `done`: a save is under way or was sent, and the result row speaks.
+    -- A line that is already shown is not set again.
+    function M.RenderSaveGuide(blocked, done)
+        local text = frame and frame._saveGuideText
+        if not text then return end
+        local line, detail
+        if blocked then
+            line = "|cffffd200" .. TF("editor.tooltip.apply_unavailable", {reason =
+                DisplayUntrusted(Nexus.UserText.Recognized(blocked), 1024, false) or T("editor.value.unknown_reason")}) .. "|r"
+        elseif not done and frame._emptyDestination then
+            line = TF("guide.body.target_c_empty", {build = frame._emptyDestination})
+            detail = T("guide.body.target_c_empty_save")
+        end
+        if text._nexusLine == line then return end
+        text._nexusLine = line
+        text._nexusFullText = line and detail and (line .. "\n" .. detail) or nil
+        text:SetText(line or "")
+        if line then
+            text:Show(); frame._saveGuideHit:Show()
+        else
+            text:Hide(); frame._saveGuideHit:Hide()
+        end
     end
 
     -- The primary action, as a label and the intent its click carries. A new
@@ -3637,16 +3779,21 @@ end
         if apply and theme and type(theme.SetPrimary) == "function" then theme.SetPrimary(apply, true) end
         local button = frame and frame._saveOnlyBtn
         if not (apply and button) then return end
+        -- The slot beside it holds one thing at a time: the Save changes
+        -- alternative while the draft has that choice; else My Builds (game)
+        -- while the captured Saved Build is empty, the one state in which
+        -- that page is what makes assigning work (M.UpdateSaveSteps).
         local choice = not saving and frame._saveChoice == true
+        local builds = frame._workspaceMyBuildsBtn
         if choice then
-            apply:SetWidth(188)
             button:SetText(M.SecondaryAction())
             button:Show()
             if blocked then button:Disable() else button:Enable() end
         else
-            apply:SetWidth(332)
             button:Hide()
         end
+        if not choice and frame._emptyDestination then builds:Show() else builds:Hide() end
+        apply:SetWidth((choice or builds:IsShown()) and 188 or 332)
     end
 
     -- The second line of the Save/Create confirmation: the planned count,
@@ -3908,10 +4055,10 @@ end
 
     function M.EnsureSaveResultRow()
         if not frame or frame._saveResultText then return end
-        -- Between the name field (create mode) and Import/Export, above the
-        -- locked strip; clear of the fixed list, footer and Save geometry.
+        -- Under the name row, above the search row and the locked strip;
+        -- clear of the fixed list, footer and Save geometry.
         local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        text:SetPoint("TOPLEFT", 400, -92)
+        text:SetPoint("TOPLEFT", 232, -98)
         text:SetSize(456, 18)
         text:SetJustifyH("LEFT")
         if type(text.SetWordWrap) == "function" then pcall(text.SetWordWrap, text, false) end
@@ -3941,7 +4088,7 @@ end
         frame._saveResultHover = hover
         local button = CreateFrame("Button", "NexusWishlistAssignNowButton", frame, "UIPanelButtonTemplate")
         button:SetSize(120, 20)
-        button:SetPoint("TOPLEFT", 736, -91)
+        button:SetPoint("TOPLEFT", 568, -97)
         button:SetText(T("editor.button.assign_now"))
         button:SetScript("OnClick", function() M.AssignNow() end)
         button:SetScript("OnEnter", function(self)
@@ -3958,11 +4105,37 @@ end
         Nexus.LayoutMetrics.ApplySessionFace(text)
         Nexus.LayoutMetrics.ApplySessionFace(button)
         frame._assignNowBtn = button
+        -- The step line under the save row and the save row's step number
+        -- (M.RenderSaveGuide, M.UpdateSaveSteps): one line in the margin
+        -- under the lists, from the editing side's left edge (design C's
+        -- message line). It has 774 units (its English is about 450), and
+        -- is whole on its hover where a larger text size still cuts it.
+        local guide = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        guide:SetPoint("BOTTOMLEFT", 232, 7)
+        guide:SetSize(774, 14)
+        guide:SetJustifyH("LEFT")
+        if type(guide.SetWordWrap) == "function" then pcall(guide.SetWordWrap, guide, false) end
+        guide:Hide()
+        frame._saveGuideText = guide
+        frame._saveGuideHit = Nexus.LayoutMetrics.FullTextTooltip(guide, frame)
+        frame._saveGuideHit:Hide()
+        local mark = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        mark:SetPoint("BOTTOMLEFT", 656, 31)
+        mark:SetText("3.")
+        mark:Hide()
+        frame._saveStepMark = mark
+        Nexus.LayoutMetrics.ApplySessionFace(guide)
     end
 
     -- Draw the current result (or none). Reading it changes nothing; a
     -- result the controller no longer considers current is not shown.
-    function M.RenderSaveResult()
+    -- `apply` (the refresh gives the save button): Assign now then stands
+    -- beside it (the A + B prototype), in the place of the Save changes
+    -- alternative, which a saved draft no longer offers, as that window's
+    -- next action. While that place is taken (that alternative, or My
+    -- Builds over an empty Saved Build), Assign now keeps its place beside
+    -- the result line.
+    function M.RenderSaveResult(apply)
         if not frame or not frame._saveResultText then return end
         local result = Controller.SaveResult and Controller.SaveResult(M.NameText()) or nil
         local text, hover, button = frame._saveResultText, frame._saveResultHover, frame._assignNowBtn
@@ -3974,7 +4147,23 @@ end
         end
         local line, detail = M.SaveResultLines(result)
         frame._saveResultDetail = detail
-        text:SetWidth(result.assignNow and 330 or 456)
+        local taken = (frame._saveOnlyBtn and frame._saveOnlyBtn:IsShown()) or frame._workspaceMyBuildsBtn:IsShown()
+        local beside = apply ~= nil and result.assignNow and not taken
+        if apply then
+            button:ClearAllPoints()
+            if beside then
+                apply:SetWidth(188)
+                button:SetPoint("BOTTOMLEFT", 866, 24)
+                button:SetSize(140, 26)
+            else
+                button:SetPoint("TOPLEFT", 568, -97)
+                button:SetSize(120, 20)
+            end
+            local theme = Nexus.Theme
+            if theme and type(theme.SetPrimary) == "function" then theme.SetPrimary(button, beside) end
+            frame._assignNowBeside = beside or nil
+        end
+        text:SetWidth(result.assignNow and not frame._assignNowBeside and 330 or 456)
         text:SetText(line)
         text:Show(); hover:Show()
         if result.assignNow then button:Show() else button:Hide() end

@@ -141,7 +141,8 @@ RECEIVER_PROBES = (
     {'id': 'usertext.glossary', 'key': 'usertext.body.glossary',
      'receiver': 'core/UserText.lua T.GLOSSARY (display-time field)',
      'code': 'return Nexus.UserText.GLOSSARY'},
-    # A lines = true template: the Reference window's Troubleshooting page, opened by H.Show and
+    # A lines = true template: the Reference window's Troubleshooting page, opened by H.Show, its
+    # manual shown in place by Show details (frame.details; a topic opens as its short article), and
     # read back from the FontStrings refresh() filled; then hidden again. The page is stored in
     # Help's part pool (frame.parts, part 1 being frame.body; each later part anchored TOPLEFT to
     # the BOTTOMLEFT of the one before; split only at line breaks, the boundary line feed not
@@ -150,10 +151,11 @@ RECEIVER_PROBES = (
     # receiver-error), joins their GetText with the boundary line feed, and decodes the client's
     # literal '||' (Help writes every '|' of a page that way) as the '|' the client shows.
     {'id': 'help.page_troubleshooting_body', 'key': 'help.body.troubleshooting_commands_2',
-     'receiver': 'ui/Help.lua H.Show("troubleshooting") -> every shown NexusHelpWindow.parts '
+     'receiver': 'ui/Help.lua H.Show("troubleshooting"), Show details -> every shown NexusHelpWindow.parts '
                  'FontString:GetText(), in order, the client escape || shown as |',
      'match': 'segment',
      'code': "local frame = Nexus.Help.Show('troubleshooting')\n"
+             "if not frame.detailsOpen then frame.details:GetScript('OnClick')(frame.details) end\n"
              "local pool = frame.parts or {frame.body}\n"
              "local out, hidden = {}, nil\n"
              "for i, fs in ipairs(pool) do\n"

@@ -75,8 +75,8 @@ end
 local function Unknown(row) return row.lockedEchoes==nil and row.lockedAuthorityProven~=true end
 
 -- 3 ordinary targets and 2 locked targets (the harness's locked pool).
-local MIXED={{200001,1,3},{200002,2,1},{200085,1,1,true},{200086,2,1,true}}
-local ORDINARY='200001:1:3,200002:2:1'
+local MIXED={{200001,1,30},{200002,2,1},{200085,1,1,true},{200086,2,1,true}}
+local ORDINARY='200001:1:30,200002:2:1'
 local LOCKED='200085:1:1,200086:2:1'
 
 -- 1. New -> new: exact ordinary and locked targets; the stored record keeps

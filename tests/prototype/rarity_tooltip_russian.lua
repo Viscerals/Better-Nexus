@@ -3,8 +3,10 @@
 -- left on the checked screens): the hover of Plan's "Auto-pick by rarity"
 -- button still read in English, "Use auto-pick instead of a Wishlist".
 --
--- TRACE at 640e19c3. The button (frame._rarityBtn) and the chooser's last
--- row (M.RarityModeRow) share one hover, WishlistRenderer.RarityTooltip: a
+-- TRACE at 640e19c3 (since then the A + B prototype made the choice one
+-- ticked row of Plan's Options menu, which has no hover of its own; the
+-- words below are still shown by the Play header). The button
+-- (frame._rarityBtn) and the chooser's last row shared one hover: a
 -- heading, the rule, the state's reason and the click line, with the exact
 -- destination in the click line. All four came from literals of
 -- ui/Readout.lua (RARITY), which had no catalog key, so every language saw
@@ -33,6 +35,10 @@
 -- Synthetic; no game client: the tooltip's width, wrapping, glyphs and face
 -- in the 3.3.5a client are native evidence this does not give.
 local V=dofile('tests/prototype/view_regression_support.lua')
+-- The A + B prototype: Plan's footer button for the mode is gone; the mode is a
+-- row of the editor's Options menu, driven here as the client's list drives a
+-- row (its click; its tooltipTitle and tooltipText on hover).
+local Options=dofile('tests/prototype/editor_options_support.lua')
 
 local failures={}
 local function check(ok,what,detail)
@@ -44,8 +50,7 @@ local realPrint=print
 local function Boot(language,o)
  o=o or {}
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil
- NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
- NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ NexusWishlistEditorRail=nil;NexusWishlistNameInput=nil
  print=realPrint
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
  if language then NexusDB={settings={uiLanguage=language}} end
@@ -131,18 +136,15 @@ local function Facts(L)
   'freeze='..tostring(s.autoFreeze),'banish='..tostring(s.autoBanish),'one='..Record(lw[1]),'two='..Record(lw[2]),
   'first='..Record(st.firstRunWishlist),'language='..tostring(s.uiLanguage)},' ')
 end
--- Plan open on a new draft, with its button and the chooser's row.
+-- Plan open on a new draft, with its Options row for the mode (design C: the
+-- Wishlist list beside it lists Wishlists only, so the mode has this one
+-- hover; the loops below still name a second control, which is absent).
 local function OpenPlan(L,tag)
  Nexus.WishlistEditor.NewWishlist();L.Advance(1)
  check(NexusEditorFrame~=nil and NexusEditorFrame:IsVisible(),tag..': fixture: Plan is open')
- local button=_G.NexusWishlistEditorRarityButton
- check(button~=nil and button:IsVisible(),tag..': fixture: Plan shows the auto-pick button')
- local sw=_G.NexusWishlistEditorSwitchButton
- if sw then sw:GetScript('OnClick')(sw) end
- local menu=_G.NexusWishlistEditorSwitchMenu
- local row=menu and menu.modeRow
- check(row~=nil and row:IsVisible(),tag..': fixture: the chooser shows the auto-pick row')
- return button,row
+ local button=Options.Widget('editor.button.rarity_mode')
+ check(button:IsVisible(),tag..': fixture: Plan\'s Options menu holds the auto-pick row')
+ return button
 end
 local function Same(lines,expected,what)
  local ok=#lines==#expected
@@ -203,7 +205,7 @@ do
  local L=Boot(nil)
  EnglishHover('English first run',L,EN.first_run,'off')
  -- Selected (nothing assigned on the first run, Auto OFF): the turn-off line.
- local button=_G.NexusWishlistEditorRarityButton
+ local button=Options.Widget('editor.button.rarity_mode')
  button:GetScript('OnClick')(button);L.Advance(1)
  check(Nexus.Store.Settings().autoPickLeveling==true,'English selected: fixture: the click selected the mode')
  Same(Hover(button),{EN.heading,EN.rule,EN.state.auto_off,EN.deselect},

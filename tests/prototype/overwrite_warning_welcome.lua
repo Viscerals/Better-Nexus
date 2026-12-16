@@ -101,7 +101,7 @@ H.Advance(5.01)
 C.setup(f.yes:IsEnabled() and f.no:IsEnabled(),'reading period ended')
 s=Snap();f.no:Click()
 local q=NexusQuickStart
-C.guard(not f:IsShown() and Welcome() and q.title and q.title:GetText()=='Nexus setup (information only)','after reading, Close declines to the information-only Welcome')
+C.guard(not f:IsShown() and Welcome() and q.title and q.title:GetText()=='Nexus setup','after reading, Close declines to the information-only Welcome')
 C.guard(Same(s) and not NexusDB.hasSeenQuickStart and NexusDB.overwriteWarnings==nil,'Close saves no seen, suppression or other data; Auto, actions and sends unchanged')
 local infoClose=Dismiss(q,'information-only')
 s=Snap();if infoClose then infoClose:Click() end

@@ -118,6 +118,16 @@ class ProvenanceTests(unittest.TestCase):
         # and every pack: 4279 each (25674 in all); 2026-12-05:
         # guide.body.wishlist_more leaves too: 4278 each (25668 in all).
         # Six unused Changelog strings then retire: 4272 each (25632 in all).
+        # 2026-12-14 (Settings in four sections): 3 more meanings, each with a
+        # draft entry in every pack: 4275 each (25650 in all); the 4 meanings
+        # only the paged window showed retire: 4271 each. The eight Orb draft entries
+        # then make 4279 each (25674 in all).
+        # 2026-12-14: eight labels of the Reference window's removed pager,
+        # window row and FAQ action retire: 4271 each (25626 in all).
+        # 2026-12-15 (private integration): the 7 entries of Community Builds on request: 4278 each (25668 in all).
+        # 2026-12-15 (recent Library list): the 4 entries of the older-builds chip: 4282 each (25692 in all).
+        # 2026-12-15 (Reference short topics): 3 entries retire and 16 are added: 4295 each (25770 in all).
+        # 2026-12-15 (Share minimum): its 1 entry: 4296 each (25776 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -128,9 +138,9 @@ class ProvenanceTests(unittest.TestCase):
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
         self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
-                         [("frFR", 4272), ("deDE", 4272), ("esES", 4272), ("plPL", 4272),
-                          ("ptBR", 4272), ("ruRU", 4272)])
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25632)
+                         [("frFR", 4296), ("deDE", 4296), ("esES", 4296), ("plPL", 4296),
+                          ("ptBR", 4296), ("ruRU", 4296)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25776)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

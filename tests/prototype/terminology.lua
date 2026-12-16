@@ -22,23 +22,22 @@ check(not all:find('TO SHED',1,true),'old main heading absent')
 -- The Reference page is the whole shown document (Help's part pool, read by
 -- the test-only V.HelpShown), not only its first FontString.
 local V=dofile('tests/prototype/view_regression_support.lua')
-SlashCmdList.NEXUS('reference');check(V.HelpShown(NexusHelpWindow):find('experimental',1,true),'help identifies experimental build')
+SlashCmdList.NEXUS('reference');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('experimental',1,true),'help identifies experimental build')
 local auto=Nexus.RecomputeStats().autoEnabled
-Nexus.Help.Show('rolling');check(V.HelpShown(NexusHelpWindow):find('Target 2/current 5 means 3 extras',1,true),'extra-copy definition in help')
+Nexus.Help.Show('rolling');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('Target 2/current 5 means 3 extras',1,true),'extra-copy definition in help')
 check(Nexus.RecomputeStats().autoEnabled==auto,'wording/navigation does not enable automation')
--- design/current "Nexus Setup Alternative": the Welcome's Help is the guided
--- setup coach; the long manual is its separately named Reference.
+-- design/current "Nexus Setup Alternative": Help on the setup surfaces is the
+-- guided setup coach. The A + B prototype, design A: the Welcome offers Set
+-- up Nexus and Close only; the coach and the Orb window stay rows of the
+-- panel's Options menu (Setup / Welcome; Orbs / Lost Memories under More
+-- help and windows), and the long manual, Reference, is not on the Welcome.
 Nexus.QuickStart.Show();local help,reference,orbs
-for _,f in ipairs(H.frames)do if f:GetParent()==NexusQuickStart then
- if f:GetText()=='Help: Guided setup'then help=f end
- if f:GetText()=='Reference'then reference=f end
- if f:GetText()=='Orbs / Lost Memories'then orbs=f end
-end end
-check(help and reference and orbs,'persistent help, Reference and Orb entry points in welcome')
+for _,item in ipairs(Nexus.Panel.MoreMenuItems())do if item.text=='Setup / Welcome'then help=item end end
+for _,item in ipairs(Nexus.Panel.MoreWindowsItems())do if item.text=='Orbs / Lost Memories'then orbs=item end end
+for _,f in ipairs(H.frames)do if f:GetParent()==NexusQuickStart and f:GetText()=='Reference' then reference=f end end
+check(help and orbs and not reference,'persistent help and Orb entry points in the Options menu, and no Reference in welcome')
 if NexusHelpWindow then NexusHelpWindow:Hide() end
-reference:Click();check(NexusHelpWindow:IsShown(),'real welcome Reference button opens the manual')
-NexusHelpWindow:Hide();Nexus.QuickStart.Show()
-help:Click();check(NexusGuidedSetup and NexusGuidedSetup:IsShown() and not NexusHelpWindow:IsShown(),'real welcome help button opens the guided setup coach, not the manual')
+help.func();check(NexusGuidedSetup and NexusGuidedSetup:IsShown() and not NexusHelpWindow:IsShown(),'the Setup / Welcome row opens the guided setup coach, not the manual')
 Nexus.GuidedSetupUI.Hide()
 -- Raw policy implementation is retained, not rewritten by display mapping.
 local raw='tight horizon';check(T.Message(raw)=='Few selections remain' and raw=='tight horizon','mapping leaves source reason unchanged')
@@ -875,8 +874,12 @@ do
  -- (2026-11-28: the 43 meanings of the auto-pick choice and the /nexus leveling lines, likewise: 4175.)
  -- (2026-11-30: 106 texts a session in another language showed in English (95 driven, 11 unreached Orb fallback siblings): 4281.)
  -- (2026-12-02: the retired "I already have a Saved Build" Welcome row: 4279.)
--- Six unused changelog keys were retired in the 9906 review, leaving 4272.
-check(#englishKeys==4272 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4272 keys, each with English')
+-- Six unused changelog keys were retired in the 9906 review, leaving 4272;
+-- Settings added three and retired four; Orbs added eight; Reference retired eight (4271);
+-- the seven of Community Builds on request make 4278; the four of the
+-- recent Library list make 4282; the Reference's short topics retire 3
+-- and add 16: 4295; the Share minimum text makes 4296.
+check(#englishKeys==4296 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4296 keys, each with English')
  local penv={};local pchunk=setfenv and setfenv(assert(loadfile('data/LocalizationPacks.lua')),penv) or assert(loadfile('data/LocalizationPacks.lua','t',penv));pchunk()
  local packData=penv.Nexus and penv.Nexus.LocalizationPacks
  check(count(penv)==1 and count(penv.Nexus)==1 and type(packData)=='table' and getmetatable(packData)==nil and count(packData)==6,'the pack data file sets one plain table of six packs and calls nothing')

@@ -15,6 +15,7 @@
 -- Synthetic offline evidence only; native NOT_RUN.
 local MODE=arg and arg[1]
 local S=dofile('tests/prototype/l10n_pseudo_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local checks=0
 local function check(v,m) assert(v,m);checks=checks+1 end
 
@@ -120,8 +121,12 @@ if MODE=='english' then
  for _=1,200 do H.Advance(.05,.05) end
  local f=assert(NexusCommunityBuildsFrame)
  check(f._titleText:GetText()=='Explore / Build Library','English title')
- check(f._syncBtn:GetText()=='Sync Now' and f._modeBtn:GetText()=='Sync mode...' and f._postBtn:GetText()=='Share Build','English action buttons')
- check(f._scopeBtn:GetText()=='All Shared' and f._myBuildsBtn:GetText()=='Mine','English scope buttons')
+ check(f._syncBtn:GetText()=='Sync Now' and f._detailsBtn:GetText()=='Show details' and f._optionsBtn:GetText()=='ACTIONS'
+  and f._modeBtn._label:GetText()=='Sync mode...' and f._postBtn._label:GetText()=='Share Build','English Sync strip and its menu rows')
+ -- The selected view is the gold one.
+ check(f._workspaceViews.builds:GetText()=='|cffffd200Builds|r' and f._workspaceViews.records:GetText()=='Records','English view switch: '..tostring(f._workspaceViews.builds:GetText())..' / '..tostring(f._workspaceViews.records:GetText()))
+ check(table.concat(LF.Labels(f),' | ')=='Current Class Only' and f._addFilterRows.qualified._label:GetText()=='Require both DPS records' and f._addFilterRows.mine._label:GetText()=='Mine',
+  'English filter chip and the "+" menu rows: '..table.concat(LF.Labels(f),' | '))
  check(f._sortToggle:GetText()=='Sort: Highest DPS','English sort label: '..tostring(f._sortToggle:GetText()))
  check(f._emptyState:GetText()=='No builds yet.\n\nPost a build from your active Echo Wishlist, or press Sync Now to find builds from other players.','English empty state')
  local st=f._detailPanel._nexusStatus
@@ -153,7 +158,7 @@ local ACCENT='Valentin\195\169'
 local LONG=string.rep('W',40)..'caf\195\169'..string.rep('M',35)
 local function Fixture()
  local fx=LB.New({players={
-  {name='PrototypeTester',class='MAGE',isLocal=true,variant=1,ordinary=20,locked=2,dps={dummy=61000,lk=62000},title='Tester shared build'},
+  {name='PrototypeTester',class='MAGE',isLocal=true,variant=1,ordinary=31,locked=2,dps={dummy=61000,lk=62000},title='Tester shared build'},
   {name=ACCENT,class='PRIEST',variant=2,ordinary=12,locked=0,dps={dummy=50000},title=LONG},
   {name='Shortname',class='WARRIOR',variant=3,ordinary=4,locked=0,title='Short build'},
  }})
@@ -245,7 +250,7 @@ end
 -- ---------------------------------------------------------------- missing-entry fallback
 if MODE=='fallback' then
  local entries=S.PseudoEntries()
- local REMOVED={'library.button.share_build','library.status.sync_listening','library.heading.browse_builds','sync.title.mode_dialog','library.status.sync_counts_idle','sync.label.mode_off'}
+ local REMOVED={'library.button.share_build','library.status.sync_listening','panel.button.details_show','sync.title.mode_dialog','library.status.sync_counts_idle','sync.label.mode_off'}
  for _,k in ipairs(REMOVED) do assert(entries[k],'pseudo entry '..k);entries[k]=nil end
  S.InstallBootHook(nil,entries)
  local H=BootWith(select(2,Fixture()))
@@ -253,9 +258,12 @@ if MODE=='fallback' then
  Nexus.CommunityBuilds.Show()
  for _=1,300 do H.Advance(.05,.05) end
  local f=assert(NexusCommunityBuildsFrame)
- check(f._postBtn:GetText()=='Share Build','fallback: removed button key shows exact English')
- check(f._browseLabel:GetText()=='BROWSE BUILDS','fallback: removed heading shows exact English')
- check(S.IsPseudo(f._modeBtn:GetText()),'fallback: a present key still shows the pack')
+ check(f._postBtn._label:GetText()=='Share Build','fallback: removed menu row key shows exact English')
+ check(f._detailsBtn:GetText()=='Show details','fallback: removed button key shows exact English')
+ check(S.IsPseudo(f._modeBtn._label:GetText()),'fallback: a present key still shows the pack')
+ -- The counters are in the opened Sync strip.
+ f._detailsBtn:Click()
+ check(S.IsPseudo(f._detailsBtn:GetText()),'fallback: a present key of the opened strip shows the pack')
  local status=f._syncStatusText:GetText()
  check(status:find(' bundled + ',1,true) and not S.IsPseudo(status:match('^[^\n]*')),
   'fallback: removed template renders its English template: '..status)
@@ -309,7 +317,24 @@ for _,t in ipairs(texts) do if t.text=='Tester shared build' then cards=cards+1 
 check(cards>=1,'the row shows the fixture title verbatim (default filter: current class only): '..cards)
 
 -- Hovers of every toolbar control and a row button (passive).
-for name,w in pairs({scope=f._scopeBtn,mine=f._myBuildsBtn,class=f._classDropBtn,qualified=f._qualifiedBox,
+check(LF.InForce(f,'class') and not LF.InForce(f,'qualified') and not LF.InForce(f,'mine'),'the default filter stands as a chip; the DPS-records requirement is off until chosen')
+for _,label in ipairs(LF.Labels(f)) do check(S.IsPseudo(label),'filter chip translated: '..label) end
+check(S.IsPseudo(f._workspaceViews.builds:GetText()) and S.IsPseudo(f._workspaceViews.records:GetText())
+ and S.IsPseudo(f._detailsBtn:GetText()) and S.IsPseudo(f._optionsBtn:GetText()),'view switch and Sync strip buttons translated')
+-- The two menus are frames of their own: opened, read, closed.
+f._addFilterBtn:Click()
+check(NexusClassDropPanel:IsShown() and S.IsPseudo(f._addFilterRows.mine._label:GetText()),'"+" menu opens with its translated row')
+Scan(NexusClassDropPanel,'"+" filter menu')
+f._addFilterBtn:Click()
+f._optionsBtn:Click()
+check(f._optionsPanel:IsShown() and S.IsPseudo(f._modeBtn._label:GetText()) and S.IsPseudo(f._postBtn._label:GetText()),'Sync strip menu opens with translated rows')
+Scan(f._optionsPanel,'Sync strip menu')
+f._optionsBtn:Click()
+check(not NexusClassDropPanel:IsShown() and not f._optionsPanel:IsShown(),'both menus closed again')
+-- The opened Sync strip (its counters) is translated too.
+f._detailsBtn:Click()
+check(S.IsPseudo(f._detailsBtn:GetText()) and f._syncStatusText:GetText():find(S.OPEN,1,true)~=nil,'opened Sync strip translated')
+for name,w in pairs({class=f._filterChips.class,qualified=f._filterChips.qualified,mine=f._addFilterRows.mine,
   sort=f._sortToggle,sync=f._syncBtn,mode=f._modeBtn,post=f._postBtn}) do
  local lines=TooltipOf(w,name)
  check(#lines>0 and AnyPseudo(lines),name..': tooltip lines reach GameTooltip translated')
@@ -364,10 +389,11 @@ check(status:IsShown() and status.kind=='unavailable' and status.title:GetText()
  and status.text:GetText()==L.Text('library.body.detail_not_in_library') and S.IsPseudo(status.text:GetText()),'not-in-library status translated (kind unavailable)')
 
 -- Mine scope (an explicit filter click; outside the passivity window).
-f._myBuildsBtn:Click()
+LF.Set(f,'mine',true)
 for _=1,300 do H.Advance(.05,.05) end
 Scan(f,'Mine scope',f)
-f._scopeBtn:Click()
+check(LF.InForce(f,'mine') and S.IsPseudo(LF.Labels(f)[#LF.Labels(f)]),'Mine stands as a translated chip')
+LF.Set(f,'mine',false)
 for _=1,200 do H.Advance(.05,.05) end
 
 -- Share form, its source and class menus.
@@ -406,8 +432,7 @@ StaticPopup_Hide('NEXUS_STOP_SHARING_BUILD')
 -- the next publication replaces it. The same click is made again to restore.
 do
  local frame=NexusCommunityBuildsFrame
- local box=frame._qualifiedBtn
- check(box and box:IsVisible() and box:IsEnabled(),'SETUP the real qualified-only check box')
+ check(frame:IsShown() and not LF.InForce(frame,'qualified'),'SETUP the real DPS-records filter, off until chosen')
  local function Settle()
   for _=1,4000 do
    local d=Nexus.CommunityBuilds.DiagnosticSnapshot()
@@ -416,13 +441,13 @@ do
   end
   error('the Community projection did not settle')
  end
- box:SetChecked(not box:GetChecked());box:Click()
+ LF.Toggle(frame,'qualified')
  local pending=frame._resultText:GetText()
  check(tostring(pending):find(S.OPEN..'Updating results...'..S.CLOSE,1,true)~=nil,
   'the pending result line shows its reviewed text: '..tostring(pending))
  Settle()
  check(not tostring(frame._resultText:GetText()):find('Updating results',1,true),'the published result replaces the pending line')
- box:SetChecked(not box:GetChecked());box:Click();Settle()
+ LF.Toggle(frame,'qualified');Settle()
 end
 
 -- Chat: a Copy refusal for a build still syncing is a real print path.

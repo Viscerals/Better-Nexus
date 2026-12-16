@@ -5,11 +5,16 @@
 --   ui/Panel.lua   the Options button's own OnClick script builds the item
 --                  list (M.MoreMenuItems, with M.MoreWindowsItems,
 --                  M.AutomationMenuItems, M.LanguageMenuItems,
---                  M.SessionMenuItems and the size, HUD and notice rows) and
---                  hands it to M.OpenMenu,
---   ui/Theme.lua   which hands it to Theme.OpenMenu (and the Appearance rows
---                  are Theme's own, taken into the same list),
+--                  M.SessionMenuItems and the size rows) and hands it to
+--                  M.OpenMenu,
+--   ui/Theme.lua   which hands it to Theme.OpenMenu,
 --   the client     Theme.OpenMenu gives the list to EasyMenu.
+--
+-- The A + B prototype's short menu: the Appearance, Display and Notices rows
+-- are no longer on this dropdown (each has its page of the Settings window,
+-- ui/SettingsWindow.lua, which reads them from M.MoreMenuItems(nil, true)),
+-- and the Automation flyout holds the session's Auto state and the four
+-- permissions that have a switch.
 --
 -- The static consumer receipt cannot follow this path (item tables in a list,
 -- a module return, another file); l10n_ui_panel reads the same item lists
@@ -68,8 +73,7 @@ local BUILDERS={
  {'More help and windows (M.MoreWindowsItems)','panel.menu.reference'},
  {'Session (M.SessionMenuItems)','panel.note.pause_scope'},
  {'Language (M.LanguageMenuItems)','panel.menu.language_title'},
- {'Automation (M.AutomationMenuItems, worded by ui/Readout.lua)','readout.menu.auto_reference'},
- {'Appearance (ui/Theme.lua)','theme.menu.opacity_default'},
+ {'Automation (M.AutomationMenuItems, worded by ui/Readout.lua)','readout.menu.auto_manage_tomes'},
 }
 local MISSING='panel.menu.auto_explained'
 
@@ -141,7 +145,7 @@ if check(#run.calls==1 and type(call.list)=='table','E1: one click gives the dro
  local rows=Rows(call.list)
  local levels={}
  for _,row in ipairs(rows) do levels[row.level]=(levels[row.level] or 0)+1 end
- check(#rows>=60 and (levels[1] or 0)>=15 and (levels[2] or 0)>=30,'E2: fixture: the menu has its rows and submenus',
+ check(#rows>=45 and (levels[1] or 0)>=15 and (levels[2] or 0)>=30,'E2: fixture: the menu has its rows and submenus',
   #rows..' rows, '..tostring(levels[1])..' top, '..tostring(levels[2])..' in submenus')
  local unmarked=Unmarked(rows)
  check(#unmarked==0,'E2: every row is marked text or a listed data row ('..#unmarked..')',unmarked[1])

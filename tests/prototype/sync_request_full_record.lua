@@ -84,7 +84,7 @@ assert(not submittedBeforeRequest,'the request was transmitted before the held r
 P.Until(function()return Requests()>requestsBefore end)
 P.Until(function()return P.Full(B,id)~=nil end)
 local row,source=P.Full(B,id),A.e.Nexus.BuildCatalog.Get(id)
-assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==3,'the exact three-copy record settles afterwards')
+assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==31,'the exact 31-copy record settles afterwards')
 assert(row.ownerKey==source.ownerKey and row.lastModified==source.lastModified and row.title==source.title,'owner, revision and title match the source')
 assert(full.accepted==1 and Stats().admissionResolved>=1,'one submission, by the ordinary deferred pump')
 assert(heldSubmissions>=1,'the send-order check observed the held record reaching the catalog')

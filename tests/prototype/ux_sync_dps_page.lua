@@ -130,18 +130,20 @@ local function Boot(configure,identity)
 end
 -- Owned and active Echo set for the next capture.
 local function UseEchoes(id)
- H.granted={['Synthetic page Echo '..(id-300000)]={{spellId=id,quality=2}}}
+ -- 31 owned copies of one Echo: the smallest loadout that may be shared.
+ local owned={};for i=1,31 do owned[i]={spellId=id,quality=2} end
+ H.granted={['Synthetic page Echo '..(id-300000)]=owned}
  H.locked={}
- H.perks.serverBuildSlots={[1]={name='Synthetic slot',verified=true,echoes={{spellId=id,quality=2,stacks=1,locked=false}}}}
+ H.perks.serverBuildSlots={[1]={name='Synthetic slot',verified=true,echoes={{spellId=id,quality=2,stacks=31,locked=false}}}}
  H.perks.serverActiveSlot=1
  H.Notify();A.Poll()
 end
 local combat={total=0}
 function combat:GetActor() return {total=self.total,Tempo=function() return 30 end} end
 function combat:GetCombatTime() return 30 end
-local function Capture(total)
+local function Fight(target,total)
  local realName=UnitName
- UnitName=function(unit) if unit=='target' then return 'Training Dummy' end;return realName(unit) end
+ UnitName=function(unit) if unit=='target' then return target end;return realName(unit) end
  UnitExists=function(unit) return unit=='target' end
  Details={GetCurrentCombat=function() return combat end};DETAILS_ATTRIBUTE_DAMAGE=1
  combat.total=total
@@ -150,6 +152,20 @@ local function Capture(total)
  local ok,err=pcall(D.OnCombatEnd)
  UnitName=realName
  return ok,err
+end
+-- Dual DPS (community_auto_share_dual_dps): the click-free page needs both
+-- of the character's bests recorded on it. Each capture here is therefore a
+-- Lich King fight first, whose record and page are held and send nothing,
+-- then the Training Dummy fight this test measures, which completes the
+-- pair. `pair` keeps the Lich King record and the wire position between the
+-- two fights.
+local pair={}
+local function Capture(total)
+ local ok,err=Fight('The Lich King',total)
+ if not ok then return ok,err end
+ for _=1,200 do H.Advance(.05,.05) end
+ pair.row,pair.sent=D.GetCurrentPersonalBest('lk'),#H.sent
+ return Fight('Training Dummy',total)
 end
 local function AutoSummary(since)
  for i=since+1,#summaries do if summaries[i].autoDps==true and not summaries[i].explicit then return summaries[i] end end
@@ -194,6 +210,7 @@ end
 local function Traffic(since,page,record)
  local out={list={},counts={},transfers={}}
  local transferId=RecordTransfer(record)
+ local pairId=RecordTransfer(pair.row)
  for i=since+1,#H.sent do
   local f=Fields(H.sent[i].text)
   local code,class,identity=f[1],nil,nil
@@ -205,7 +222,8 @@ local function Traffic(since,page,record)
    class=f[3]==page.id and 'page-WLRB' or 'other-WLRB'
    identity='build='..tostring(f[3])..' chunk='..tostring(f[5])
   elseif code=='WLD2' then
-   class=transferId~=nil and f[3]==transferId and 'record-WLD2' or 'other-WLD2'
+   class=transferId~=nil and f[3]==transferId and 'record-WLD2'
+    or pairId~=nil and f[3]==pairId and 'pair-WLD2' or 'other-WLD2'
    identity='sender='..tostring(f[2])..' transfer='..tostring(f[3])..' chunk='..tostring(f[4])..(#f>5 and ' with request context' or '')
    -- Chunks per transmission: a chunk index seen again starts another one,
    -- so a resend is never mixed into an earlier transmission.
@@ -355,9 +373,9 @@ end
 --  stated quality first, then the catalog's, then 0 (here 0, the value the
 --  stored page states; which list Copy read is not asserted).
 local function D23Row(id,count,quality,role) return {id=id,count=count,quality=quality,role=role} end
-local D23_RAW={D23Row(300001,1,nil,'ordinary'),D23Row(300003,1,nil,'locked')}
-local D23_PAGE={D23Row(300001,1,0,'ordinary'),D23Row(300003,1,0,'locked')}
-local D23_DRAFT={D23Row(300001,1,2,'ordinary'),D23Row(300003,1,0,'locked')}
+local D23_RAW={D23Row(300001,31,nil,'ordinary'),D23Row(300003,1,nil,'locked')}
+local D23_PAGE={D23Row(300001,31,0,'ordinary'),D23Row(300003,1,0,'locked')}
+local D23_DRAFT={D23Row(300001,31,2,'ordinary'),D23Row(300003,1,0,'locked')}
 -- D23: the controls of one pin. Its own known-good rows {ordinary, locked}
 -- must be accepted and every control {label, ordinary, locked} refused; a
 -- raise counts as not holding.
@@ -476,11 +494,12 @@ local function Report(tag,traffic)
  table.sort(summary)
  print('OBSERVED',tag,'packets since the capture',#traffic.list,table.concat(summary,' '))
 end
--- Any WLD2 in the window must be the captured record: its transfer identity,
--- and once reassembled its decoded fields. Silence is also acceptable.
+-- Any WLD2 in the window must be the captured record or the pair's Lich
+-- King record released with it: its transfer identity, and for the captured
+-- record, once reassembled, its decoded fields. Silence is also acceptable.
 local function RecordGuards(tag,traffic,transferId,record,page)
  local other=traffic.counts['other-WLD2'] or 0
- C.guard(other==0,tag..': every DPS record (WLD2) sent is the captured new best, by its transfer identity',other)
+ C.guard(other==0,tag..': every DPS record (WLD2) sent is the captured new best or the Lich King record of its pair, by its transfer identity',other)
  local sent=traffic.counts['record-WLD2'] or 0
  if sent==0 then
   print('OBSERVED',tag,'no WLD2 of the captured record in this window')
@@ -523,6 +542,12 @@ local function Run(tag,mode,configure,viaChoice,expectChoice,identity,boundary)
  local sent0,refused0=#H.sent,(S.Stats().modeRefused or 0)
  local ok,err=Capture(90000)
  C.setup(ok,tag..': fixture: the real combat end ran',err)
+ local alone=0
+ for i=sent0+1,pair.sent do
+  local code=Plain(H.sent[i].text):match('^(%u%u%u%w)|')
+  if code=='WLBI' or code=='WLRB' or code=='WLD2' then alone=alone+1 end
+ end
+ C.expect(type(pair.row)=='table' and alone==0,tag..': the Lich King record alone sends no summary, full record or DPS record',alone)
  local row=D.GetCurrentPersonalBest('dummy')
  C.setup(type(row)=='table' and row.dps==3000,tag..': fixture: the capture committed a new personal best',row and row.dps)
  Until(2000,function() return AutoSummary(0)~=nil end)
@@ -665,19 +690,19 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
  C.guard(#payloads>0 and type(first)=='table' and type(first.e)=='table' and #first.e==1
   and type(first.lk)=='table' and #first.lk==1,
   'D23: decoded real record carries ordinary and nonempty locked Echoes')
- -- Wire fields of that original unsolicited record (GUARD). CommitSession
- -- serialized it before its retained page commit, with no verified page of
- -- this set in the fresh catalog, so b is absent (never inferred from the
- -- page that exists later); r, l and u are the captured realm, level and
+ -- Wire fields of that original unsolicited record (GUARD). Dual DPS: the
+ -- record is first serialized when its pair releases it, with its page
+ -- committed and verified, so b is that page (before, it left ahead of the
+ -- page commit, with no b); r, l and u are the captured realm, level and
  -- duration under Sync's normalization.
  C.setup(type(row.realm)=='string' and tonumber(row.level)==H.playerLevel and tonumber(row.duration)~=nil,
   'D23: the captured row carries its realm, level and duration',printable(row.realm))
- local wireOk,wireWhy=RecordWireFields(first,row,nil)
+ local wireOk,wireWhy=RecordWireFields(first,row,page.id)
  print('OBSERVED','D23','wire r='..printable(first and first.r),'l='..printable(first and first.l),
   'u='..printable(first and first.u),'b='..printable(first and first.b))
- C.guard(wireOk,'D23: the original record carries the captured realm, level and duration and no b',wireWhy)
- local wrong=RecordWireControls(first,row,nil,page.id)
- C.guard(#wrong==0,'D23: the wire-field oracle refuses missing, changed or mistyped r/l/u and an unexpected b',table.concat(wrong,'; '))
+ C.guard(wireOk,'D23: the original record carries the captured realm, level and duration, and b is its verified page',wireWhy)
+ local wrong=RecordWireControls(first,row,page.id)
+ C.guard(#wrong==0,'D23: the wire-field oracle refuses missing, changed or mistyped r/l/u and a missing or wrong b',table.concat(wrong,'; '))
 
  -- A weaker best for a different exact set is saved locally, but never
  -- handed to automatic egress or automatic page creation.
@@ -706,37 +731,37 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
  -- the literal pins (D23_RAW, D23_PAGE, D23_DRAFT) are checked independently.
  -- Each pin first accepts its own known-good rows and refuses same-count
  -- controls that the existing count checks accept.
- local RAW_O,RAW_L={{spellId=300001,count=1}},{{spellId=300003,count=1}}
+ local RAW_O,RAW_L={{spellId=300001,count=31}},{{spellId=300003,count=1}}
  D23Controls('raw',D23_RAW,{RAW_O,RAW_L},{
   {'a wrong ID',{{spellId=300002,count=1}},RAW_L},
   {'wrong copies',{{spellId=300001,count=2}},RAW_L},
   {'a stated quality 0 where the raw form states none (ABSENT vs 0)',{{spellId=300001,quality=0,count=1}},RAW_L},
   {'a stated quality 2 in the raw locked list',RAW_O,{{spellId=300003,quality=2,count=1}}},
   {'swapped roles',RAW_L,RAW_O},
-  {'a locked marker in the ordinary list',{{spellId=300001,count=1,locked=true}},RAW_L},
+  {'a locked marker in the ordinary list',{{spellId=300001,count=31,locked=true}},RAW_L},
   {'an ordinary marker in the locked list',RAW_O,{{spellId=300003,count=1,sourceRole='ordinary'}}},
   {'a missing locked list',RAW_O,nil},
-  {'a non-dense ordinary list',{[2]={spellId=300001,count=1}},RAW_L},
+  {'a non-dense ordinary list',{[2]={spellId=300001,count=31}},RAW_L},
   {'an invalid count',{{spellId=300001,count=0}},RAW_L}})
- local PAGE_O,PAGE_L={{spellId=300001,quality=0,stacks=1}},{{spellId=300003,quality=0,stacks=1,locked=true}}
+ local PAGE_O,PAGE_L={{spellId=300001,quality=0,stacks=31}},{{spellId=300003,quality=0,stacks=1,locked=true}}
  D23Controls('canonical page',D23_PAGE,{PAGE_O,PAGE_L},{
   {'a missing stored locked list',PAGE_O,nil},
   {'an empty stored locked list',PAGE_O,{}},
   {'a non-dense stored locked list',PAGE_O,{[2]={spellId=300003,quality=0,stacks=1,locked=true}}},
   {'a second stored locked row',PAGE_O,{PAGE_L[1],{spellId=300002,quality=0,stacks=1,locked=true}}},
-  {'an absent ordinary quality (ABSENT vs 0)',{{spellId=300001,stacks=1}},PAGE_L},
+  {'an absent ordinary quality (ABSENT vs 0)',{{spellId=300001,stacks=31}},PAGE_L},
   {'an absent locked quality (ABSENT vs 0)',PAGE_O,{{spellId=300003,stacks=1,locked=true}}},
-  {'a wrong canonical ordinary quality (the catalog 2)',{{spellId=300001,quality=2,stacks=1}},PAGE_L},
+  {'a wrong canonical ordinary quality (the catalog 2)',{{spellId=300001,quality=2,stacks=31}},PAGE_L},
   {'a wrong canonical locked quality (the catalog 2)',PAGE_O,{{spellId=300003,quality=2,stacks=1,locked=true}}},
   {'a wrong ID',{{spellId=300002,quality=0,stacks=1}},PAGE_L},
   {'wrong copies',PAGE_O,{{spellId=300003,quality=0,stacks=2,locked=true}}},
-  {'swapped roles',{{spellId=300003,quality=0,stacks=1}},{{spellId=300001,quality=0,stacks=1,locked=true}}}})
- local DRAFT_O={{spellId=300001,quality=2,stacks=1,sourceRole='ordinary'}}
+  {'swapped roles',{{spellId=300003,quality=0,stacks=1}},{{spellId=300001,quality=0,stacks=31,locked=true}}}})
+ local DRAFT_O={{spellId=300001,quality=2,stacks=31,sourceRole='ordinary'}}
  local DRAFT_L={{spellId=300003,quality=0,stacks=1,locked=true,sourceRole='locked'}}
  D23Controls('copied draft',D23_DRAFT,{DRAFT_O,DRAFT_L},{
-  {'a missing copied ordinary quality',{{spellId=300001,stacks=1,sourceRole='ordinary'}},DRAFT_L},
-  {'the canonical 0 instead of the copied ordinary quality 2',{{spellId=300001,quality=0,stacks=1,sourceRole='ordinary'}},DRAFT_L},
-  {'a wrong copied ordinary quality 3',{{spellId=300001,quality=3,stacks=1,sourceRole='ordinary'}},DRAFT_L},
+  {'a missing copied ordinary quality',{{spellId=300001,stacks=31,sourceRole='ordinary'}},DRAFT_L},
+  {'the canonical 0 instead of the copied ordinary quality 2',{{spellId=300001,quality=0,stacks=31,sourceRole='ordinary'}},DRAFT_L},
+  {'a wrong copied ordinary quality 3',{{spellId=300001,quality=3,stacks=31,sourceRole='ordinary'}},DRAFT_L},
   {'a missing copied locked quality',DRAFT_O,{{spellId=300003,stacks=1,locked=true,sourceRole='locked'}}},
   {'the earlier unsupported locked quality 2',DRAFT_O,{{spellId=300003,quality=2,stacks=1,locked=true,sourceRole='locked'}}},
   {'a wrong ID',{{spellId=300002,quality=2,stacks=1,sourceRole='ordinary'}},DRAFT_L},
@@ -746,10 +771,10 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
   {'a locked row marked ordinary',DRAFT_O,{{spellId=300003,quality=0,stacks=1,sourceRole='ordinary'}}}})
  local captured,whyCaptured=D23Exact(row.echoes,row.lockedEchoes)
  print('OBSERVED','D23','captured rows='..D23Text(captured))
- C.setup(captured~=nil and expectedOrdinary=='300001x1' and expectedLocked=='300003x1',
-  'D23: the captured record holds ordinary 300001 x1 and locked 300003 x1',printable(whyCaptured or D23Text(captured)))
+ C.setup(captured~=nil and expectedOrdinary=='300001x31' and expectedLocked=='300003x1',
+  'D23: the captured record holds ordinary 300001 x31 and locked 300003 x1',printable(whyCaptured or D23Text(captured)))
  local okCapture,whyCapture=D23Match(row.echoes,row.lockedEchoes,D23_RAW)
- C.guard(okCapture,'D23: raw pin: the captured record states ordinary 300001 x1 and locked 300003 x1 with quality ABSENT (DpsCapture snapshots carry IDs and counts only)',whyCapture)
+ C.guard(okCapture,'D23: raw pin: the captured record states ordinary 300001 x31 and locked 300003 x1 with quality ABSENT (DpsCapture snapshots carry IDs and counts only)',whyCapture)
  local okWire,whyWire=#payloads>0,'no complete transmission'
  local okWireRaw,whyWireRaw=okWire,whyWire
  for _,payload in ipairs(payloads) do
@@ -759,7 +784,7 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
   if not same then okWireRaw,whyWireRaw=false,detail end
  end
  C.guard(okWire,'D23: every decoded WLD2 carries exactly the captured ordinary and locked rows (ID, copies, role and quality, each exactly)',whyWire)
- C.guard(okWireRaw,'D23: raw pin: every decoded WLD2 states ordinary 300001 x1 and locked 300003 x1 with quality ABSENT',whyWireRaw)
+ C.guard(okWireRaw,'D23: raw pin: every decoded WLD2 states ordinary 300001 x31 and locked 300003 x1 with quality ABSENT',whyWireRaw)
  local senderOwner=Nexus.Identity.VerifiedOwnerKey(row)
  C.setup(senderOwner~=nil and senderOwner==Nexus.Identity.OwnerKey(SUPPORTED.name,GetRealmName()),
   'D23: the captured record has its sender\'s verified owner',senderOwner)
@@ -787,11 +812,11 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
  local okDps,whyDps=D23Match(received and received.echoes,received and received.lockedEchoes,captured)
  C.guard(okDps,'D23: the received DPS record holds exactly the captured ordinary and locked rows (ID, copies, role and quality, each exactly)',whyDps)
  local okDpsRaw,whyDpsRaw=D23Match(received and received.echoes,received and received.lockedEchoes,D23_RAW)
- C.guard(okDpsRaw,'D23: raw pin: the received DPS record states ordinary 300001 x1 and locked 300003 x1 with quality ABSENT',whyDpsRaw)
+ C.guard(okDpsRaw,'D23: raw pin: the received DPS record states ordinary 300001 x31 and locked 300003 x1 with quality ABSENT',whyDpsRaw)
  local pageLocked=stored and stored.lockedEchoes
  local okPage,whyPage=D23Match(stored and stored.echoes,pageLocked,D23_PAGE)
  print('OBSERVED','D23','page locked list='..printable(type(pageLocked)=='table' and #pageLocked or pageLocked),'page rows='..printable(whyPage))
- C.guard(okPage,'D23: canonical page pin: the stored page states both lists, dense, each one exact row: ordinary 300001 x1 and locked 300003 x1 at quality 0 (the canonical default; not an unknown sentinel, not owned Common)',whyPage)
+ C.guard(okPage,'D23: canonical page pin: the stored page states both lists, dense, each one exact row: ordinary 300001 x31 and locked 300003 x1 at quality 0 (the canonical default; not an unknown sentinel, not owned Common)',whyPage)
  local receivedOwner=received and Nexus.Identity.VerifiedOwnerKey(received)
  local pageOwner=stored and Nexus.Identity.VerifiedOwnerKey(stored)
  print('OBSERVED','D23','received verified owner='..printable(receivedOwner),'page verified owner='..printable(pageOwner))
@@ -869,7 +894,7 @@ C.scenario('D23 unsolicited locked record, nonwinning set and WLD2-only receiver
    okDraft,whyDraft=D23Match(pendingList,lockList,D23_DRAFT)
   end
   C.guard(okDraft and draft.fulfilled==0,
-   'D23: copied draft pin: exactly ordinary 300001 x1 quality 2 (catalog-enriched) and locked 300003 x1 quality 0 (canonical), each in its own role, no fulfilled target',
+   'D23: copied draft pin: exactly ordinary 300001 x31 quality 2 (catalog-enriched) and locked 300003 x1 quality 0 (canonical), each in its own role, no fulfilled target',
    printable(whyDraft)..' fulfilled='..printable(draft.fulfilled))
   local function Only(list) return type(list)=='table' and #list==1 and type(list[1])=='table' and list[1] or nil end
   local draftOrdinary,draftLocked,pageLockedRow=Only(pendingList),Only(lockList),Only(pageLocked)
@@ -932,7 +957,8 @@ C.scenario('D23B a better best on the same Echo set links its verified page',fun
   return
  end
  local sent1=#H.sent
- ok,err=Capture(120000)
+ -- The pair is already shared: one better Training Dummy fight.
+ ok,err=Fight('Training Dummy',120000)
  C.setup(ok,'D23B: second qualifying capture completed',err)
  local second=D.GetCurrentPersonalBest('dummy')
  local better=type(second)=='table' and second.dps==4000 and second.fingerprint==row.fingerprint
@@ -1022,8 +1048,8 @@ end)
 C.scenario('HELP the share sentence is qualified',function()
  Boot()
  Nexus.Help.Show('sharing')
- -- The whole shown Sharing page (all of Help's parts, V.HelpShown).
- local help=(NexusHelpWindow and V.HelpShown(NexusHelpWindow) or ''):gsub('%s+',' ')
+ -- The whole shown Sharing page (its complete text after Show details, V.HelpShown).
+ local help=(NexusHelpWindow and V.HelpShown(V.HelpExpand(NexusHelpWindow)) or ''):gsub('%s+',' ')
  C.expect(help:find('Sharing a build always needs your click',1,true)==nil,'HELP: the false categorical claim is gone')
  C.expect(help:find('Your own Share actions need your click',1,true)~=nil
   and help:find('an eligible new character best for Training Dummy or Lich King may send without a click',1,true)~=nil

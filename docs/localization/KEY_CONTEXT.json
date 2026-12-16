@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4272,
+    "declaredKeys": 4296,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -44,13 +44,28 @@
       "guide.body.welcome_paths_existing_desc",
       "guide.body.wishlist_more",
       "guide.title.welcome_paths_existing_title",
+      "help.body.topic_faq_1",
+      "help.body.topic_faq_2",
+      "help.button.assign_wishlist",
+      "help.button.next",
+      "help.button.previous",
+      "help.button.setup_checklist",
+      "help.button.start_page",
+      "help.button.topic_faq",
+      "help.button.wishlist_editor",
+      "help.heading.open_window",
+      "help.label.reference_note",
       "readout.menu.tomes",
       "release_note.body.close_keeps_run",
       "release_note.body.start_once_approves",
       "release_note.body.target_change_pauses",
       "release_note.body.targets_protected",
       "release_note.body.unproven_completion_paused",
-      "release_note.heading.optional_orb_refinement"
+      "release_note.heading.optional_orb_refinement",
+      "settings.button.next",
+      "settings.button.previous",
+      "settings.label.long_setting",
+      "settings.note.hover_explanation"
     ],
     "rule": "semantic keys deliberately removed from the declarations: each a valid key, listed once in ascending order, never an active declaration. The opt-in diagnostics report a pack entry for a listed key as obsolete and any other unknown pack key as an orphan; the strict gate still refuses both as orphan-entry, and neither counts toward the active keys",
     "checkedBy": "tools/l10n_catalog.py registry_catalog_diagnostics",
@@ -7583,7 +7598,7 @@
     {
       "key": "help.body.faq_auto_answer",
       "kind": "block",
-      "english": "Auto OFF: Nexus only recommends and you choose. Auto ON: your enabled actions may Take, Banish, Reroll and Freeze for you, and may save a better finished run over your Saved Build. Every permission and its current value: Options > Auto explained, or the Auto tab above.",
+      "english": "Auto OFF: Nexus only recommends and you choose. Auto ON: your enabled actions may Take, Banish, Reroll and Freeze for you, and may save a better finished run over your Saved Build. Every permission and its current value: Options > Auto explained, or the Auto topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "The answer under its FAQ question (help.label.faq_auto_question), shown in white. Do not add blank lines (a blank line would start a new question). Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -7594,7 +7609,7 @@
     {
       "key": "help.body.faq_auto_off_sync_answer",
       "kind": "text",
-      "english": "No. Sync has its own mode (Automatic, Manual or Off) in Sync settings; see the Sharing tab.",
+      "english": "No. Sync has its own mode (Automatic, Manual or Off) in Sync settings; see the Sharing topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "The answer under its FAQ question (help.label.faq_auto_off_sync_question), shown in white. Do not add blank lines (a blank line would start a new question). Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -7616,7 +7631,7 @@
     {
       "key": "help.body.faq_next_answer",
       "kind": "block",
-      "english": "Follow the step the panel shows, or Setup / Welcome (button above): it opens the guide at the step you left. Opening it changes nothing.",
+      "english": "Follow the step the panel shows, or Setup / Welcome (button in this window): it opens the guide at the step you left. Opening it changes nothing.",
       "placeholders": [],
       "group": "help",
       "meaning": "The answer under its FAQ question (help.label.faq_next_question), shown in white. Do not add blank lines (a blank line would start a new question). Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -7660,7 +7675,7 @@
     {
       "key": "help.body.faq_which_wishlist_answer",
       "kind": "block",
-      "english": "The Wishlist line on the panel is the assigned Wishlist of your active Saved Build. A Wishlist you only selected, an example, or a Community build marked Preview is not used for rolling until you assign it in the Echo Journal chooser (Assign Wishlist... above).",
+      "english": "The Wishlist line on the panel is the assigned Wishlist of your active Saved Build. A Wishlist you only selected, an example, or a Community build marked Preview is not used for rolling until you assign it in the Echo Journal chooser (Assign Wishlist... under Plan on the Nexus panel).",
       "placeholders": [],
       "group": "help",
       "meaning": "The answer under its FAQ question (help.label.faq_which_wishlist_question), shown in white. Do not add blank lines (a blank line would start a new question). Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8267,7 +8282,7 @@
     {
       "key": "help.body.sharing_library_steps_1",
       "kind": "block",
-      "english": "1. Click Explore on the Nexus panel, then Build Library. Use the scope buttons to switch between All Shared and Mine (your Saved Builds and shared listings; not the game's My Builds page). If the Build Library is taller than your screen (for example with large text), its content scrolls: use the bar at its right edge, or the mouse wheel over the window outside the build list and the build details, which scroll on their own.",
+      "english": "1. Click Explore on the Nexus panel, then Build Library. Use the + menu to add the Mine filter (your Saved Builds and shared listings; not the game's My Builds page); click that filter to take it off and return to All Shared. If the Build Library is taller than your screen (for example with large text), its content scrolls: use the bar at its right edge, or the mouse wheel over the window outside the build list and the build details, which scroll on their own.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 1 of 5 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8278,7 +8293,7 @@
     {
       "key": "help.body.sharing_library_steps_2",
       "kind": "block",
-      "english": "2. Require both DPS records: when checked, only builds with both a Training Dummy and a Lich King record that this client holds are listed. When unchecked, that requirement is off; other filters still apply. A record shows what this client holds. It is not build quality, outside verification, or finished Sync. While a filter change is applied, the list says Updating results...",
+      "english": "2. Require both DPS records: while this filter is on, only builds with both a Training Dummy and a Lich King record that this client holds are listed. Click it to take it off (the + menu puts it back); that requirement is then off, and other filters still apply. A record shows what this client holds. It is not build quality, outside verification, or finished Sync. While a filter change is applied, the list says Updating results...",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 2 of 5 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8366,7 +8381,7 @@
     {
       "key": "help.body.sharing_sync_sends_1",
       "kind": "block",
-      "english": "What Sync sends: your saved Sync mode decides. To choose it, click Sync mode... beside Sync Now in the Build Library, pick Automatic, Manual or Off, and click Apply. Opening it, Cancel, X, Escape and closing the Build Library change nothing. Apply saves only your choice for this account and sends nothing by itself. After Apply Automatic, normal background Sync can start later, including a pending login request.",
+      "english": "What Sync sends: your saved Sync mode decides. To choose it, click ACTIONS beside Sync Now in the Build Library, then Sync mode..., pick Automatic, Manual or Off, and click Apply. Opening it, Cancel, X, Escape and closing the Build Library change nothing. Apply saves only your choice for this account and sends nothing by itself. After Apply Automatic, normal background Sync can start later, including a pending login request.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 1 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8421,7 +8436,7 @@
     {
       "key": "help.body.sharing_sync_sends_6",
       "kind": "block",
-      "english": "In every mode Nexus joins its hidden Sync chat channel and can receive what others send. Changing the mode cannot recall anything already sent; work that was waiting follows the new mode when it would be sent.\nWhen a newer best replaces an automatic Record Loadout page, Nexus removes the old page on this client only. It sends no removal, so players who already received the page keep it.",
+      "english": "In every mode Nexus joins its hidden Sync chat channel and can receive what others send. One exception, described below: Load Community Builds only when I ask. Changing the mode cannot recall anything already sent; work that was waiting follows the new mode when it would be sent.\nWhen a newer best replaces an automatic Record Loadout page, Nexus removes the old page on this client only. It sends no removal, so players who already received the page keep it.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 6 of 6 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8498,7 +8513,7 @@
     {
       "key": "help.body.start_first_task",
       "kind": "block",
-      "english": "Start here: Setup / Welcome opens Guided setup at the step you left. Click it above to begin; that is the first task, and opening it never turns Auto ON. It is also in the Options menu on the Nexus panel (Options > Setup / Welcome), and Help in each Nexus window, /nexus guide, /nexus help and /nexus tutorial open it too. You do not need the rest of this page to start.",
+      "english": "Start here: Setup / Welcome opens Guided setup at the step you left. Click it in this window to begin; that is the first task, and opening it never turns Auto ON. It is also in the Options menu on the Nexus panel (Options > Setup / Welcome), and Help in each Nexus window, /nexus guide, /nexus help and /nexus tutorial open it too. You do not need the rest of this page to start.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8575,7 +8590,7 @@
     {
       "key": "help.body.start_reference_later",
       "kind": "block",
-      "english": "Reference for later: the page buttons above open any page directly; Reference in a Nexus window opens its own page here.",
+      "english": "Reference for later: the topic list opens any page directly; Reference in a Nexus window opens its own page here.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8652,10 +8667,10 @@
     {
       "key": "help.body.topic_about_1",
       "kind": "text",
-      "english": "Where the rolling engine comes from, compatibility notes and the advanced commands.",
+      "english": "Your installed Nexus version and build:",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete.",
+      "meaning": "About, lead-in line ending with a colon: the next line, added by code, is the exact installed version and build.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8663,32 +8678,10 @@
     {
       "key": "help.body.topic_about_2",
       "kind": "block",
-      "english": "Advanced commands are troubleshooting tools, not generic fixes. Opening the Log viewer shows what Nexus recorded and changes nothing by itself.",
+      "english": "The Log viewer shows what Nexus recorded. Opening it changes nothing.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
-      "consumer": "Reference window (the read-only Nexus manual), topic card body",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.body.topic_faq_1",
-      "kind": "text",
-      "english": "Short answers to common questions: what to do next, which Wishlist is used, Auto, Sync, pausing or hiding.",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete.",
-      "consumer": "Reference window (the read-only Nexus manual), topic card body",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.body.topic_faq_2",
-      "kind": "text",
-      "english": "Reading this page changes nothing. Close or Escape takes you back.",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete.",
+      "meaning": "About, second paragraph: what the Log viewer button under the heading opens, and that opening it has no effect. Log viewer as the pack's own settings.button.log_viewer.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8707,10 +8700,10 @@
     {
       "key": "help.body.topic_orbs_2",
       "kind": "text",
-      "english": "Opening the window or Help spends nothing. Closing the window does not stop a run: use Stop.",
+      "english": "Start spends Orbs until the Wishlist is complete, the run can't continue, or you press Stop. Redraws can cost extra Orbs.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete.",
+      "meaning": "Orbs, second paragraph, a spending warning that must stay complete: Start keeps spending Orbs until one of three ends, and a redraw of an offer can cost more Orbs. Start and Stop are the pack's own button labels.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8718,10 +8711,10 @@
     {
       "key": "help.body.topic_rolling_1",
       "kind": "block",
-      "english": "Auto OFF: Nexus only recommends. Auto ON: it may Take, Banish, Reroll and Freeze for you, and may replace your active Saved Build with a better finished run.",
+      "english": "Auto starts off each session. Turn it on from the Nexus panel.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Auto, first paragraph: Auto is off at the start of every session; the player turns it on with the Auto button on the Nexus panel.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8729,10 +8722,10 @@
     {
       "key": "help.body.topic_rolling_2",
       "kind": "block",
-      "english": "Auto starts OFF each session. Turn it ON only with the Auto button on the Nexus panel, after its warning. Automation settings shows each permission.",
+      "english": "Auto can overwrite your active Saved Build. That can't be undone. Auto never starts an Orb run.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Auto, second paragraph, a warning that must stay complete: Auto can replace the active Saved Build, that is permanent, and Auto never starts an Orb run.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8740,10 +8733,10 @@
     {
       "key": "help.body.topic_sharing_1",
       "kind": "block",
-      "english": "Your Sync mode decides what Nexus may send: Automatic may send without a click, Manual sends only what you start, Off sends nothing.",
+      "english": "Automatic can send requests, replies, and eligible DPS records with their Echoes. Manual sends only what you start. Off sends nothing.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Sharing & Sync, first paragraph, a privacy disclosure that must stay complete: what each Sync mode sends. Automatic, Manual and Off are the pack's own Sync mode names.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8751,10 +8744,10 @@
     {
       "key": "help.body.topic_sharing_2",
       "kind": "block",
-      "english": "Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled.",
+      "english": "Sharing can't be undone on another player's copy.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Sharing & Sync, second paragraph, a warning: what another player already received cannot be taken back.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8762,10 +8755,10 @@
     {
       "key": "help.body.topic_start_1",
       "kind": "block",
-      "english": "Setup guide takes you one step at a time: choose a Wishlist, pick the Saved Build that follows it, assign it, then read a recommendation.",
+      "english": "Choose a Wishlist, assign it to a Saved Build, then read your first recommendation.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Getting started, first paragraph of the short article: the three setup steps in order.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8773,10 +8766,10 @@
     {
       "key": "help.body.topic_start_2",
       "kind": "block",
-      "english": "Opening, moving through or closing the guide assigns, spends, sends and turns on nothing. Skipped, unknown and unconfirmed steps are never counted as done.",
+      "english": "Opening the setup guide changes nothing.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Getting started, second paragraph: opening the setup guide has no effect on anything.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8784,10 +8777,10 @@
     {
       "key": "help.body.topic_troubleshooting_1",
       "kind": "block",
-      "english": "Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.",
+      "english": "Type /nexus report before reloading, then choose Copy summary.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Problems & reports, first paragraph: the command to type before reloading (/nexus report stays as written) and the button to press. Copy summary is the pack's own support.button.copy_summary label.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8795,10 +8788,10 @@
     {
       "key": "help.body.topic_troubleshooting_2",
       "kind": "block",
-      "english": "Prepare report file keeps the report on this computer; send that file privately, never in public. Nothing is uploaded.",
+      "english": "Send report files privately.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Problems & reports, second paragraph: report files go to support privately, not in public.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8806,10 +8799,10 @@
     {
       "key": "help.body.topic_wishlists_1",
       "kind": "block",
-      "english": "A Wishlist is the plan: the Echoes you want. A Saved Build is a server slot the game loads; each one follows one Wishlist.",
+      "english": "A Wishlist holds up to 79 rolled Echoes and 6 locked Echoes. Use Create & assign to link it to a Saved Build.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 1 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Wishlists, first paragraph: the two limits (79 rolled, 6 locked; keep both numbers) and the editor button that links a Wishlist to a Saved Build. Create & assign is the pack's own editor.button.create_and_assign label.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -8817,10 +8810,10 @@
     {
       "key": "help.body.topic_wishlists_2",
       "kind": "block",
-      "english": "Create or import a Wishlist in the editor. A draft is kept only when you save it there, and assigning by itself changes no Saved Build.",
+      "english": "If the Saved Build is empty, save the Wishlist unassigned and link it later.",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic summary (line 2 of 2) shown above the full reference text. Keep consequences (assigns/spends/sends nothing) complete. Shown as one paragraph: do not add line breaks (block kind only for length room).",
+      "meaning": "Wishlists, second paragraph: what to do when the Saved Build holds no Echoes. Unassigned as in the editor's Create unassigned.",
       "consumer": "Reference window (the read-only Nexus manual), topic card body",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (body); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -9065,17 +9058,6 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "help.button.assign_wishlist",
-      "kind": "text",
-      "english": "Assign Wishlist...",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Opens the Echo Journal Wishlist chooser; assigns nothing by itself.",
-      "consumer": "Reference window (the read-only Nexus manual), window buttons button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), window buttons (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "help.button.close",
       "kind": "text",
       "english": "Close",
@@ -9087,75 +9069,20 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "help.button.next",
-      "kind": "text",
-      "english": "Next",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Shows the next page.",
-      "consumer": "Reference window (the read-only Nexus manual) button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual) (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.previous",
-      "kind": "text",
-      "english": "Previous",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Shows the previous page.",
-      "consumer": "Reference window (the read-only Nexus manual) button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual) (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.setup_checklist",
-      "kind": "text",
-      "english": "Setup checklist",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Opens the read-only setup checklist.",
-      "consumer": "Reference window (the read-only Nexus manual), window buttons button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), window buttons (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "help.button.setup_welcome",
       "kind": "text",
       "english": "Setup / Welcome",
       "placeholders": [],
       "group": "help",
       "meaning": "Opens or resumes the guided setup coach (\"Setup / Welcome\" is also the Options menu item; use the same words).",
-      "consumer": "Reference window (the read-only Nexus manual), window buttons button",
+      "consumer": "Reference window (the read-only Nexus manual), guide entry above the topic list",
       "familySurface": "guide: Reference window (the read-only Nexus manual), window buttons (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.start_page",
-      "kind": "text",
-      "english": "Start page",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Returns to the first page.",
-      "consumer": "Reference window (the read-only Nexus manual) button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual) (button); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
       "key": "help.button.topic_about",
       "kind": "text",
       "english": "Open Log viewer",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Button that opens the window for this topic. Keep window names as they are translated in their own windows.",
-      "consumer": "Reference window (the read-only Nexus manual), topic card button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.topic_faq",
-      "kind": "text",
-      "english": "Open Setup guide",
       "placeholders": [],
       "group": "help",
       "meaning": "Button that opens the window for this topic. Keep window names as they are translated in their own windows.",
@@ -9227,17 +9154,6 @@
       "meaning": "Button that opens the window for this topic. Keep window names as they are translated in their own windows.",
       "consumer": "Reference window (the read-only Nexus manual), topic card button",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.wishlist_editor",
-      "kind": "text",
-      "english": "Wishlist Editor",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Opens the Wishlist Editor.",
-      "consumer": "Reference window (the read-only Nexus manual), window buttons button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), window buttons (button); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
@@ -9560,23 +9476,12 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "help.heading.open_window",
-      "kind": "text",
-      "english": "Open another window:",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Small heading above the buttons that open another window (unlike the page tabs).",
-      "consumer": "Reference window (the read-only Nexus manual) heading",
-      "familySurface": "guide: Reference window (the read-only Nexus manual) (heading); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "help.heading.topic_about",
       "kind": "text",
-      "english": "About Nexus",
+      "english": "About",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic name on the card of the \"about\" page.",
+      "meaning": "Heading of the open Reference topic that shows the installed version and build.",
       "consumer": "Reference window (the read-only Nexus manual), topic card heading",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (heading); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -9650,10 +9555,10 @@
     {
       "key": "help.heading.topic_wishlists",
       "kind": "text",
-      "english": "Wishlists vs Saved Builds",
+      "english": "Wishlists",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short topic name on the card of the \"wishlists\" page.",
+      "meaning": "Heading of the open Reference topic about Wishlists.",
       "consumer": "Reference window (the read-only Nexus manual), topic card heading",
       "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (heading); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -9753,18 +9658,7 @@
       ],
       "resultLimitBytes": 100,
       "group": "help",
-      "meaning": "Page position at the bottom of the window.",
-      "consumer": "Reference window (the read-only Nexus manual) label",
-      "familySurface": "guide: Reference window (the read-only Nexus manual) (label); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.label.reference_note",
-      "kind": "text",
-      "english": "Reference: every detail, warning and recovery step for this topic (scroll).",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Small label above the scrolling page text: it is the complete reference for the topic.",
+      "meaning": "Page position, a small readout under the topic list at the left of the window.",
       "consumer": "Reference window (the read-only Nexus manual) label",
       "familySurface": "guide: Reference window (the read-only Nexus manual) (label); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -9775,8 +9669,8 @@
       "english": "About",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"about\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"about\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9786,8 +9680,8 @@
       "english": "FAQ",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"faq\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"faq\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9797,8 +9691,8 @@
       "english": "Orbs",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"orbs\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"orbs\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9808,19 +9702,19 @@
       "english": "Auto",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"rolling\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"rolling\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
       "key": "help.tab.sharing",
       "kind": "text",
-      "english": "Sharing",
+      "english": "Sharing & Sync",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"sharing\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Entry of the Reference topic list: sharing builds and the Sync mode. Sync is the feature's name as the pack words it.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9830,19 +9724,19 @@
       "english": "Start",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"start\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"start\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
       "key": "help.tab.troubleshooting",
       "kind": "text",
-      "english": "Problems",
+      "english": "Problems & reports",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"troubleshooting\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Entry of the Reference topic list: what to do when something goes wrong and how to report it.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9852,8 +9746,8 @@
       "english": "Wishlists",
       "placeholders": [],
       "group": "help",
-      "meaning": "Short tab label of the \"wishlists\" Reference page. Very short (one word): button about 79 px wide.",
-      "consumer": "Reference window (the read-only Nexus manual), page tab strip tab",
+      "meaning": "Short label of the \"wishlists\" Reference page in the topic list at the left of the window. Very short (one or two words): entry about 150 px wide.",
+      "consumer": "Reference window (the read-only Nexus manual), topic list entry",
       "familySurface": "guide: Reference window (the read-only Nexus manual), page tab strip (tab); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
@@ -9986,17 +9880,6 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "settings.button.next",
-      "kind": "text",
-      "english": "Next",
-      "placeholders": [],
-      "group": "settings",
-      "meaning": "Paging: next page of rows.",
-      "consumer": "Nexus Settings window button",
-      "familySurface": "guide: Nexus Settings window (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "settings.button.open_library_sync",
       "kind": "text",
       "english": "Open Build Library / Sync choices",
@@ -10005,17 +9888,6 @@
       "meaning": "Row that opens the Build Library, where the Sync mode is chosen. Opening changes no mode. The row text is compared within one session only; any wording is safe.",
       "consumer": "Nexus Settings window, Share & Sync page button",
       "familySurface": "guide: Nexus Settings window, Share & Sync page (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "settings.button.previous",
-      "kind": "text",
-      "english": "Previous",
-      "placeholders": [],
-      "group": "settings",
-      "meaning": "Paging: previous page of rows.",
-      "consumer": "Nexus Settings window button",
-      "familySurface": "guide: Nexus Settings window (button); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
@@ -10136,17 +10008,6 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "settings.label.long_setting",
-      "kind": "text",
-      "english": "Long setting — hover for full label",
-      "placeholders": [],
-      "group": "settings",
-      "meaning": "Shown instead of a long row label; the full label is in the hover. \"hover\" = point the mouse at it. The threshold counts bytes, so translated labels reach it sooner.",
-      "consumer": "Nexus Settings window label",
-      "familySurface": "guide: Nexus Settings window (label); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "settings.note.category_appearance",
       "kind": "text",
       "english": "Style and colour change only how Nexus windows look; they do not change gameplay.",
@@ -10235,17 +10096,6 @@
       "cohort": "fullui:guide"
     },
     {
-      "key": "settings.note.hover_explanation",
-      "kind": "text",
-      "english": "Hover for the full explanation.",
-      "placeholders": [],
-      "group": "settings",
-      "meaning": "Shown instead of a long explanation under a row; the full explanation is in the hover. The threshold counts bytes.",
-      "consumer": "Nexus Settings window note",
-      "familySurface": "guide: Nexus Settings window (note); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
       "key": "settings.note.library_sync_dialog",
       "kind": "text",
       "english": "The library's own Sync dialog asks before applying a choice.",
@@ -10284,9 +10134,9 @@
       "english": "Support",
       "placeholders": [],
       "group": "settings",
-      "meaning": "Short button label for the \"Help & Support\" category.",
-      "consumer": "Nexus Settings window, category button tab",
-      "familySurface": "guide: Nexus Settings window, category button (tab); family coverage PENDING review",
+      "meaning": "Short title above the Support report and Log viewer buttons on the \"Help & Support\" page of the Nexus Options window.",
+      "consumer": "Nexus Settings window, title of the two diagnostic views",
+      "familySurface": "guide: Nexus Settings window, group title; family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
@@ -10295,9 +10145,9 @@
       "english": "Sync",
       "placeholders": [],
       "group": "settings",
-      "meaning": "Short button label for the \"Share & Sync\" category (Sync = Nexus network sharing).",
-      "consumer": "Nexus Settings window, category button tab",
-      "familySurface": "guide: Nexus Settings window, category button (tab); family coverage PENDING review",
+      "meaning": "Short title of the Sync group on the \"Sharing & notices\" page of the Nexus Options window (Sync = Nexus network sharing).",
+      "consumer": "Nexus Settings window, title of the Sync group",
+      "familySurface": "guide: Nexus Settings window, group title; family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
@@ -10697,10 +10547,10 @@
     {
       "key": "setup.title.information_only",
       "kind": "text",
-      "english": "Nexus setup (information only)",
+      "english": "Nexus setup",
       "placeholders": [],
       "group": "setup",
-      "meaning": "Title of the informational replay of the Welcome: it only informs and changes nothing.",
+      "meaning": "Title of the setup popup opened after the first launch or from a menu. It holds one action (Set up Nexus), so the title names the popup only; the line setup.note.information_only under it says what is information only.",
       "consumer": "Welcome window (first-launch / information-only setup), information-only replay title",
       "familySurface": "guide: Welcome window (first-launch / information-only setup), information-only replay (title); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -18155,7 +18005,7 @@
       "english": "Require both DPS records",
       "placeholders": [],
       "group": "library",
-      "meaning": "Check box label (and tooltip title): show only builds with both a Training Dummy and a Lich King DPS record.",
+      "meaning": "Filter label (and tooltip title): show only builds with both a Training Dummy and a Lich King DPS record. Shown on the filter while it is on and as its + menu row while it is off.",
       "consumer": "qualifiedLabel",
       "familySurface": "library: Build Library (NexusCommunityBuildsFrame), browse/action toolbar (label); family coverage PENDING review",
       "cohort": "fullui:library"
@@ -19775,10 +19625,10 @@
     {
       "key": "library.tooltip.require_both_records",
       "kind": "block",
-      "english": "Checked: show only builds with both a Training Dummy and a Lich King record that this client has. Unchecked: no DPS-record requirement.",
+      "english": "While this filter is on, only builds with both a Training Dummy and a Lich King record that this client has are shown. Click the filter to take it off; the + menu puts it back.",
       "placeholders": [],
       "group": "library",
-      "meaning": "Explains both states of the check box. One line (no line break): block kind only for length headroom.",
+      "meaning": "Explains the filter: what the list shows while it is on, that a click on the filter takes it off, and that the + menu puts it back. Shown on the filter's hover, on its + menu row's hover and in the empty list. One line (no line break): block kind only for length headroom.",
       "consumer": "QualifiedTip",
       "familySurface": "library: Build Library (NexusCommunityBuildsFrame), browse/action toolbar (tooltip); family coverage PENDING review",
       "cohort": "fullui:library"
@@ -52553,10 +52403,10 @@
     {
       "key": "help.body.faq_echo_not_counted_answer",
       "kind": "block",
-      "english": "A target is one exact Echo at one exact quality. A lower-quality copy does not count for a higher-quality target; on the panel, an offer at another quality can show Wrong quality. An Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies the plan asks for; locked copies count only up to its locked targets. Copies above a target are extras. See the Wishlists tab above.",
+      "english": "A target is one exact Echo at one exact quality. A lower-quality copy does not count for a higher-quality target; on the panel, an offer at another quality can show Wrong quality. An Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies the plan asks for; locked copies count only up to its locked targets. Copies above a target are extras. See the Wishlists topic.",
       "placeholders": [],
       "group": "help",
-      "meaning": "FAQ answer (white body text) to the uncounted-Echo question: exact Echo and quality, only owned copies up to the plan, locked copies up to locked targets, extras above a target. 'Wrong quality' quotes the panel label; 'Wishlists' is the page tab. Accepted FAQ r3 group 1.",
+      "meaning": "FAQ answer (white body text) to the uncounted-Echo question: exact Echo and quality, only owned copies up to the plan, locked copies up to locked targets, extras above a target. 'Wrong quality' quotes the panel label; 'Wishlists' is the topic list entry (help.tab.wishlists). Accepted FAQ r3 group 1.",
       "consumer": "ui/Help.lua PAGE_BLOCKS.faq (H.FormatQuestions)",
       "familySurface": "help: Reference > Questions (FAQ) page (answer); family coverage PENDING review",
       "cohort": "fullui:v33_faq"
@@ -52597,7 +52447,7 @@
     {
       "key": "help.body.faq_orb_blocked_answer",
       "kind": "block",
-      "english": "Open the Orb window: it shows what is blocked, then what you can do now. An Orb action from before a reload without a confirmed result is kept as history; it does not hold a new Start. A run ends when your rolled targets are complete, when no Orb or safe source is left, when you press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A reload does not settle an unknown result. Do not clear saved data. See the Orbs tab above.",
+      "english": "Open the Orb window: it shows what is blocked, then what you can do now. An Orb action from before a reload without a confirmed result is kept as history; it does not hold a new Start. A run ends when your rolled targets are complete, when no Orb or safe source is left, when you press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A reload does not settle an unknown result. Do not clear saved data. See the Orbs topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "FAQ answer: the Orb window says what blocks a run and what to do; an unconfirmed result blocks new runs; when a run ends or pauses; never clear saved data. 'Continue...' quotes the Orb window button. Accepted FAQ r3 group 3.",
@@ -52663,7 +52513,7 @@
     {
       "key": "help.body.faq_library_empty_answer",
       "kind": "block",
-      "english": "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The class button can limit the list to your current class; click it to switch between your class and all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; uncheck it to drop that requirement. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing tab above.",
+      "english": "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The Current Class Only filter can limit the list to your current class; click it to show all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; click it to drop that requirement. The + menu puts a filter back. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "FAQ answer: the Build Library's scope, class and DPS-record filters, loading states and local-only list explain an empty list. 'Require both DPS records' and 'Updating results...' quote Library labels; /nexus loading is a command. Accepted FAQ r3 group 6.",
@@ -52685,7 +52535,7 @@
     {
       "key": "help.body.faq_before_reload_answer",
       "kind": "block",
-      "english": "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems tab above.",
+      "english": "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "FAQ answer: report before any reload with /nexus report and Copy summary, add the build and what happened, never post the report file publicly. Commands are never translated; 'Copy summary' and 'Not prepared' quote the Support report. Accepted FAQ r3 group 7.",
@@ -54736,6 +54586,451 @@
       "consumer": "ui/WishlistRenderer.lua WriteReasonShown (WRITE_REASON_KEYS) in SaveResultLines",
       "familySurface": "editor: Wishlist editor (Plan) save-result row hover, reason slot (tooltip line); family coverage PENDING review",
       "cohort": "fullui:reachable_english"
+    },
+    {
+      "key": "settings.label.now",
+      "kind": "text",
+      "english": "Now",
+      "placeholders": [],
+      "group": "settings",
+      "meaning": "Heading of the read-only box at the top of a Settings page that lists what is in effect at this moment (the Auto state, the current look, the Sync mode). Nothing in the box is a control. A time word (\"at present\"), not an instruction.",
+      "consumer": "ui/SettingsWindow.lua LayNow",
+      "familySurface": "guide: Nexus Settings window, heading of the read-only Now box (label); family coverage PENDING review",
+      "cohort": "fullui:settings_sections"
+    },
+    {
+      "key": "settings.label.section_look",
+      "kind": "text",
+      "english": "Look & display",
+      "placeholders": [],
+      "group": "settings",
+      "meaning": "Name of the Settings section that holds Appearance (style, colour, background opacity), Display (local HUD choices, panel size) and Language. It may wrap to two lines on a 160 px button.",
+      "consumer": "ui/SettingsWindow.lua sections (section button and its hover)",
+      "familySurface": "guide: Nexus Settings window, section buttons and their hover (label); family coverage PENDING review",
+      "cohort": "fullui:settings_sections"
+    },
+    {
+      "key": "settings.label.section_sharing",
+      "kind": "text",
+      "english": "Sharing & notices",
+      "placeholders": [],
+      "group": "settings",
+      "meaning": "Name of the Settings section that holds the sharing and Sync (network) choices and the update notices. It may wrap to two lines on a 160 px button.",
+      "consumer": "ui/SettingsWindow.lua sections (section button and its hover)",
+      "familySurface": "guide: Nexus Settings window, section buttons and their hover (label); family coverage PENDING review",
+      "cohort": "fullui:settings_sections"
+    },
+    {
+      "key": "orb.heading.start_needs",
+      "kind": "text",
+      "english": "Start needs",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Heading above three read-only rows that list what the Start button of an Orb run needs. Start is the pack's own orb.button.start label. The rows below it are noun phrases.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.label.need_wishlist",
+      "kind": "text",
+      "english": "A ready Wishlist assigned to the active Saved Build",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "First row under the heading orb.heading.start_needs: a Wishlist is assigned to the active Saved Build and Nexus could read it (ready, as in orb.status.not_resumed_not_ready). A noun phrase, no final period.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.label.need_orb",
+      "kind": "text",
+      "english": "At least 1 confirmed Orb",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Second row under the heading orb.heading.start_needs: the confirmed Orb balance (orb.status.balance_confirmed) is 1 or more. A noun phrase, no final period.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.label.need_source",
+      "kind": "text",
+      "english": "At least 1 safe surplus copy",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Third row under the heading orb.heading.start_needs: at least one safe surplus Echo copy that an Orb may replace, the same term as orb.error.no_safe_surplus. A noun phrase, no final period.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.status.need_met",
+      "kind": "text",
+      "english": "Met",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "State of one row of the Start needs checklist, on its own line under the row: the window's last read shows this need is fulfilled. It follows three nouns of different gender, so a form that agrees with none of them.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.status.need_missing",
+      "kind": "text",
+      "english": "Missing",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "State of one row of the Start needs checklist, on its own line under the row: the window's last read shows the needed thing is not there. It follows three nouns of different gender, so a form that agrees with none of them.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.status.need_source_waits",
+      "kind": "text",
+      "english": "Not checked yet: this is checked once a ready Wishlist is assigned.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "State of the safe-surplus-copy row while no ready Wishlist is assigned: surplus copies cannot be counted without one. It begins with the words of orb.status.continue_state_unchecked, which the other rows show alone.",
+      "consumer": "ui/OrbPanel.lua frame.showNeeds (ensure)",
+      "familySurface": "orb: Orb window, Run controls page, Start needs checklist; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "orb.body.history_scope",
+      "kind": "block",
+      "english": "This page lists recorded Orb operations of the current run and the one before it. For a run started with Start, the Run controls page and the Mini panel show its state and how it ended.",
+      "placeholders": [],
+      "group": "orb",
+      "meaning": "Shown in the place of the rows while the Run history page lists nothing, under the header orb.status.history_none_started. It says what the page lists (operations a run recorded: the current run and the previous one) and where the state and the end of a run started with the Start button are shown instead. Start, Run controls and Mini panel are the pack's own orb.button.start, orb.tab.run_controls and orb.button.mini_panel labels.",
+      "consumer": "ui/OrbPanel.lua refreshLog (logFrame.scope)",
+      "familySurface": "orb: Orb window, Run history page, empty state; family coverage PENDING review",
+      "cohort": "fullui:orb_start_needs"
+    },
+    {
+      "key": "library.button.startup_load_community",
+      "kind": "text",
+      "english": "Load Community Builds",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "Button in the shared-view startup window when Community Builds are set to load only on request. Pressing it starts loading the Build Library and Leaderboard data for this session.",
+      "consumer": "ui/CommunityBuilds.lua WaitForStartup (startupLoad)",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "library.status.startup_not_loaded",
+      "kind": "text",
+      "english": "Not loaded",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "Grey suffix after the view name in the title of the shared-view startup window, in place of 'Loading', when Community Builds wait for the player's request.",
+      "consumer": "ui/CommunityBuilds.lua PaintStartup (startupTitle)",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "loading.status.community_not_loaded",
+      "kind": "text",
+      "english": "Community Builds are not loaded",
+      "placeholders": [],
+      "group": "loading",
+      "meaning": "State sentence: the player chose to load Community Builds only on request and has not asked yet. Nothing is loading and nothing failed. Shown in the startup windows, a button hover, the panel status line, /nexus status and as the reason a Sync request is refused.",
+      "consumer": "ui/LoadingStatus.lua PhaseText; ui/Panel.lua SharedDataLine, BestKnownAbsence; core/CommunityController.lua reason map",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "loading.body.community_on_request",
+      "kind": "block",
+      "english": "Your own builds, Wishlists, Auto and Orbs work as usual. Saved Community Builds stay on disk until you load them.",
+      "placeholders": [],
+      "group": "loading",
+      "meaning": "Body of the shared-view startup window when Community Builds wait for the player's request: what keeps working, and that the saved builds of other players are kept, not deleted.",
+      "consumer": "ui/LoadingStatus.lua Detail",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "loading.status.community_held_count",
+      "kind": "template",
+      "english": "Saved builds not loaded: {count}",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "text",
+          "meaning": "whole number of saved builds held unread, formatted by code"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "loading",
+      "meaning": "Line under the body of the shared-view startup window: how many saved builds of other players are kept on disk and not loaded in this session. Label and number form, so no plural agreement is needed.",
+      "consumer": "ui/LoadingStatus.lua Progress",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "settings.label.community_on_request",
+      "kind": "text",
+      "english": "Load Community Builds only when I ask",
+      "placeholders": [],
+      "group": "settings",
+      "meaning": "Checkbox row in Options, Share & Sync: the saved choice to skip loading the other players' builds at login and load them on request.",
+      "consumer": "ui/SettingsWindow.lua Rows (sync)",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "settings.note.community_on_request",
+      "kind": "block",
+      "english": "Other players' builds are not read at login: the Build Library and Leaderboard load only when you ask for them there. Your saved builds are kept and your own DPS records are still saved. Applies from the next login or /reload.",
+      "placeholders": [],
+      "group": "settings",
+      "meaning": "Detail under that checkbox row: what the choice does, that no saved build is removed, and that it takes effect at the next login or interface reload. /reload is a command and stays as written.",
+      "consumer": "ui/SettingsWindow.lua Rows (sync)",
+      "familySurface": "community on request: shared-view startup window, startup status window, panel status line and Options (Share & Sync); family coverage PENDING review",
+      "cohort": "fullui:community_on_request"
+    },
+    {
+      "key": "library.button.show_older_builds",
+      "kind": "template",
+      "english": "Show older builds: {count}",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "text",
+          "meaning": "whole number of older builds the recent list leaves out, formatted by code"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true,
+      "group": "library",
+      "meaning": "The last chip of the Build Library's filter row while the list shows only own, recent and top ranked builds: a click lists the older builds too. Label and number form, so no plural agreement is needed.",
+      "consumer": "ui/CommunityRenderer.lua filterChips.Label (older)",
+      "familySurface": "recent Library list: the older-builds chip of the Build Library's filter row and its hover; family coverage PENDING review",
+      "cohort": "fullui:recent_library"
+    },
+    {
+      "key": "library.label.older_builds_shown",
+      "kind": "text",
+      "english": "Older builds shown",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "The same chip once the older builds are listed too; a click on it returns to the recent list.",
+      "consumer": "ui/CommunityRenderer.lua filterChips.Label (older)",
+      "familySurface": "recent Library list: the older-builds chip of the Build Library's filter row and its hover; family coverage PENDING review",
+      "cohort": "fullui:recent_library"
+    },
+    {
+      "key": "library.label.search_includes_older",
+      "kind": "text",
+      "english": "Search includes older builds",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "The same chip, not clickable, while a search is typed and the older builds are not otherwise shown: the search reads every build, older ones included.",
+      "consumer": "ui/CommunityRenderer.lua filterChips.Label (older)",
+      "familySurface": "recent Library list: the older-builds chip of the Build Library's filter row and its hover; family coverage PENDING review",
+      "cohort": "fullui:recent_library"
+    },
+    {
+      "key": "library.tooltip.recent_list",
+      "kind": "block",
+      "english": "This list starts with your own builds, builds shared or updated in the last 30 days and the ten best ranked older builds of each class. Older builds are kept: you can show them here, and a search always includes them.",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "Hover of that chip: which builds the Library lists first (own, shared or updated in the last 30 days, the ten best ranked older ones of each class), that older builds are not deleted, and the two ways to reach them.",
+      "consumer": "ui/CommunityRenderer.lua filterTips.older",
+      "familySurface": "recent Library list: the older-builds chip of the Build Library's filter row and its hover; family coverage PENDING review",
+      "cohort": "fullui:recent_library"
+    },
+    {
+      "key": "help.label.reference_group",
+      "kind": "text",
+      "english": "Reference",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Small label above the topic list of the Reference window: the name of the manual, as in the window title.",
+      "consumer": "ui/Help.lua ensure (frame.group)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.in_game",
+      "kind": "text",
+      "english": "In the game",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Small label before the one button of a topic that opens the matching Nexus screen.",
+      "consumer": "ui/Help.lua ensure (frame.inGame)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.button.details_show",
+      "kind": "text",
+      "english": "Show details",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Button under a topic's short article: shows the topic's complete manual text below it, in the same place.",
+      "consumer": "ui/Help.lua refresh (frame.details)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.button.details_hide",
+      "kind": "text",
+      "english": "Hide details",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "The same button while the complete text is shown: hides it again.",
+      "consumer": "ui/Help.lua refresh (frame.details)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.short_faq_next_question",
+      "kind": "text",
+      "english": "What do I do next?",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Short question 1 of 5 in the Questions topic.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.short_faq_next_answer",
+      "kind": "block",
+      "english": "Set up Nexus if you haven't yet: the guide takes you through choosing a Wishlist and the Saved Build that follows it. Otherwise, follow the step the Nexus panel shows.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Answer 1: set up with the guide if not done yet, otherwise follow the step on the Nexus panel.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.short_faq_assign_question",
+      "kind": "text",
+      "english": "How do I assign a Wishlist to a Saved Build?",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Short question 2 of 5.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.short_faq_assign_answer",
+      "kind": "block",
+      "english": "Save the Wishlist, then choose the Saved Build it should follow. A Saved Build that holds no Echoes cannot be assigned yet.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Answer 2: save the Wishlist, then choose its Saved Build; a Saved Build without Echoes cannot be assigned yet.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.short_faq_auto_off_question",
+      "kind": "text",
+      "english": "Why is Auto OFF?",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Short question 3 of 5. OFF as the pack words the Auto OFF button state.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.short_faq_auto_off_answer",
+      "kind": "block",
+      "english": "Auto starts OFF each session. Turn it on from the Nexus panel.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Answer 3: Auto is OFF at the start of every session; it is turned on from the Nexus panel.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.short_faq_sends_question",
+      "kind": "text",
+      "english": "What does Nexus send to other players?",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Short question 4 of 5, about privacy.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.short_faq_sends_answer",
+      "kind": "block",
+      "english": "With Sync on Automatic: login requests, answers to other players, and your best DPS with its Echoes. Off sends nothing. With Load Community Builds only when I ask on, no requests go out until you load Community Builds.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Answer 4, a privacy disclosure that must stay complete: the three things the Automatic Sync mode sends, that Off sends nothing, and that with the setting settings.label.community_on_request (the pack's own label) no request goes out until Community Builds are loaded. Automatic and Off are the pack's own Sync mode names.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.label.short_faq_orb_start_question",
+      "kind": "text",
+      "english": "Why can't I start an Orb run?",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Short question 5 of 5.",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.short_faq_orb_start_answer",
+      "kind": "block",
+      "english": "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Answer 5: the three things an Orb run needs (an assigned Wishlist, an Orb, a surplus Echo that can be replaced).",
+      "consumer": "ui/Help.lua ShortArticle (topics.faq)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.topic_orbs_stop",
+      "kind": "text",
+      "english": "Press Stop to end a run. Closing the window doesn't stop it.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Orbs, first paragraph, a warning: only Stop ends a run; closing the window does not. Stop is the pack's own orb.button.stop label.",
+      "consumer": "ui/Help.lua ShortArticle (topics.orbs)",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "help.body.sharing_sync_on_request",
+      "kind": "block",
+      "english": "With Load Community Builds only when I ask on, logging in joins no channel and sends nothing. Loading Community Builds turns on the requests that discover other players' builds. Confirming a Share can join the channel and send your listing even while Community Builds are not loaded.",
+      "placeholders": [],
+      "group": "help",
+      "meaning": "Own paragraph of the Sharing page of the Reference manual, a privacy disclosure that must stay complete, about the setting settings.label.community_on_request (use the pack's own label): with it on, login joins no channel and sends nothing; loading Community Builds turns on the discovery requests; confirming a Share (library.button.share_confirm, the pack's own label) can still join the channel and send the player's own listing while Community Builds are not loaded.",
+      "consumer": "ui/Help.lua PAGE_BLOCKS.sharing",
+      "familySurface": "reference short: Reference window, short topic articles and Show details; family coverage PENDING review",
+      "cohort": "fullui:reference_short"
+    },
+    {
+      "key": "library.error.share_min_echoes",
+      "kind": "text",
+      "english": "a build needs at least 31 Echoes to be shared",
+      "placeholders": [],
+      "group": "library",
+      "meaning": "Why a Share was refused: the build has 30 or fewer ordinary Echo copies, and a build is shared only with at least 31. Shown after \"Nexus:\" in chat or in the Share form, so it starts in lower case. 31 is a fixed number.",
+      "consumer": "core/CommunityController.lua REASON_KEYS (Share Build, Saved Build Share, Update from Wishlist)",
+      "familySurface": "share minimum: the one refusal text of a Share below 31 ordinary Echo copies; family coverage PENDING review",
+      "cohort": "fullui:share_minimum"
     }
   ],
   "currentAdoption": {
@@ -57032,7 +57327,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4272,
+    "totalKeys": 4296,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,
@@ -57045,7 +57340,7 @@
       "panel": 380,
       "wishlist": 381,
       "orb": 436,
-      "guide": 700,
+      "guide": 689,
       "integration2": 10,
       "remainder_library": 128,
       "remainder_orb": 307,
@@ -57067,8 +57362,13 @@
       "tome_option": 1,
       "rarity_tooltip": 15,
       "rarity_choice": 43,
-      "reachable_english": 106
+      "reachable_english": 106,
+      "orb_start_needs": 8,
+      "community_on_request": 7,
+      "recent_library": 4,
+      "reference_short": 16,
+      "share_minimum": 1
     },
-    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English. Since 2026-11-28 frFR, deDE, esES, plPL and ptBR also hold a draft entry (draft_unreviewed) for every meaning named above as missing from the packs (cohorts fullui:v33_legacy_context_rows, v33_opacity, v33_faq, v47_orb_startstop, tome_option and rarity_tooltip), so each of the six packs holds one entry for every English key. rarity_choice (43) holds the chat lines, the confirmation, the short state words and the unknown-assignment reasons of the auto-pick by rarity choice and the /nexus leveling lines, appended last with entries in all six packs. reachable_english (106) holds texts a session in another language still showed in English: the level-1 Echo Tome dialog, Orb run reasons, Random Roll and Auto reasons, and Echo Journal and Wishlist editor refusals, appended last with entries in all six packs."
+    "note": "Rows with cohort fullui:<family> are generated from the family fragments, except cohort fullui:v33_legacy_context_rows: the 18 meanings that were already declared and in English without a context row, whose rows are author-composed from their current producers (ui/Panel.lua, ui/Readout.lua, ui/WishlistRenderer.lua and core/Main.lua CommandReference) and add no meaning; and except cohorts fullui:v33_opacity (4 Appearance background-opacity rows, ui/Theme.lua) and fullui:v33_faq (the 8 accepted FAQ question/answer groups, ui/Help.lua), whose 20 new meanings are hand-reviewed, appended last in the declarations, the English base and here in the same order, and have no pack entry yet (each optional pack lacks them; they show English). The original 28 rows and every historical pin above are unchanged. Family coverage, competent language review and native evidence remain PENDING, UNASSIGNED and NOT_RUN. tools/l10n_catalog.py validates the full catalog against the runtime contract: text, block, format and template kinds, typed placeholders and the lines policy, within the bounded runtime cap of 5120 entries (5121 fails closed; the cap was 4096 before). Cohort fullui:rarity_tooltip (2026-11-27): the 15 meanings of the hover of Plan's Auto-pick by rarity button and chooser row, appended last in the same three places; their English is the English that hover showed from ui/Readout.lua before it had keys, so no English wording is new. Only ruRU holds draft entries for them (draft_unreviewed); the other five packs lack them and show that English. Since 2026-11-28 frFR, deDE, esES, plPL and ptBR also hold a draft entry (draft_unreviewed) for every meaning named above as missing from the packs (cohorts fullui:v33_legacy_context_rows, v33_opacity, v33_faq, v47_orb_startstop, tome_option and rarity_tooltip), so each of the six packs holds one entry for every English key. rarity_choice (43) holds the chat lines, the confirmation, the short state words and the unknown-assignment reasons of the auto-pick by rarity choice and the /nexus leveling lines, appended last with entries in all six packs. reachable_english (106) holds texts a session in another language still showed in English: the level-1 Echo Tome dialog, Orb run reasons, Random Roll and Auto reasons, and Echo Journal and Wishlist editor refusals, appended last with entries in all six packs. orb_start_needs (8) holds the Orb window's Start needs checklist (its heading, three needs, two state words and one not-checked line) and the scope note of the empty Run history page: new English of 2026-12-14, appended last with draft entries (draft_unreviewed) in all six packs."
   }
 }

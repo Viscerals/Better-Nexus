@@ -904,6 +904,8 @@ local function PanelKey(spec)
         math.ceil(Measured(spec.headerControlsH)),math.ceil(Measured(spec.planDetailsH)),
         math.ceil(Measured(spec.progressLabelH)),
         math.ceil(Measured(spec.setupHintW)),
+        spec.headerAuto and 1 or 0,math.ceil(Measured(spec.headerAutoH)),
+        spec.setupGuide and 1 or 0,
     }, "|")
 end
 
@@ -1227,6 +1229,15 @@ function M.Panel(spec)
     local buildY, buildH = Block(20, spec.headerBuildH)
     Gap(2)
     local wishlistY, wishlistH = Block(20, spec.headerWishlistH)
+    -- The Auto row (the A + B prototype), for a caller that names it
+    -- (spec.headerAuto): the session's Auto state and its Start / Stop
+    -- control, 2 under the Wishlist row and 22 like a header control, or
+    -- what its words or its control's label need where one wraps
+    -- (spec.headerAutoH).
+    if spec.headerAuto then
+        Gap(2)
+        layout.headerAutoY, layout.headerAutoH = Block(22, spec.headerAutoH)
+    end
     Gap(5)
     layout.headerLine, layout.headerTitleH = compact.headerRowH, titleH
     layout.headerBuildY, layout.headerBuildH = buildY, buildH
@@ -1533,6 +1544,13 @@ function M.Panel(spec)
         Add(layout,"setupHint",(width-hintW)/2,top,hintW,height)
         Gap(5)
         local buttonWidth = math.min(146, full)
+        -- The guided setup's own button (the A + B prototype), first, for a
+        -- caller that names it (spec.setupGuide).
+        if spec.setupGuide then
+            top, height = Block(0, math.max(24, normal + 8))
+            Add(layout,"setupGuide",(width-buttonWidth)/2,top,buttonWidth,height)
+            Gap(5)
+        end
         top, height = Block(0, math.max(24, normal + 8))
         Add(layout,"setupAssign",(width-buttonWidth)/2,top,buttonWidth,height)
         Gap(5)
@@ -1736,11 +1754,16 @@ function M.Panel(spec)
     return Remember(panelCache,panelOrder,key,layout)
 end
 
-local CONTROL_ORDER = {"search","scope","mine","class","qualified","sort"}
-local ACTION_ORDER = {"sync","mode","share"}
+-- The Builds view of Explore: the search and sort beside the Builds /
+-- Records switch, one row of filter chips (only the filters in force, each
+-- removable) ending in the "+" menu of the filters not in force, and the
+-- Sync strip under the list (its text, Show details, Sync Now, the Actions
+-- menu).
+local CONTROL_ORDER = {"search","sort"}
+local STRIP_ORDER = {"details","sync","options"}
+local MENU_BUTTON = {sort=true,options=true}
 local CONTROL_BASE = {
-    search=165,scope=84,mine=84,class=128,qualified=112,sort=126,
-    sync=88,mode=96,share=110,
+    search=165,sort=126,addFilter=28,details=96,sync=88,options=88,
 }
 -- The Build Library status region: rows of its composed text (count, the
 -- latest Share and the current Sync mode) under the conservative text model,
@@ -1780,10 +1803,11 @@ function M.CommunityStatusHeight(rows, scale)
     return math.max(28, rows * StatusLine(scale) + gap)
 end
 
-local function LabelKey(labels)
+local function LabelKey(labels, chips)
     local out = {}
     for _, name in ipairs(CONTROL_ORDER) do out[#out+1] = KeyText(labels[name]) end
-    for _, name in ipairs(ACTION_ORDER) do out[#out+1] = KeyText(labels[name]) end
+    for _, name in ipairs(STRIP_ORDER) do out[#out+1] = KeyText(labels[name]) end
+    for _, label in ipairs(chips) do out[#out+1] = KeyText(label) end
     return table.concat(out,"|")
 end
 
@@ -1792,7 +1816,8 @@ local function CommunityKey(spec)
     return table.concat({Round(spec.width or 1040,1),
         Round(spec.height or 640,1),Round(spec.fontScale or 1,3),
         Round(spec.uiScale or 1,3),tonumber(spec.revision) or 0,
-        LabelKey(labels),"s" .. tostring(tonumber(spec.statusRows) or 0),
+        LabelKey(labels, type(spec.chips) == "table" and spec.chips or {}),
+        "s" .. tostring(tonumber(spec.statusRows) or 0),
         "v" .. tostring(Round(spec.viewportWidth or 0,1)) .. "x"
             .. tostring(Round(spec.viewportHeight or 0,1))},"|")
 end
@@ -1801,34 +1826,43 @@ local function ControlWidth(name, label, scale, available)
     local base = CONTROL_BASE[name] or 80
     local estimated = #tostring(label or "") * 6 * scale + 22
     local maximum = name == "search" and 320 or 240
-    if name == "qualified" then
-        -- A 22 px check box and a gap before its label, sized for the wider
-        -- (7 px per character) text model so the fixed label always fits.
-        estimated = 26 + #tostring(label or "") * 7 * scale
-        maximum = 380
-    elseif name == "class" or name == "sort" then
-        -- The two selectors keep 9 px before their label and 22 px for the
-        -- arrow after it (StyleSelectorButton). Under the 6 px model with 22
-        -- px of padding "Current Class Only" and "Sort: Highest DPS" ended
-        -- under the arrow; the wider text model holds them.
+    if name == "chip" then
+        -- A chip holds its filter's whole label and the remove mark after
+        -- it (two spaces and "x"), under the wider (7 px per character)
+        -- text model, with 10 px before and after.
+        base, maximum = 60, 460
+        estimated = 20 + (#tostring(label or "") + 3) * 7 * scale
+    elseif MENU_BUTTON[name] then
+        -- A menu button keeps 9 px before its label and 22 px for the arrow
+        -- after it (StyleSelectorButton). Under the 6 px model with 22 px of
+        -- padding "Sort: Highest DPS" ended under the arrow; the wider text
+        -- model holds it.
         estimated = 31 + #tostring(label or "") * 7 * scale
+        if name == "options" then
+            -- Actions is an all-capitals heading, and capitals are wider than
+            -- the 7 px model: 10 px for each character (not byte) of it.
+            local characters = #(tostring(label or ""):gsub("[\128-\191]", ""))
+            estimated = math.max(estimated, 31 + characters * 10 * scale)
+        end
     end
     return math.min(available, math.max(base, math.min(maximum,estimated)))
 end
 
-local function Flow(layout, names, labels, startY, scale, available,
-        prefix, required)
+-- One row of controls from startX (the left margin when absent), wrapped to
+-- the left margin when a control would pass the right one. A name is a
+-- control, or {box name, control kind, label} for a filter chip.
+local function Flow(layout, names, labels, startY, scale, available, startX)
     local left, right, gap = 20, layout.width - 20, math.ceil(6 * scale)
     local height = math.max(22, math.ceil(14 * scale) + 8)
-    local x, y = left, startY
+    local x, y = startX or left, startY
     for _, name in ipairs(names) do
-        local width = ControlWidth(name, labels[name], scale, available)
+        local boxName, kind, label = name, name, labels[name]
+        if type(name) == "table" then boxName, kind, label = name[1], name[2], name[3] end
+        local width = ControlWidth(kind, label, scale, available)
         if x > left and x + width > right then
             x, y = left, y + height + gap
         end
-        local boxName = prefix and (prefix .. name) or name
-        local box = Add(layout,boxName,x,y,width,height,required)
-        if required ~= false then layout.hitboxes[boxName] = box end
+        layout.hitboxes[boxName] = Add(layout,boxName,x,y,width,height)
         x = x + width + gap
     end
     return y + height
@@ -1855,7 +1889,7 @@ function M.Community(spec)
         scale=scale,key=key,pageSize=20,small=small,normal=normal,gap=gap,
     }
     -- The shared workspace header: the title and the tab row are one row at
-    -- the same anchors as Plan's and Records' (M.WorkspaceHeader).
+    -- the same anchors as Plan's (M.WorkspaceHeader).
     local header = M.WorkspaceHeader(width)
     local tb, nb = header.boxes.title, header.boxes.tabs
     Add(layout,"title",tb.x,tb.y,tb.w,tb.h)
@@ -1864,15 +1898,24 @@ function M.Community(spec)
     -- The body below the header (every box from here down) is what scrolls;
     -- the header stays on the window. scrollTop is where the body begins.
     layout.scrollTop = header.bottom + gap
-    local cursor = header.bottom + gap * 2
-    Add(layout,"browseLabel",20,cursor,width-40,small)
-    cursor = cursor + small + math.max(3,math.floor(gap/2))
-    cursor = Flow(layout,CONTROL_ORDER,labels,cursor,scale,width-40,nil,true)
-        + gap
-    Add(layout,"actionLabel",20,cursor,width-40,small)
-    cursor = cursor + small + math.max(3,math.floor(gap/2))
-    cursor = Flow(layout,ACTION_ORDER,labels,cursor,scale,width-40,nil,true)
-        + gap
+    -- The Builds / Records switch stands where the Records view has it; the
+    -- search and the sort follow it on its row.
+    local viewBuilds, viewRecords = header.boxes.viewBuilds, header.boxes.viewRecords
+    layout.hitboxes.viewBuilds = Add(layout,"viewBuilds",
+        viewBuilds.x,viewBuilds.y,viewBuilds.w,viewBuilds.h)
+    layout.hitboxes.viewRecords = Add(layout,"viewRecords",
+        viewRecords.x,viewRecords.y,viewRecords.w,viewRecords.h)
+    local cursor = Flow(layout,CONTROL_ORDER,labels,viewBuilds.y,scale,width-40,
+        viewRecords.x + viewRecords.w + gap * 2) + gap
+    -- The filters in force, each a chip, then the "+" menu of the others.
+    local chips = type(spec.chips) == "table" and spec.chips or {}
+    local filterRow = {}
+    for index, label in ipairs(chips) do
+        filterRow[index] = {"chip" .. index, "chip", label}
+    end
+    filterRow[#filterRow+1] = "addFilter"
+    local controlHeight = math.max(22, math.ceil(14 * scale) + 8)
+    cursor = Flow(layout,filterRow,labels,cursor,scale,width-40) + gap
     layout.controlsBottom = cursor
 
     local metaHeight = math.max(20,normal+6)
@@ -1895,8 +1938,30 @@ function M.Community(spec)
     -- The detail keeps its heading, a two-row action footer and at least
     -- three lines of its scrolled body; the list needs less.
     local minimumBody = math.max(150,math.ceil(133 * scale))
-    -- Without a measured row count the original two-row reserve stands; with
-    -- one, the status holds every measured row (up to STATUS_MAX_ROWS).
+    -- The Sync strip under the body: its buttons at the right, its text in
+    -- the rest; where that rest is under half the strip, the text takes the
+    -- whole width and the buttons the row under it. Without a measured row
+    -- count the original two-row reserve stands; with one, the text holds
+    -- every measured row (up to STATUS_MAX_ROWS).
+    local stripWidths, stripButtons = {}, 0
+    for _, name in ipairs(STRIP_ORDER) do
+        stripWidths[name] = ControlWidth(name, labels[name], scale, width-40)
+        stripButtons = stripButtons + stripWidths[name] + gap
+    end
+    local statusWidth = width - 40 - stripButtons
+    local stripStacked = statusWidth < (width - 40) / 2
+    -- Stacked, the buttons flow from the left margin and wrap like the
+    -- control rows (Flow); stripRows is how many rows that takes.
+    local stripRows, stripX = 1, 0
+    if stripStacked then
+        statusWidth = width - 40
+        for _, name in ipairs(STRIP_ORDER) do
+            if stripX > 0 and stripX + stripWidths[name] > width - 40 then
+                stripRows, stripX = stripRows + 1, 0
+            end
+            stripX = stripX + stripWidths[name] + gap
+        end
+    end
     local statusHeight = math.max(28, small * 2 + gap)
     local measuredRows = tonumber(spec.statusRows)
     if measuredRows then
@@ -1904,12 +1969,14 @@ function M.Community(spec)
     end
     layout.statusRows = measuredRows or nil
     layout.statusLine = StatusLine(scale)
-    Add(layout,"status",20,cursor,width-40,statusHeight)
-    cursor = cursor + statusHeight + gap
+    local stripHeight = stripStacked
+        and statusHeight + stripRows * (gap + controlHeight)
+        or math.max(statusHeight, controlHeight)
 
     local bodyTop = cursor
-    local height = math.max(requestedHeight, bodyTop + minimumBody + 20)
-    local bodyHeight = height - bodyTop - 20
+    local height = math.max(requestedHeight,
+        bodyTop + minimumBody + gap + stripHeight + 20)
+    local bodyHeight = height - bodyTop - gap - stripHeight - 20
     local bodyGap = math.max(16,math.ceil(20 * scale))
     local bodyWidth = width - 40
     local listWidth = math.floor((bodyWidth-bodyGap)*0.48)
@@ -1921,10 +1988,29 @@ function M.Community(spec)
     end
     Add(layout,"list",20,bodyTop,listWidth,bodyHeight)
     Add(layout,"detail",20+listWidth+bodyGap,bodyTop,detailWidth,bodyHeight)
-    -- Eight lines: the empty list that names the DPS-records checkbox says
-    -- that checkbox's own explanation too (CommunityRenderer's empty state).
-    Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,
-        math.min(bodyHeight-gap*2,small*8),false)
+    -- Eight lines: the empty list that names the DPS-records requirement
+    -- says that requirement's own explanation too (CommunityRenderer's empty
+    -- state). The empty library's way out (Sync Now) is under the text.
+    local emptyHeight = math.max(small,
+        math.min(bodyHeight - gap * 3 - controlHeight, small * 8))
+    Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,emptyHeight,false)
+    local actionWidth = math.min(listWidth-20, math.max(120, math.ceil(170 * scale)))
+    Add(layout,"emptyAction",30 + math.floor((listWidth-20-actionWidth)/2),
+        bodyTop+gap+emptyHeight+gap,actionWidth,controlHeight,false)
+    local stripY = bodyTop + bodyHeight + gap
+    Add(layout,"status",20,stripY,statusWidth,statusHeight)
+    if stripStacked then
+        Flow(layout,STRIP_ORDER,labels,stripY + statusHeight + gap,scale,width-40)
+    else
+        stripX = width - 20
+        for index = #STRIP_ORDER, 1, -1 do
+            local name = STRIP_ORDER[index]
+            stripX = stripX - stripWidths[name]
+            layout.hitboxes[name] = Add(layout,name,stripX,stripY,
+                stripWidths[name],controlHeight)
+            stripX = stripX - gap
+        end
+    end
     layout.height = height
     -- The window shown on screen (see COMMUNITY_VIEWPORT_MARGIN): the whole
     -- layout while it fits the UI height less the margin, otherwise that
@@ -1962,16 +2048,18 @@ function M.Community(spec)
     return Remember(communityCache,communityOrder,key,layout)
 end
 
--- The header Plan, Explore and Records share (FullUIWorkspaces.ApplyHeader):
--- the three workspace tabs, Plan / Explore / Records, then Help, in one row
--- from the window's top-left; the title after Help; Reference at the top
--- right, left of the close button. Every place is measured from the top-left
--- corner (Reference from the top-right), never centred in the window, so the
--- tabs and the title keep one place in each workspace at any window width,
--- and the window's top-left is what navigation carries across. The buttons
--- keep their template height; a title longer than its room stays one line.
+-- The header Plan and Explore share (FullUIWorkspaces.ApplyHeader): the two
+-- workspace tabs, Plan / Explore, then Help, in one row from the window's
+-- top-left; the title after Help; Reference at the top right, left of the
+-- close button. Explore's two views, Builds and Records, have one switch
+-- under the tabs (viewBuilds, viewRecords: FullUIWorkspaces.BindViews).
+-- Every place is measured from the top-left corner (Reference from the
+-- top-right), never centred in the window, so the tabs, the switch and the
+-- title keep one place in each window at any window width, and the window's
+-- top-left is what navigation carries across. The buttons keep their
+-- template height; a title longer than its room stays one line.
 M.WORKSPACE_WIDTH = 1040
-local WORKSPACE_TABS = {"plan","builds","records"}
+local WORKSPACE_TABS = {"plan","builds"}
 function M.WorkspaceHeader(width)
     width = math.max(640, math.floor(tonumber(width) or M.WORKSPACE_WIDTH))
     local top, left, height, gap, tabW, helpW, referenceW = 12, 18, 22, 4, 96, 56, 84
@@ -1983,6 +2071,9 @@ function M.WorkspaceHeader(width)
     boxes.help = Box(x, top, helpW, height)
     x = x + helpW
     boxes.tabs = Box(left, top, x - left, height)
+    local viewTop = top + height + 16
+    boxes.viewBuilds = Box(left, viewTop, tabW, height)
+    boxes.viewRecords = Box(left + tabW + gap, viewTop, tabW, height)
     boxes.reference = Box(width - 40 - referenceW, top, referenceW, height)
     local titleX = x + 16
     boxes.title = Box(titleX, top + 2, math.max(1, boxes.reference.x - 12 - titleX), 18)

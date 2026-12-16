@@ -91,15 +91,38 @@ function V.HelpParts(w)
  if #shown==0 then return nil,'no shown part' end
  return shown
 end
--- The exact stored document: the shown parts' GetText joined by the boundary
--- line feed. A broken part order or an empty document raises (a scenario
--- reports it as RAISED, an assert-style test stops).
-function V.HelpDocument(w)
+-- The shown parts from..to joined by the boundary line feed. A broken part
+-- order raises (a scenario reports it as RAISED, an assert-style test stops).
+local function HelpJoined(w,name,from,to)
  local parts,why=V.HelpParts(w)
- if not parts then error('HelpDocument: '..tostring(why),2) end
+ if not parts then error(name..': '..tostring(why),3) end
  local out={}
- for i,fs in ipairs(parts) do out[i]=fs:GetText() or '' end
+ for i=from,to or #parts do out[#out+1]=parts[i]:GetText() or '' end
  return table.concat(out,'\n')
+end
+-- A topic opens as its short article with the page's complete text under
+-- Show details (ui/Help.lua refresh: the first w.document.shortCount parts of
+-- the pool are the short article, the parts after them the details).
+-- The short article exactly as stored, details shown or not.
+function V.HelpShort(w)
+ w=w or _G.NexusHelpWindow
+ return HelpJoined(w,'HelpShort',1,w.document.shortCount)
+end
+-- The player's Show details click on a topic that shows only its short
+-- article (the details stay open afterwards). Returns the window, so a test
+-- that opens the details itself says so where it reads:
+-- V.HelpDocument(V.HelpExpand(w)).
+function V.HelpExpand(w)
+ w=w or _G.NexusHelpWindow
+ if not w.detailsOpen then w.details:Click() end
+ return w
+end
+-- The page's complete text exactly as stored. It only reads: while the topic
+-- shows only its short article it raises.
+function V.HelpDocument(w)
+ w=w or _G.NexusHelpWindow
+ if not w.detailsOpen then error('HelpDocument: the details are not shown',2) end
+ return HelpJoined(w,'HelpDocument',w.document.shortCount+1)
 end
 -- The visible text of the document, for substring checks: the client's escape
 -- '||' is the one '|' it shows, and colour codes are not visible. The escape is
@@ -108,6 +131,18 @@ end
 function V.HelpShown(w)
  local s=V.HelpDocument(w):gsub('||','\1'):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')
  return (s:gsub('\1','|'))
+end
+-- The id of the Reference page the topic list shows as open: the one entry
+-- that is disabled. nil when no entry, or more than one, is.
+function V.HelpOpenPage(w)
+ local id
+ for i,entry in ipairs(type(w)=='table' and type(w.tabs)=='table' and w.tabs or {}) do
+  if not entry:IsEnabled() then
+   if id then return nil end
+   id=Nexus.Help.Pages[i] and Nexus.Help.Pages[i].id
+  end
+ end
+ return id
 end
 -- The accepted v23 reference-page form (H.FormatReference), restated
 -- independently for exact checks: the page title as a heading in the heading

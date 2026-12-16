@@ -15,6 +15,7 @@
 local checks=0;local function check(v,m)assert(v,m);checks=checks+1 end
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local NOTE='|cff999999Owner identity not established.|r'
 -- No generated provenance decoration in a readable name.
 local function Clean(text)
@@ -235,8 +236,7 @@ do
  Nexus.CommunityBuilds.Show()
  for _=1,200 do H.Advance(.05,.05) end
  local frame=assert(NexusCommunityBuildsFrame)
- local box=frame._qualifiedBtn
- if box:GetChecked() then box:SetChecked(false);box:Click() end
+ LF.Set(frame,'qualified',false)
  -- Wait for the projection of the new filter (bounded).
  local settled=false
  for _=1,4000 do

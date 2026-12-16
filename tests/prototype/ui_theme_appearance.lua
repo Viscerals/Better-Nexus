@@ -737,13 +737,13 @@ do
   local page=SW.Rows('appearance')
   local untouched=Without({[KEY]=true})
   alphaLog={}
-  local chose=page[2] and SW.Activate(2,page[2].text)
+  local chose=page[2] and SW.Activate('appearance',2,page[2].text)
   AlphaCalls('Settings 90%');alphaLog=nil
   expect(chose and NexusDB.settings[KEY]==90 and Effective()==90 and Without({[KEY]=true})==untouched,
    'Settings > Appearance, second row: 90% is saved and in effect ('..tostring(NexusDB.settings[KEY])..')')
   LayersHold(0.9,'Settings 90%')
   page=SW.Rows('appearance')
-  local reset=page[1] and SW.Activate(1,page[1].text)
+  local reset=page[1] and SW.Activate('appearance',1,page[1].text)
   expect(reset and NexusDB.settings[KEY]==nil and Effective()==100 and Without({[KEY]=true})==untouched,
    'Settings > Appearance, first row (100%, Default) clears the saved opacity')
   LayersHold(1,'Settings Reset')

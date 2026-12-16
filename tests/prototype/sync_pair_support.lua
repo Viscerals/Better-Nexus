@@ -120,9 +120,14 @@ NewPeer=function(i,name,rows,configure,opts)
   e.NexusDB=T.Profile(type(rows)=='table' and rows[i] or rows or 5,0)
   if configure then configure(i,e.NexusDB) end
   H.perks.serverBuildSlots=opts.slots and opts.slots[i]
-   or {[102]={name='NEXUS-TEST-'..name,verified=false,echoes={{spellId=200001,quality=1,stacks=3}}}}
+   or {[102]={name='NEXUS-TEST-'..name,verified=false,echoes={{spellId=200001,quality=1,stacks=31}}}}
   T.Load();H.Fire('ADDON_LOADED','Nexus');H.Fire('PLAYER_ENTERING_WORLD')
-  T.Until(H,function()return e.Nexus.StartupStatus().state=='ready' and e.Nexus.BuildCatalog.ManualPreparationStatus().ready end)
+  -- A peer whose profile loads Community Builds only on request settles as
+  -- 'deferred': that is its complete start-up.
+  T.Until(H,function()
+   local state=e.Nexus.StartupStatus().state
+   return (state=='ready' or state=='deferred') and e.Nexus.BuildCatalog.ManualPreparationStatus().ready
+  end)
   return {e=e,H=H,T=T,name=opts.bareSenders and name or name..'-Ebonhold',cursor=#H.sent}
  end
 end

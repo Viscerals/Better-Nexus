@@ -12,7 +12,7 @@ local H,A
 local function Boot()
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
- NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil
+ NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil
  NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil
  NexusWishlistEditorLoadoutMenu=nil;NexusWishlistSaveOnlyButton=nil;NexusLoadoutAssociationPanel=nil
  H=dofile('tests/prototype/harness.lua')

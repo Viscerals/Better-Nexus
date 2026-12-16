@@ -18,7 +18,7 @@ local communityProjection
 local communityController
 local communityRenderer
 local startupFrame, startupTitle, startupText, startupResume, startupView
-local startupBar, startupProgress, startupLocal
+local startupBar, startupProgress, startupLocal, startupLoad, startupShare
 
 -- Full UI localization (library family): the startup frame's code-owned text
 -- resolves through the Nexus.Localization seam at display time.
@@ -46,6 +46,111 @@ local function StartupMessage(status)
         return T("library.status.startup_shared_failed")
     end
     return T("library.status.startup_preparing") .. "\n" .. T("library.status.startup_local_available")
+end
+
+-- Community Builds on request (Settings, "Sync"): the shared views are not
+-- loaded until the player asks here. The request is the lifecycle's; this
+-- module only forwards the click.
+local function LoadCommunity()
+    local internals=Nexus.MainInternals
+    local load=type(internals)=="table" and internals.LoadCommunityBuildsV1 or nil
+    return type(load)=="function" and load()==true
+end
+
+-- The saved choice to load Community Builds only on request: one route for
+-- the Library's own controls and Options. It is the lifecycle's setting
+-- (read at the next login or reload); nothing is kept here. Returns whether
+-- it is on and whether it can be changed now.
+function M.OnRequestChoice()
+    local internals=Nexus.MainInternals
+    local read=type(internals)=="table" and internals.CommunityOnDemandV1 or nil
+    local owner=type(internals)=="table" and internals.StoreAuthorityOwner or nil
+    if type(read)~="function" or not owner or type(owner.UpdateSettingsV1)~="function" then
+        return false,false
+    end
+    local enabled,writable=read()
+    return enabled==true,writable==true
+end
+
+-- Changes that saved choice to its other value. `announce`: the Library's
+-- controls say in chat what turning it on does and when it applies.
+function M.ToggleOnRequestChoice(announce)
+    local enabled,writable=M.OnRequestChoice()
+    if not writable then return false end
+    Nexus.MainInternals.StoreAuthorityOwner.UpdateSettingsV1("communityOnDemand",not enabled or nil)
+    if announce and not enabled then
+        print("|cff7fd5ffNexus:|r "..T("settings.note.community_on_request"))
+    end
+    return true
+end
+
+-- The height a text needs at a width: the client's wrapped height, and not
+-- less than the conservative model's (a client reading can fall short).
+local function FitText(fontString,width,minimum)
+    local metrics=Nexus.LayoutMetrics
+    if not (metrics and metrics.WrapHeight and metrics.TextRows and metrics.ConservativeText) then
+        fontString:SetSize(width,minimum)
+        return minimum
+    end
+    local scale=metrics.RuntimeMetrics and metrics.RuntimeMetrics() or 1
+    local _,line=metrics.ConservativeText(scale)
+    local height=math.max(metrics.WrapHeight(fontString,width,minimum),
+        metrics.TextRows(fontString:GetText() or "",width,scale)*line)
+    fontString:SetSize(width,height)
+    return height
+end
+
+-- The saved choice in the not-loaded window, in the session's current
+-- language: its label (wrapped when one line cannot hold it) and, under the
+-- label, every line of its note. The window may first be opened before the
+-- saved language is active, so the words are read at each paint and laid out
+-- again when they change. Returns the height the choice takes.
+local function FitChoice(choice)
+    local label,note=T("settings.label.community_on_request"),T("settings.note.community_on_request")
+    if choice._labelText~=label or choice._noteText~=note then
+        choice._labelText,choice._noteText=label,note
+        choice._label:SetText(label);choice._note:SetText(note)
+        -- The box is 24 high at 172; the label starts 4 under its top.
+        local noteTop=math.max(198,176+FitText(choice._label,434,16)+2)
+        choice._note:ClearAllPoints()
+        choice._note:SetPoint("TOPLEFT",choice:GetParent(),"TOPLEFT",46,-noteTop)
+        choice._height=noteTop-172+FitText(choice._note,440,12)
+    end
+    return choice._height
+end
+
+-- The shown state of the guarded window, from one snapshot: loading (step,
+-- bar), or not loaded (the Load and Share actions and the saved choice, no bar).
+local function PaintStartup(status)
+    local deferred=status.state=="deferred"
+    local viewKey=STARTUP_VIEW_KEYS[startupView]
+    startupTitle:SetText(Nexus.Localization.Format("library.title.startup", {
+        view=viewKey and T(viewKey) or tostring(startupView)}).." |cff999999"
+        ..T(deferred and "library.status.startup_not_loaded" or "library.status.startup_loading").."|r")
+    local percent,text
+    if Nexus.LoadingStatus then percent,text=Nexus.LoadingStatus.Progress(status) end
+    local message=StartupMessage(status)
+    -- Not loaded: the count of saved builds that stay on disk joins the
+    -- message, and the Load action takes the bar's place.
+    if deferred and text and text~="" then message=message.."\n"..text end
+    startupText:SetText(message)
+    if percent and not deferred then startupBar:SetValue(percent);startupBar:Show() else startupBar:Hide() end
+    startupProgress:SetText(deferred and "" or text or "")
+    if deferred then startupLoad:Show();startupShare:Show()
+    else startupLoad:Hide();startupShare:Hide() end
+    -- Not loaded: the saved choice and its note, in a taller window.
+    local choice=startupFrame._onRequest
+    startupFrame:SetHeight(deferred and 172+FitChoice(choice)+57 or 232)
+    if deferred then
+        startupLoad:SetText(T("library.button.startup_load_community"))
+        local enabled,writable=M.OnRequestChoice()
+        choice:SetChecked(enabled)
+        if writable then choice:Enable() else choice:Disable() end
+        choice:Show();choice._note:Show()
+    else
+        choice:Hide();choice._note:Hide()
+    end
+    if status.coreReady then startupLocal:Enable() else startupLocal:Disable() end
 end
 
 -- Opening a shared-data view before its data is ready is a read-only UI action.
@@ -91,6 +196,42 @@ function M.WaitForStartup(view, resume)
                 startupFrame:Hide();Nexus.WishlistEditor.Show()
             end
         end)
+        -- Not loaded: the one action that loads Community Builds, where the
+        -- bar is while loading; the view named in the title opens when ready.
+        startupLoad=CreateFrame("Button","NexusSharedLoadCommunity",startupFrame,"UIPanelButtonTemplate")
+        startupLoad:SetFrameStrata("DIALOG");startupLoad:SetFrameLevel(112)
+        startupLoad:SetPoint("TOPLEFT",24,-140);startupLoad:SetSize(462,26)
+        startupLoad:SetText(T("library.button.startup_load_community"))
+        startupLoad:SetScript("OnClick",function()
+            if LoadCommunity() then PaintStartup(StartupStatus()) end
+        end)
+        -- The existing Share Build form, for the player's own build.
+        startupShare=CreateFrame("Button","NexusSharedShareBuild",startupFrame,"UIPanelButtonTemplate")
+        startupShare:SetFrameStrata("DIALOG");startupShare:SetFrameLevel(112)
+        startupShare:SetPoint("BOTTOMLEFT",24,18);startupShare:SetSize(154,25)
+        startupShare:SetText(T("library.button.share_build"))
+        startupShare:SetScript("OnClick",function()
+            if StartupStatus().state=="deferred" then
+                startupFrame:Hide();M.ShowPostBuild()
+            end
+        end)
+        startupLoad:Hide();startupShare:Hide()
+        -- The saved choice itself, under the Load action: the same setting
+        -- as the Options row, with its note shown whole.
+        local choice=CreateFrame("CheckButton","NexusSharedOnRequestChoice",startupFrame,"UICheckButtonTemplate")
+        choice:SetFrameStrata("DIALOG");choice:SetFrameLevel(112)
+        choice:SetPoint("TOPLEFT",20,-172);choice:SetSize(24,24)
+        choice._label=choice:CreateFontString(nil,"OVERLAY","GameFontHighlight")
+        choice._label:SetPoint("TOPLEFT",choice,"TOPRIGHT",2,-4)
+        choice._label:SetJustifyH("LEFT");choice._label:SetJustifyV("TOP")
+        choice._note=startupFrame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        choice._note:SetJustifyH("LEFT");choice._note:SetJustifyV("TOP")
+        choice:SetScript("OnClick",function(self)
+            M.ToggleOnRequestChoice()
+            self:SetChecked((M.OnRequestChoice()))
+        end)
+        choice:Hide();choice._note:Hide()
+        startupFrame._onRequest=choice
         local close=CreateFrame("Button",nil,startupFrame,"UIPanelCloseButton")
         close:SetFrameStrata("DIALOG");close:SetFrameLevel(112)
         close:SetPoint("TOPRIGHT",-4,-4)
@@ -111,25 +252,12 @@ function M.WaitForStartup(view, resume)
                 self:Hide()
                 if nextView then nextView() end
             else
-                startupText:SetText(StartupMessage(current))
-                if Nexus.LoadingStatus then
-                    local percent,text=Nexus.LoadingStatus.Progress(current)
-                    if percent then startupBar:SetValue(percent);startupBar:Show() else startupBar:Hide() end;startupProgress:SetText(text)
-                end
-                if current.coreReady then startupLocal:Enable() else startupLocal:Disable() end
+                PaintStartup(current)
             end
         end)
     end
     startupView,startupResume=view,resume
-    local viewKey=STARTUP_VIEW_KEYS[view]
-    startupTitle:SetText(Nexus.Localization.Format("library.title.startup", {
-        view=viewKey and T(viewKey) or tostring(view)}).." |cff999999"..T("library.status.startup_loading").."|r")
-    startupText:SetText(StartupMessage(status))
-    if Nexus.LoadingStatus then
-        local percent,text=Nexus.LoadingStatus.Progress(status)
-        if percent then startupBar:SetValue(percent);startupBar:Show() else startupBar:Hide() end;startupProgress:SetText(text)
-    end
-    if status.coreReady then startupLocal:Enable() else startupLocal:Disable() end
+    PaintStartup(status)
     if Nexus.Panel and Nexus.Panel.AttachMenuFrame then
         Nexus.Panel.AttachMenuFrame(startupFrame)
     end
@@ -340,6 +468,13 @@ function M.VirtualStats()
     return RendererInstance().VirtualStats()
 end
 
+-- The filters the Library window reads now (Controller.Filters), or nil
+-- before its controller exists. A read: it creates, requests and loads
+-- nothing.
+function M.CurrentFilters()
+    return communityController and communityController.Filters() or nil
+end
+
 function M.DiagnosticSnapshot()
     return RendererInstance().DiagnosticSnapshot()
 end
@@ -363,6 +498,11 @@ function M.RefreshAutomatic()
 end
 
 function M.ShowPostBuild()
+    -- Not loaded on request: the form opens for the player's own build
+    -- without loading the other players' builds. Opening it starts nothing:
+    -- the transport starts when an accepted Share has saved locally
+    -- (CommunityController StartOwnShareTransport).
+    if StartupStatus().state=="deferred" then return RendererInstance().ShowPostBuild() end
     if M.WaitForStartup("Community",M.ShowPostBuild) then return false,"pending" end
     return RendererInstance().ShowPostBuild()
 end

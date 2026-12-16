@@ -570,14 +570,7 @@ local function Session(tag,russian)
   end
   return slotLabel~=nil
  end
- for _=1,12 do
-  if Find() then break end
-  local turned=false
-  for _,child in ipairs(NexusSettingsWindow.children) do
-   if child.GetText and child:GetText()==L.Text('settings.button.next') and child:IsEnabled() then child:Click();turned=true;break end
-  end
-  if not turned then break end
- end
+ Find()
  if check(slotLabel~=nil,tag..': the Russian row is shown on the Language page') then
   check(Face(slotLabel)==BUNDLED,tag..': the Russian row is in the bundled face')
   local r,g,b=slotLabel:GetTextColor()
@@ -585,9 +578,9 @@ local function Session(tag,russian)
   check(horizontal=='LEFT',tag..': fixture: a settings row label is left-aligned',horizontal)
   Nexus.SettingsWindow.Select('support')
   local r2,g2,b2=slotLabel:GetTextColor()
-  check(not tostring(slotLabel:GetText()):find(RUSSIAN_NAME,1,true),tag..': fixture: the slot shows another row')
+  check(not tostring(slotLabel:GetText()):find(RUSSIAN_NAME,1,true),tag..': fixture: the slot no longer shows the Russian row')
   if not russian then
-   check(slotLabel:GetFontObject()==model.native.GameFontNormal and rawget(slotLabel,'_fontPath')==nil,
+   check(slotLabel:GetFontObject()==model.native.GameFontHighlight and rawget(slotLabel,'_fontPath')==nil,
     tag..': the slot has its client font object back')
   end
   check(slotLabel:GetJustifyH()==horizontal and slotLabel:GetJustifyV()==vertical,
@@ -734,7 +727,7 @@ do
  local ASSIGN='\208\157\208\176\208\183\208\189\208\176\209\135\208\184\209\130\209\140 \208\178\208\184\209\136\208\187\208\184\209\129\209\130'
  local CHANGE='\208\161\208\188\208\181\208\189\208\184\209\130\209\140 \208\178\208\184\209\136\208\187\208\184\209\129\209\130'
  for key,value in pairs({['panel.button.assign_wishlist']=ASSIGN,['panel.tooltip.assignment_heading']=ASSIGN,
-  ['panel.menu.assign_wishlist']=ASSIGN..'...',['help.button.assign_wishlist']=ASSIGN..'...',
+  ['panel.menu.assign_wishlist']=ASSIGN..'...',
   ['setup.button.assign_wishlist']=ASSIGN..'...',['journal.tooltip.picker_row_heading']=ASSIGN,
   ['editor.tooltip.assign_heading']=ASSIGN,['panel.tooltip.change_wishlist_heading']=CHANGE,
   ['editor.tooltip.switch_heading']=CHANGE}) do

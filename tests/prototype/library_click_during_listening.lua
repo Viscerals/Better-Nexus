@@ -14,6 +14,7 @@
 Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
 local H=dofile('tests/prototype/harness.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local C=V.Checker('library_click_during_listening')
 local function rows(first,n) local t={};for i=0,n-1 do t[#t+1]={spellId=first+i,quality=(first+i-200000)%4,stacks=1} end;return t end
@@ -70,13 +71,13 @@ local function Listening()
  return S.IsReceiving() and S.ReceiveTimeLeft()>20
 end
 local ACTIONS={
- {'the DPS-records box',function() frame._qualifiedBtn:Click() end},
- {'Mine',function() Button('Mine'):Click() end},
- {'All Shared',function() Button('All Shared'):Click() end},
- {'the DPS-records box again',function() frame._qualifiedBtn:Click() end},
+ {'the DPS-records chip',function() LF.Toggle(frame,'qualified') end},
+ {'Mine',function() LF.Set(frame,'mine',true) end},
+ {'All Shared',function() LF.Set(frame,'mine',false) end},
+ {'the DPS-records filter again',function() LF.Toggle(frame,'qualified') end},
 }
 C.setup(Idle() and frame:IsShown(),'fixture: the Library is open and Sync is idle')
-C.setup(Button('Mine')~=nil and Button('All Shared')~=nil and frame._qualifiedBtn~=nil,'fixture: the scope buttons and the DPS box are found')
+C.setup(LF.Row(frame,'mine')~=nil and LF.Chip(frame,'mine')~=nil and not LF.InForce(frame,'qualified') and LF.Row(frame,'qualified')~=nil,'fixture: the Mine filter and the DPS-records filter (off until chosen) are found')
 
 C.scenario('I1 with Sync idle each change publishes at once (unchanged)',function()
  for _,a in ipairs(ACTIONS) do
@@ -104,7 +105,7 @@ end)
 
 C.scenario('L2 a click not published before the window hides is not carried over',function()
  if C.setup(Listening(),'L2: fixture: five seconds into a listening window') then
-  frame._qualifiedBtn:Click()
+  LF.Toggle(frame,'qualified')
   local marked=H.LibraryMark()
   frame:Hide()
   C.guard(marked==true,'L2: fixture: the click set its mark',tostring(marked))

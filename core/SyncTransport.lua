@@ -70,7 +70,7 @@ function Transport.New(options)
         "chunkOrdinal", "chunkTotal", "category",
         "dataKind", "bucket",
         "operationKind", "operationId", "operationVersion", "operationKey",
-        "manualGrant",
+        "manualGrant", "shareCapability",
     }
     local controlPriority = {share=1,request=2,claim=3,control=4}
 
@@ -849,11 +849,35 @@ function Transport.New(options)
         lastSent = nil
     end
 
+    -- A queued answer to a peer's request for a record this session
+    -- explicitly shared, inside that Share's own deadline.
+    local function ShareFollowUp(packet)
+        local metadata = packet and packet.metadata
+        local policy = Nexus and Nexus.SyncModePolicy
+        return type(metadata) == "table" and metadata.buildId ~= nil
+            and (metadata.shareCapability == true
+                or type(metadata.requester) == "string" and metadata.requester ~= "")
+            and policy ~= nil and type(policy.ExplicitShareActive) == "function"
+            and policy.ExplicitShareActive(metadata.buildId) == true
+    end
+
     local function SelectPacket(current, preparedShareOnly)
         local controlPacket = control[controlHead]
         local bulkPacket = bulk[bulkHead]
         if StaleReason(controlPacket, current) then controlPacket = nil end
         if StaleReason(bulkPacket, current) then bulkPacket = nil end
+        if preparedShareOnly == "follow-up" then
+            -- The capability notice of a live explicit Share goes out before
+            -- that Share's summary, so the peer's request can state its own.
+            for index = controlHead, controlTail do
+                local packet = control[index]
+                if packet.metadata.shareCapability == true
+                    and ShareFollowUp(packet)
+                    and not StaleReason(packet, current) then
+                    return packet, true, index
+                end
+            end
+        end
         if preparedShareOnly then
             -- EnqueueControl prioritizes Shares, but a throttled earlier
             -- non-Share can be pushed ahead of them. Inspect only the bounded
@@ -868,6 +892,12 @@ function Transport.New(options)
                     and not status.terminal and not StaleReason(packet, current) then
                     return packet, true, index
                 end
+            end
+            -- The explicit-Share turn also sends the answers to requests
+            -- for an explicitly shared record: the claim, then the chunks.
+            if preparedShareOnly == "follow-up" then
+                if ShareFollowUp(controlPacket) then return controlPacket, true end
+                if ShareFollowUp(bulkPacket) then return bulkPacket, false end
             end
             return nil
         end
@@ -1074,6 +1104,11 @@ function Transport.New(options)
     -- Use the same ticker, throttle, wire checks and operation settlement.
     function T.PumpPreparedShare(elapsed)
         return Pump(elapsed, true)
+    end
+
+    -- Prepared Shares, and the answers to requests for a shared record.
+    function T.PumpExplicitShare(elapsed)
+        return Pump(elapsed, "follow-up")
     end
 
     function T.ThrottleRemaining()

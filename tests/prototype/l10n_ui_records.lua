@@ -289,7 +289,7 @@ for _,cat in ipairs({'dummy','combined'}) do
 end
 check(Texts(frame)[plain(Nexus.Localization.Format('leaderboard.status.ranked_both_records',{count='1'}))],'the Both records count line is translated')
 -- Empty and loading states: a class with no records, in two categories.
-local classBtn=Find(function(f) return f.kind=='Button' and type(f.text)=='table' and f:GetParent()==frame and type(f.arrow)=='table' end)
+local classBtn=frame._addFilterBtn
 classBtn:Click()
 local menu=Find(function(f) return f.kind=='Frame' and f:IsShown() and f:GetParent()==UIParent and f.children[1] and f.children[1].regions and f.children[1].regions[2]
  and f.children[1].regions[2].GetText and f.children[1].regions[2]:GetText()==T('leaderboard.label.all_classes') end)
@@ -311,7 +311,7 @@ LB.SetClassFilter('ALL');for _=1,40 do H.Advance(.05,.05) end
 -- Sync status states (read-only stub of the status getter).
 local sync=Nexus.Sync
 local realStatus,realStats=sync.GetLeaderboardSyncStatus,sync.Stats
-local statusText=FindRegion(frame,function(f) return f.kind=='FontString' and f:GetParent()==frame and f.width==250 end)
+local statusText=frame._syncStatusText
 for _,case in ipairs({{'throttled',12},{'syncing',0,{receiving=3}},{'syncing',0,{}},{'cleaning'},{'sending'},{'syncing',0,{},true}}) do
  sync.GetLeaderboardSyncStatus=function() return case[1],case[2],0,case[3] end
  sync.Stats=function() return {preparingRequest=case[4]==true} end

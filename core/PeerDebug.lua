@@ -285,9 +285,16 @@ function PeerDebug.ExplainBuild(id, filters)
     if not (projections and type(projections.ExplainBuild) == "function") then
         return "projection explanation unavailable"
     end
-    filters = type(filters) == "table" and filters
-        or (type(NexusDB) == "table" and type(NexusDB.buildFilters) == "table"
-            and NexusDB.buildFilters) or {}
+    if type(filters) ~= "table" then
+        -- The filters the Library window reads now, its session choices
+        -- included, so the explanation is about the list it shows; the saved
+        -- ones before the Library's controller exists.
+        local community = Nexus.CommunityBuilds
+        filters = community and type(community.CurrentFilters) == "function"
+            and community.CurrentFilters()
+            or (type(NexusDB) == "table" and type(NexusDB.buildFilters) == "table"
+                and NexusDB.buildFilters) or {}
+    end
     local ok, result = pcall(projections.ExplainBuild, id, filters)
     if not ok then return "projection explanation failed" end
     return CleanText(result or "projection explanation unavailable", MAX_TEXT)

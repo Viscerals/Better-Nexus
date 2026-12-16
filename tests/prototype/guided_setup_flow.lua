@@ -282,13 +282,10 @@ local function Tallied(tally,sent)
  return 'sent='..(#H.sent-sent)..' background='..tally.background..' flow='..tally.flow
 end
 local function Open(tag)
+ -- Help's guarded route (the panel's Setup / Welcome row and /nexus help),
+ -- taken over the read-only setup window, which lists no route of its own.
  Nexus.QuickStart.ShowSetup()
- local w,b=_G.NexusQuickStart,nil
- for _,c in ipairs(w and w.children or {}) do
-  if c.kind=='Button' and V.Plain(c:GetText() or '')=='Help: Guided setup' then b=c end
- end
- C.expect(b~=nil,tag..': Setup / Welcome offers Help: Guided setup')
- if b then b:Click() end
+ C.expect(Nexus.Help.OpenGuide()==true,tag..': Help opens Guided setup over the setup window')
  return C.expect(Shown(),tag..': the coach opens')
 end
 -- Welcome records the path; Continue moves on.
@@ -695,11 +692,9 @@ C.scenario('F9 full Help replaces the coach while open; closing it returns the s
   'F9: on the next frame the coach is back at the same step, its Reference view closed',Text())
  C.guard(tally.returned=='flow','F9: the coach came back in a frame the attribution counts as the flow\'s own',tostring(tally.returned))
  Press(Btn('Reference'));Press(Btn('Open full Reference'))
- local checklist
- for _,c in ipairs(NexusHelpWindow.children) do
-  if c.kind=='Button' and c:GetText()=='Setup checklist' then checklist=c end
+ if C.setup(NexusHelpWindow:IsShown() and not Shown(),'F9: fixture: full Help again, with its Setup checklist route') then
+  Nexus.Help.OpenChecklist()
  end
- if C.setup(checklist~=nil and not Shown(),'F9: fixture: full Help again, with its Setup checklist route') then checklist:Click() end
  Frame()
  C.expect(_G.NexusSetupChecklist~=nil and NexusSetupChecklist:IsShown() and not Shown(),
   'F9: a window opened from Help is not covered by the coach coming back')

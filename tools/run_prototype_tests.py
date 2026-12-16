@@ -324,6 +324,7 @@ NAMES += ['catalog_idle_frames_witness']
 NAMES += ['catalog_idle_frames_alignment_probe']
 # M5R2-MB1: a confirmed own Saved Build Share is the explicit Share operation; its actual admission or final refusal is stated after the local save; two runtimes (EXPECT fails on closed aeb35417 by design).
 NAMES += ['ux_share_admission']
+NAMES += ['ux_share_reshare']
 # UX M6: named Resume target and its full-window review after a target change, fixed separate Pause/Resume, and layered recovery, usage and Continue-history wording on the Orb window, strip, mini panel and history (SETUP/EXPECT/GUARD; real handlers, synthetic services).
 NAMES += ['orb_target_review','orb_fixed_pause_resume','orb_recovery_layers']
 # UX M7 (not accepted): setup checklist/status, Orb rendered-key review and recovery vocabulary, Share approval retirement and linked-DPS disclosure, Retry Share feedback, contextual Help (EXPECT predicted to fail on accepted M6 0924d06a, by design; not executed by the author).
@@ -352,9 +353,11 @@ DEFAULT_TIMEOUT_SECONDS=45
 # stopped it at 45 s in both jobs (literal-head 143905701842, merge 143905701859), where
 # auto_reason_languages took 65.4 s and 65.9 s, orb_bounded_recovery 59.8 s and 60.3 s and
 # automation 48.0 s and 48.3 s (2.0x local): a projected 47-48 s, so it takes the same 90 s.
+# community_auto_share_public_best (four paired scenarios, each two full runtimes with reloads)
+# takes 44 s locally; at the 2.1x seen on hosted runners that is about 93 s, so it takes 150 s.
 TEST_TIMEOUT_SECONDS={'catalog_root_capacity':120,'sync_admission_traffic_acceptance':120,
     'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90,
-    'orb_reason_languages':90}
+    'orb_reason_languages':90,'community_auto_share_public_best':150}
 
 # Issue #132: an accepted Wishlist upload stays bound to the editor/Create context and draft that
 # authorized it (SETUP/EXPECT/GUARD). Categories are pinned to the fixed public base bc5f495, whose
@@ -689,6 +692,71 @@ NAMES += ['unit_tooltip_row_faces']
 # Private 9907 playtest dead ends: a saved Plan draft no longer blocks another Wishlist (with the
 # genuine block said beside the control), the Auto words explain themselves, a one-copy Echo's count.
 NAMES += ['plan_draft_lock_clean', 'plan_draft_block_library', 'panel_auto_state_hover', 'editor_copy_count_of_max']
+# The A + B prototype's Wishlist editor declutter: the visible controls by state, the one Options
+# menu with each row's own click, the one primary action and the line over an empty Saved Build.
+NAMES += ['editor_declutter_controls']
+# The A + B prototype's setup popup: one primary Set up Nexus on the guide's setup route, the
+# occasional windows as four menu rows, no Reference, and nothing saved by opening or closing it.
+NAMES += ['quickstart_primary_setup']
+# The A + B prototype's Wishlist editor in design C: the saved Wishlists as a list on the left (none,
+# assigned, unassigned, thirty of them), the Saved Build selector beside the name, and the draft guard.
+NAMES += ['editor_wishlist_list']
+# Design C on populated, assigned Saved Builds: looking around, an edit and save of the assigned
+# Wishlist, reopening and a reload keep each Saved Build's own Wishlist; nothing is spent or sent.
+NAMES += ['editor_assigned_saved_build']
+# Nexus Options in four sections by effect: the read-only Now box, each row drawn as its kind (check
+# box, round mark, button, plain text), every owner's choice kept, and a Russian page laid out whole.
+NAMES += ['settings_sections']
+# Accepted menu design, Orbs option A (2026-12-14): the Run controls page lists what Start needs (met, missing or not checked yet, from
+# the window's own display read; Start is still offered by OrbAuto.CanStart alone), and the empty Run history page says what it lists and
+# where a Start run's state is shown. English and the six packs, two font models. Synthetic; no native fit or fluency.
+NAMES += ['orb_start_needs_checklist']
+# Explore holds Builds and Records as two views: the old routes, the view switch and its selected
+# state, the record categories inside Records, removable filter chips that restore the results, the
+# list states, the Sync strip (Details, its menu, one request per Sync Now) and Russian label fit.
+NAMES += ['explore_builds_records']
+# Menu design A for the Reference window (private preview): one topic list at the left under the
+# guide entry and a taller reading column, in seven languages at two font models; no pager, tab
+# strip or window-button row; deep links, Open actions, Escape and Close kept (synthetic; native NOT_RUN).
+NAMES += ['reference_topic_list']
+# Reference option A, the approved short copy: the topics in their approved order, each under one
+# name, open as a short article with the page's complete text under Show details in the same place;
+# five short questions, the installed build on About, the critical notes in view, in seven languages
+# at two font models (synthetic; native NOT_RUN, draft translations).
+NAMES += ['reference_short_topics', 'reference_auto_explained_details']
+# The Reference texts about the Build Library name the controls the integrated Explore workspace
+# has, in seven languages: filters taken off by a click and put back from the "+" menu, and Sync
+# mode... in the ACTIONS menu beside Sync Now (synthetic; translations not language-reviewed).
+NAMES += ['help_explore_copy']
+# Native test of test.99076-64b24d72, in English and Russian: the Auto page's note and the empty
+# Build Library card keep every line of their text, and the DPS-records filter's explanation
+# names the click that takes it off and the "+" menu (synthetic; native NOT_RUN, draft translations).
+NAMES += ['native_copy_fit']
+# Community Builds on request: the player's entry points, and what a not-loaded start-up skips
+# and keeps at 0/100/700/1400 saved builds.
+NAMES += ['community_on_request_entry', 'community_on_request_scale', 'community_on_request_dps', 'community_on_request_share_fetch']
+# Private integration 2026-12-15: Community Builds on request with the Saved Build Share: nothing
+# before consent, one listing through an Echo change and a reload, locked Echoes to a peer that was
+# online before the Share, Sync Off, and no DPS hand-off before or after the explicit Load.
+NAMES += ['integration_on_request_saved_build_share']
+# The saved choice in the Build Library itself: a check box row of the loaded Library's Actions
+# menu and a check box under the unchanged Load action of the not-loaded window, both the Options
+# row's own setting; next-login behaviour both ways; English and Russian fit at two font models.
+NAMES += ['community_on_request_library_choice']
+# The Build Library's first list: own, recent and the ten best ranked older
+# builds of each class; the older builds behind one chip, a search and the ID.
+NAMES += ['library_recent_list']
+# The Build Library's Actions menu button: its label and its arrow keep their own room in
+# every shipped language at the four font models; Sort and the chips are unchanged.
+NAMES += ['library_actions_label_fit']
+# Automatic Share of a record page needs both recorded DPS on that page.
+NAMES += ['community_auto_share_dual_dps']
+# A build is shared, by its owner or automatically, only with at least 31 ordinary Echo copies.
+NAMES += ['community_share_minimum']
+# While a new best is held, the public best it replaced is what peers are given: no repeat answers.
+NAMES += ['community_auto_share_public_best']
+# Stop Sharing of a held page is a local, pending-then-removed removal; the pair on a page made again is shared from its one save.
+NAMES += ['community_auto_share_stop_held']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

@@ -338,14 +338,10 @@ end
 -- the measured form it always had; a translated search hint (shown with its
 -- trailing "...") replaces the shorter English measure only when a
 -- translation is active.
-local MEASURED_LABELS = {
-    scope="library.button.scope_all", mine="library.button.scope_mine",
-    class="library.button.class_current", qualified="library.label.require_both_records",
-    sync="library.button.sync_listening", mode="library.button.sync_mode",
-    share="library.button.share_build",
-}
 local function MeasuredLabels(labels)
-    for field, key in pairs(MEASURED_LABELS) do labels[field] = T(key) end
+    labels.sync = T("library.button.sync_listening")
+    labels.details = T("panel.button.details_show")
+    labels.options = T("library.heading.actions")
     labels.sort = TF("library.button.sort_label", {sort=T("library.label.sort_dps")})
     local hint, source = Nexus.Localization.Text("library.placeholder.search")
     if source == "candidate" then labels.search = hint end
@@ -735,9 +731,6 @@ function Renderer.New(options)
     end
 
     local pendingUploads = {}
-    local function PublishImportedBuild(id, onComplete)
-        return ControllerInstance().PublishImportedBuild(id, onComplete)
-    end
 
     local function PumpPendingLockIn()
         return ControllerInstance()._PumpPendingLockIn()
@@ -982,10 +975,10 @@ function Renderer.New(options)
         return page
     end
     local detailPanel
-    local searchBox, clearSearchBtn, classDropBtn, qualifiedBtn, dropPanel
+    local searchBox, clearSearchBtn, dropPanel
     local sortToggle, sortPanel
-    local scopeBtn, myBuildsBtn, syncStatusText, syncBtn, dropdownShield
-    local leaderboardBtn, wishlistBtn, resultText
+    local syncStatusText, syncBtn, dropdownShield
+    local resultText
     local prevPageBtn, nextPageBtn, pageText
     local RenderSyncStatus
     local renderBuildWindow, virtualBinding = nil, false
@@ -999,8 +992,77 @@ function Renderer.New(options)
         bundledCount=0,overlayCount=0,availableCount=0,
         filterMatchedCount=0,qualifyingCount=0,resultCount=0,
         displayedCount=0,searchActive=false,catalogVersion="unversioned",
+        -- Matched builds the recent list of the last publication leaves out.
+        olderHiddenCount=0,
     }
     local suppressSearchChange = false
+    -- The Builds view's filters as chips. Only a filter in force has a chip,
+    -- in this order, and a click on it takes that one filter off; a filter
+    -- not in force is a row of the "+" menu after the chips. The saved filter
+    -- (Controller.Filters) stays the only state: nothing is kept here.
+    -- "older" is last and has no menu row. It says what the list does with
+    -- the older builds: it offers them while the recent list leaves some out,
+    -- says that a search includes them, and takes them off again once shown.
+    local filterChips = {order={"class","qualified","mine","search","older"}, widgets={}, rows={}}
+    -- "shown": the older builds are listed; "search": the recent list is
+    -- chosen and a search reads past it; "offer": the recent list leaves
+    -- some out; nil: no chip (Mine lists every own build, and a reader that
+    -- names no choice has no recent list).
+    function filterChips.OlderState(fs)
+        if fs.scope == "mine" then return nil end
+        if fs.recentOnly == false then return "shown" end
+        if fs.recentOnly ~= true then return nil end
+        if (fs.search or "") ~= "" then return "search" end
+        return viewDiagnostic.olderHiddenCount > 0 and "offer" or nil
+    end
+    function filterChips.InForce(name, fs)
+        if name == "older" then return filterChips.OlderState(fs) ~= nil end
+        if name == "class" then return fs.currentClassOnly ~= false end
+        -- Mine does not apply the DPS-record requirement, so it has no chip
+        -- there; the saved choice is kept for the shared list.
+        if name == "qualified" then
+            return fs.qualifiedOnly == true and fs.scope ~= "mine"
+        end
+        if name == "mine" then return fs.scope == "mine" end
+        return (fs.search or "") ~= ""
+    end
+    -- Only "older" has states that take nothing off: its offer, and its
+    -- statement about a search, which is not a button.
+    function filterChips.Removable(name, fs)
+        return name ~= "older" or filterChips.OlderState(fs) == "shown"
+    end
+    function filterChips.Label(name, fs)
+        if name == "older" then
+            local state = filterChips.OlderState(fs)
+            if state == "shown" then return T("library.label.older_builds_shown") end
+            if state == "search" then return T("library.label.search_includes_older") end
+            -- A whole number, formatted here (the template's text slot).
+            return TF("library.button.show_older_builds",
+                {count=string.format("%d", viewDiagnostic.olderHiddenCount)})
+        end
+        if name == "class" then
+            return T(fs.classFilter and "library.button.class_current"
+                or "library.button.class_loading")
+        end
+        if name == "qualified" then return T("library.label.require_both_records") end
+        if name == "mine" then return T("library.button.scope_mine") end
+        -- The player's own search words, as typed: a "|" is shown, never read
+        -- as the start of a colour code.
+        local query = tostring(fs.search or "")
+        if Nexus.LayoutMetrics then query = Nexus.LayoutMetrics.Truncate(query, 24) end
+        return '"' .. query:gsub("|", "||") .. '"'
+    end
+    -- The filters in force, in chip order: their names and their labels.
+    function filterChips.Active(fs)
+        local names, labels = {}, {}
+        for _, name in ipairs(filterChips.order) do
+            if filterChips.InForce(name, fs) then
+                names[#names+1] = name
+                labels[#labels+1] = filterChips.Label(name, fs)
+            end
+        end
+        return names, labels
+    end
     local virtualStats = {
         created=0,peakActive=0,active=0,results=0,
         dataRefreshes=0,dataFailures=0,importFailures=0,statusFailures=0,
@@ -1304,17 +1366,20 @@ function Renderer.New(options)
         local boxes = layout.boxes
         PlaceCommunityBox(frame._titleText,boxes.title,true)
         PlaceCommunityBox(frame._navBar,boxes.nav,true)
-        PlaceCommunityBox(frame._browseLabel,boxes.browseLabel)
+        PlaceCommunityBox(frame._viewBuilds,boxes.viewBuilds)
+        PlaceCommunityBox(frame._viewRecords,boxes.viewRecords)
         PlaceCommunityBox(searchBox,boxes.search)
-        PlaceCommunityBox(scopeBtn,boxes.scope)
-        PlaceCommunityBox(myBuildsBtn,boxes.mine)
-        PlaceCommunityBox(classDropBtn,boxes.class)
-        PlaceCommunityBox(frame._qualifiedBox,boxes.qualified)
         PlaceCommunityBox(sortToggle,boxes.sort)
-        PlaceCommunityBox(frame._actionLabel,boxes.actionLabel)
+        -- Each filter in force has the next chip box; a layout made for
+        -- another set (the one kept after a failed apply) places those it has.
+        local activeChips = filterChips.Active(FilterSettings())
+        for index, name in ipairs(activeChips) do
+            PlaceCommunityBox(filterChips.widgets[name],boxes["chip" .. index])
+        end
+        PlaceCommunityBox(frame._addFilterBtn,boxes.addFilter)
+        PlaceCommunityBox(frame._detailsBtn,boxes.details)
         PlaceCommunityBox(syncBtn,boxes.sync)
-        PlaceCommunityBox(frame._modeBtn,boxes.mode)
-        PlaceCommunityBox(frame._postBtn,boxes.share)
+        PlaceCommunityBox(frame._optionsBtn,boxes.options)
         PlaceCommunityBox(resultText,boxes.result)
         PlaceCommunityBox(prevPageBtn,boxes.prev)
         PlaceCommunityBox(pageText,boxes.page)
@@ -1322,6 +1387,9 @@ function Renderer.New(options)
         PlaceCommunityBox(syncStatusText,boxes.status)
         PlaceCommunityBox(frame._listClip,boxes.list)
         PlaceCommunityBox(frame._emptyState,boxes.emptyState)
+        frame._emptyStateBox, frame._emptyListBox = boxes.emptyState, boxes.list
+        if frame._fitEmptyState then frame._fitEmptyState() end
+        PlaceCommunityBox(frame._emptyAction,boxes.emptyAction)
         PlaceCommunityBox(detailPanel,boxes.detail)
         if frame._searchLabel and frame._content
             and frame._searchLabel:GetParent() ~= frame._content then
@@ -1337,6 +1405,9 @@ function Renderer.New(options)
             })
         end
         if frame._nexusNormalizeFonts then frame._nexusNormalizeFonts() end
+        if Nexus.FullUIWorkspaces and Nexus.FullUIWorkspaces.ApplyViewFonts then
+            Nexus.FullUIWorkspaces.ApplyViewFonts(frame._workspaceViews)
+        end
         -- r3 (Spec R3): on a lifted Library, walk the owned family once BEFORE
         -- the detail panel is rewritten, so a frame made since the last walk
         -- (the detail status frame made on a pending render, at the panel's
@@ -1390,6 +1461,10 @@ function Renderer.New(options)
         -- change of rows re-lays the window once; equal rows reuse it.
         local statusRows = tonumber(frame._nexusStatusRows)
         runtimeKey = runtimeKey .. "/s" .. tostring(statusRows or 0)
+        -- So are the filter chips: a filter put on or taken off, or a chip's
+        -- changed label, re-lays the window once.
+        local _, chipLabels = filterChips.Active(FilterSettings())
+        runtimeKey = runtimeKey .. "/c" .. table.concat(chipLabels, "\031")
         -- The UI size sets the window height and scroll range
         -- (LayoutMetrics.Community), so a new UI size re-lays the window
         -- once; an unchanged one reuses it.
@@ -1408,16 +1483,13 @@ function Renderer.New(options)
             syncActive=Nexus.Sync and Nexus.Sync.IsReceiving
                 and Nexus.Sync.IsReceiving() or false,
             results=virtualStats.results,
-            statusRows=statusRows,
+            statusRows=statusRows,chips=chipLabels,
             viewportWidth=viewportWidth,viewportHeight=viewportHeight,
             -- The measured labels are the shown ones (English fallback
             -- below, as the layout owner has always measured it).
             labels=MeasuredLabels({
                 search="Search title, author, or description",
-                scope="All Shared",mine="Mine",
-                class="Current Class Only",qualified="Require both DPS records",
                 sort="Sort: Highest DPS",sync="Listening...",
-                mode="Sync mode...",share="Share Build",
             }),
         })
         if not layoutOk or type(layout) ~= "table" then return false end
@@ -1445,7 +1517,36 @@ function Renderer.New(options)
 local postPopup, editPopup
 local postTitleBox, postDescBox, editTitleBox, editDescBox
 local postWishlistBtn, postClassBtn, postWishlistMenu, postClassMenu
-local RefreshPostPopupPreview
+local RefreshPostPopupPreview, EnsureShareDialog
+local postTarget, seedTitle, seedDescription
+
+local function SamePost(post)
+    return postPopup:IsShown() and postTarget == post.target
+        and postTitleBox:_NexusRawText() == post.rawTitle
+        and postDescBox:_NexusRawText() == post.rawDescription
+end
+
+local function RenderPostButton()
+    local button = postPopup._postGoBtn
+    local pending = postTarget and pendingUploads[postTarget.id]
+    button:SetText(T(pending and "library.button.sharing_pending"
+        or postTarget and postTarget.listing and "library.button.update_shared_build"
+        or postTarget and "library.button.share_saved_build"
+        or "library.button.share_form_submit"))
+    Nexus.LayoutMetrics.FitButtonWidth(button, 150, postPopup:GetWidth() - 32)
+    if pending then button:Disable() else button:Enable() end
+end
+
+-- A new target supplies defaults only for fields the player left alone.
+local function SeedPostFields(wl)
+    local listing = postTarget and postTarget.listing
+    if postTitleBox:_NexusRawText() == seedTitle then
+        seedTitle = postTitleBox:_NexusSetRawText(listing and listing.title or wl.name or "") or ""
+    end
+    if postDescBox:_NexusRawText() == seedDescription then
+        seedDescription = postDescBox:_NexusSetRawText(listing and listing.description or "") or ""
+    end
+end
 
 local function ClearPostDescriptionFocus()
     if postDescBox and postDescBox.ClearFocus then postDescBox:ClearFocus() end
@@ -1673,6 +1774,7 @@ end
 
 local function EnsurePostPopup()
     if postPopup then return postPopup end
+    local share = EnsureShareDialog()
     local p = CreateFrame("Frame","NexusPostPopup",UIParent)
     p:SetSize(760, 560)
     p:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -1742,9 +1844,16 @@ local function EnsurePostPopup()
     postGoBtn:SetScript("OnClick",function()
         local wishlist, class = ControllerInstance().PostDraft()
         if not wishlist or not class then print("|cffff6060Nexus:|r "..T("library.chat.share_needs_source_class")); return end
-        local ok,value,outcome=ControllerInstance().PostCurrentWishlist(
-            postTitleBox:_NexusRawText(), postDescBox:_NexusRawText(),
-            wishlist, class)
+        local title, description = postTitleBox:_NexusRawText(), postDescBox:_NexusRawText()
+        local ok,value,outcome,post=ControllerInstance().PostCurrentWishlist(
+            title, description, wishlist, class, postTarget)
+        if post then
+            post.rawTitle, post.rawDescription = title, description
+            HidePostMenus()
+            SetPostRefusal(nil)
+            share.Confirm(post.target.id, post)
+            return
+        end
         if not ok then
             -- The form, its draft and its source stay. A retained earlier
             -- Share keeps its own sentence; a refusal states its reason.
@@ -1773,6 +1882,8 @@ local function EnsurePostPopup()
     end
     p:SetScript("OnUpdate", OnPostStatusUpdate)
     p:HookScript("OnHide", function(self)
+        postTarget = nil
+        share.Retire(true)
         self:SetScript("OnUpdate", nil)
         statusElapsed = 0
     end)
@@ -1794,13 +1905,16 @@ RefreshPostPopupPreview = function()
     if not postPopup or not postPopup:IsShown() then return end
     viewDiagnostic.pump.Status(true, true)
     local wl, selectedClass = ControllerInstance().PostDraft()
+    postTarget = ControllerInstance().SavedPostTarget(wl, selectedClass)
+    RenderPostButton()
     local echoes = ControllerInstance().WishlistEchoes(wl)
     if not wl or not echoes or #echoes==0 then
         for _,row in ipairs(postPopup._previewRows or {}) do row:Hide() end
         postPopup._noWishlistNote:SetText("|cffff6060"..T("library.status.share_no_source").."|r\n\n"..T("library.body.share_choose_source"))
         postPopup._noWishlistNote:Show(); postPopup._previewWishlist:SetText(""); postPopup._previewSummary:SetText(""); postPopup._previewClass:SetText(""); postPopup._postGoBtn:Disable(); return
     end
-    postPopup._noWishlistNote:Hide(); postPopup._postGoBtn:Enable()
+    postPopup._noWishlistNote:Hide()
+    SeedPostFields(wl)
     local wishlistName = DisplayRemoteText(wl.name, 1024, false)
         or T("library.value.unnamed_wishlist")
     local classToken=selectedClass or ControllerInstance().InferBuildClass(echoes) or ""
@@ -1843,9 +1957,9 @@ function M.ShowPostBuild()
     end
     SetPostRefusal(nil)                                 -- reopening the form is a new start
     local candidates=BuildWishlistCandidates(); local wl=candidates[1]
-    -- Auto-detect class from echo catalog, then fall back to player's own class
-    local selectedClass = ControllerInstance().InferBuildClass(
-        ControllerInstance().WishlistEchoes(wl) or {}) or ""
+    -- Saved Builds belong to this character. Only infer a Wishlist's class.
+    local selectedClass = wl and wl.sourceKind == "Saved Build" and ""
+        or ControllerInstance().InferBuildClass(ControllerInstance().WishlistEchoes(wl) or {}) or ""
     if selectedClass == "" and UnitClass then
         local _, classToken = UnitClass("player")
         selectedClass = (classToken and classToken ~= "UNKNOWN") and tostring(classToken) or ""
@@ -1860,9 +1974,9 @@ function M.ShowPostBuild()
         wl, selectedClass = failedSource or wl, failedClass or selectedClass
     end
     ControllerInstance().BeginPostDraft(wl, selectedClass)
-    postTitleBox:_NexusSetRawText(failedTitle
-        or ((wl and wl.name and wl.name~="") and wl.name or ""))
-    postDescBox:_NexusSetRawText(failedDescription or "")
+    seedTitle = postTitleBox:_NexusSetRawText(failedTitle or "")
+    seedDescription = postDescBox:_NexusSetRawText(failedDescription or "")
+    if failedTitle then seedTitle, seedDescription = nil, nil end
     postDescBox:SetCursorPosition(0)
     postPopup._postDescScroll:SetVerticalScroll(0)
     local displayWishlistName = wl and DisplayRemoteText(
@@ -2417,28 +2531,54 @@ local function EnsureDetailPanel(parent)
         end
     end)
 
-    -- Share of your own Saved Build: a separate action at the right of the
-    -- action row, never the draft-only Copy button, and only after a
-    -- confirmation that says a shared build cannot be recalled. The
-    -- confirmation approves one exact build: the owner and the content that
-    -- PublishImportedBuild sends (title, description, Echoes and locked
-    -- Echoes, publication). Accept re-reads it and shares nothing when any of
-    -- that changed, or when the Library was closed; Cancel and Escape do
-    -- nothing. One approval starts at most one Share; it is not a guarantee
-    -- that the Share is sent exactly once, and it does not stop Sync.
-    -- M7: only the latest confirmation shown is live (p._nexusShareApproval).
-    -- Hiding it (Cancel, Escape, a newer confirmation in its place) or closing
-    -- the Library retires it, so a late Accept of a retired one shares nothing.
-    -- The identity also covers the published listing's link, which
-    -- PublishImportedBuild carries into the update.
-    local function ShareIdentity(build)
-        if not (IsSavedMirror(build) and IsOwnBuild(build)) then return nil end
-        local listing = build.publishedBuildId and LoadBuild(build.publishedBuildId) or nil
+    local share = EnsureShareDialog()
+    parent:HookScript("OnHide", function() share.Retire(false) end)
+    p.shareBtn = CreateFrame("Button",nil,p,"UIPanelButtonTemplate")
+    p.shareBtn:SetSize(130,22)
+    p.shareBtn:SetPoint("BOTTOMRIGHT",-8,8)
+    p.shareBtn:SetText(T("library.button.share_saved_build"))
+    p.shareBtn:Hide()
+    p.shareBtn:SetScript("OnClick", function() share.Confirm(ShownSelected()) end)
+    p.shareBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        GameTooltip:AddLine(T("library.tooltip.share_saved_title"),0.9,0.9,0.9,true)
+        GameTooltip:AddLine(T("library.tooltip.share_saved_body"),0.7,0.7,0.7,true)
+        GameTooltip:AddLine(T("library.tooltip.share_saved_not_copy"),0.7,0.7,0.7,true)
+        GameTooltip:Show()
+    end)
+    p.shareBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    parent._detailPanel = p
+    detailPanel = p
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(p) end
+    return p
+end
+
+-- The form and Library can open and close independently. Only the latest
+-- confirmation is live, and only while its own window stays open.
+local shareDialog
+EnsureShareDialog = function()
+    if shareDialog then return shareDialog end
+    local share = {}
+    local approver, approvedPost
+    local function ClearApproval()
+        approver._nexusShareApproval = nil
+        approver, approvedPost = nil, nil
+    end
+
+    local function ShareIdentity(id)
+        local build, listing, title, description = ControllerInstance().SavedShareDetails(id)
+        if not build then return nil end
         local parts = {CandidatePart(build.id), CandidatePart(build.ownerKey),
             CandidatePart(build.title),
             CandidatePart(build.userDescription or build.description),
-            CandidatePart(build.publishedBuildId),
-            CandidatePart(type(listing) == "table" and listing.link or nil)}
+            CandidatePart(title), CandidatePart(description),
+            CandidatePart(listing and listing.id), CandidatePart(listing and listing.lastModified),
+            CandidatePart(listing and listing.title), CandidatePart(listing and listing.description),
+            CandidatePart(listing and listing.link)}
         for _, list in ipairs({build.echoes, build.lockedEchoes}) do
             parts[#parts + 1] = "#"
             for _, e in ipairs(type(list) == "table" and list or {}) do
@@ -2448,7 +2588,7 @@ local function EnsureDetailPanel(parent)
                     .. CandidatePart(e.locked == true)
             end
         end
-        return table.concat(parts, "|")
+        return table.concat(parts, "|"), listing, title
     end
 
     local function ConfirmedShare(data)
@@ -2457,13 +2597,15 @@ local function EnsureDetailPanel(parent)
         local id = data.id
         if pendingUploads[id] then return end
         local displayTitle = tostring(data.title or T("library.value.saved_build"))
-        if data.retired or p._nexusShareApproval ~= data then
+        if data.retired or not approver or approver._nexusShareApproval ~= data then
             print("|cffffc040Nexus:|r " .. TF("library.chat.share_cancelled_retired", {name=displayTitle}))
             viewDiagnostic.pump.Refresh(false, false)
             return
         end
-        p._nexusShareApproval = nil
-        if not parent:IsShown() or ShareIdentity(LoadBuild(id)) ~= data.identity then
+        local post = approvedPost
+        ClearApproval()
+        if post and not SamePost(post) or not post and not frame:IsShown()
+            or ShareIdentity(id) ~= data.identity then
             print("|cffffc040Nexus:|r " .. TF("library.chat.share_cancelled_changed", {name=displayTitle}))
             -- The cancellation is final before display work. As the synchronous
             -- Finish, its explicit refresh keeps a display failure in the view
@@ -2505,8 +2647,33 @@ local function EnsureDetailPanel(parent)
                         .. linkedText)
                 end
             else
+                local busy = value == "ROOT_MUTATION_PENDING" or value == "ROOT_ADMISSION_PENDING"
+                    or value == "MAINTENANCE_ACTIVE"
+                local reason = busy and T("library.error.stop_sharing_catalog_preparing")
+                    or tostring(ShownReason((tostring(value):gsub("%.+$", ""))))
+                if post and SamePost(post) then SetPostRefusal(reason) end
                 print("|cffff6060Nexus:|r " .. TF("library.chat.share_not_shared", {name=displayTitle,
-                    reason=tostring(ShownReason((tostring(value):gsub("%.+$", ""))))}))
+                    reason=reason}))
+            end
+            if ok and post and SamePost(post) then
+                ClearPostDescriptionFocus()
+                postPopup:Hide()
+            elseif postPopup and postPopup:IsShown() and postTarget and postTarget.id == id then
+                if ok then
+                    local wl, class = ControllerInstance().PostDraft()
+                    local target = ControllerInstance().SavedPostTarget(wl, class, postTarget)
+                    if target and target.publicId == value and target.listing then
+                        local sameDraft = post and post.target == postTarget
+                        postTarget = target
+                        if sameDraft then
+                            -- Even edits back to the previous seeds must stay.
+                            seedTitle, seedDescription = post.rawTitle, post.rawDescription
+                        else
+                            SeedPostFields(wl)
+                        end
+                    end
+                end
+                RenderPostButton()
             end
             -- The outcome above is final before any display work. A ticket
             -- completion runs inside catalog completion: it honors an existing
@@ -2519,13 +2686,14 @@ local function EnsureDetailPanel(parent)
                 viewDiagnostic.pump.Refresh(false, false)
             end
         end
-        local ok, value, ticket, admission = PublishImportedBuild(id, Finish)
+        local ok, value, ticket, admission = ControllerInstance().PublishImportedBuild(id, Finish, post)
         if ok == nil and value == "ROOT_MUTATION_PENDING" and type(ticket) == "table" then
             operation.ticket = ticket
             pendingUploads[id] = operation
-            if SelectedId() == id then
-                p.shareBtn:SetText(T("library.button.sharing_pending"))
-                p.shareBtn:Disable()
+            if post then RenderPostButton() end
+            if detailPanel and SelectedId() == id then
+                detailPanel.shareBtn:SetText(T("library.button.sharing_pending"))
+                detailPanel.shareBtn:Disable()
             end
             print("|cff7fd5ffNexus:|r " .. TF("library.chat.share_preparing", {name=displayTitle}))
         else
@@ -2536,12 +2704,12 @@ local function EnsureDetailPanel(parent)
     StaticPopupDialogs["NEXUS_SHARE_SAVED_BUILD"] = {
         text = "", button1 = "", button2 = "",
         OnShow = function(self)
-            -- Above the DIALOG Library, as Stop Sharing; the shared slot's
-            -- own layer returns on hide.
+            -- Above the Library or its FULLSCREEN_DIALOG form. Restore the
+            -- shared popup slot's own layer on hide.
             if self._nexusShareStrata == nil then
                 self._nexusShareStrata = self:GetFrameStrata()
             end
-            self:SetFrameStrata("FULLSCREEN_DIALOG")
+            self:SetFrameStrata(approvedPost and "TOOLTIP" or "FULLSCREEN_DIALOG")
         end,
         OnHide = function(self)
             local strata = self._nexusShareStrata
@@ -2554,38 +2722,37 @@ local function EnsureDetailPanel(parent)
             local data = self.data
             if type(data) == "table" then
                 data.retired = true
-                if p._nexusShareApproval == data then p._nexusShareApproval = nil end
+                if approver and approver._nexusShareApproval == data then ClearApproval() end
             end
         end,
         OnAccept = function(_, data) ConfirmedShare(data) end,
         timeout=0, whileDead=true, hideOnEscape=true, preferredIndex=3,
     }
     LocalizePopup("NEXUS_SHARE_SAVED_BUILD")
-    parent:HookScript("OnHide", function()
-        p._nexusShareApproval = nil
+    function share.Retire(form)
+        if not approver or form ~= (approvedPost ~= nil) then return end
+        approver._nexusShareApproval.retired = true
+        ClearApproval()
         if type(StaticPopup_Visible) == "function"
             and StaticPopup_Visible("NEXUS_SHARE_SAVED_BUILD") then
             StaticPopup_Hide("NEXUS_SHARE_SAVED_BUILD")
         end
-    end)
+    end
 
-    p.shareBtn = CreateFrame("Button",nil,p,"UIPanelButtonTemplate")
-    p.shareBtn:SetSize(130,22)
-    p.shareBtn:SetPoint("BOTTOMRIGHT",-8,8)
-    p.shareBtn:SetText(T("library.button.share_saved_build"))
-    p.shareBtn:Hide()
-    p.shareBtn:SetScript("OnClick", function()
-        local selected = ShownSelected()
+    function share.Confirm(selected, post)
         if selected == nil or pendingUploads[selected] then return end
-        local build = LoadBuild(selected)
-        local identity = ShareIdentity(build)
-        if not identity then
+        local identity, listing, title = ShareIdentity(selected)
+        if post then
+            -- A first standalone Share can have a verified slot but no
+            -- mirror yet. The controller rechecks that slot on Accept.
+            listing, title = post.target.listing, post.title
+        elseif not identity then
             print("|cffff6060Nexus:|r " .. T("library.chat.share_not_own_saved_build"))
             M.Refresh()
             return
         end
-        local displayTitle = build.displayTitle or DisplayRemoteText(
-            build.title or T("library.value.saved_build"), 1024, false) or T("library.value.saved_build")
+        local displayTitle = DisplayRemoteText(title, 1024, false) or T("library.value.saved_build")
+        local priorTitle = listing and DisplayRemoteText(listing.title, 1024, false)
         local policy = Nexus.SyncModePolicy
         local off = policy and type(policy.Mode) == "function"
             and policy.Mode() == "off"
@@ -2613,7 +2780,7 @@ local function EnsureDetailPanel(parent)
         -- by the D2/D3 paths stated above.
         -- One key per sentence, joined with the English single spaces. The
         -- first sentence has two forms (update / new listing), chosen as before.
-        local note = T(build.publishedBuildId and "library.popup.share_note_saves_update"
+        local note = T(listing and "library.popup.share_note_saves_update"
             or "library.popup.share_note_saves_new")
             .. " " .. T("library.popup.share_note_summary")
             .. " " .. T("library.popup.share_note_listed_with")
@@ -2621,28 +2788,18 @@ local function EnsureDetailPanel(parent)
             .. " " .. T("library.popup.share_note_no_recall")
             .. " " .. T("library.popup.share_note_no_receipt")
             .. (off and " " .. T("library.popup.share_note_mode_off") or "")
-        -- This confirmation becomes the only live approval (see ShareIdentity).
+        if priorTitle and priorTitle ~= displayTitle then
+            note = T("library.label.share_build_title") .. " " .. displayTitle .. "\n" .. note
+        end
+        if approver then ClearApproval() end
         local approval = {id=selected,identity=identity,title=displayTitle}
-        p._nexusShareApproval = approval
+        approver, approvedPost = post and postPopup or detailPanel, post
+        approver._nexusShareApproval = approval
         LocalizePopup("NEXUS_SHARE_SAVED_BUILD")
-        StaticPopup_Show("NEXUS_SHARE_SAVED_BUILD", displayTitle, note, approval)
-    end)
-    p.shareBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
-        GameTooltip:AddLine(T("library.tooltip.share_saved_title"),0.9,0.9,0.9,true)
-        GameTooltip:AddLine(T("library.tooltip.share_saved_body"),0.7,0.7,0.7,true)
-        GameTooltip:AddLine(T("library.tooltip.share_saved_not_copy"),0.7,0.7,0.7,true)
-        GameTooltip:Show()
-    end)
-    p.shareBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    parent._detailPanel = p
-    detailPanel = p
-    -- Drawn in the client's own font objects: a Russian session draws it in
-    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
-    -- or changed in any other language).
-    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(p) end
-    return p
+        StaticPopup_Show("NEXUS_SHARE_SAVED_BUILD", priorTitle or displayTitle, note, approval)
+    end
+    shareDialog = share
+    return share
 end
 
 -- A selected build that cannot be shown gets an explicit state in place of
@@ -2658,6 +2815,26 @@ local DETAIL_STATUS = {
     -- No build selected: what the area is for, in place of an empty space.
     none={"library.heading.no_selection", "library.body.no_selection"},
 }
+
+-- The status card's body at the card's inner width, as tall as its wrapped
+-- text needs (LayoutMetrics.WrapHeight, never below the conservative text
+-- model). The width is the detail box's own, which the layout sets; the card
+-- only covers that box. Native test.99076: placed by its two top anchors
+-- alone the body stayed one line and was cut with "..." in English and in
+-- Russian.
+local STATUS_PAD = 16
+local function FitDetailStatus(status)
+    local width = math.max(120, (tonumber(status._nexusBox:GetWidth()) or 0) - 2 * STATUS_PAD)
+    local metrics = Nexus.LayoutMetrics
+    if not (metrics and metrics.WrapHeight) then status.text:SetWidth(width); return end
+    local height = metrics.WrapHeight(status.text, width, 14)
+    if metrics.TextRows and metrics.ConservativeText then
+        local scale = metrics.RuntimeMetrics and metrics.RuntimeMetrics() or 1
+        local _, line = metrics.ConservativeText(scale)
+        height = math.max(height, metrics.TextRows(status.text:GetText() or "", width, scale) * line)
+    end
+    status.text:SetHeight(height)
+end
 
 local function ShowDetailStatus(kind)
     local p = detailPanel
@@ -2677,13 +2854,17 @@ local function ShowDetailStatus(kind)
             status:SetBackdropColor(0.04,0.04,0.06,0.95)
         end)
         status.title = status:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-        status.title:SetPoint("TOPLEFT", 16, -16)
-        status.title:SetPoint("TOPRIGHT", -16, -16)
+        status.title:SetPoint("TOPLEFT", STATUS_PAD, -STATUS_PAD)
+        status.title:SetPoint("TOPRIGHT", -STATUS_PAD, -STATUS_PAD)
         status.title:SetJustifyH("LEFT")
         status.text = status:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         status.text:SetPoint("TOPLEFT", status.title, "BOTTOMLEFT", 0, -10)
-        status.text:SetPoint("TOPRIGHT", status.title, "BOTTOMRIGHT", 0, -10)
         status.text:SetJustifyH("LEFT")
+        status.text:SetJustifyV("TOP")
+        if status.text.SetWordWrap then status.text:SetWordWrap(true) end
+        -- The card follows the detail box; its text follows the card.
+        status:SetScript("OnSizeChanged", FitDetailStatus)
+        status._nexusBox = p
         p._nexusStatus = status
         -- A Russian session's face (LayoutMetrics.ApplySessionFace).
         if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(status) end
@@ -2695,6 +2876,7 @@ local function ShowDetailStatus(kind)
     p._nexusShownId = nil
     p:Hide()
     status:Show()
+    FitDetailStatus(status)
 end
 
 local function HideDetailStatus()
@@ -3448,9 +3630,7 @@ local function EnsureFrame()
         -- Hiding pauses work; pending-only reopening cannot prove recovery.
         -- Keep every failure deadline with its independent owner.
         pump.now = 0
-        if dropPanel then dropPanel:Hide() end
-        if sortPanel then sortPanel:Hide() end
-        if dropdownShield then dropdownShield:Hide() end
+        frame._CloseDropdowns()
         HidePostMenus()
         -- v26: a lifted Library takes its own default levels back.
         local metrics = Nexus.LayoutMetrics
@@ -3551,16 +3731,22 @@ local function EnsureFrame()
     local function CloseDropdowns()
         if dropPanel then dropPanel:Hide() end
         if sortPanel then sortPanel:Hide() end
+        if frame._optionsPanel then frame._optionsPanel:Hide() end
         if dropdownShield then dropdownShield:Hide() end
     end
     dropdownShield:SetScript("OnClick", CloseDropdowns)
 
-    local function OpenDropdown(panel, anchor)
+    -- above: the menu opens upward (the Sync strip is at the window's foot).
+    local function OpenDropdown(panel, anchor, above)
         local wasShown = panel and panel:IsShown()
         CloseDropdowns()
         if wasShown or not panel then return end
         panel:ClearAllPoints()
-        panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -3)
+        if above then
+            panel:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, 3)
+        else
+            panel:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -3)
+        end
         panel:SetFrameStrata("TOOLTIP")
         panel:SetFrameLevel(dropdownShield:GetFrameLevel() + 2)
         dropdownShield:Show()
@@ -3629,6 +3815,27 @@ local function EnsureFrame()
     frame._CloseDropdowns = CloseDropdowns
     frame._RefreshDropdown = RefreshDropdown
 
+    -- A plain menu row (no check mark): the "+" filter and Actions menus.
+    -- Its click closes the menu first, then acts.
+    local function AddMenuRow(panel, label, index, width, onClick)
+        local row = CreateFrame("Button",nil,panel)
+        row:SetSize(width - 10,24)
+        row:SetPoint("TOPLEFT",5,-(5+(index-1)*24))
+        row:EnableMouse(true)
+        row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        row._label = row:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        row._label:SetPoint("LEFT",row,"LEFT",9,0)
+        row._label:SetPoint("RIGHT",row,"RIGHT",-8,0)
+        row._label:SetJustifyH("LEFT")
+        row._label:SetText(label)
+        row:SetScript("OnClick",function()
+            CloseDropdowns()
+            onClick()
+        end)
+        row:SetScript("OnLeave",function() GameTooltip:Hide() end)
+        return row
+    end
+
     local function StyleSelectorButton(button)
         button:SetNormalFontObject("GameFontHighlightSmall")
         button:SetHighlightFontObject("GameFontNormalSmall")
@@ -3667,31 +3874,22 @@ local function EnsureFrame()
         end)
     end
 
-    -- Primary navigation is centered and visually separate from filtering.
+    -- The shared header: the Plan and Explore tabs, then Help; Reference
+    -- stands at the right (FullUIWorkspaces.ApplyHeader places them).
     local navBar = CreateFrame("Frame",nil,frame)
     navBar:SetSize(332,24)
     navBar:SetPoint("TOPLEFT",18,-12)
     frame._navBar = navBar
 
-    local buildsTab = CreateFrame("Button",nil,navBar,"UIPanelButtonTemplate")
-    buildsTab:SetSize(110,22)
-    buildsTab:SetPoint("LEFT",0,0)
-    buildsTab:SetText("|cffffd200Build Library|r")
-    buildsTab:Disable()
+    local exploreTab = CreateFrame("Button",nil,navBar,"UIPanelButtonTemplate")
+    exploreTab:SetSize(110,22)
+    exploreTab:SetPoint("LEFT",0,0)
+    exploreTab:SetText("|cffffd200Build Library|r")
+    exploreTab:Disable()
 
-    leaderboardBtn = CreateFrame("Button",nil,navBar,"UIPanelButtonTemplate")
-    leaderboardBtn:SetSize(112,22)
-    leaderboardBtn:SetPoint("LEFT",buildsTab,"RIGHT",4,0)
-    leaderboardBtn:SetText("Leaderboard")
-    leaderboardBtn:SetScript("OnClick",function()
-        CloseDropdowns()
-        frame:Hide()
-        if Nexus.Leaderboard then Nexus.Leaderboard.Show() end
-    end)
-
-    wishlistBtn = CreateFrame("Button",nil,navBar,"UIPanelButtonTemplate")
+    local wishlistBtn = CreateFrame("Button",nil,navBar,"UIPanelButtonTemplate")
     wishlistBtn:SetSize(98,22)
-    wishlistBtn:SetPoint("LEFT",leaderboardBtn,"RIGHT",4,0)
+    wishlistBtn:SetPoint("LEFT",exploreTab,"RIGHT",4,0)
     wishlistBtn:SetText("Wishlists")
     wishlistBtn:SetScript("OnClick",function()
         CloseDropdowns()
@@ -3721,23 +3919,31 @@ local function EnsureFrame()
             Nexus.Help.OpenReference("sharing",function() CloseDropdowns(); frame:Hide() end)
         end
     end)
+
+    -- Explore's two views. Builds is this window; Records opens the
+    -- Leaderboard in its place, as the former Leaderboard tab did.
+    frame._viewBuilds = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame._viewBuilds:SetSize(96,22)
+    frame._viewBuilds:SetPoint("TOPLEFT",18,-50)
+    frame._viewBuilds:Disable()
+    frame._viewRecords = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame._viewRecords:SetSize(96,22)
+    frame._viewRecords:SetPoint("LEFT",frame._viewBuilds,"RIGHT",4,0)
+    frame._viewRecords:SetScript("OnClick",function()
+        CloseDropdowns()
+        frame:Hide()
+        if Nexus.Leaderboard then Nexus.Leaderboard.Show() end
+    end)
     if Nexus.FullUIWorkspaces then
         Nexus.FullUIWorkspaces.BindTabs(frame, "builds", {
-            plan = wishlistBtn, builds = buildsTab, records = leaderboardBtn,
+            plan = wishlistBtn, builds = exploreTab,
+        }, CloseDropdowns)
+        Nexus.FullUIWorkspaces.BindViews(frame, "builds", {
+            builds = frame._viewBuilds, records = frame._viewRecords,
         }, CloseDropdowns)
     end
 
-    -- Browse toolbar ----------------------------------------------------
-    local browseLabel = frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
-    browseLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -64)
-    frame._browseLabel = browseLabel
-    browseLabel:SetText(T("library.heading.browse_builds"))
-
-    local actionLabel = frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
-    actionLabel:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -64)
-    frame._actionLabel = actionLabel
-    actionLabel:SetText(T("library.heading.actions"))
-
+    -- Search and sort ---------------------------------------------------
     searchBox = CreateFrame("EditBox","NexusBuildsSearch",frame,"InputBoxTemplate")
     frame._searchBox = searchBox
     searchBox:SetSize(165,22)
@@ -3770,7 +3976,7 @@ local function EnsureFrame()
     clearSearchBtn:SetText(T("library.button.clear_search"))
     pcall(function() searchBox:SetTextInsets(6,86,0,0) end)
     if (FilterSettings().search or "") == "" then clearSearchBtn:Hide() end
-    clearSearchBtn:SetScript("OnClick",function()
+    local function ClearSearch()
         local filters = FilterSettings()
         local requestedPage = ViewPage(filters)
         ControllerInstance().SetFilter("search", "")
@@ -3781,121 +3987,15 @@ local function EnsureFrame()
         searchLabel:Show()
         clearSearchBtn:Hide()
         pump.RefreshContext()
-    end)
-
-    -- Library scope is a direct two-button selector instead of a hidden dropdown.
-    scopeBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    frame._scopeBtn = scopeBtn
-    scopeBtn:SetSize(84,22)
-    scopeBtn:SetPoint("LEFT",searchBox,"RIGHT",8,0)
-    scopeBtn:SetText(T("library.button.scope_all"))
-    scopeBtn:SetScript("OnClick",function()
-        ControllerInstance().SetFilter("scope", "all")
-        ControllerInstance().ClearSelection()
-        CloseDropdowns()
-        pump.RefreshContext()
-    end)
-    scopeBtn:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
-        GameTooltip:AddLine(T("library.button.scope_all"),1,0.82,0.2)
-        GameTooltip:AddLine(T("library.tooltip.scope_all"),0.8,0.8,0.8,true)
-        GameTooltip:Show()
-    end)
-    scopeBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-
-    myBuildsBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    frame._myBuildsBtn = myBuildsBtn
-    myBuildsBtn:SetSize(84,22)
-    myBuildsBtn:SetPoint("LEFT",scopeBtn,"RIGHT",4,0)
-    -- M4 (UX-15): the scope is Mine, so the words My Builds keep one meaning,
-    -- the game's own page of Saved Builds. The internal scope key stays mine.
-    myBuildsBtn:SetText(T("library.button.scope_mine"))
-    myBuildsBtn:SetScript("OnClick",function()
-        ControllerInstance().SetFilter("scope", "mine")
-        ControllerInstance().ClearSelection()
-        CloseDropdowns()
-        pump.RefreshContext()
-    end)
-    myBuildsBtn:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
-        GameTooltip:AddLine(T("library.button.scope_mine"),1,0.82,0.2)
-        GameTooltip:AddLine(T("library.tooltip.scope_mine"),0.8,0.8,0.8,true)
-        GameTooltip:AddLine(T("library.tooltip.scope_mine_not_my_builds"),0.65,0.65,0.65,true)
-        GameTooltip:Show()
-    end)
-    myBuildsBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-
-    classDropBtn = CreateFrame("Button",nil,frame)
-    classDropBtn:SetSize(128,22)
-    classDropBtn:SetPoint("LEFT",myBuildsBtn,"RIGHT",6,0)
-    frame._classDropBtn = classDropBtn
-    StyleSelectorButton(classDropBtn)
-    classDropBtn:SetScript("OnClick",function()
-        local filters = FilterSettings()
-        ControllerInstance().SetFilter("currentClassOnly",
-            filters.currentClassOnly == false)
-        ControllerInstance().ClearSelection()
-        CloseDropdowns()
-        pump.RefreshContext()
-    end)
-    classDropBtn:SetScript("OnEnter",function(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
-        GameTooltip:AddLine(T("library.button.class_current"),1,0.82,0.2)
-        GameTooltip:AddLine(T("library.tooltip.class_filter"),0.8,0.8,0.8,true)
-        GameTooltip:Show()
-    end)
-    classDropBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    -- Preserve the established named frame for compatibility. The class
-    -- choice is now a direct two-state control, so the shell stays hidden.
-    dropPanel = CreateFrame("Frame","NexusClassDropPanel",UIParent)
-    dropPanel:SetSize(138,10)
-    StyleDropdownPanel(dropPanel)
-    dropPanel:Hide()
-
-    -- The DPS-record qualifier: one check box with a fixed label. Checked
-    -- requires both records; unchecked imposes no DPS-record requirement.
-    -- The browsing scope stays on the All Shared / Mine buttons. The
-    -- check always shows the saved filter (M.Refresh), never a guess.
-    local qualifiedBox = CreateFrame("Button",nil,frame)
-    qualifiedBox:SetSize(196,22)
-    qualifiedBox:SetPoint("LEFT",classDropBtn,"RIGHT",6,0)
-    frame._qualifiedBox = qualifiedBox
-    qualifiedBtn = CreateFrame("CheckButton",nil,qualifiedBox,"UICheckButtonTemplate")
-    qualifiedBtn:SetSize(22,22)
-    qualifiedBtn:SetPoint("LEFT",qualifiedBox,"LEFT",0,0)
-    frame._qualifiedBtn = qualifiedBtn
-    local qualifiedLabel = qualifiedBox:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    qualifiedLabel:SetPoint("LEFT",qualifiedBtn,"RIGHT",2,0)
-    qualifiedLabel:SetJustifyH("LEFT")
-    qualifiedLabel:SetText(T("library.label.require_both_records"))
-    frame._qualifiedLabel = qualifiedLabel
-    local function ToggleQualified()
-        local filters = FilterSettings()
-        ControllerInstance().SetFilter("qualifiedOnly",
-            not filters.qualifiedOnly)
-        ControllerInstance().ClearSelection()
-        CloseDropdowns()
-        pump.RefreshContext()
     end
-    local function QualifiedTip(self)
-        GameTooltip:SetOwner(self,"ANCHOR_TOP")
-        GameTooltip:AddLine(T("library.label.require_both_records"),1,0.82,0.2)
-        GameTooltip:AddLine(T("library.tooltip.require_both_records"),0.8,0.8,0.8,true)
-        GameTooltip:AddLine(T("library.tooltip.require_both_records_scope"),0.8,0.8,0.8,true)
-        GameTooltip:Show()
-    end
-    for _, control in ipairs({qualifiedBtn,qualifiedBox}) do
-        control:SetScript("OnClick",ToggleQualified)
-        control:SetScript("OnEnter",QualifiedTip)
-        control:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    end
+    clearSearchBtn:SetScript("OnClick",ClearSearch)
 
     -- key: the saved sort mode (a code); label: its shown name.
     local sorts={{key="dps",label=T("library.label.sort_dps")},{key="recent",label=T("library.label.sort_recent")},
         {key="title",label=T("library.label.sort_title")}}
     sortToggle = CreateFrame("Button",nil,frame)
     sortToggle:SetSize(126,22)
-    sortToggle:SetPoint("LEFT",frame._qualifiedBox,"RIGHT",6,0)
+    sortToggle:SetPoint("LEFT",searchBox,"RIGHT",6,0)
     frame._sortToggle = sortToggle
     StyleSelectorButton(sortToggle)
     sortPanel = CreateFrame("Frame","NexusBuildSortPanel",UIParent)
@@ -3917,12 +4017,189 @@ local function EnsureFrame()
     end)
     sortToggle:SetScript("OnLeave",function() GameTooltip:Hide() end)
 
-    syncBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    syncBtn:SetSize(88,22)
-    syncBtn:SetPoint("TOPRIGHT",-132,-78)
-    frame._syncBtn = syncBtn
-    syncBtn:SetText(T("library.button.sync_now"))
-    syncBtn:SetScript("OnClick",function()
+    -- Filters -------------------------------------------------------------
+    -- The class, the DPS-record requirement and the Mine scope keep their
+    -- saved choices and their explanations; each is a chip while in force
+    -- and a row of the "+" menu while it is not.
+
+    local filterTips = {
+        class = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(T("library.button.class_current"),1,0.82,0.2)
+            GameTooltip:AddLine(T("library.tooltip.class_filter"),0.8,0.8,0.8,true)
+            GameTooltip:Show()
+        end,
+        qualified = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(T("library.label.require_both_records"),1,0.82,0.2)
+            GameTooltip:AddLine(T("library.tooltip.require_both_records"),0.8,0.8,0.8,true)
+            GameTooltip:AddLine(T("library.tooltip.require_both_records_scope"),0.8,0.8,0.8,true)
+            GameTooltip:Show()
+        end,
+        mine = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(T("library.button.scope_mine"),1,0.82,0.2)
+            GameTooltip:AddLine(T("library.tooltip.scope_mine"),0.8,0.8,0.8,true)
+            GameTooltip:AddLine(T("library.tooltip.scope_mine_not_my_builds"),0.65,0.65,0.65,true)
+            GameTooltip:Show()
+        end,
+        search = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(T("library.button.clear_search"),1,0.82,0.2)
+            GameTooltip:Show()
+        end,
+        all = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(T("library.button.scope_all"),1,0.82,0.2)
+            GameTooltip:AddLine(T("library.tooltip.scope_all"),0.8,0.8,0.8,true)
+            GameTooltip:Show()
+        end,
+        older = function(self)
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:AddLine(filterChips.Label("older", FilterSettings()),1,0.82,0.2)
+            GameTooltip:AddLine(T("library.tooltip.recent_list"),0.8,0.8,0.8,true)
+            GameTooltip:Show()
+        end,
+    }
+    -- The saved filter a chip (off) or a menu row (on) stands for. The
+    -- search has only its chip; the box itself puts it on. "allClasses" and
+    -- "all" are the menu's All Classes and All Shared rows: the other
+    -- choice of the class filter and of Mine, by name.
+    local function ToggleFilter(name, on)
+        if name == "search" then ClearSearch(); return end
+        local controller = ControllerInstance()
+        if name == "class" then controller.SetFilter("currentClassOnly", on)
+        elseif name == "allClasses" then controller.SetFilter("currentClassOnly", false)
+        elseif name == "qualified" then controller.SetFilter("qualifiedOnly", on)
+        -- The one chip both ways: back to the recent list once the older
+        -- builds are shown, and to them from its offer.
+        elseif name == "older" then
+            controller.SetFilter("recentOnly",
+                filterChips.OlderState(controller.Filters()) == "shown")
+        elseif name == "all" then controller.SetFilter("scope", "all")
+        else controller.SetFilter("scope", on and "mine" or "all") end
+        controller.ClearSelection()
+        CloseDropdowns()
+        pump.RefreshContext()
+    end
+    for _, name in ipairs(filterChips.order) do
+        local chip = CreateFrame("Button",nil,frame)
+        chip:SetSize(120,22)
+        StyleSelectorButton(chip)
+        -- A chip has no menu: its label ends in the remove mark instead.
+        chip._arrow:Hide()
+        chip:SetScript("OnClick",function() ToggleFilter(name, false) end)
+        chip:SetScript("OnEnter",filterTips[name])
+        chip:Hide()
+        filterChips.widgets[name] = chip
+    end
+    frame._filterChips = filterChips.widgets
+
+    -- "+" names no filter of its own: its menu rows carry the filters'
+    -- names and explanations.
+    frame._addFilterBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame._addFilterBtn:SetSize(28,22)
+    frame._addFilterBtn:SetText("+")
+    -- The established named frame of the former class list is this menu.
+    dropPanel = CreateFrame("Frame","NexusClassDropPanel",UIParent)
+    StyleDropdownPanel(dropPanel)
+    filterTips.allClasses = filterTips.class
+    for index, name in ipairs({"class","qualified","mine","allClasses","all"}) do
+        local row = AddMenuRow(dropPanel, "", index, 190,
+            function() ToggleFilter(name, true) end)
+        row:SetScript("OnEnter",filterTips[name])
+        filterChips.rows[name] = row
+    end
+    frame._addFilterRows = filterChips.rows
+    -- The bare "+" says on hover what its menu holds now.
+    frame._addFilterBtn:SetScript("OnEnter",function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        GameTooltip:AddLine(T("library.heading.browse_builds"),1,0.82,0.2)
+        for _, name in ipairs({"class","qualified","mine","allClasses","all"}) do
+            local row = filterChips.rows[name]
+            if row:IsShown() then
+                GameTooltip:AddLine(row._label:GetText(),0.8,0.8,0.8,true)
+            end
+        end
+        GameTooltip:Show()
+    end)
+    frame._addFilterBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
+    -- A menu as wide as its longest shown row label needs, and at least
+    -- `minimum`: 5 px of panel inset and the row's own 9 and 8 px each side.
+    -- wrapping, limit: one row whose label may wrap, and the room the menu
+    -- has. That row widens the menu only up to the room; the other rows'
+    -- labels are never narrowed.
+    function filterChips.FitMenu(panel, rows, minimum, wrapping, limit)
+        local width, wrapped = minimum, 0
+        for _, row in pairs(rows) do
+            if row:IsShown() then
+                local need = math.ceil((tonumber(row._label:GetStringWidth()) or 0) + 27
+                    + (row._labelInset or 0))
+                if row == wrapping then wrapped = need else width = math.max(width, need) end
+            end
+        end
+        width = math.max(width, math.min(wrapped, math.floor(limit or wrapped)))
+        panel:SetWidth(width)
+        for _, row in pairs(rows) do row:SetWidth(width - 10) end
+    end
+    frame._addFilterBtn:SetScript("OnClick",function(self)
+        filterChips.FitMenu(dropPanel, filterChips.rows, 190)
+        OpenDropdown(dropPanel,self)
+    end)
+    -- Chips and menu rows for the current saved filters. A filter the
+    -- current scope does not apply (the DPS-record requirement in Mine) has
+    -- neither. The class filter and Mine, while in force, have their other
+    -- choice in the menu by name too (All Classes, All Shared), beside the
+    -- chip that takes them off; so the menu always has a row.
+    function filterChips.Refresh(fs)
+        local shown = 0
+        for _, name in ipairs(filterChips.order) do
+            local chip, row = filterChips.widgets[name], filterChips.rows[name]
+            local inForce = filterChips.InForce(name, fs)
+            if inForce then
+                chip:SetText(filterChips.Label(name, fs)
+                    .. (filterChips.Removable(name, fs) and "  |cffff8080x|r" or ""))
+                -- What a search includes is a statement, not a choice.
+                if name == "older" and filterChips.OlderState(fs) == "search" then
+                    chip:Disable()
+                else
+                    chip:Enable()
+                end
+                chip:Show()
+            else
+                chip:Hide()
+            end
+            if row then
+                if inForce or (name == "qualified" and fs.scope == "mine") then
+                    row:Hide()
+                else
+                    row._label:SetText(filterChips.Label(name, fs))
+                    row:ClearAllPoints()
+                    row:SetPoint("TOPLEFT",5,-(5+shown*24))
+                    row:Show()
+                    shown = shown + 1
+                end
+            end
+        end
+        local function Offer(row, offered, label)
+            if not offered then row:Hide(); return end
+            row._label:SetText(label)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT",5,-(5+shown*24))
+            row:Show()
+            shown = shown + 1
+        end
+        Offer(filterChips.rows.allClasses, fs.currentClassOnly ~= false,
+            T("library.button.class_all"))
+        Offer(filterChips.rows.all, fs.scope == "mine", T("library.button.scope_all"))
+        dropPanel:SetHeight(shown*24+10)
+    end
+
+    -- Sync strip ----------------------------------------------------------
+    -- One strip under the list for the same Sync as before: its state text,
+    -- the counters on request (Show details), Sync Now, and the Actions
+    -- menu with the Sync mode choice and Share Build.
+    local function RequestSyncNow()
         CloseDropdowns()
         local ok, err, available = ControllerInstance().RequestSync()
         if not available then return end
@@ -3931,7 +4208,12 @@ local function EnsureFrame()
             print("|cff7fd5ffNexus:|r " .. tostring(err and ShownReason(err) or T("library.chat.sync_preparing")))
         elseif ok then print("|cff7fd5ffNexus:|r " .. T("library.chat.sync_asking"))
         else print("|cffff6060Nexus:|r "..tostring(ShownReason(err))) end
-    end)
+    end
+    syncBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    syncBtn:SetSize(88,22)
+    frame._syncBtn = syncBtn
+    syncBtn:SetText(T("library.button.sync_now"))
+    syncBtn:SetScript("OnClick",RequestSyncNow)
     syncBtn:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_TOP")
         GameTooltip:AddLine(T("library.button.sync_now"),1,1,1)
@@ -3944,36 +4226,98 @@ local function EnsureFrame()
     end)
     syncBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
 
-    -- The one Sync mode choice, beside Sync Now. Opening it is a draft only.
-    frame._modeBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    frame._modeBtn:SetSize(96,22)
-    frame._modeBtn:SetPoint("TOPRIGHT",-128,-104)
-    frame._modeBtn:SetText(T("library.button.sync_mode"))
-    frame._modeBtn:SetScript("OnClick",function()
+    -- The counters (bundled, overlay, available, shown, results) are part
+    -- of the strip's text only while Show details is on. View state only.
+    frame._detailsBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame._detailsBtn:SetSize(96,22)
+    frame._detailsBtn:SetText(T("panel.button.details_show"))
+    frame._detailsBtn:SetScript("OnClick",function()
         CloseDropdowns()
-        M.OpenSyncModeChoice()
+        frame._syncDetailsShown = not frame._syncDetailsShown
+        RenderSyncStatus()
     end)
+
+    frame._optionsBtn = CreateFrame("Button",nil,frame)
+    frame._optionsBtn:SetSize(88,22)
+    -- A button has no label region until its first SetText, so the label
+    -- anchors of StyleSelectorButton reached nothing here and the label sat
+    -- centred across the whole button, under the arrow. Actions gets its
+    -- label region first, and that region ends where the arrow begins.
+    frame._optionsBtn._label = frame._optionsBtn:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    frame._optionsBtn:SetFontString(frame._optionsBtn._label)
+    StyleSelectorButton(frame._optionsBtn)
+    frame._optionsBtn._label:ClearAllPoints()
+    frame._optionsBtn._label:SetPoint("LEFT",frame._optionsBtn,"LEFT",9,0)
+    frame._optionsBtn._label:SetPoint("RIGHT",frame._optionsBtn._arrow,"LEFT",-3,0)
+    frame._optionsBtn._label:SetJustifyH("CENTER")
+    frame._optionsBtn:SetText(T("library.heading.actions"))
+    frame._optionsPanel = CreateFrame("Frame","NexusBuildOptionsPanel",UIParent)
+    frame._optionsPanel:SetSize(190,3*24+10)
+    StyleDropdownPanel(frame._optionsPanel)
+    frame._optionsBtn:SetScript("OnClick",function(self)
+        -- The menu opens leftwards from this button and stays inside the
+        -- Library: when the saved choice's label is longer than that room
+        -- (Russian at the largest font scale), it wraps in a taller row.
+        local row, layout = frame._onRequestBtn, frame._responsiveLayout
+        local box = layout and layout.boxes and layout.boxes.options
+        row._paint()
+        row._label:SetWidth(0)
+        filterChips.FitMenu(frame._optionsPanel,
+            {frame._modeBtn, frame._postBtn, row}, 190, row, box and box.x + box.w)
+        row._label:SetWidth(row:GetWidth() - 35)
+        row:SetHeight(math.max(24, math.ceil(tonumber(row._label:GetStringHeight()) or 0) + 8))
+        frame._optionsPanel:SetHeight(2*24 + row:GetHeight() + 10)
+        OpenDropdown(frame._optionsPanel,self,true)
+    end)
+    -- The one Sync mode choice. Opening it is a draft only.
+    frame._modeBtn = AddMenuRow(frame._optionsPanel, T("library.button.sync_mode"), 1, 190,
+        function() M.OpenSyncModeChoice() end)
     frame._modeBtn:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_TOP")
         GameTooltip:AddLine(T("sync.title.mode_dialog"),1,1,1)
         GameTooltip:AddLine(T("library.tooltip.sync_mode"),0.8,0.8,0.8,true)
         GameTooltip:Show()
     end)
-    frame._modeBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-
-    local postBtn = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    postBtn:SetSize(110,22)
-    postBtn:SetPoint("TOPRIGHT",-15,-78)
+    local postBtn = AddMenuRow(frame._optionsPanel, T("library.button.share_build"), 2, 190,
+        function() M.ShowPostBuild() end)
     frame._postBtn = postBtn
-    postBtn:SetText(T("library.button.share_build"))
-    postBtn:SetScript("OnClick",function() CloseDropdowns(); M.ShowPostBuild() end)
     postBtn:SetScript("OnEnter",function(self)
         GameTooltip:SetOwner(self,"ANCHOR_TOP")
         GameTooltip:AddLine(T("library.tooltip.share_build_title"),1,1,1)
         GameTooltip:AddLine(T("library.tooltip.share_build_body"),0.8,0.8,0.8,true)
         GameTooltip:Show()
     end)
-    postBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
+
+    -- The saved choice to load Community Builds only on request, as a check
+    -- box row: the same setting as the Options row (CommunityBuilds
+    -- OnRequestChoice). It applies from the next login or reload, which the
+    -- hover and the chat line on turning it on say.
+    local onRequestBtn = AddMenuRow(frame._optionsPanel,
+        T("settings.label.community_on_request"), 3, 190,
+        function() Nexus.CommunityBuilds.ToggleOnRequestChoice(true) end)
+    frame._onRequestBtn = onRequestBtn
+    onRequestBtn._labelInset = 18
+    onRequestBtn._label:ClearAllPoints()
+    onRequestBtn._label:SetPoint("LEFT",onRequestBtn,"LEFT",27,0)
+    onRequestBtn._box = onRequestBtn:CreateTexture(nil,"ARTWORK")
+    onRequestBtn._box:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+    onRequestBtn._box:SetSize(18,18)
+    onRequestBtn._box:SetPoint("LEFT",onRequestBtn,"LEFT",5,0)
+    onRequestBtn._check = onRequestBtn:CreateTexture(nil,"OVERLAY")
+    onRequestBtn._check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    onRequestBtn._check:SetSize(18,18)
+    onRequestBtn._check:SetPoint("CENTER",onRequestBtn._box,"CENTER",0,0)
+    function onRequestBtn._paint()
+        local enabled, writable = Nexus.CommunityBuilds.OnRequestChoice()
+        if enabled then onRequestBtn._check:Show() else onRequestBtn._check:Hide() end
+        if writable then onRequestBtn:Enable() else onRequestBtn:Disable() end
+    end
+    onRequestBtn:SetScript("OnEnter",function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_TOP")
+        GameTooltip:AddLine(T("settings.label.community_on_request"),1,1,1)
+        GameTooltip:AddLine(T("settings.note.community_on_request"),0.8,0.8,0.8,true)
+        GameTooltip:Show()
+    end)
 
     resultText = frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
     resultText:SetPoint("TOPLEFT",20,-108)
@@ -4078,8 +4422,43 @@ local function EnsureFrame()
     emptyState:SetSize(400, 80)
     emptyState:SetJustifyH("CENTER")
     emptyState:SetJustifyV("TOP")
+    if emptyState.SetWordWrap then emptyState:SetWordWrap(true) end
     emptyState:Hide()
     frame._emptyState = emptyState
+    -- The empty list's message is as tall as its wrapped text needs, from the
+    -- layout's box down to the foot of the list (LayoutMetrics.WrapHeight,
+    -- never below the conservative text model, as the status card beside
+    -- it). Under the empty library's Sync Now the layout's box stands: that
+    -- message is short and the button is placed under the box. Native
+    -- test.99077 (Russian, ElvUI): the filter's explanation was longer than
+    -- the fixed box and was cut with "..." while the card beside it wrapped.
+    frame._fitEmptyState = function()
+        local box, list = frame._emptyStateBox, frame._emptyListBox
+        local metrics = Nexus.LayoutMetrics
+        if not (box and list and emptyState:IsShown() and metrics and metrics.WrapHeight) then return end
+        if frame._emptyAction and frame._emptyAction:IsShown() then
+            emptyState:SetSize(box.w, box.h)
+            return
+        end
+        local height = metrics.WrapHeight(emptyState, box.w, box.h)
+        if metrics.TextRows and metrics.ConservativeText then
+            local scale = metrics.RuntimeMetrics and metrics.RuntimeMetrics() or 1
+            local _, line = metrics.ConservativeText(scale)
+            height = math.max(height, metrics.TextRows(emptyState:GetText() or "", box.w, scale) * line)
+        end
+        local room = list.y + list.h - box.y
+        emptyState:SetHeight(math.max(box.h, math.min(height, room)))
+    end
+    -- The empty library's way out, in the list itself: the same Sync Now
+    -- as the strip's. A list that filters emptied names those filters
+    -- instead; their chips stand above it.
+    frame._emptyAction = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame._emptyAction:SetSize(150,22)
+    frame._emptyAction:SetText(T("library.button.sync_now"))
+    frame._emptyAction:Hide()
+    frame._emptyAction:SetScript("OnClick",RequestSyncNow)
+    frame._emptyAction:SetScript("OnEnter",syncBtn:GetScript("OnEnter"))
+    frame._emptyAction:SetScript("OnLeave",syncBtn:GetScript("OnLeave"))
 
     -- Right: detail panel ------------------------------------------------
     EnsureDetailPanel(frame)
@@ -4089,25 +4468,31 @@ local function EnsureFrame()
     detailPanel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -20, 20)
     detailPanel:SetFrameLevel(frame:GetFrameLevel() + 10)
 
-    -- One face and size for the browse and action rows: every control's
-    -- label, in each button state (normal, hover, disabled), the search text
-    -- and its hint, the check box label and the page line use the Nexus
-    -- normal font (it follows the Nexus font scale); the two row headings use
-    -- the Nexus small font. Set per widget, after the window-wide font pass,
-    -- so a template's state change cannot bring back a different size. No
+    -- One face and size for the control rows and the Sync strip: every
+    -- control's label, in each button state (normal, hover, disabled), the
+    -- search text and its hint, the menu rows and the page line use the Nexus
+    -- normal font (it follows the Nexus font scale). Set per widget, after
+    -- the window-wide font pass, so a template's state change cannot bring
+    -- back a different size. No
     -- game font object and no other window is changed; the templates,
     -- handlers, Sync and sharing controls are untouched.
     local controlRows = {
-        buttons={scopeBtn,myBuildsBtn,classDropBtn,sortToggle,syncBtn,
-            frame._modeBtn,postBtn,prevPageBtn,nextPageBtn,clearSearchBtn},
-        texts={searchBox,searchLabel,qualifiedLabel,resultText,pageText},
-        headings={browseLabel,actionLabel},
+        buttons={sortToggle,frame._addFilterBtn,frame._detailsBtn,syncBtn,
+            frame._optionsBtn,frame._emptyAction,prevPageBtn,nextPageBtn,
+            clearSearchBtn},
+        texts={searchBox,searchLabel,resultText,pageText,
+            frame._modeBtn._label,postBtn._label,frame._onRequestBtn._label},
     }
+    for _, name in ipairs(filterChips.order) do
+        controlRows.buttons[#controlRows.buttons+1] = filterChips.widgets[name]
+        local row = filterChips.rows[name]
+        if row then controlRows.texts[#controlRows.texts+1] = row._label end
+    end
     frame._nexusControlFonts = controlRows
     frame._nexusNormalizeFonts = function()
         local LM = Nexus.LayoutMetrics
         if not (LM and LM.FontObject) then return false end
-        local normal, small = LM.FontObject("normal"), LM.FontObject("small")
+        local normal = LM.FontObject("normal")
         for _, button in ipairs(controlRows.buttons) do
             for _, setter in ipairs({"SetNormalFontObject","SetHighlightFontObject",
                 "SetDisabledFontObject"}) do
@@ -4117,7 +4502,6 @@ local function EnsureFrame()
             if label then pcall(label.SetFontObject, label, normal) end
         end
         for _, text in ipairs(controlRows.texts) do pcall(text.SetFontObject, text, normal) end
-        for _, text in ipairs(controlRows.headings) do pcall(text.SetFontObject, text, small) end
         return true
     end
 
@@ -4130,6 +4514,7 @@ local function EnsureFrame()
         Nexus.LayoutMetrics.ApplyFontTree(frame,"normal")
         Nexus.LayoutMetrics.ApplyFontTree(dropPanel,"normal")
         Nexus.LayoutMetrics.ApplyFontTree(sortPanel,"normal")
+        Nexus.LayoutMetrics.ApplyFontTree(frame._optionsPanel,"normal")
         frame._nexusOwnedFonts = true
         -- The window-wide pass above reached the header and the rows too;
         -- give them back their own fonts.
@@ -4190,6 +4575,9 @@ RenderSyncStatus = function(receiveCount)
         or (base.catalogVersion or "unversioned")
     local receiving = type(sync.IsReceiving) == "function"
         and sync.IsReceiving() == true
+    -- The counters line: what this client holds and lists. It is in the
+    -- strip only while Show details is on, and always in the hover.
+    local countsLine
     if receiving then
         receiveCount = tonumber(receiveCount)
             or (type(sync.LastSyncNewCount) == "function"
@@ -4212,7 +4600,7 @@ RenderSyncStatus = function(receiveCount)
                 math.ceil(math.max(0,remaining)),receiveCount,bundled,overlay,
                 available,shown,results)
         end
-        syncStatusText:SetText("|cff4dff80" .. line .. "|r")
+        countsLine = "|cff4dff80" .. line .. "|r"
     else
         local stats = type(sync.Stats) == "function" and sync.Stats() or {}
         local received = type(stats) == "table"
@@ -4225,30 +4613,35 @@ RenderSyncStatus = function(receiveCount)
             shown=Count(shown), results=Count(results)}
         if received > 0 then
             counts.added = Count(added)
-            syncStatusText:SetText("|cff888888" .. TF("library.status.sync_counts_added", counts) .. "|r")
+            countsLine = "|cff888888" .. TF("library.status.sync_counts_added", counts) .. "|r"
         else
-            syncStatusText:SetText("|cff888888" .. TF("library.status.sync_counts_idle", counts) .. "|r")
+            countsLine = "|cff888888" .. TF("library.status.sync_counts_idle", counts) .. "|r"
         end
     end
     local syncStats = type(sync.Stats) == "function" and sync.Stats() or {}
     local preparing = syncStats.preparingRequest == true
-    if preparing then syncStatusText:SetText("|cff7fd5ff" .. T("library.status.sync_preparing") .. "|r") end
+    -- Preparing is a state, not a counter: it is stated with details off too.
+    if preparing then countsLine = "|cff7fd5ff" .. T("library.status.sync_preparing") .. "|r" end
+    local lines = {}
     -- The latest Share of this session keeps its own line here, so its state
     -- is still stated after the form or this window is closed and reopened.
-    local shareLine = ShareStatusLine()
-    if shareLine then
-        syncStatusText:SetText((syncStatusText:GetText() or "") .. "\n" .. shareLine)
-    end
+    lines[#lines+1] = ShareStatusLine()
     -- The current Sync mode is stated in every mode, with what it does.
     local modeText = SyncModeLine()
-    if modeText then
-        syncStatusText:SetText((syncStatusText:GetText() or "") .. "\n|cffffd100" .. modeText .. "|r")
+    if modeText then lines[#lines+1] = "|cffffd100" .. modeText .. "|r" end
+    local rest = table.concat(lines, "\n")
+    local full = rest ~= "" and (countsLine .. "\n" .. rest) or countsLine
+    local detailsShown = frame and frame._syncDetailsShown == true
+    syncStatusText:SetText((detailsShown or preparing) and full or rest)
+    if frame and frame._detailsBtn then
+        frame._detailsBtn:SetText(T(detailsShown and "panel.button.details_hide"
+            or "panel.button.details_show"))
     end
     if syncBtn then syncBtn:SetText(SyncButtonLabel(preparing and "Preparing..."
         or receiving and "Listening..." or "Sync Now")) end
     -- On hover: the whole line and its diagnostics (LayoutMetrics
     -- FullTextTooltip reads _nexusFullText).
-    syncStatusText._nexusFullText = (syncStatusText:GetText() or "")
+    syncStatusText._nexusFullText = full
         .. "\n|cff888888" .. TF("library.tooltip.catalog_version", {version=tostring(version)}) .. "|r"
     -- The status region holds every row of this text. Its rows are measured
     -- against the width the layout gave it; only a change of rows re-lays
@@ -4380,41 +4773,14 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
 
     -- Update control labels
     local fs = FilterSettings()
-    if classDropBtn then
-        if fs.currentClassOnly == false then
-            classDropBtn:SetText(T("library.button.class_all"))
-        elseif fs.classFilter then
-            classDropBtn:SetText(T("library.button.class_current"))
-        else
-            classDropBtn:SetText(T("library.button.class_loading"))
-        end
-    end
-    if qualifiedBtn then
-        qualifiedBtn:SetChecked(fs.qualifiedOnly == true)
-        -- Mine does not apply the requirement, so its control is not shown
-        -- there; the saved choice is kept for All Shared.
-        local box = frame and frame._qualifiedBox
-        if box then if fs.scope == "mine" then box:Hide() else box:Show() end end
-    end
-    if scopeBtn and myBuildsBtn then
-        if fs.scope == "mine" then
-            scopeBtn:Enable()
-            myBuildsBtn:Disable()
-        else
-            scopeBtn:Disable()
-            myBuildsBtn:Enable()
-        end
-    end
+    filterChips.Refresh(fs)
     if sortToggle then
         if fs.sortMode == "class" or not fs.sortMode then fs.sortMode = "dps" end
         local labels={dps="library.label.sort_dps",recent="library.label.sort_recent",title="library.label.sort_title"}
         sortToggle:SetText(TF("library.button.sort_label", {sort=T(labels[fs.sortMode] or labels.dps)}))
         sortToggle:Show()
     end
-    if frame._RefreshDropdown then
-        frame._RefreshDropdown(dropPanel)
-        frame._RefreshDropdown(sortPanel)
-    end
+    if frame._RefreshDropdown then frame._RefreshDropdown(sortPanel) end
 
     -- A page click is cheap state too. Show the requested page immediately
     -- while retaining both the last-good rows and their last published bound
@@ -4448,7 +4814,8 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         -- of the current filters.
         -- Still a source literal (help_action_first lints it; see Stop Sharing).
         if resultText then resultText:SetText("|cff7fd5ff" .. T("library.status.updating_results") .. "|r") end
-        if frame._emptyState then frame._emptyState:Hide() end
+        frame._emptyState:Hide()
+        frame._emptyAction:Hide()
         frame._resultsStale = true
         viewDiagnostic.projectionPending = false
         viewDiagnostic.projectionCurrent = false
@@ -4473,7 +4840,8 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
             if resultText then resultText:SetText("|cff7fd5ff" .. T("library.status.updating_results") .. "|r") end
             -- "No builds match the current ... filters" belongs to the last
             -- published result, not to the filters now being prepared.
-            if frame._emptyState then frame._emptyState:Hide() end
+            frame._emptyState:Hide()
+            frame._emptyAction:Hide()
             -- Until the next publication (a scroll or resize re-binds the
             -- last rows, but must not show their empty text again).
             frame._resultsStale = true
@@ -4517,6 +4885,15 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         viewDiagnostic.displayedCount = math.max(0,math.floor(tonumber(
             projectionSummary.displayedCount) or #builds))
         viewDiagnostic.searchActive = projectionSummary.searchActive == true
+        local olderHidden = math.max(0,math.floor(tonumber(
+            projectionSummary.olderHiddenCount) or 0))
+        if olderHidden ~= viewDiagnostic.olderHiddenCount then
+            -- The older-builds chip carries this count: it and the row it
+            -- stands in follow the publication that changed it.
+            viewDiagnostic.olderHiddenCount = olderHidden
+            filterChips.Refresh(fs)
+            M.ApplyResponsiveLayout(false)
+        end
         viewDiagnostic.catalogVersion = tostring(
             projectionSummary.catalogVersion or "unversioned"):sub(1,64)
     end
@@ -4859,24 +5236,44 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
                 total = nil
             end
         end
-        local msg
-        -- Unknown (incomplete read), empty catalog and no match stay distinct.
+        -- Unknown (incomplete read), empty catalog and no match stay
+        -- distinct. Only the empty catalog has an action here (Sync Now); a
+        -- list that filters emptied names them, as their chips above do.
+        local msg, offerSync = nil, false
         if total == nil then
             msg = T("library.status.list_unreadable")
         elseif total == 0 then
             msg = T("library.heading.list_empty") .. "\n\n" .. T("library.body.list_empty")
-        elseif projectionSummary and (tonumber(projectionSummary.filterMatchedCount) or 0) > 0 then
+            -- While answers are awaited the strip's own button says so.
+            local sync = Nexus and Nexus.Sync
+            offerSync = not (sync and type(sync.IsReceiving) == "function"
+                and sync.IsReceiving() == true)
+        elseif projectionSummary and (tonumber(projectionSummary.filterMatchedCount) or 0) > 0
+            and (tonumber(projectionSummary.olderHiddenCount) or 0) == 0 then
             -- Scope, class and search matched builds; only the DPS-records
-            -- requirement left none. The empty list names that checkbox
-            -- with its own explanation instead of four possible filters.
+            -- requirement left none. The empty list names that filter with
+            -- its own explanation instead of four possible filters.
             msg = T("leaderboard.body.no_both_records") .. "\n\n|cffffd200"
                 .. T("library.label.require_both_records") .. "|r\n" .. T("library.tooltip.require_both_records")
         else
+            -- The filters in force are named, as their chips name them.
+            -- The older-builds chip is named only as its offer: its other
+            -- states narrow nothing.
+            local filters = FilterSettings()
+            local names, labels = filterChips.Active(filters)
+            if names[#names] == "older" and filterChips.OlderState(filters) ~= "offer" then
+                labels[#labels] = nil
+            end
             msg = T("library.status.list_no_match")
+            if #labels > 0 then
+                msg = msg .. "\n\n|cffffd200" .. table.concat(labels, "\n") .. "|r"
+            end
         end
-        if frame._emptyState and not frame._resultsStale then
+        if not frame._resultsStale then
             frame._emptyState:SetText(msg)
             frame._emptyState:Show()
+            if offerSync then frame._emptyAction:Show() else frame._emptyAction:Hide() end
+            if frame._fitEmptyState then frame._fitEmptyState() end
         end
         scrollChild:SetHeight(80)
         scrollBar:SetMinMaxValues(0,0)
@@ -4887,7 +5284,8 @@ function M.RenderRefresh(respectHold, statusAlreadyRefreshed)
         if detailPanel then detailPanel._nexusShownId = nil; detailPanel:Hide() end
         HideDetailStatus()
     else
-        if frame._emptyState then frame._emptyState:Hide() end
+        frame._emptyState:Hide()
+        frame._emptyAction:Hide()
         scrollChild:SetHeight(math.max(virtual.contentHeight, 10))
         scrollBar:SetMinMaxValues(0, virtual.maxOffset)
         scrollBar.value = virtual.offset

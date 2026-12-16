@@ -280,25 +280,16 @@ local function Observe(tag)
  end
  check(russianIndex and otherIndex,tag..': fixture: the Language page lists Russian and French')
  seen.russianRowText=russianIndex and rows[russianIndex].text
- -- Find the shown slot of a row by its label text, paging as a player does.
+ -- Find the shown slot of a row by its label text (the page shows every
+ -- row at once).
  local function Slot(index)
   if not index then return nil end
   local text=rows[index].text
-  for _=1,12 do
-   for _,entry in ipairs(seen.windows.settings.strings) do
-    local widget=entry.widget
-    local parent=widget.parent
-    if parent and rawget(parent,'_nexusFullLabel')==widget and parent:IsShown()
-     and tostring(widget:GetText()):find(text,1,true) then return parent,widget end
-   end
-   -- Next page (the Next button's click), then look again.
-   local turned=false
-   for _,child in ipairs(NexusSettingsWindow.children) do
-    if child.GetText and child:GetText()==L.Text('settings.button.next') and child:IsEnabled() then
-     child:Click();turned=true;break
-    end
-   end
-   if not turned then break end
+  for _,entry in ipairs(seen.windows.settings.strings) do
+   local widget=entry.widget
+   local parent=widget.parent
+   if parent and rawget(parent,'_nexusFullLabel')==widget and parent:IsShown()
+    and tostring(widget:GetText()):find(text,1,true) then return parent,widget end
   end
   return nil
  end
@@ -311,7 +302,7 @@ local function Observe(tag)
   seen.tips.russianRow=TipLines()
   Leave(button)
   TipRestored(tag..' (Russian row)')
-  -- The slot then shows another category's row.
+  -- Another section's page: the slot is given back, cleared.
   Nexus.SettingsWindow.Select('support')
   seen.slotAfter={face=Face(label),object=label:GetFontObject(),own=rawget(label,'_fontPath')}
   Hover(button)
@@ -359,8 +350,12 @@ local function ClientFace(tag,seen,language)
   local window=seen.windows[id]
   if window then
    check(#window.strings>=3,tag..': fixture: the '..id..' window has labels',#window.strings)
+   -- The Language choices stand on the page Options opens (Look & display),
+   -- so the Russian row is among the settings labels: the one label in the
+   -- bundled face, checked on its own below.
    for index,entry in ipairs(window.strings) do
-    if entry.own~=nil or entry.face~=CLIENT_FACE then
+    local russianRow=id=='settings' and entry.text==seen.russianRowText
+    if not russianRow and (entry.own~=nil or entry.face~=CLIENT_FACE) then
      check(false,tag..': '..id..' label '..index..' keeps the client template face',tostring(entry.text));break
     end
    end
@@ -388,12 +383,12 @@ local function ClientFace(tag,seen,language)
  tip=seen.tips.russianRow or {}
  check(#tip>=1 and tip[1].face==BUNDLED and tip[1].size==14 and tostring(tip[1].text):find('[\208\209]'),
   tag..': the Russian row\'s hover text is in the bundled face at its size',tip[1] and tip[1].face)
- check(seen.slotAfter and seen.slotAfter.object==model.native.GameFontNormal and seen.slotAfter.own==nil,
-  tag..': the slot has its client font object back for another row',seen.slotAfter and seen.slotAfter.face)
+ check(seen.slotAfter and seen.slotAfter.object==model.native.GameFontHighlight and seen.slotAfter.own==nil,
+  tag..': the slot has its client font object back once it leaves the page',seen.slotAfter and seen.slotAfter.face)
  tip=seen.tips.otherRow or {}
  check(#tip>=1 and tip[1].object==model.native.GameTooltipHeaderText and tip[1].own==nil,
   tag..': another row\'s hover text is in the client font objects')
- check(seen.frenchRow and seen.frenchRow.object==model.native.GameFontNormal and seen.frenchRow.own==nil,
+ check(seen.frenchRow and seen.frenchRow.object==model.native.GameFontHighlight and seen.frenchRow.own==nil,
   tag..': another language row keeps the client font object')
 end
 

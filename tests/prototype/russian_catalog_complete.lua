@@ -107,8 +107,12 @@ do
  -- (4175 since the 43 meanings of the auto-pick choice joined on 2026-11-28.)
  -- (4281 since the 106 reachable-English meanings joined on 2026-11-30.)
  -- (4279 since the retired "I already have a Saved Build" Welcome row, 2026-12-02.)
--- Six unused changelog keys were retired in the 9906 review, leaving 4272.
-check(#L.Keys()==4272,'fixture: the English catalog holds its 4272 keys',#L.Keys())
+-- Six unused changelog keys were retired in the 9906 review, leaving 4272;
+-- Settings added three and retired four; Orbs added eight; Reference retired eight (4271);
+-- the seven of Community Builds on request make 4278; the four of the
+-- recent Library list make 4282; the Reference's short topics retire 3
+-- and add 16: 4295; the Share minimum text makes 4296.
+check(#L.Keys()==4296,'fixture: the English catalog holds its 4296 keys',#L.Keys())
  for _,row in ipairs(ADDED) do
   local text,source,reason=Show(L,row)
   check(L.Has(row[1]) and (source=='base' or source=='template') and reason==nil,

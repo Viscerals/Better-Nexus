@@ -60,11 +60,13 @@ local function selected(id)
  for _,f in ipairs(H.frames)do if f:IsVisible() and f.plus and f.data and f.data.spellId==id then return f end end
  error('visible selected row absent: '..id)
 end
+-- A saved Wishlist's row of the editor's list (the draft's own row takes no click).
 local function menuRow(label)
  for _,f in ipairs(H.frames)do
-  if f.kind=='Button' and f:IsVisible() and f._label and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
+  if f.kind=='Button' and f:IsVisible() and f._label and f:GetScript('OnClick')
+   and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
  end
- error('visible switch-menu row absent: '..label)
+ error('visible Wishlist row absent: '..label)
 end
 local function closeEditor()
  for _,f in ipairs(NexusEditorFrame.children)do if f._testTemplateClose then f:Click();return end end
@@ -151,7 +153,6 @@ Assign(1,'W-One',E1);H.Notify();A.Poll();H.Advance(1)
 one,first=Assignment(1),FirstRun()
 SlashCmdList.NEXUS('editor')
 check(Ctx().loadoutSlot==1 and Ctx().name=='W-One','fixture: the editor opens slot 1 (W-One)')
-NexusWishlistEditorSwitchButton:Click()
 menuRow('W-Free'):Click()
 check(Ctx().name=='W-Free' and Ctx().loadoutSlot==nil,'the unassigned Wishlist W-Free is open, with no Saved Build')
 n,last=SaveEdit(201174)
@@ -193,7 +194,7 @@ check(Same(Assignment(1),one) and FirstRun() and FirstRun().name=='Reset plan','
 Boot({maxSlots=5,active=1,slots=slots5})
 Assign(1,'W-One',E1);H.Notify();A.Poll();H.Advance(1)
 one=Assignment(1)
-SlashCmdList.NEXUS('editor');NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+SlashCmdList.NEXUS('editor');menuRow('W-Free'):Click()
 H.perks.serverActiveSlot=0;H.Notify();A.Poll();H.Advance(1)
 n,last=SaveEdit(201174);Mirror(107,'W-Free',last[4])
 check(Same(Assignment(1),one),'3c: slot 1 keeps W-One')
@@ -261,7 +262,7 @@ check(FirstRun() and FirstRun().name=='First plan','P1 setup: first-run plan')
 closeEditor()
 check(A.ClearFirstRunWishlist(),'P1 setup: explicit Unassign')
 local slot1=Assignment(1)
-SlashCmdList.NEXUS('editor');NexusWishlistEditorSwitchButton:Click();menuRow('First plan'):Click()
+SlashCmdList.NEXUS('editor');menuRow('First plan'):Click()
 check(Ctx().name=='First plan','P1: the unassigned former plan is open')
 n,last=SaveEdit(201172);Mirror(last[2],last[3],last[4])
 check(not FirstRun() and Same(Assignment(1),slot1),'P1: the edit does not undo the Unassign')
@@ -273,7 +274,7 @@ SlashCmdList.NEXUS('editor')
 cp,lp=CreatePlan('First plan',201172);Mirror(lp[2],lp[3],lp[4]);closeEditor()
 local firstBefore,handoffBefore=FirstRun(),Assignment(1)
 check(firstBefore and Same(handoffBefore,firstBefore),'P2 setup: first-run plan with its proven handoff')
-SlashCmdList.NEXUS('editor');NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+SlashCmdList.NEXUS('editor');menuRow('W-Free'):Click()
 check(Ctx().name=='W-Free','P2: W-Free is open')
 n,last=SaveEdit(201174);Mirror(107,'W-Free',last[4])
 check(Same(FirstRun(),firstBefore) and Same(Assignment(1),handoffBefore),'P2: the first-run plan and its handoff are unchanged')
@@ -281,7 +282,7 @@ closeEditor()
 -- P3: Saved Build 1 populated but unassigned, no active slot: an edit of
 -- W-Free assigns nothing to slot 1.
 Boot({maxSlots=5,active=0,slots={[1]={name='One',verified=true,echoes=E1},[107]={name='W-Free',verified=false,echoes=EF}}})
-SlashCmdList.NEXUS('editor');NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+SlashCmdList.NEXUS('editor');menuRow('W-Free'):Click()
 n,last=SaveEdit(201174);Mirror(107,'W-Free',last[4])
 check(Assignment(1)==nil and not FirstRun(),'P3: no assignment for slot 1 and no first-run target')
 H.perks.serverActiveSlot=1;H.Notify();A.Poll();H.Advance(1)

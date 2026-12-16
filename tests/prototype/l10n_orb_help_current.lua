@@ -81,9 +81,13 @@ local function Holds(text,words)
  end
  return nil
 end
+-- The page's complete text: a topic opens as its short article, and the
+-- player's Show details click shows the rest in place.
 local function Document()
+ local w=NexusHelpWindow
+ if not w.detailsOpen then w.details:Click() end
  local out={}
- for _,part in ipairs(NexusHelpWindow.parts) do out[#out+1]=part:GetText() or '' end
+ for _,part in ipairs(w.parts) do out[#out+1]=part:GetText() or '' end
  return table.concat(out,'\n')
 end
 

@@ -13,7 +13,7 @@ end
 local H,C=S.Boot()
 -- The shared build: ordinary 200001x3 + 200002x1, locked 200086 (server slot).
 H.perks.serverBuildSlots={[102]={name='NEXUS-TEST-UPDATE',verified=false,echoes={
- {spellId=200001,quality=1,stacks=3},{spellId=200002,quality=2,stacks=1},{spellId=200086,quality=2,stacks=1,locked=true}}}}
+ {spellId=200001,quality=1,stacks=30},{spellId=200002,quality=2,stacks=1},{spellId=200086,quality=2,stacks=1,locked=true}}}}
 H.Notify()
 for _=1,20 do H.Advance(.1,.1) end
 local id=S.Post('NEXUS-TEST-UPDATE').id
@@ -21,7 +21,7 @@ S.T.Until(H,function() return C.Get(id)~=nil end)
 check(Key(C.Get(id).lockedEchoes)=='200086:2:1','fixture: the shared build has locked target 200086')
 -- The active Wishlist now states a different locked target (its saved design).
 assert(Nexus.GameAdapter.SetFirstLoadoutWishlistIdentity('Role update',
- {{spellId=200001,quality=1,stacks=3},{spellId=200002,quality=2,stacks=1}},
+ {{spellId=200001,quality=1,stacks=30},{spellId=200002,quality=2,stacks=1}},
  {[200085]={version=1,copies=1,rows={{spellId=200085,quality=1,stacks=1,locked=true,sourceRole='locked'}}}}))
 for _=1,40 do H.Advance(.1,.1) end
 local stamp=C.Get(id).lastModified
@@ -29,6 +29,6 @@ local ok,why=Nexus.CommunityBuilds.UpdateFromWishlist(id)
 check(ok,'the update is accepted: '..tostring(why))
 S.T.Until(H,function() local r=C.Get(id);return r and r.lastModified>stamp end)
 local row=C.Get(id)
-check(Key(row.echoes)=='200001:1:3,200002:2:1','the ordinary targets stay ordinary: '..Key(row.echoes))
+check(Key(row.echoes)=='200001:1:30,200002:2:1','the ordinary targets stay ordinary: '..Key(row.echoes))
 check(Key(row.lockedEchoes)=='200085:1:1','the locked set is the Wishlist\'s (200085), not the stale 200086: '..Key(row.lockedEchoes))
 print('PASS community_update_roles checks='..checks)

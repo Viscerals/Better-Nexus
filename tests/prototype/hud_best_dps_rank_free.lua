@@ -137,7 +137,8 @@ end
 local function Projection() return D.HudProjectionStats() end
 
 -- The whole shown HUD text around the record rows of this fixture.
-local HEAD='Nexus | None in use | Own set | Build: | Wishlist: | PROGRESS | '
+-- (The A + B prototype: the header's Auto row says the state in plain words.)
+local HEAD='Nexus | None in use | Own set | Build: | Wishlist: | Auto OFF | PROGRESS | '
 local TAIL='Your offers | Freeze one of the needed offers | Preview | · | · | · | Echo 1 | Uncommon | Freeze'
  ..' | Echo 20 | Common | Needed | Echo 21 | Uncommon | Needed'
 local HEADING='Character Best DPS'

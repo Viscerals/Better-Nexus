@@ -176,7 +176,7 @@ end
 local function Slot(name,rows)return {[102]={name=name,verified=false,echoes=rows}}end
 
 -- 1. The reported synthetic populations, flags as in the supplied probe (true / absent).
-for _,case in ipairs({{78,6},{79,6},{41,6},{41,0},{1,1}})do
+for _,case in ipairs({{78,6},{79,6},{41,6},{41,0},{31,1}})do
  local name=string.format('ROLES-%d-%d',case[1],case[2])
  local rows=Rows(case[1],case[2])
  Boot(Slot(name,rows))
@@ -273,12 +273,12 @@ print('PASS confirmed-design roles resolve the same draft without retyping')
 
 -- 8. Source change. The menu selection decides; a later edit of the chosen
 -- source cannot change the approved record.
-local first,second=Rows(10,0),Rows(20,4,nil,200300)
+local first,second=Rows(10,0),Rows(40,4,nil,200300)
 Boot({[101]={name='ROLES-FIRST',verified=false,echoes=first},[102]={name='ROLES-SECOND',verified=false,echoes=second}})
 Share('ROLES-SECOND','ROLES-SECOND')
 local status=assert(Nexus.CommunityBuilds.ShareStatus())
 H.perks.serverBuildSlots[102].echoes=Rows(5,0,nil,200700)
-record=Accepted('selected second source',second,20,4)
+record=Accepted('selected second source',second,40,4)
 assert(record.title=='ROLES-SECOND','the record is the selected source, not the first listed one')
 print('PASS source change: selected source shared exactly; later source edit does not alter it')
 
@@ -357,9 +357,9 @@ bad=Rows(10,0);bad[12]={spellId=200012,quality=0,stacks=1}                      
 Direct('ROLES-SPARSE',{name='ROLES-SPARSE',echoes=bad},'cannot be read')
 Direct('ROLES-BAD-PERMANENT',{name='ROLES-BAD-PERMANENT',echoes=Rows(10,0),lockedEchoes={{spellId=-4,stacks=1}}},'locked Echo row that cannot be read')
 -- locked=1 is the second spelling the catalog's own envelope reads as permanent.
-local one=Rows(10,0);one[11]={spellId=200011,quality=1,stacks=2,locked=1}
+local one=Rows(31,0);one[32]={spellId=200032,quality=1,stacks=2,locked=1}
 assert(Nexus.CommunityBuilds.PostCurrentWishlist('ROLES-ONE','Synthetic',{name='ROLES-ONE',echoes=one},'MAGE'))
-one[11].locked=true;Accepted('locked=1',one,10,2)
+one[32].locked=true;Accepted('locked=1',one,31,2)
 print('PASS row validation before acceptance')
 
 -- 13. Review N3: array shape. A key outside 1..n cannot hide a hole; a present separate list must be a list;

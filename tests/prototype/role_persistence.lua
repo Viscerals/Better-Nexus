@@ -21,21 +21,18 @@ H.locked={}
 H.Boot()
 Nexus.Store.Settings().useCurrentLocksForUntagged=false -- Explicit manual-choice control; automatic path has separate tests.
 local A,W=Nexus.GameAdapter,Nexus.WishlistEditor
--- The actual Editing dropdown is also an entry point; no caller must keep
+-- The editor's own Wishlist list is also an entry point; no caller must keep
 -- using the obsolete indefinite-awaiting behavior.
 W.NewWishlist()
-local switch
-for _,f in ipairs(H.frames)do if f.kind=='Button' and f:IsVisible() and type(f:GetText())=='string' and f:GetText()=='New Wishlist  -  choose another'then switch=f;break end end
-check(switch~=nil,'actual Editing dropdown button is visible')
-switch:Click()
-local menu=assert(_G.NexusWishlistEditorSwitchMenu)
+local menu=assert(_G.NexusWishlistEditorRail)
+check(menu:IsVisible() and menu.draftRow:IsVisible(),'the Wishlist list shows with the new draft\'s row')
 local editRow
-for _,row in ipairs(menu.rows)do if row._label and row._label:GetText():find('Desired target',1,true)then editRow=row;break end end
+for _,row in ipairs(menu.rows)do if row:IsVisible() and row._label:GetText():find('Desired target',1,true)then editRow=row;break end end
 check(editRow~=nil and editRow:IsEnabled(),'unresolved existing target remains clickable')
 editRow:Click()
-check(NexusWishlistRolePicker:IsShown(),'Editing dropdown opens explicit role selection')
+check(NexusWishlistRolePicker:IsShown(),'the Wishlist list opens explicit role selection')
 NexusWishlistRoleCancel:Click()
-check(#H.actions==0 and Nexus.Store.State().wishlistRoleChoices==nil,'cancelled Editing dropdown choice makes no writes')
+check(#H.actions==0 and Nexus.Store.State().wishlistRoleChoices==nil,'a cancelled choice from the Wishlist list makes no writes')
 NexusEditorFrame:Hide()
 local journal=CreateFrame('Frame','ProjectEbonholdEchoJournal',UIParent)
 journal:Show();Nexus.JournalTab.RefreshAssociations()

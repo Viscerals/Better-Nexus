@@ -278,14 +278,12 @@ C.scenario('K6 its buttons and routes only navigate',function()
  C.guard(not f:IsShown(),'K6: Close hides the checklist')
  C.guard(Writes()==before.writes and #H.actions==before.actions and #H.sent==before.sent and Auto()==before.auto
   and not Nexus.OrbRuntime.Status().running,'K6: no route assigned, acted, sent, turned Auto ON or started an Orb run',Describe(Effects()))
- -- Help's action row and the panel's ... menu reach the same window.
+ -- Help's route and the panel's ... menu reach the same window. The
+ -- Reference window itself has no Setup checklist button (one topic list).
  Nexus.Help.Show('start')
- local button=V.Button(H,NexusHelpWindow,'Setup checklist')
- C.expect(button~=nil,'K6: Help offers Setup checklist on its action row')
- if button then
-  Nexus.QuickStart.HideChecklist();button:Click()
-  C.expect(NexusSetupChecklist:IsShown() and not NexusHelpWindow:IsShown(),'K6: Help\'s Setup checklist opens it in place of Help')
- end
+ C.expect(V.Button(H,NexusHelpWindow,'Setup checklist')==nil,'K6: the Reference window has no Setup checklist button')
+ Nexus.QuickStart.HideChecklist();Nexus.Help.OpenChecklist()
+ C.expect(NexusSetupChecklist:IsShown() and not NexusHelpWindow:IsShown(),'K6: Help\'s Setup checklist route opens it in place of Help')
  local items
  local realEasy,realClose=EasyMenu,CloseDropDownMenus
  EasyMenu=function(list) items=list end;CloseDropDownMenus=function() end
@@ -372,7 +370,7 @@ C.scenario('K8 Escape closes informational Setup / Welcome with no write; first-
  if Nexus.GuidedSetupUI then Nexus.GuidedSetupUI.Hide() end
  local shown,why=Nexus.QuickStart.ShowSetup()
  local w=Welcome()
- C.setup(shown==true and w~=nil and w:IsShown() and V.Plain(w.title:GetText() or '')=='Nexus setup (information only)',
+ C.setup(shown==true and w~=nil and w:IsShown() and V.Plain(w.title:GetText() or '')=='Nexus setup',
   'K8: fixture: the informational replay is shown',tostring(why))
  if not (w and w:IsShown()) then return end
  local before=Effects()
@@ -458,7 +456,7 @@ C.scenario('K10 a passive ancestor hide leaves the informational replay open and
  if Nexus.GuidedSetupUI then Nexus.GuidedSetupUI.Hide() end
  local shown,why=Nexus.QuickStart.ShowSetup()
  local w=Welcome()
- C.setup(shown==true and w~=nil and w:IsVisible() and V.Plain(w.title:GetText() or '')=='Nexus setup (information only)',
+ C.setup(shown==true and w~=nil and w:IsVisible() and V.Plain(w.title:GetText() or '')=='Nexus setup',
   'K10: fixture: the informational replay is shown',tostring(why))
  if not (w and w:IsVisible()) then return end
  local before=Effects()
@@ -467,7 +465,7 @@ C.scenario('K10 a passive ancestor hide leaves the informational replay open and
  C.expect(w:IsShown(),'K10: the passive hide does not close the replay')
  C.guard(Seen()==nil and Quiet(before),'K10: nothing is written or acted on',Describe(Effects()))
  AncestorShow(UIParent,w)
- C.expect(w:IsVisible() and V.Plain(w.title:GetText() or '')=='Nexus setup (information only)','K10: the replay is back, still information only')
+ C.expect(w:IsVisible() and V.Plain(w.title:GetText() or '')=='Nexus setup','K10: the replay is back, still information only')
  local closed=Escape()
  C.expect(closed.NexusQuickStartEscape==true and not w:IsShown() and Seen()==nil,'K10: an explicit Escape still closes it with no write')
 end)
@@ -1046,7 +1044,7 @@ local function J1Boot()
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
  NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusPanel=nil;NexusHelpWindow=nil;NexusSetupChecklist=nil
- NexusWishlistEditorSwitchButton=nil;NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil
+ NexusWishlistEditorRail=nil;NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil
  NexusWishlistAssignNowButton=nil;NexusWishlistEditorLoadoutMenu=nil;NexusWishlistSaveOnlyButton=nil
  NexusLoadoutAssociationPanel=nil;NexusWishlistRolePicker=nil;NexusWishlistRoleConfirm=nil
  NexusWishlistRoleUseOwned=nil;NexusWishlistRoleCancel=nil

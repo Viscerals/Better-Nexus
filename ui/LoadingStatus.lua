@@ -164,6 +164,8 @@ function M.PhaseText(status)
             or "loading.status.startup_stopped_reason",{reason=Safe(status.reason)})
     end
     if status.state=="ready" then return T("loading.status.community_leaderboard_ready") end
+    -- Community Builds on request: nothing is loading and nothing failed.
+    if status.state=="deferred" then return T("loading.status.community_not_loaded") end
     local step=status.step or status.phase
     if phases[step] then return T(phases[step]) end
     -- An unlisted catalog step is still catalog work, not Community reading.
@@ -178,6 +180,15 @@ function M.Progress(status)
     if status.state=="ready" then return 100,T("loading.status.ready") end
     if status.state=="failed" then
         return nil,TF("loading.status.see_status_for_reason",{command="/nexus status"})
+    end
+    -- Not loaded is not a step: no bar, and the count of saved builds that
+    -- stay on disk when the catalog reported one.
+    if status.state=="deferred" then
+        local held=tonumber(status.communityHeld)
+        if held and held>0 and held<math.huge and held==math.floor(held) then
+            return nil,TF("loading.status.community_held_count",{count=string.format("%d",held)})
+        end
+        return nil,""
     end
     local step=M.PhaseText(status)
     if done and total and total>0 and total<math.huge and done>=0 and done<=total
@@ -197,6 +208,7 @@ function M.Progress(status)
 end
 -- Local availability only; the step line is shown once, next to its bar.
 function M.Detail(status)
+    if status.state=="deferred" then return T("loading.body.community_on_request") end
     if status.state=="failed" then
         return status.coreReady and (T("loading.body.local_tools_remain_available").."\n"
                 ..T("loading.body.shared_views_unavailable"))
@@ -226,7 +238,10 @@ function M.BindSharedButton(button,label)
             if status.state~="ready" and GameTooltip then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
                 -- Use the current label if the workspace rebound this button.
-                GameTooltip:AddLine(TF(status.state=="failed" and "loading.tooltip.view_unavailable"
+                -- Not loaded on request is neither loading nor unavailable:
+                -- the view's own name, then the state line below.
+                GameTooltip:AddLine(status.state=="deferred" and (buttons[self] or label)
+                    or TF(status.state=="failed" and "loading.tooltip.view_unavailable"
                     or "loading.tooltip.view_loading",{view=buttons[self] or label}),.65,.65,.68)
                 GameTooltip:AddLine(M.PhaseText(status),.9,.9,.9,true)
                 GameTooltip:AddLine(T(status.coreReady and "loading.tooltip.local_tools_available"
@@ -306,7 +321,10 @@ function M.Update(status,force)
     startedAt=startedAt or now
     PaintButtons(status)
     -- No status frame is allocated for a fully ready standalone consumer.
-    if not frame and status.state=="ready" and not force then return end
+    -- Settled: complete, or complete locally with Community Builds waiting
+    -- for the player's request. Neither is progress to watch.
+    local settled=status.state=="ready" or status.state=="deferred"
+    if not frame and settled and not force then return end
     -- Shown automatically only while the player wants the main panel; a
     -- player who hid it sees progress only on request. Start-up work and the
     -- buttons above are not affected. No frame is allocated while hidden.
@@ -314,9 +332,10 @@ function M.Update(status,force)
     if not frame and not shown then return end
     local f=EnsureFrame()
     local percent,progress=M.Progress(status)
-    f.title:SetText(T(status.state=="ready" and "loading.title.ready"
+    f.title:SetText(T(settled and "loading.title.ready"
         or status.state=="failed" and "loading.title.stopped" or "loading.title.loading"))
-    local localText=T(status.coreReady and "loading.status.wishlist_ready_shared_may_load"
+    local localText=status.state=="deferred" and M.PhaseText(status)
+        or T(status.coreReady and "loading.status.wishlist_ready_shared_may_load"
         or "loading.status.reading_local_data")
     -- The full-width line carries the step; elapsed time never sets a percent.
     f.detail:SetText(localText.."\n"..progress)
@@ -333,10 +352,12 @@ function M.Update(status,force)
     FaceFrame()
     f.progress:SetText(status.state=="ready" and "" or TF("loading.status.elapsed",
         {time=string.format("%d:%02d",math.floor(elapsed/60),elapsed%60)}))
+    -- Nothing is running while Community Builds wait for a request.
+    if status.state=="deferred" then f.progress:SetText("") end
     -- Unknown size: no bar at all, rather than an empty one that looks stuck.
     if percent then f.bar:SetValue(percent);f.bar:Show() else f.bar:Hide() end
     if status.coreReady then f.localButton:Enable() else f.localButton:Disable() end
-    if status.state=="ready" then
+    if settled then
         completedAt=completedAt or now
         if not force and now-completedAt>=3 then f:Hide();return end
     else completedAt=nil end
@@ -346,6 +367,6 @@ function M.Show()
     dismissed=false
     requested=true
     local status=Snapshot()
-    if status.state=="ready" then completedAt=Now() end
+    if status.state=="ready" or status.state=="deferred" then completedAt=Now() end
     M.Update(status,true)
 end

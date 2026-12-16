@@ -153,28 +153,28 @@ local function Refused(name,p,...)
  return line
 end
 
--- 1. The native case: 1 ordinary + 1 permanent, made in the editor, shared from its server slot.
+-- 1. The native case at the smallest shareable size, 31 ordinary + 1 permanent: made in the editor, shared from its server slot.
 Boot()
-local uploaded=Create('PLAN-1-1',1,1)
+local uploaded=Create('PLAN-1-1',31,1)
 local mirror=Mirror(uploaded)
-assert(#mirror==1 and mirror[1].spellId==200001,'fixture: the server copy holds only the ordinary row (as observed natively)')
+assert(#mirror==31 and mirror[1].spellId==200001,'fixture: the server copy holds only the ordinary rows (as observed natively)')
 Publish(102,'PLAN-1-1',mirror)
 local assignment=Nexus.Store.State().firstRunWishlist
 assert(type(assignment)=='table' and assignment.name=='PLAN-1-1','fixture: the editor assigned the plan (first-run path, no active Saved Build)')
 local p,label=Open('PLAN-1-1')
-assert(label:find('1 / 79 + 1 / 6 locked',1,true),'source menu states both role counts: '..label)
-assert(p._previewSummary:GetText():find('Shares 1 ordinary + 1 locked Echo copies',1,true),'preview states the role counts: '..tostring(p._previewSummary:GetText()))
+assert(label:find('31 / 79 + 1 / 6 locked',1,true),'source menu states both role counts: '..label)
+assert(p._previewSummary:GetText():find('Shares 31 ordinary + 1 locked Echo copies',1,true),'preview states the role counts: '..tostring(p._previewSummary:GetText()))
 local rows=PreviewRows(p)
-assert(#rows==2 and not rows[1]:find('(locked)',1,true) and rows[2]:find('(locked)',1,true),'preview lists the ordinary and the locked row: '..table.concat(rows,' | '))
+assert(#rows==32 and not rows[31]:find('(locked)',1,true) and rows[32]:find('(locked)',1,true),'preview lists the ordinary rows and the locked row: '..table.concat(rows,' | '))
 Click(p,'PLAN-1-1')
-local record,final=Accepted('1 ordinary + 1 locked',1,1)
-assert(printed[#printed]:find('Roles: 1 ordinary + 1 locked Echo copies.',1,true),'chat line states the role counts: '..tostring(printed[#printed]))
+local record,final=Accepted('31 ordinary + 1 locked',31,1)
+assert(printed[#printed]:find('Roles: 31 ordinary + 1 locked Echo copies.',1,true),'chat line states the role counts: '..tostring(printed[#printed]))
 T.Until(H,function()local s=Nexus.CommunityBuilds.ShareStatus(final.id);return s and (s.sendCompleted or s.queueAdmitted) end,30000)
 Nexus.CommunityBuilds.ShowPostBuild();Nexus.CommunityBuilds.ShowPostBuild()
 p=assert(NexusPostPopup)
-assert(p._shareStatus:GetText():find('Roles: 1 ordinary + 1 locked Echo copies.',1,true),'form status line states the role counts: '..tostring(p._shareStatus:GetText()))
+assert(p._shareStatus:GetText():find('Roles: 31 ordinary + 1 locked Echo copies.',1,true),'form status line states the role counts: '..tostring(p._shareStatus:GetText()))
 assert(T.Equal(H.perks.serverBuildSlots[102].echoes,mirror),'the server copy is unchanged')
-print('PASS 1+1 editor Wishlist: locked row shared, counts disclosed in menu, preview, chat and form')
+print('PASS 31+1 editor Wishlist: locked row shared, counts disclosed in menu, preview, chat and form')
 
 -- 2. 79 ordinary + 6 permanent through the same path.
 Boot()
@@ -188,21 +188,21 @@ Accepted('79 ordinary + 6 locked',79,6)
 print('PASS 79+6 editor Wishlist: 85 copies shared with separate roles, limits unchanged')
 
 -- 3. No saved design: a plain server Wishlist is shared as before (ordinary only).
-Boot({[102]={name='PLAIN-1',verified=false,echoes={{spellId=200001,stacks=1,locked=false}}}})
+Boot({[102]={name='PLAIN-1',verified=false,echoes=Plan(31,0)}})
 p,label=Open('PLAIN-1')
-local counts=label:sub(label:find('1 / 79',1,true) or 1)
-assert(label:find('1 / 79',1,true) and not counts:find('locked',1,true)
+local counts=label:sub(label:find('31 / 79',1,true) or 1)
+assert(label:find('31 / 79',1,true) and not counts:find('locked',1,true)
  and not counts:find('/ 6',1,true),'a source with no locked copies states no locked role: '..label)
 Click(p,'PLAIN-1')
-local plain=Accepted('no saved design',1,0)
+local plain=Accepted('no saved design',31,0)
 assert(plain.lockedEchoes==nil or #plain.lockedEchoes==0,'no locked row is invented')
-assert(printed[#printed]:find('Roles: 1 ordinary + 0 locked Echo copies.',1,true),tostring(printed[#printed]))
+assert(printed[#printed]:find('Roles: 31 ordinary + 0 locked Echo copies.',1,true),tostring(printed[#printed]))
 print('PASS no saved design: unchanged ordinary-only Share, counts disclosed')
 
 -- 4. Mismatch A: the form keeps its selection, then the server copy changes. The
 -- saved design no longer belongs to one server Wishlist; the stale selection is refused.
 Boot()
-uploaded=Create('PLAN-STALE',1,1)
+uploaded=Create('PLAN-STALE',31,1)
 Publish(102,'PLAN-STALE',Mirror(uploaded))
 p=Open('PLAN-STALE')
 Publish(102,'PLAN-STALE',{{spellId=200001,stacks=1,locked=false},{spellId=200002,stacks=1,locked=false}})
@@ -213,7 +213,7 @@ print('PASS mismatch: a stale selection is refused, the locked row is not droppe
 -- 5. Mismatch B: two server Wishlists with the same name and rows. The design
 -- cannot be bound to one of them; both are refused rather than shared without it.
 Boot()
-uploaded=Create('PLAN-TWIN',1,1)
+uploaded=Create('PLAN-TWIN',31,1)
 H.perks.serverBuildSlots[101]={name='PLAN-TWIN',verified=false,echoes=Mirror(uploaded)}
 Publish(102,'PLAN-TWIN',Mirror(uploaded))
 p=Open('PLAN-TWIN')
@@ -223,7 +223,7 @@ print('PASS mismatch: an ambiguous server copy is refused')
 
 -- 6. Conflict: the source itself states a different permanent row than its saved design.
 Boot()
-uploaded=Create('PLAN-CONFLICT',1,1)
+uploaded=Create('PLAN-CONFLICT',31,1)
 Publish(102,'PLAN-CONFLICT',Mirror(uploaded))
 -- The same shape as the source menu entry for slot 102, plus a separate permanent list.
 local candidate={slot=102,name='PLAN-CONFLICT',sourceKind='Wishlist',echoes=Mirror(uploaded)}
@@ -234,52 +234,52 @@ assert(ok==false and tostring(message):find('differ from its saved locked-target
 candidate.lockedEchoes={{spellId=200082,quality=2,stacks=1}}
 ok,message=Nexus.CommunityBuilds.PostCurrentWishlist('PLAN-AGREE','Synthetic',candidate,'MAGE')
 assert(ok,'the same locked row stated twice is counted once: '..tostring(message))
-Accepted('agreeing statements',1,1)
+Accepted('agreeing statements',31,1)
 print('PASS conflict: a different locked statement is refused; the same one is counted once')
 assert(#H.actions==0 or (function()for _,a in ipairs(H.actions)do if a[1]~='upload' then return false end end;return true end)(),'no game action other than the editor uploads')
 
 -- 7. Review F1 (P1): an editor plan WITHOUT permanent targets saves an empty design.
 -- It is shared exactly as before: ordinary only, no refusal.
 Boot()
-uploaded=Create('PLAN-1-0',1,0)
-Publish(102,'PLAN-1-0',Mirror(uploaded))
-p,label=Open('PLAN-1-0')
-local counts=label:sub(label:find('1 / 79',1,true) or 1)
-assert(label:find('1 / 79',1,true) and not counts:find('locked',1,true)
+uploaded=Create('PLAN-31-0',31,0)
+Publish(102,'PLAN-31-0',Mirror(uploaded))
+p,label=Open('PLAN-31-0')
+local counts=label:sub(label:find('31 / 79',1,true) or 1)
+assert(label:find('31 / 79',1,true) and not counts:find('locked',1,true)
  and not counts:find('/ 6',1,true),'a source with no locked copies states no locked role: '..label)
-Click(p,'PLAN-1-0')
-Accepted('editor plan without locked targets',1,0)
-print('PASS 1+0 editor Wishlist: the empty saved design is not a refusal')
+Click(p,'PLAN-31-0')
+Accepted('editor plan without locked targets',31,0)
+print('PASS 31+0 editor Wishlist: the empty saved design is not a refusal')
 
 -- 8. Review F3: a design that no longer binds to one server Wishlist is refused
 -- when the source has its name or its rows, instead of being dropped.
 Boot()
-uploaded=Create('PLAN-RENAMED',1,1)
+uploaded=Create('PLAN-RENAMED',31,1)
 Publish(102,'PLAN-RENAMED-ON-SERVER',Mirror(uploaded))
 p=Open('PLAN-RENAMED-ON-SERVER')
 Click(p,'PLAN-RENAMED')
 Refused('renamed server copy',p,'renamed, changed or copied','Nothing was shared')
 Boot()
-uploaded=Create('PLAN-CHANGED',1,1)
+uploaded=Create('PLAN-CHANGED',31,1)
 Publish(102,'PLAN-CHANGED',{{spellId=200001,stacks=1,locked=false},{spellId=200002,stacks=1,locked=false}})
 p=Open('PLAN-CHANGED')
 Click(p,'PLAN-CHANGED')
 Refused('changed server copy, selected again',p,'renamed, changed or copied','Nothing was shared')
 -- A different Wishlist (other name, other rows) is not affected by that design.
-Publish(103,'OTHER-LIST',{{spellId=200010,stacks=2,locked=false}})
+Publish(103,'OTHER-LIST',{{spellId=200010,stacks=31,locked=false}})
 p=Open('OTHER-LIST');printed={}
 Click(p,'OTHER-LIST')
 do
  local status=assert(Nexus.CommunityBuilds.ShareStatus(),'unrelated Wishlist: accepted: '..tostring(printed[#printed]))
  T.Until(H,function()local s=Nexus.CommunityBuilds.ShareStatus(status.id);return s and s.localPending==false end,30000)
  local record=assert(C.Get(status.id),'unrelated Wishlist: stored')
- assert(Population(record.echoes)=='200010:2' and Copies(record.lockedEchoes)==0,'unrelated Wishlist: shared exactly as its source, ordinary only')
+ assert(Population(record.echoes)=='200010:31' and Copies(record.lockedEchoes)==0,'unrelated Wishlist: shared exactly as its source, ordinary only')
 end
 print('PASS unbound design: refused for its own renamed or changed copy; unrelated Wishlists unchanged')
 
 -- 9. A saved design that cannot be read is refused, not treated as no design.
 Boot()
-uploaded=Create('PLAN-UNREADABLE',1,1)
+uploaded=Create('PLAN-UNREADABLE',31,1)
 Publish(102,'PLAN-UNREADABLE',Mirror(uploaded))
 assert(Nexus.MainInternals.StoreAuthorityOwner.UpdateStateV1(function(s)
  s.firstRunWishlist.designRows={{spellId='not-a-number',stacks=1}}
@@ -291,7 +291,7 @@ print('PASS unreadable saved design is refused')
 
 -- 10. Two saved assignments bound to the same server Wishlist with different designs.
 Boot()
-uploaded=Create('PLAN-DISAGREE',1,1)
+uploaded=Create('PLAN-DISAGREE',31,1)
 Publish(102,'PLAN-DISAGREE',Mirror(uploaded))
 assert(Nexus.MainInternals.StoreAuthorityOwner.UpdateStateV1(function(s)
  local copy=H.Clone(s.firstRunWishlist);copy.assignmentId=tostring(copy.assignmentId)..'-second'
@@ -306,7 +306,7 @@ print('PASS disagreeing saved designs are refused')
 -- 12. Review N1 (P1): an EMPTY design next to a non-empty one for the same slot is
 -- also a disagreement (the permanent target was removed for one loadout only).
 Boot()
-uploaded=Create('PLAN-EMPTY-VS-ONE',1,1)
+uploaded=Create('PLAN-EMPTY-VS-ONE',31,1)
 Publish(102,'PLAN-EMPTY-VS-ONE',Mirror(uploaded))
 assert(Nexus.MainInternals.StoreAuthorityOwner.UpdateStateV1(function(s)
  local copy=H.Clone(s.firstRunWishlist);copy.assignmentId=tostring(copy.assignmentId)..'-second'
@@ -321,18 +321,18 @@ print('PASS an empty and a non-empty design for one slot are refused')
 -- 13. Review N2: a saved plan listed without a server Wishlist (its server copy is
 -- gone) is its own source; its design supplies the permanent rows.
 Boot()
-Create('PLAN-NO-SERVER-COPY',1,1)
+Create('PLAN-NO-SERVER-COPY',31,1)
 H.Notify();Nexus.GameAdapter.Poll();H.Advance(.5)
 p,label=Open('PLAN-NO-SERVER-COPY')
-assert(label:find('1 / 79 + 1 / 6 locked',1,true),'slot-less plan entry states both role counts: '..label)
+assert(label:find('31 / 79 + 1 / 6 locked',1,true),'slot-less plan entry states both role counts: '..label)
 Click(p,'PLAN-NO-SERVER-COPY')
-Accepted('saved plan without a server copy',1,1)
+Accepted('saved plan without a server copy',31,1)
 print('PASS saved plan without a server copy shares its locked row')
 
 -- 14. Review M1: the same slot-less plan with a design that cannot be read is refused,
 -- not shared with 0 permanent copies.
 Boot()
-Create('PLAN-NO-COPY-DAMAGED',1,1)
+Create('PLAN-NO-COPY-DAMAGED',31,1)
 assert(Nexus.MainInternals.StoreAuthorityOwner.UpdateStateV1(function(s)
  s.firstRunWishlist.designRows={{spellId='not-a-number',stacks=1}}
 end),'fixture: damaged saved design')

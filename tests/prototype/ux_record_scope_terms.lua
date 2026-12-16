@@ -21,6 +21,7 @@
 local V=dofile('tests/prototype/view_regression_support.lua')
 local F=dofile('tests/prototype/format5_support.lua')
 local L=dofile('tests/prototype/leaderboard_fixture_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local C=V.Checker('ux_record_scope_terms')
 local H,A
 local E2={{spellId=201175,quality=0,stacks=1}}
@@ -85,15 +86,12 @@ local function RenderRecords(complete)
  return Nexus.Panel.Render(model)==true
 end
 local function ShowRecords()
- local captured
- EasyMenu=function(items) captured=items end
  CloseDropDownMenus=CloseDropDownMenus or function() end
- local button=NexusPanel and NexusPanel._menuBtn
- if button then button:GetScript('OnClick')(button) end
- -- A direct Options choice (native QA test.163008).
- for _,item in ipairs(captured or {}) do
+ -- The A + B prototype: the row is on the Settings window's Display page,
+ -- not on the short Options menu.
+ for _,row in ipairs(Nexus.SettingsWindow.Rows('display')) do
   -- Owner-approved item 9 (#165): the action words plus the current value.
-  if item.text=='Show DPS records (now hidden)' and type(item.func)=='function' then item.func();return true end
+  if row.text=='Show DPS records (now hidden)' and type(row.action)=='function' then row.action();return true end
  end
  return false
 end
@@ -151,8 +149,8 @@ C.scenario('R3 the menu button has one name, and Help uses the same words',funct
   'R3: the menu button has one name, Options, on the control and its hover',tip)
  local before=Effects()
  if Nexus.Help and Nexus.Help.Show then Nexus.Help.Show('start') end
- -- The whole shown Start page (all of Help's parts, V.HelpShown).
- local body=NexusHelpWindow and V.HelpShown(NexusHelpWindow) or ''
+ -- The whole shown Start page (its complete text after Show details, V.HelpShown).
+ local body=NexusHelpWindow and V.HelpShown(V.HelpExpand(NexusHelpWindow)) or ''
  C.expect(body:find('Best known: the best shared DPS record this client holds',1,true)~=nil
   and body:find('Options: the Options button on the Nexus panel header',1,true)~=nil
   and not body:find('Menu and status: the ... button',1,true)
@@ -355,8 +353,7 @@ C.scenario('R6 Build Library: Mine scope, category-named headline, owner not est
  Nexus.CommunityBuilds.Show()
  for _=1,200 do H.Advance(.05,.05) end
  local frame=NexusCommunityBuildsFrame
- local box=frame and frame._qualifiedBtn
- if box and box:GetChecked() then box:SetChecked(false);box:Click() end
+ if frame then LF.Set(frame,'qualified',false) end
  local settled=false
  for _=1,4000 do
   local d=Nexus.CommunityBuilds.DiagnosticSnapshot()
@@ -382,14 +379,15 @@ C.scenario('R6 Build Library: Mine scope, category-named headline, owner not est
   'R6: the best-DPS headline names its category (the higher Lich King record)',b.headline)
  C.expect((r.author or ''):find('Owner not established',1,true)~=nil,'R6: the row of a build without an established owner says so',r.author)
  C.guard(not (b.author or ''):find('Owner not established',1,true),'R6: a verified owner\'s row carries no such tag',b.author)
- local mine=frame and frame._myBuildsBtn
+ -- Mine is a row of the "+" filter menu while it is not in force.
+ local mine=frame and LF.Row(frame,'mine')
  local tip=mine and V.TooltipLines(function() mine:GetScript('OnEnter')(mine) end) or {}
- local text=mine and V.Plain(mine:GetText() or '') or ''
- print('OBSERVED','R6 scope button='..text..' tip='..V.Plain(table.concat(tip,' | ')))
+ local text=mine and V.Plain(mine._label:GetText() or '') or ''
+ print('OBSERVED','R6 scope filter='..text..' tip='..V.Plain(table.concat(tip,' | ')))
  C.expect(text=='Mine' and V.Plain(tip[1] or '')=='Mine' and V.Plain(table.concat(tip,'\n')):find("game's own My Builds page",1,true)~=nil,
   'R6: the Build Library scope is called Mine and is told apart from the game\'s My Builds page',text)
- if mine then mine:Click() end
- C.guard(Nexus.CommunityBuilds.DiagnosticSnapshot().filterScope=='mine','R6: the Mine button still selects the internal mine scope')
+ if mine then LF.Set(frame,'mine',true) end
+ C.guard(Nexus.CommunityBuilds.DiagnosticSnapshot().filterScope=='mine','R6: the Mine filter still selects the internal mine scope')
  C.guard(#H.actions==before,'R6: opening, filtering and hovering the Build Library performs no game action',#H.actions)
 end)
 

@@ -45,9 +45,8 @@ local function Rows(menu)
  end
  return rows
 end
-local classButton=V.Frame(H,function(f)
- return f:GetParent()==frame and f.arrow~=nil and f:GetScript('OnClick')~=nil
-end)
+-- The class list opens from the "+" after the filter chips.
+local classButton=frame._addFilterBtn
 local menu=V.Frame(H,function(f)
  local rows=f:GetParent()==UIParent and Rows(f) or {}
  return rows['All Classes']~=nil and rows['Priest']~=nil and rows['Mage']~=nil

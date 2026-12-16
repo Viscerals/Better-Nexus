@@ -105,14 +105,15 @@ check(Flag()==true,'ready: the acknowledgement survives a reload')
 Nexus.QuickStart.ShowIfFirstTime()
 check(not Coach() and not Shown(),'ready: neither window is offered again')
 
--- 4. Entry buttons of the first-time Welcome (in a healthy session now its
--- deliberate secondary presentation, QuickStart.Show) still open their own
--- views and keep their own checks.
+-- 4. The entry button of the first-time Welcome (in a healthy session now
+-- its deliberate secondary presentation, QuickStart.Show), Set up Nexus,
+-- still opens its own view and is the first-time dismissal.
 F.Boot(F.Database())
 Nexus.QuickStart.Show()
-Button('Import / Create Wishlist'):Click()
-check(Flag()==true,'ready: an entry button also records the acknowledgement')
-check(NexusEditorFrame and NexusEditorFrame:IsShown(),'ready: the Wishlist editor opens')
+Button('Set up Nexus'):Click()
+check(Flag()==true,'ready: the entry button also records the acknowledgement')
+check(Coach() and not Shown(),'ready: the guided setup opens in the Welcome\'s place')
+Nexus.GuidedSetupUI.Hide()
 
 -- 5. Failed start-up (a non-capacity catalog refusal): local tools wait, the
 -- window is usable, and nothing is written.
@@ -191,13 +192,11 @@ check(savedRows==1,'capacity: exactly one saved character row holds the local Wi
 check(F.Serialize({builds=NexusDB.communityBuilds,marker=NexusDB.settingsVersion})==communityBefore,
  'capacity: the local save changed no shared Community data')
 
--- 8. Every entry button of the first-time Welcome (its deliberate
--- presentation, QuickStart.Show, in a healthy session where first use is the
--- coach) opens its own view without creating a saved table. Reference is the
--- long manual; Help: Guided setup is Help, the coach (design/current "Nexus
--- Setup Alternative").
-local buttons={'Close','Set up current build','Import / Create Wishlist',
- 'Browse Community builds','Open Leaderboard','Reference','Orbs / Lost Memories','Help: Guided setup'}
+-- 8. Each button of the first-time Welcome (its deliberate presentation,
+-- QuickStart.Show, in a healthy session where first use is the coach) acts
+-- without creating a saved table: Close, and Set up Nexus (the coach on its
+-- setup route). Design A: it has no other button and no menu.
+local buttons={'Close','Set up Nexus'}
 for _,label in ipairs(buttons)do
  F.Boot(F.Database())
  Nexus.QuickStart.Show()
@@ -209,6 +208,13 @@ for _,label in ipairs(buttons)do
  check(NexusDB==nil,label..': it creates no saved table when none is loaded')
  NexusDB=kept
 end
+F.Boot(F.Database())
+Nexus.QuickStart.Show()
+for _,label in ipairs({'Set up current build','Import / Create Wishlist','More help and windows','Help: Guided setup',
+ 'Browse Community builds','Open Leaderboard','Orbs / Lost Memories','Reference'})do
+ check(Button(label)==nil,label..': the Welcome does not offer it')
+end
+check(Nexus.QuickStart.MoreItems==nil and _G.NexusQuickStartMoreButton==nil,'and it has no menu of other windows')
 
 -- 8b. The first-use coach's Close and Escape create no saved table either,
 -- and record nothing for a saved root other than the one it was shown for.

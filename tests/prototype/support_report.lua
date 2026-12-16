@@ -1532,7 +1532,8 @@ do
  Help.Show('start',function() returned=returned+1 end)
  Raised('shown: Help',help,baseHelp)
  local helpRaised,frames=Levels(help),#H2.frames
- local nextPage=Btn(help,'Next')
+ -- A page change: the second topic list entry (the window has no pager).
+ local nextPage=help.tabs and help.tabs[2]
  if nextPage then nextPage:Click();NoDrift('shown: Help after a page change',helpRaised) end
  helpClose:Click()
  check(returned==1 and not help:IsShown(),'v26 GUARD: closing Help tells the window it stepped aside for, once')
@@ -1739,7 +1740,7 @@ do
  -- would stay at its default under a lifted parent): the whole lift is
  -- refused and every owned level keeps its default. The mock is a bounded
  -- instance method on one real Help button and is removed after the case.
- local victim=assert(nextPage,'v26 SETUP: Help\'s Next button, an owned child')
+ local victim=assert(nextPage,'v26 SETUP: Help\'s second topic list entry, an owned child')
  rawset(victim,'GetObjectType',function() error('synthetic object type read failure') end)
  local okA4=pcall(Help.Show,'start')
  expect(okA4,'A4: Help opens without an error while a child\'s type cannot be read')
@@ -2429,7 +2430,7 @@ do
  Help.Show('start')
  local help=assert(NexusHelpWindow,'r4 SETUP: the Help window')
  local helpClose=assert(Btn(help,'Close'),'r4 SETUP: Help Close')
- local nextPage=assert(Btn(help,'Next'),'r4 SETUP: Help Next, an owned child')
+ local nextPage=assert(help.tabs and help.tabs[2],'r4 SETUP: Help\'s second topic list entry, an owned child')
  check(help:GetFrameStrata()=='DIALOG' and help:GetFrameLevel()==40,'r4 SETUP: Help is DIALOG 40 by default')
  check(select(1,pcall(CB.Show)),'r4 SETUP: the Build Library opens through Nexus.CommunityBuilds.Show')
  local lib=assert(NexusCommunityBuildsFrame,'r4 SETUP: the Library window')

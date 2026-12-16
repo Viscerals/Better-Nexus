@@ -10,8 +10,7 @@
 --      saved data (autoPick off; a Wishlist assigned; an empty Saved Build),
 --      says the pack's own state word, inside the pack's whole lines, on the
 --      Play header and on Plan's destination row (its field label, cell
---      and hover line) while the mode is in use, and on the chooser's row
---      always;
+--      and hover line) while the mode is in use;
 --   B. Plan's rarity button, pressed while the assignment cannot be known,
 --      prints one whole red line in the session's language naming the
 --      destination and the pack's own words for the reason each real state
@@ -39,13 +38,16 @@ end
 -- below takes that session, the seven languages are not run, and the failures
 -- are returned instead of ending the process.
 local PSEUDO=L10N_PSEUDO_SESSION
+-- The A + B prototype: Plan's footer button for the mode is gone; the mode is a
+-- row of the editor's Options menu, driven here as the client's list drives a
+-- row (its click; its tooltipTitle and tooltipText on hover).
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local said={}
 local realPrint=print
 local function Boot(language,o)
  o=o or {}
  Nexus=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil
- NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
- NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ NexusWishlistEditorRail=nil;NexusWishlistNameInput=nil
  NexusDB=nil
  print=realPrint
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
@@ -83,7 +85,6 @@ local EN={
  short={running='ON',assigned='not in use',unknown='not known',level='levels 2-79 only',
   no_permission='autoPick off',paused='paused',auto_off='Auto OFF',waiting='waiting'},
  mode='Auto-pick by rarity ({state})',
- row='No Wishlist: auto-pick by rarity ({state})',
  target_unknown='the current Saved Build',
  slot='Saved Build slot {slot}',
  named='Saved Build \'{name}\' (slot {slot})',
@@ -92,7 +93,7 @@ local EN={
 }
 local K={unknown='journal.chat.rarity_unknown',target_unknown='editor.tooltip.rarity_target_unknown',
  slot='term.saved_build_slot',named='editor.value.saved_build_named_slot',
- mode='panel.value.wishlist_rarity_mode',row='editor.menu.rarity_mode_state',
+ mode='panel.value.wishlist_rarity_mode',
  field='usertext.label.field_wishlist',fieldLine='usertext.tooltip.field_line'}
 local function ReasonKey(code) return 'journal.value.rarity_reason_'..code end
 local function ShortKey(state) return 'editor.value.rarity_short_'..state end
@@ -135,7 +136,6 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
    local word=Own(ShortKey(state),EN.short[state],label)
    local template=Own(K.mode,EN.mode,label)
    local modeLine=Fill(template,{state=word})
-   local rowLine=Fill(Own(K.row,EN.row,label),{state=word})
    if inUse then
     check(modeLine~=nil and Line()==modeLine,label..'the Play header',Line())
     -- Plan's destination row: the field label, ": " (the row's own) and
@@ -164,15 +164,6 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
     end
     check(ok,label..'Plan\'s destination row shows the line whole or cut inside the state word',cell..' // '..tostring(cellLine))
    end
-   local switch=NexusWishlistEditorSwitchButton
-   local shown
-   if check(switch~=nil,label..'fixture: Plan has the chooser button') then
-    switch:GetScript('OnClick')(switch)
-    local menu=NexusWishlistEditorSwitchMenu
-    shown=menu and menu:IsVisible() and menu.modeRow and menu.modeRow:IsShown() and menu.modeRow._label:GetText() or nil
-    if menu and menu:IsVisible() then switch:GetScript('OnClick')(switch) end
-   end
-   check(rowLine~=nil and shown==rowLine,label..'the chooser\'s row',tostring(shown))
   end
   -- One session, as a player's: chosen at level 1, then level 10, a pause
   -- and its end, Auto ON on an offer whose rarity is not known, a clean offer.
@@ -180,8 +171,8 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
   pack=PSEUDO and PSEUDO.entries or (language and Nexus.LocalizationPacks[language].entries or nil)
   check(Nexus.Localization.ActiveLanguage()==(language or 'enUS'),tag..'fixture: the session language')
   OpenPlan(B)
-  local button=NexusWishlistEditorRarityButton
-  if check(button~=nil,tag..'fixture: Plan has the rarity button') then button:GetScript('OnClick')(button) end
+  local button=Options.Widget('editor.button.rarity_mode')
+  if check(button:IsVisible(),tag..'fixture: Plan\'s Options menu has the rarity row') then button:GetScript('OnClick')(button) end
   B.Advance(1);Settle(B)
   check(Nexus.Store.Settings().autoPickLeveling==true,tag..'fixture: the button selected the mode')
   Read('level',true)
@@ -199,8 +190,8 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
   -- autoPick off (rarity_auto_pick_mode.lua M4's fixture), then chosen.
   B=Boot(language,{after=function() Nexus.Store.Settings().autoPick=false end})
   OpenPlan(B)
-  button=NexusWishlistEditorRarityButton
-  if check(button~=nil,tag..'fixture: Plan has the rarity button (autoPick off)') then button:GetScript('OnClick')(button) end
+  button=Options.Widget('editor.button.rarity_mode')
+  if check(button:IsVisible(),tag..'fixture: Plan\'s Options menu has the rarity row (autoPick off)') then button:GetScript('OnClick')(button) end
   B.Advance(1);Settle(B)
   Read('no_permission',true)
   Done()
@@ -247,9 +238,9 @@ for _,language in ipairs(PSEUDO and {PSEUDO.language} or {false,'frFR','deDE','e
    check(status.assignment=='unknown' and status.reason==code,label..'fixture: the reason the state gives',
     tostring(status.assignment)..' / '..tostring(status.reason))
    Nexus.WishlistEditor.NewWishlist();B.Advance(1)
-   local button=NexusWishlistEditorRarityButton
+   local button=Options.Widget('editor.button.rarity_mode')
    said={}
-   if check(button~=nil and button:IsVisible(),label..'fixture: Plan shows the rarity button') then
+   if check(button:IsVisible(),label..'fixture: Plan\'s Options menu shows the rarity row') then
     button:GetScript('OnClick')(button)
    end
    B.Advance(1)

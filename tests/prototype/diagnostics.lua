@@ -257,7 +257,7 @@ if C.setup(all.filterScope=='all' and all.savedImportError and not all.savedImpo
 C.expect(FaultBits(Nexus.GetDiagnosticPageText('state'),true,false),
  'All report retains independent import fault despite another reason')
 end
-local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
 local projectionMessage='Synthetic diagnostic projection setter fault'
 label.SetText=function()error(projectionMessage,0)end
 local refreshed,refreshError=pcall(CB.Refresh)
@@ -496,7 +496,7 @@ C.scenario('real Library view failure survives hidden viewer and recovers',funct
   'dirty Library without retained error is explicitly not an owned view fault')
  CB.Show()
  if not C.setup(Settled(H,CB)~=nil,'dirty Library publishes successfully before injected host failure')then return end
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  local message='Synthetic retained Library diagnostic view fault'
  label.SetText=function()error(message,0)end
  local before=CB.VirtualStats();local ok,err=pcall(CB.Refresh)
@@ -736,7 +736,7 @@ do
  R.scenario('Community keeps its independent retained fault through the same notifications',function()
   local H=Boot();local CB=Nexus.CommunityBuilds;CB.Show()
   if not R.setup(Settled(H,CB)~=nil,'real Community publication and import settle')then return end
-  local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+  local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
   local message='Synthetic Community retained diagnostic control'
   label.SetText=function()error(message,0)end
   local failures=CB.VirtualStats().dataFailures;local ok,err=pcall(CB.Refresh)

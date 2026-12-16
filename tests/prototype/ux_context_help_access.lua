@@ -8,8 +8,10 @@
 -- Wishlist Editor offers both (the Wishlists page) and stays open below
 -- either (HIGH under their DIALOG); its draft is untouched. The Orb window's
 -- Help opens the coach in its place and its Reference opens the Orbs page
--- above it. Help's own action row reaches the setup checklist, which Escape
--- closes. The Help text names the new routes and wording. Every route only
+-- above it. Help's checklist route (Help.OpenChecklist) reaches the setup
+-- checklist, which Escape closes; menu design A (private preview) took its
+-- button out of the Reference window, where the topic list is the one
+-- navigation. The Help text names the new routes and wording. Every route only
 -- opens a page: nothing is sent, assigned, saved or spent. fresh31: the
 -- Journal's Build Progress page offers passive Help and Reference in its own
 -- button row (X6); the setup checklist keeps every reason readable under the
@@ -26,6 +28,7 @@
 local F=dofile('tests/prototype/format5_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local printable=V.printable
 local C=V.Checker('ux_context_help_access')
 
@@ -136,14 +139,20 @@ C.scenario('X3 the Wishlist Editor: Help opens the coach above it, Reference the
  C.setup(f~=nil and f:IsShown(),'X3: fixture: the Wishlist Editor is open')
  if not f then return end
  C.guard(Registered('NexusEditorFrame') and f:GetFrameStrata()=='HIGH','X3: Escape closes the editor; it is on the HIGH layer')
- local help,reference=f._helpNav,f._referenceNav
- C.expect(help~=nil and V.Plain(help:GetText())=='Help' and help:IsShown(),'X3: the editor\'s nav row offers Help')
- C.expect(reference~=nil and V.Plain(reference:GetText())=='Reference' and reference:IsShown(),'X3: the editor offers Reference')
- if not (help and reference) then return end
- local x,root=G.Rect(reference,f),G.Rect(f,f)
+ -- Help stands in the editor's header, as in Explore and Records; Reference
+ -- is a row of the editor's Options menu, under its Help heading. The one
+ -- button that opens the menu stands inside the editor, clear of the title.
+ local help,reference=f._helpNav,Options.Widget('editor.button.reference')
+ C.expect(help~=nil and help:IsShown() and V.Plain(help:GetText())=='Help','X3: the editor\'s header offers Help')
+ C.expect(reference:IsShown() and V.Plain(reference:GetText())=='Reference','X3: the editor\'s Options menu offers Reference')
+ C.expect(not Options.Widget('editor.button.help'):IsShown() and f._referenceNav==nil,
+  'X3: neither stands a second time (no Help row, no Reference in the header)')
+ if not (help and help:IsShown() and reference:IsShown()) then return end
+ local options=NexusWishlistEditorOptionsButton
+ local x,root=G.Rect(options,f),G.Rect(f,f)
  local title=Text(f,'Plan / Wishlist Editor')
- C.expect(G.Inside(x,root) and Holds(reference) and (not title or G.Apart(TitleRect(f,title),x))
-  and G.Apart(G.Rect(help,f),x),'X3: Reference is inside the editor, clear of the title and Help',G.Text(x))
+ C.expect(G.Inside(x,root) and Holds(options) and (not title or G.Apart(TitleRect(f,title),x)),
+  'X3: Options is inside the editor, holds its label and is clear of the title',G.Text(x))
  local name=_G.NexusWishlistNameInput
  if name then name:SetText('Artificial draft name') end
  local before,draft=Effects(),name and name:GetText()
@@ -159,7 +168,7 @@ C.scenario('X3 the Wishlist Editor: Help opens the coach above it, Reference the
  NexusHelpWindow:Hide();f:Hide()
 end)
 
-C.scenario('X4 the Orb window: Help opens the coach in its place, Reference the Orbs page above it; Help\'s action row reaches the checklist',function()
+C.scenario('X4 the Orb window: Help opens the coach in its place, Reference the Orbs page above it; Help\'s checklist route reaches the checklist',function()
  local orb=Nexus.OrbPanel.Show()
  local button=orb and V.Button(H,orb,'Help')
  local reference=orb and V.Button(H,orb,'Reference')
@@ -182,11 +191,11 @@ C.scenario('X4 the Orb window: Help opens the coach in its place, Reference the 
  end
  Nexus.OrbPanel.Hide()
  Nexus.Help.Show('start')
- local row=V.Button(H,NexusHelpWindow,'Setup checklist')
- C.expect(row~=nil,'X4: Help\'s action row offers Setup checklist')
- if row then
+ C.expect(V.Button(H,NexusHelpWindow,'Setup checklist')==nil and type(Nexus.Help.OpenChecklist)=='function',
+  'X4: the Reference shows no Setup checklist button and Help keeps the route')
+ do
   local before=Effects()
-  row:Click()
+  Nexus.Help.OpenChecklist()
   C.expect(_G.NexusSetupChecklist~=nil and NexusSetupChecklist:IsShown() and not NexusHelpWindow:IsShown(),'X4: it opens the checklist in place of Help')
   C.expect(Registered('NexusSetupChecklist'),'X4: Escape closes the checklist')
   C.guard(Same(before,Effects()),'X4: opening it changes nothing')

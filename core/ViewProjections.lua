@@ -118,8 +118,41 @@ local function NormalizeBuildFilters(filters)
         sortMode=sortMode, player=player, ownerKey=ownerKey,
         currentClassOnly=currentClassOnly,currentClass=currentClass,
         qualifiedOnly=filters.qualifiedOnly == true,
+        -- The recent list is a choice of the caller (the Library window asks
+        -- for it); every other reader keeps the whole list. Mine and a search
+        -- always read the whole list: own builds are all shown, and a search
+        -- reaches the older builds too.
+        recentOnly=filters.recentOnly == true and scope == "all"
+            and search == "",
         page=page,pageSize=20,
     }
+end
+
+-- The recent list (display only; nothing is stored, removed or sent): the
+-- player's own builds, the builds shared or updated within RECENT_WINDOW, and
+-- for each class the OLDER_RANKED_PER_CLASS best ranked older builds, each
+-- row once. "Updated" is the author's own stamp of the build (lastModified,
+-- else postedAt), the value the "recent" order already reads; a stamp more
+-- than RECENT_FUTURE after this client's clock is not evidence of a recent
+-- share and counts as older. "Ranked" is the list's own DPS value above
+-- zero (the records this client has for the build, as the DPS sort reads
+-- them), in that sort's order.
+local RECENT_WINDOW = 30 * 86400
+local RECENT_FUTURE = 86400
+local OLDER_RANKED_PER_CLASS = 10
+local RANKED_ORDER = {sortMode="dps"}
+-- A published recent list is current until its first row changes age: then
+-- the epoch moves once, the cache key with it, and the next reader projects
+-- again. Only a reader asks, so nothing here runs while no view is open.
+local recentEpoch, recentAgeDue = 0, nil
+local function Clock()
+    return type(time) == "function" and tonumber(time()) or 0
+end
+local function RecentEpoch()
+    if recentAgeDue and Clock() >= recentAgeDue then
+        recentEpoch, recentAgeDue = recentEpoch + 1, nil
+    end
+    return recentEpoch
 end
 
 local function NormalizeLeaderboardFilters(category, filters)
@@ -147,6 +180,7 @@ local function BuildKey(filters)
         filters.player, filters.ownerKey,
         filters.currentClassOnly,filters.currentClass,filters.qualifiedOnly,
         savedRelationGeneration,
+        filters.recentOnly and RecentEpoch() or "all",
     })
 end
 
@@ -607,6 +641,8 @@ local function NewBuildJob(filters, key)
         key=key,filters=filters,state="catalog",eligibility={},
         rows={},summary=summary,
         presentation=Identity.NewPublicPresentation("author"),
+        recent=filters.recentOnly
+            and {now=Clock(),matched=0,kept={},ranked={}} or nil,
     }
     if dps and type(dps.BeginCommunityEligibilityCursor) == "function"
         and type(dps.CommunityEligibilityCursorNext) == "function"
@@ -705,6 +741,7 @@ end
 local function Publish(kind, job, summary)
     caches[kind].key = job.key
     if kind == "builds" then
+        recentAgeDue = job.recent and job.recent.ageDue or nil
         caches[kind].allRows = job.rows
         caches[kind].rows = nil
         -- A retained job publishes outside any reader call. The publication is
@@ -720,6 +757,63 @@ local function Publish(kind, job, summary)
     workStats.publications = workStats.publications + 1
     counters[kind].rebuilds = counters[kind].rebuilds + 1
     return true
+end
+
+local function KeepBuildRow(job, build, unit)
+    job.rows[#job.rows + 1] = build
+    workStats.copies = workStats.copies + 1
+    unit.copies = (unit.copies or 0) + 1
+end
+
+-- One matched row of the recent list: kept now (own or recent), or offered to
+-- its class's ranked older rows, which hold at most OLDER_RANKED_PER_CLASS in
+-- the DPS order (at most that many comparisons a row). An own older row is
+-- kept and still takes its ranked place, so the union shows it once.
+local function OfferRecentRow(job, build, own, unit, countComparison)
+    local recent = job.recent
+    recent.matched = recent.matched + 1
+    local stamp = tonumber(build.lastModified) or tonumber(build.postedAt) or 0
+    local age = recent.now - stamp
+    if age < -RECENT_FUTURE then
+        recent.ageDue = math.min(recent.ageDue or math.huge,
+            stamp - RECENT_FUTURE)
+    elseif age <= RECENT_WINDOW then
+        recent.ageDue = math.min(recent.ageDue or math.huge,
+            stamp + RECENT_WINDOW + 1)
+        return KeepBuildRow(job, build, unit)
+    end
+    if own then
+        recent.kept[build] = true
+        KeepBuildRow(job, build, unit)
+    end
+    if build._nexusDps.best <= 0 then return end
+    local class = NormalizeClass(build.class) or "UNKNOWN"
+    local ranked = recent.ranked[class]
+    if not ranked then
+        ranked = {}
+        recent.ranked[class] = ranked
+    end
+    local place = #ranked + 1
+    while place > 1
+        and BuildBefore(build, ranked[place - 1], RANKED_ORDER, countComparison) do
+        place = place - 1
+    end
+    if place > OLDER_RANKED_PER_CLASS then return end
+    table.insert(ranked, place, build)
+    ranked[OLDER_RANKED_PER_CLASS + 1] = nil
+end
+
+-- The ranked older rows join the kept ones (at most ten rows for each of the
+-- ten classes and the unknown one), and the summary says how many matched
+-- rows the recent list leaves out.
+local function CloseRecentRows(job, unit)
+    local recent = job.recent
+    for _, ranked in pairs(recent.ranked) do
+        for _, build in ipairs(ranked) do
+            if not recent.kept[build] then KeepBuildRow(job, build, unit) end
+        end
+    end
+    job.summary.olderHiddenCount = recent.matched - #job.rows
 end
 
 local function PumpBuildJob(job, unit)
@@ -761,6 +855,7 @@ local function PumpBuildJob(job, unit)
             sourceRows = sourceRows + 1
             if err then return nil, err end
             if done then
+                if job.recent then CloseRecentRows(job, unit) end
                 job.summary.filtered = #job.rows
                 job.summary.qualifyingCount = job.summary.qualifying
                 job.summary.resultCount = #job.rows
@@ -846,9 +941,11 @@ local function PumpBuildJob(job, unit)
                         or dummy <= 0 and lk <= 0 and "missing both"
                         or dummy <= 0 and "missing Dummy" or "missing Lich King"
                     build._nexusBestDps = build._nexusDps.best
-                    job.rows[#job.rows + 1] = build
-                    workStats.copies = workStats.copies + 1
-                    unit.copies = (unit.copies or 0) + 1
+                    if job.recent then
+                        OfferRecentRow(job, build, own, unit, CountComparison)
+                    else
+                        KeepBuildRow(job, build, unit)
+                    end
                 end
             elseif type(build) == "table" then
                 job.summary.pending = job.summary.pending + 1
@@ -1616,6 +1713,16 @@ function Projections.ExplainBuild(id, filters)
                 return "included on current page"
             end
         end
+        if normalized.recentOnly then
+            -- A selected-build lookup over the published rows: a row on
+            -- another page is told from one the recent list leaves out.
+            for _, row in ipairs(caches.builds.allRows) do
+                if TypedIdentity(row.id) == TypedIdentity(id) then
+                    return "outside current page"
+                end
+            end
+            return "older build: not in the recent list"
+        end
         return "outside current page"
     end
     return "projection pending"
@@ -1676,6 +1783,7 @@ end
 
 function Projections.Reset()
     leaderboardSource = {}
+    recentAgeDue = nil
     caches = {builds={}, leaderboard={}}
     jobs = {builds=nil,leaderboard=nil}
     workStats = {

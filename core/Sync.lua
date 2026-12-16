@@ -1466,6 +1466,8 @@ RelayEligible = function(build, source)
     local kind = Identity.SavedMirrorKind(build)
     if kind == "invalid" then return false end
     if kind == "saved" then return false end
+    -- This client's own record page that has not earned its automatic Share.
+    if build.autoShareHeld == true then return false end
     local ownerKey = RelayOwnerKey(build, source)
     return ownerKey ~= nil
         and not (build.legacyRecovered == true
@@ -1580,7 +1582,19 @@ local function BroadcastSummary(build, options)
         and options.retryOnFull == true
     local explicit = retryOnFull or type(options) == "table" and options.explicit == true
     local status
-    local prepared, why = Responder.PrepareSummary(build)
+    local prepared, why
+    if Codec == nil then
+        -- Sync was never started in this session (Community Builds on
+        -- request with the saved mode Off, or a paused session). The saved
+        -- mode answers before anything is prepared; its refusal is the
+        -- reason, exactly as for a Share it refuses at the queue.
+        local policy = Nexus.SyncModePolicy
+        local allowed, modeWhy = false, nil
+        if policy then allowed, modeWhy = policy.Allows("packet", {}) end
+        why = not allowed and modeWhy or "sync unavailable"
+    else
+        prepared, why = Responder.PrepareSummary(build)
+    end
     if not prepared then
         if explicit then
             local id = tostring(build and build.id or ""):sub(1,
@@ -1670,6 +1684,7 @@ local function BroadcastSummary(build, options)
         if Nexus.SyncModePolicy then
             Nexus.SyncModePolicy.NoteExplicitShare(status.id, metadata.expiresAt)
         end
+        Responder.AdvertiseForOwnShare(build, status, metadata.expiresAt)
     end
     LogEvent("TX","queuing summary '%s' (%d chars, no Echo list)", tostring(build.title), EscapedLen(msg))
     return true, "queued", Operation.Copy(status)
@@ -2352,6 +2367,30 @@ function Responder.AdvertiseCapability(metadata, force)
     local queued = Transport.EnqueueControl(message, copy)
     if queued then caps.lastAdvert = current; caps.readvertise = false end
     return queued and true or false
+end
+
+-- Community Builds on request: a session that has not loaded them started
+-- Sync for an own Share, so it never heard a peer's earlier capability
+-- notice, and it makes no request of its own that would state ours. A peer
+-- that last advertised more than readvertiseSpacing ago would then be
+-- answered with ordinary targets only and would not ask again. The existing
+-- notice is therefore stated once just before the explicit Share's summary,
+-- under the same interval rule as every other advertisement and only for a
+-- record whose locked targets are known and not empty. A current peer that
+-- has no entry for us restates its own capability next to its request for
+-- the record (NoteCapability); a released peer ignores the unknown code.
+-- The notice carries the Share's record and deadline. It is queued once the
+-- Share is admitted, permitted only while that Share is live (SyncModePolicy)
+-- and sent ahead of the summary by the explicit-Share turn (Transport).
+function Responder.AdvertiseForOwnShare(build, status, expiresAt)
+    local internals = Nexus.MainInternals
+    local held = type(internals) == "table" and internals.CommunityInboundHeldV1 or nil
+    if not (type(held) == "function" and held() == true) then return false end
+    local known = Responder.Caps.KnownLockedRoles(Responder.ResolveBuild(build) or build)
+    if not known or #known == 0 then return false end
+    return Responder.AdvertiseCapability({buildId=tostring(status.id),
+        shareCapability=true,queueClass="control",enqueuedAt=Now(),
+        expiresAt=expiresAt})
 end
 
 -- The record's own locked-role state: its complete locked set (possibly
@@ -4170,9 +4209,53 @@ Session = SessionFactory.New({
     end,
 })
 
+-- Community Builds on request: until community start-up is complete, no
+-- inbound message is decoded, stored or answered (MainLifecycle
+-- CommunityInboundHeldV1). Sync is started after that point on a complete
+-- start-up, so this holds only a session that started Sync for an own Share.
+--
+-- One exception, which is part of that Share: a peer's request for the Echo
+-- list of a record this session explicitly shared, until the Share's own
+-- deadline (SyncModePolicy.ExplicitShareActive), and the requester's
+-- capability notice that decides the form of that answer. Both are small
+-- control messages; neither reads another player's saved builds.
+--
+-- A peer that asks with its whole-state request instead (the form a peer
+-- uses when the summary's sender arrived under the client's short name) is
+-- not given a reconciliation: the request stays held, and the second result
+-- names the same single-record requests for the shared records only, to be
+-- judged by the ordinary request path.
+local function InboundHeld(text)
+    local internals = Nexus.MainInternals
+    local held = type(internals) == "table" and internals.CommunityInboundHeldV1 or nil
+    if not (type(held) == "function" and held() == true) then return false end
+    local policy = Nexus.SyncModePolicy
+    if type(text) == "string" and policy
+        and type(policy.ExplicitShareActive) == "function" then
+        local buildId = text:match("^" .. CODE_LOADOUT_REQ .. "|+[^|]+|+([^|]+)")
+        if buildId and policy.ExplicitShareActive(buildId) then return false end
+        if text:match("^WLCP|") and policy.ExplicitShareActive() then return false end
+        local requester = text:match("^" .. CODE_REQUEST .. "|+([^|]+)|")
+        if requester and type(policy.ExplicitShares) == "function" then
+            local scoped
+            for _, sharedId in ipairs(policy.ExplicitShares()) do
+                scoped = scoped or {}
+                scoped[#scoped + 1] = CODE_LOADOUT_REQ .. "|" .. requester .. "|" .. sharedId
+            end
+            return true, scoped
+        end
+    end
+    return true
+end
+
 function Sync.HandleIncoming(text, sender)
     -- Session pause: no inbound producer work, catalog write or reply.
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false, "session paused" end
+    local held, scoped = InboundHeld(text)
+    if held then
+        for _, request in ipairs(scoped or {}) do Inbound.HandleIncoming(request, sender) end
+        return false, "community builds not loaded"
+    end
     -- Isolated: a failure of this passive read must never cost the message.
     pcall(Sync.NoteChannelTraffic)
     local accepted,reason=Inbound.HandleIncoming(text,sender)
@@ -4189,6 +4272,13 @@ end
 -- Unknown entry points and addon whispers never receive this authority.
 function Sync.HandleNativeChannelIncoming(text, sender)
     if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false end
+    local held, scoped = InboundHeld(text)
+    if held then
+        if Identity.ValidPlayer(sender) then
+            for _, request in ipairs(scoped or {}) do Inbound.HandleIncoming(request, sender) end
+        end
+        return false
+    end
     if not Identity.ValidPlayer(sender) then return false end
     local channelOwnerSender
     if not sender:find("-", 1, true) then
@@ -4218,6 +4308,10 @@ end
 -- supersede stale automatic work without duplicating outstanding transfers.
 function Sync.RequestSync()
     local startup=type(Nexus.StartupStatus)=="function" and Nexus.StartupStatus()
+    -- Community Builds on request: nothing is preparing, so say what is so.
+    if startup and startup.state=="deferred" then
+        return false,"Community Builds are not loaded"
+    end
     if startup and (startup.state~="ready" or not startup.syncReady) then
         return false,startup.state=="failed"
             and "shared data preparation failed; see /nexus log errors"
@@ -4296,6 +4390,31 @@ function Sync.PumpPreparedShare(elapsed)
     Responder.Admission.Expire()
     Operation.housekeeping = true
     local ok, err = pcall(Transport.PumpPreparedShare, elapsed)
+    Operation.housekeeping = false
+    if not ok then error(err, 0) end
+end
+
+-- Community Builds on request: the turn of a session that started Sync for
+-- an explicit own Share only: the same passive catalog proof as above, the
+-- answers to requests for that shared record (the only requests such a
+-- session admits), and a transport turn that sends prepared Shares and those
+-- answers and nothing else. No recovery, handshake, automatic Sync, join
+-- retry or inbound admission runs here.
+function Sync.PumpExplicitShare(elapsed)
+    if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then
+        return Sync.PumpPreparedShare(elapsed)
+    end
+    local catalog = Catalog()
+    local preparation = catalog and type(catalog.ManualPreparationStatus) == "function"
+        and catalog.ManualPreparationStatus() or nil
+    if not (preparation and preparation.ownerAgrees
+        and (preparation.ready or preparation.relevant)) then
+        return Sync.Housekeep()
+    end
+    Responder.Admission.Expire()
+    if Reconciler.HasPending() then ProcessPendingResponses(elapsed) end
+    Operation.housekeeping = true
+    local ok, err = pcall(Transport.PumpExplicitShare, elapsed)
     Operation.housekeeping = false
     if not ok then error(err, 0) end
 end
@@ -4560,6 +4679,11 @@ function Sync.Init(codec, adapter)
     catalogMutationIdentity = {}
     Codec, Adapter = codec, adapter
     if Nexus.SyncWire then Nexus.SyncWire.Init(function(text,sender)
+        local held, scoped = InboundHeld(text)
+        if held then
+            for _, request in ipairs(scoped or {}) do Inbound.HandleIncoming(request, sender) end
+            return false
+        end
         return Inbound.HandleIncoming(text,sender)
     end,{
         connected=function() return FindSyncChannel()~=nil end,

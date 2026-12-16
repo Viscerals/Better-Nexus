@@ -50,7 +50,7 @@ F.fileHooks={['core\\SyncTransport.lua']=function()
 end}
 local db=F.Database({mutate=function(d)d.settings.syncMode='manual';d.communityBuilds={};d.chars={} end})
 local H=F.Boot(db,function(h)
- h.perks.serverBuildSlots={[102]={name='NEXUS-TEST-RETRY-FEEDBACK',verified=false,echoes={{spellId=200001,quality=1,stacks=3}}}}
+ h.perks.serverBuildSlots={[102]={name='NEXUS-TEST-RETRY-FEEDBACK',verified=false,echoes={{spellId=200001,quality=1,stacks=31}}}}
 end)
 F.fileHooks=nil
 local CB,S,P=Nexus.CommunityBuilds,Nexus.Sync,Nexus.SyncModePolicy

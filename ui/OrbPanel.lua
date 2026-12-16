@@ -35,6 +35,7 @@ local ENGLISH={
     ["orb.body.history_operation"]="Operation {number}: {result}",
     ["orb.body.history_proposed_source"]="Proposed source: {echo}; no consumed source is recorded for this operation.",
     ["orb.body.history_recycle_candidate"]="This source was the run's permitted recycle candidate.",
+    ["orb.body.history_scope"]="This page lists recorded Orb operations of the current run and the one before it. For a run started with Start, the Run controls page and the Mini panel show its state and how it ended.",
     ["orb.body.history_select_operation"]="Select an operation to see what was offered and why it was chosen.",
     ["orb.body.history_since_start"]="{seconds}s after the run started",
     ["orb.body.history_technical"]="Technical: serial {serial}; state {state}; source {source}; selected {selected} ({kind}); obtained {obtained}",
@@ -139,6 +140,7 @@ local ENGLISH={
     ["orb.error.wishlist_changed_start"]="The selected Wishlist changed or is unavailable. Choose it again before starting.",
     ["orb.heading.copy_report"]="Copy this report",
     ["orb.heading.history_timeline"]="Recorded timeline (intermediate steps have no saved timestamps):",
+    ["orb.heading.start_needs"]="Start needs",
     ["orb.label.details"]="Details:",
     ["orb.label.history_offered"]="Offered:",
     ["orb.label.history_run"]="Run {id}",
@@ -146,6 +148,9 @@ local ENGLISH={
     ["orb.label.history_why_selected"]="Why selected:",
     ["orb.label.include_technical"]="Include technical details",
     ["orb.label.maximum_this_run"]="Maximum Orbs this run:",
+    ["orb.label.need_orb"]="At least 1 confirmed Orb",
+    ["orb.label.need_source"]="At least 1 safe surplus copy",
+    ["orb.label.need_wishlist"]="A ready Wishlist assigned to the active Saved Build",
     ["orb.label.progress_unavailable"]="Target progress unavailable:",
     ["orb.label.recorded_note"]="Recorded note:",
     ["orb.label.source_row"]="{name} (quality {quality}): {count} safe excess",
@@ -292,6 +297,9 @@ local ENGLISH={
     ["orb.status.mini_usage_of"]="Orbs used: {spent} of {limit} approved",
     ["orb.status.mini_usage_spent_unknown"]="Orbs used: unavailable (approved limit {limit})",
     ["orb.status.mini_usage_unavailable"]="Orbs used and approved limit: unavailable",
+    ["orb.status.need_met"]="Met",
+    ["orb.status.need_missing"]="Missing",
+    ["orb.status.need_source_waits"]="Not checked yet: this is checked once a ready Wishlist is assigned.",
     ["orb.status.no_change"]="No change.",
     ["orb.status.not_paused_not_running"]="Not paused: the run is not running.",
     ["orb.status.not_resumed_lost_approval"]="Not resumed: this run no longer owns the action. Stop, then approve a new run.",
@@ -1500,6 +1508,33 @@ local function balanceWord(state)
     local key=BALANCE_STATES[state or "unknown"]
     return key and T(key) or tostring(state)
 end
+-- What Start needs, as the display read of this refresh shows each one
+-- (s: OrbRuntime.Status): the state of the Wishlist, Orb and surplus-copy
+-- rows, each "met", "missing", or "unchecked" where that read does not say
+-- ("waits": unchecked for want of a ready Wishlist). Display only. It is not
+-- Start's check and gates nothing: Start is offered by OrbAuto.CanStart alone
+-- and reads again at the click. A row can be missing while Start is offered:
+-- an open Orb offer is answered without another Orb or surplus copy.
+local NEED_LOOK={
+    met={mark="Interface\\RaidFrame\\ReadyCheck-Ready",tone={.55,.85,.55}},
+    missing={mark="Interface\\RaidFrame\\ReadyCheck-NotReady",tone={.95,.5,.45}},
+    unchecked={mark="Interface\\RaidFrame\\ReadyCheck-Waiting",tone={.82,.84,.88}},
+}
+NEED_LOOK.waits=NEED_LOOK.unchecked
+local function startNeeds(s)
+    local state=(s.assignment or {}).state
+    local wishlist=state=="ready" and "met" or ((state=="restoring" or state=="loading") and "unchecked" or "missing")
+    local orb=s.charges==nil and "unchecked" or (s.charges>=1 and "met" or "missing")
+    -- The surplus count comes with a ready Wishlist and a readable Orb state.
+    -- It leaves out copies excluded for the earlier runtime, which Start
+    -- counts, so a zero with exclusions is not a known zero.
+    local source="unchecked"
+    if s.sourceCount==nil then
+        if wishlist=="missing" then source="waits" end
+    elseif s.sourceCount>0 then source="met"
+    elseif next(s.config.excluded)==nil then source="missing" end
+    return {wishlist,orb,source}
+end
 local function refresh()
     if not frame or not frame:IsShown()then return end
     -- The history page is read-only and reads its own data; the run controls
@@ -1511,6 +1546,7 @@ local function refresh()
         setFull(frame.status,T("orb.status.reading_saved_data"))
         frame.balance:SetText(T("orb.status.balance_loading"))
         frame.targets:SetText("");frame.permanent:SetText("");frame.usage:SetText("")
+        frame.showNeeds(nil)
         inactiveControls()
         -- No run can be read yet, so the compact status is not offered either.
         frame.miniPanel:Disable()
@@ -1564,6 +1600,8 @@ local function refresh()
     -- The Start/Stop run sentence under the balance may take more rows (see
     -- flowBands).
     frame._balanceRunLine=Nexus.OrbAuto~=nil and mode~="" or nil
+    -- The checklist describes the Start/Stop run's Start only.
+    frame.showNeeds(Nexus.OrbAuto and startNeeds(s) or nil)
     if s.state~="FINISHED" then confirmNewRun=false;confirmAmount=nil end
     editLimit(not busy)
     local shown
@@ -1688,6 +1726,8 @@ function UI.Refresh()
     faceIfChanged()
     local ok,err=pcall(refresh)
     if not ok then
+        -- A checklist from an earlier read is not kept beside a failed one.
+        frame.showNeeds(nil)
         inactiveControls()
         -- The Start/Stop run's Stop is its own exit, not part of the read that
         -- failed: it stays offered while that run is ON.
@@ -1919,6 +1959,41 @@ local function ensure()
     -- Why Start would not start now, on the line right under the Start row
     -- (one line; the whole reason on hover). The click still checks again.
     frame.startWhy=text(frame,20,-213,580,12)
+    -- "Start needs": three read-only rows between the balance and the Start
+    -- row, each a mark, what Start needs and its state in words (startNeeds).
+    -- One child frame, so the history page hides its marks with it.
+    frame.needs=CreateFrame("Frame",nil,frame);frame.needs:Hide();frame.needs:SetSize(580,1);frame.needs:SetPoint("TOPLEFT",20,-176)
+    frame.needs.heading=text(frame.needs,0,0,580,12);frame.needs.heading:SetTextColor(1,.82,0)
+    frame.needs.rows={}
+    for i=1,3 do
+        local row={mark=frame.needs:CreateTexture(nil,"ARTWORK"),label=text(frame.needs,20,0,560,12),state=text(frame.needs,20,0,560,12)}
+        row.mark:SetSize(12,12)
+        if Nexus.LayoutMetrics then
+            row.labelHit=Nexus.LayoutMetrics.FullTextTooltip(row.label,frame.needs)
+            row.stateHit=Nexus.LayoutMetrics.FullTextTooltip(row.state,frame.needs)
+        end
+        frame.needs.rows[i]=row
+    end
+    -- needs: startNeeds' three states, or nil to show no checklist (nothing read).
+    -- Texts are said again on each refresh, in the language of that moment.
+    frame.showNeeds=function(needs)
+        if not needs then frame.needs:Hide();return end
+        frame.needs.heading:SetText(T("orb.heading.start_needs"))
+        local rows=frame.needs.rows
+        rows[1].label:SetText(T("orb.label.need_wishlist"))
+        rows[2].label:SetText(T("orb.label.need_orb"))
+        rows[3].label:SetText(T("orb.label.need_source"))
+        for i,row in ipairs(rows) do
+            local state=needs[i]
+            row.mark:SetTexture(NEED_LOOK[state].mark)
+            row.state:SetText(state=="met" and T("orb.status.need_met")
+                or state=="missing" and T("orb.status.need_missing")
+                or state=="waits" and T("orb.status.need_source_waits")
+                or T("orb.status.continue_state_unchecked"))
+            row.state:SetTextColor(unpack(NEED_LOOK[state].tone))
+        end
+        frame.needs:Show()
+    end
     frame.approval=text(frame,20,-227,580,34,T("orb.body.start_approval"))
     frame.usage=text(frame,20,-263,580,22);frame.status=text(frame,20,-289,580,74);frame.notice=text(frame,20,-364,440,24)
     -- Fixed boxes; a status or refusal longer than its box is complete in a tooltip.
@@ -2024,6 +2099,21 @@ local function ensure()
         -- larger client font (native QA of test.9133, Russian with ElvUI: it
         -- was cut at 34, one row under the balance); otherwise 34 as before.
         y=y+measured(frame.balance,580,12,frame._balanceRunLine and 72 or 34)+10
+        -- The checklist, while it is shown: its heading, then each row's
+        -- label and state as measured (a longer text is whole on hover).
+        if frame.needs:IsShown() then
+            place(frame.needs,20,y)
+            local inner=measured(frame.needs.heading,580,12,26)+3
+            local function within(region,x) region:ClearAllPoints();region:SetPoint("TOPLEFT",frame.needs,"TOPLEFT",x,-inner) end
+            for _,row in ipairs(frame.needs.rows) do
+                within(row.mark,2);within(row.label,20)
+                inner=inner+measured(row.label,560,12,38)+1
+                within(row.state,20)
+                inner=inner+measured(row.state,560,12,38)+4
+            end
+            frame.needs:SetHeight(inner)
+            y=y+inner+6
+        end
         -- The Start row: the maximum, Max, Start (or Pause and Resume) and Stop.
         place(frame.limitLabel,20,y+2);place(frame.limit,196,y);place(frame.max,268,y)
         place(frame.pause,334,y);place(frame.resume,398,y);place(frame.start,334,y);place(frame.stop,470,y)
@@ -2302,6 +2392,9 @@ function refreshLog(force)
         return TF("orb.label.history_run",{id=tostring(run.runId)}).." - "..wishlist.."\n"..status.."\n"..usage
             ..(header.increased and (" "..T("orb.status.history_max_increased")) or "")
     end
+    -- With nothing listed, the rows' place says what this page lists and
+    -- where a Start run's state is shown instead.
+    logFrame.scope:SetText(header.empty and T("orb.body.history_scope") or "")
     if header.empty then setFull(logFrame.header,T("orb.status.history_none_started"))
     elseif run.wishlist==nil then
         local none=T("orb.value.wishlist_none")
@@ -2518,6 +2611,7 @@ function ensureLog()
         row:Hide()
         logFrame.rows[i]=row
     end
+    logFrame.scope=text(logFrame,LOG_ROW_X,LOG_BANDS.rows.y-6,LOG_ROW_W,LOG_BANDS.rows.h*3)
     logFrame.detailScroll=CreateFrame("ScrollFrame","NexusOrbHistoryDetailScroll",
         logFrame,"UIPanelScrollFrameTemplate")
     logFrame.detailScroll:SetPoint("TOPLEFT",20,LOG_BANDS.details.y)

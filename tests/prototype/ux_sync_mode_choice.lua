@@ -108,11 +108,15 @@ local function Dialog() return NexusSyncModeDialog end
 local function Open(tag)
  CB.Show()
  local lib=NexusCommunityBuildsFrame
+ -- "Sync mode..." is a row of the menu beside Sync Now: the menu is opened,
+ -- the row read and clicked, and the click closes the menu.
  local btn=lib and lib._modeBtn
- C.expect(btn~=nil and btn:IsShown() and V.Plain(btn:GetText())=='Sync mode...',tag..': the Build Library offers "Sync mode..." beside Sync Now',
-  btn and btn:GetText())
+ if lib and lib._optionsBtn then lib._optionsBtn:Click() end
+ local words=btn and btn._label and V.Plain(btn._label:GetText() or '')
+ C.expect(btn~=nil and btn:IsVisible() and words=='Sync mode...',tag..': the Build Library offers "Sync mode..." in the menu beside Sync Now',words)
  if not btn then return nil end
  btn:Click()
+ C.expect(not lib._optionsPanel:IsShown(),tag..': choosing the row closes the menu')
  local d=Dialog()
  C.expect(d~=nil and d:IsShown() and type(d._draft)=='table',tag..': the choice opens with a draft')
  return d

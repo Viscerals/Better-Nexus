@@ -305,6 +305,29 @@ end
 Nexus.MainInternals.SavedSyncModeV1 = function()
     return SavedFormat.SyncMode(NexusDB)
 end
+
+-- The player's saved choice to load Community Builds only on request
+-- (Settings, "Sync"). An optional account-level preference like the Sync mode
+-- choice above: absent unless the player set it, never a default, and read
+-- only from a plain settings table of a supported root. Any other root keeps
+-- its current behavior exactly. The start-up coordinator reads it once, before
+-- it admits the catalog; a change applies from the next login or reload.
+SavedFormat.ON_DEMAND_KEY = "communityOnDemand"
+function SavedFormat.CommunityOnDemand(db)
+    if type(db) ~= "table" or SavedFormat.Classify(db) ~= "supported" then return false end
+    local settings = rawget(db, "settings")
+    return type(settings) == "table" and getmetatable(settings) == nil
+        and rawget(settings, SavedFormat.ON_DEMAND_KEY) == true
+end
+-- The saved choice and whether it can be changed here (a supported root with
+-- a plain settings table). Read-only.
+Nexus.MainInternals.CommunityOnDemandV1 = function()
+    local db = NexusDB
+    local settings = type(db) == "table" and rawget(db, "settings") or nil
+    return SavedFormat.CommunityOnDemand(db),
+        type(settings) == "table" and getmetatable(settings) == nil
+            and SavedFormat.Classify(db) == "supported"
+end
 -- Read-only: the settings-format verdict (class, saved number, failing
 -- field) for startup diagnostics. Classification writes nothing.
 Nexus.MainInternals.SavedFormatClassV1 = function()
@@ -1934,6 +1957,18 @@ local function BootstrapSlice(C)
                     Nexus.BuildCatalog.BeginBootstrapSealV1) then
                 return
             end
+            -- The saved choice to load Community Builds only on request: the
+            -- catalog then admits the player's own and the shipped builds and
+            -- holds every other saved row unread (BuildCatalog
+            -- SetAdmissionScopeV1). Decided once per coordinator, before the
+            -- first admission slice, and never from a read.
+            if Nexus.BuildCatalog
+                and type(Nexus.BuildCatalog.SetAdmissionScopeV1) == "function"
+                and not OwnerCall(C, "BuildCatalog.SetAdmissionScopeV1",
+                    Nexus.BuildCatalog.SetAdmissionScopeV1,
+                    SavedFormat.CommunityOnDemand(db) and "own" or "full") then
+                return
+            end
             C.authorityOwnersInitialized = true
         end
         if Nexus.BuildCatalog and Nexus.BuildCatalog.Init then
@@ -2839,6 +2874,17 @@ end
 -- this entry is the route for the controls that must report the outcome.
 function StoreAuthorityOwner.UpdateSettingsV1(key, value)
     if type(key) ~= "string" or key == "" then return nil, "invalid-key" end
+    if key == SavedFormat.ON_DEMAND_KEY then
+        -- Saved only as the player's explicit choice and only durably: true,
+        -- or absent (the default). Read at the next start-up, never now.
+        if value ~= nil and type(value) ~= "boolean" then return nil, "invalid-value" end
+        local _, writable = Nexus.MainInternals.CommunityOnDemandV1()
+        if not writable or Store.Settings() ~= rawget(NexusDB, "settings") then
+            return nil, "unavailable"
+        end
+        rawget(NexusDB, "settings")[key] = value == true and true or nil
+        return {mode="durable"}
+    end
     if key == SavedFormat.CHOICE_KEY then
         if not SavedFormat.SYNC_MODES[value] then return nil, "invalid-value" end
         local status = SavedFormat.ChoiceStatus()

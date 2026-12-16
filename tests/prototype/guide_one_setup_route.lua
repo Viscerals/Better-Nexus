@@ -19,6 +19,17 @@
 -- the four-step lesson, as before; a place kept as 'existing' (before the
 -- merge) is still read as the setup route and is not rewritten by showing
 -- the coach; English shows the English base.
+--
+-- The A + B prototype's handoff, in each language. EXPECT (fails at
+-- 3382a5a5, where the look-around Finish's primary action was Close guide
+-- and the panel had no setup button): the look-around Finish says nothing
+-- was set up or changed, its primary action is the setup row's own title
+-- and Close guide a link beside it; that action returns to Welcome with the
+-- setup route chosen, done by nothing and with no step marked; the panel's
+-- Set up Nexus (GuidedSetupUI.ShowSetup) does the same from a look-around
+-- place, chooses the setup route at a fresh Welcome, leaves a setup under
+-- way at its step and refuses over an open Auto warning. GUARD: none of it
+-- acts, sends or turns Auto ON.
 -- Synthetic; no game client. The six translations are draft wording,
 -- checked by model only.
 local failures={}
@@ -123,6 +134,54 @@ for _,language in ipairs({'enUS','frFR','deDE','esES','plPL','ptBR','ruRU'}) do
  check(G.SetPath('existing') and Same(G.Order(),G.STEPS),language..': a kept "existing" place is the setup route')
  U.Render()
  check(G.State().path=='existing',language..': showing the coach does not rewrite a kept "existing" place',G.State().path)
+ -- The look-around Finish hands over to the real setup.
+ local f=NexusGuidedSetup
+ local function Chosen()
+  for _,c in ipairs(f.children or {}) do
+   if c.kind=='Button' and c:IsShown() and c.radio and c.radio:IsShown() and c.radio:GetChecked() then
+    return ((c:GetText() or ''):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r',''))
+   end
+  end
+ end
+ local function Passive() return #H.actions==beforeActions and #H.sent==beforeSends and not Nexus.RecomputeStats().autoEnabled end
+ local function AtWelcomeOnSetup(why)
+  local s=G.State()
+  check(f:IsShown() and G.StepId()=='welcome' and s.path=='new' and Chosen()==title and next(s.skipped or {})==nil and Passive(),
+   language..': '..why..': Welcome with the setup route chosen, no step marked, nothing done',tostring(G.StepId())..' / '..tostring(s.path))
+ end
+ G.SetPath('explore');G.GoTo('summary');U.Render()
+ local finish=Loc.Text('guide.button.finish')
+ check((U.VisibleText() or ''):find(Loc.Text('guide.body.finish_sub_explore'),1,true)~=nil,
+  language..': the look-around Finish says nothing was set up or changed')
+ check(f.next:IsShown() and f.next:GetText()==title and f.next._nexusPrimary==true,
+  language..': its primary action is Set up Nexus',f.next:GetText())
+ check(f.skip:IsShown() and f.skip:GetText()==finish and f.skip._nexusPrimary~=true,language..': Close guide is a link beside it',f.skip:GetText())
+ f.next:Click()
+ AtWelcomeOnSetup('Set up Nexus on the look-around Finish')
+ -- The setup route's own Finish keeps Close guide as its action.
+ G.GoTo('summary');U.Render()
+ check(f.next:IsShown() and f.next:GetText()==finish,language..': the Finish of the setup route still closes the guide',f.next:GetText())
+ -- The panel's Set up Nexus: the same hand-over from a look-around place...
+ G.SetPath('explore');G.GoTo('manual');f:Hide()
+ check(U.ShowSetup()==true,language..': Set up Nexus on the panel opens the coach')
+ AtWelcomeOnSetup('Set up Nexus on the panel, from a look-around place')
+ -- ...a setup under way resumes at its step...
+ G.GoTo('target');f:Hide()
+ check(U.ShowSetup()==true and f:IsShown() and G.StepId()=='target' and G.State().path=='new' and Passive(),
+  language..': a setup under way resumes at its step',G.StepId())
+ -- ...a fresh Welcome has the setup route chosen...
+ G.Replay();f:Hide()
+ check(G.State().path==nil,language..': fixture: a fresh Welcome has no route')
+ check(U.ShowSetup()==true,language..': Set up Nexus on the panel opens a fresh coach')
+ AtWelcomeOnSetup('Set up Nexus on the panel, at a fresh Welcome')
+ -- ...and nothing is reset over an Auto warning that waits for its answer.
+ G.SetPath('explore');f:Hide()
+ local isOpen=Nexus.OverwriteWarning.IsOpen
+ Nexus.OverwriteWarning.IsOpen=function() return true end
+ local shown,why=U.ShowSetup()
+ Nexus.OverwriteWarning.IsOpen=isOpen
+ check(shown==false and why=='warning-open' and not f:IsShown() and G.State().path=='explore',
+  language..': over an open Auto warning Set up Nexus opens nothing and resets nothing',tostring(why))
  if NexusGuidedSetup then NexusGuidedSetup:Hide() end
 end
 

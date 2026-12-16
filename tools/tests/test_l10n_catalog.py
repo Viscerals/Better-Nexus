@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("e45317bbecc628a0caeaf3926ac2c3b27979401f62bd07d810eb74d769320a12", 3458464),
-        "blob": "a4c62a9e72bc6f6e070b60a428d85e6458df6f53",
+        "canonical": ("6c5ad6178ddb6f514c86970c27763d35150e0aa8176c0c130cec88b775d54b58", 3479228),
+        "blob": "e44fad1204a35820fed327dbad8b3364c51f8994",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -401,8 +401,42 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "e535e251..., canonical 0dd427bf..., 3458430 bytes) that key says instead "
                        "that the game has not reported the balance yet: frFR, deDE, plPL, ptBR and "
                        "ruRU with their verb of readout.tooltip.charges_legend_unknown, esES with "
-                       "\"comunicar\" (its \"informar de\" there takes no object pronoun)",
-        "physical": ("1a562eeb628ab634f1a1112270fc68c9180bd9959ad2c940d8c3a35b462f0fcd", 3484165)},
+                       "\"comunicar\" (its \"informar de\" there takes no object pronoun); then "
+                       "(2026-12-14, was blob a4c62a9e..., canonical e45317bb..., 3458464 bytes) "
+                       "all six packs gain their 3 draft entries of SETTINGS_SECTIONS_NEW_KEYS (the "
+                       "Now box heading and the two new section names of the Nexus Options "
+                       "window), appended last (canonical 62e1b7f3..., 3459685 bytes), and lose "
+                       "their entries of the 4 retired meanings only the paged window showed "
+                       "(settings.button.next, settings.button.previous, "
+                       "settings.label.long_setting, settings.note.hover_explanation); "
+                       "the exact Orb lane e5d9b673 then appends its eight new entries to each pack; the Reference lane a00155de then retires eight "
+                       "navigation entries and rewords the topic references in all six packs; then "
+                       "(was blob eaad543d..., canonical 06adaa8f..., 3459693 bytes) four Help texts name the "
+                       "Build Library's filters, its + menu and its ACTIONS menu in every pack, where "
+                       "they named scope buttons, a class button, a checkbox and a Sync mode button "
+                       "(help.body.sharing_library_steps_1 and _2, help.body.sharing_sync_sends_1 and "
+                       "help.body.faq_library_empty_answer); then (was blob 1a856ffe..., canonical "
+                       "f28b0c2e..., 3460647 bytes) library.tooltip.require_both_records says in every pack "
+                       "what the filter shows while it is on, that a click takes it off and that the "
+                       "+ menu puts it back, where it explained a checked and an unchecked box "
+                       "(draft translations); then (was blob 16b8dcdb..., canonical "
+                       "2c4b3bb1..., 3460944 bytes) setup.title.information_only loses its parenthesis in "
+                       "every pack: the setup popup holds an action (Set up Nexus), and the line "
+                       "under the title (setup.note.information_only) still says what is information "
+                       "only; each pack keeps the words it already had before the parenthesis; then (private integration 2026-12-15) all six packs "
+                       "gain their 7 draft entries of Community Builds on request "
+                       "(COMMUNITY_ON_REQUEST_NEW_KEYS), appended last; then (2026-12-15, was blob "
+                       "03a38f59..., canonical ff510bfe..., 3467350 bytes) all six packs gain their 4 "
+                       "draft entries of the recent Library list (RECENT_LIBRARY_NEW_KEYS), appended last, the "
+                       "French search statement short enough for its chip at the largest font scale; then "
+                       "(2026-12-15, was blob 96951770..., canonical 20c8ac4c..., 3471172 bytes) the Reference's short "
+                       "topics: every pack loses the 3 retired Reference entries, rewords 17 (four topic "
+                       "names and thirteen lines of the seven topics), names the on-request setting in "
+                       "one Sync text of the manual and gains its 16 draft entries of "
+                       "REFERENCE_SHORT_NEW_KEYS, appended last; then (2026-12-15, was blob d7a84dbc..., "
+                       "canonical 55fd5422..., 3478519 bytes) all six packs gain their draft entry of the Share "
+                       "minimum (SHARE_MINIMUM_NEW_KEYS), appended last",
+        "physical": ("ccab6875d4439fc81d51de257a464f8eb9ba1744f7f05461eb92e1e34b13d817", 3505073)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -519,13 +553,39 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # that named the control, and orb.error.balance_waiting_recheck says that the game has not
 # reported the balance yet (between the two, were 4c3117b8, 0943a647, 23bfd929, e40410fd,
 # e948d4bd, 862509a9, it closed as orb.error.orb_state_unreadable does).
+# 2026-12-14 (Settings in four sections): all six maps changed (were 8cbf5902, eead4b96, c4af11fb,
+# 12c9dc90, ec996e5e, bf77bdf4): each pack gains its 3 draft entries of SETTINGS_SECTIONS_NEW_KEYS,
+# appended last (then a0938275, 0de9e7a7, f5e73507, bb437dca, 9d946a4d, 90586b98), and loses its
+# entries of the 4 retired meanings only the paged window showed.
+# 2026-12-14 (the Reference names Explore's filters and ACTIONS menu): all six maps changed (were
+# 77ab10cb, 8faa732e, df57071d, a3de9432, 0d62ba10, b521e64a): help.body.sharing_library_steps_1 and _2,
+# help.body.sharing_sync_sends_1 and help.body.faq_library_empty_answer name the filters, the +
+# menu and the ACTIONS menu of the Build Library.
+# 2026-12-14 (native test of test.99076): all six maps changed (were
+# 318f4611, c8894b10, 6184d02e, ecab6868, 2c6aabee, 10d8fe8b): library.tooltip.require_both_records
+# explains a filter taken off by a click and put back from the + menu, not a check box.
+# 2026-12-14 (private six-menu candidate): all six maps changed (were
+# b687f07b, f3e882fe, d541a176, fbdc7ba4, 4b413704, fc26f6ad): setup.title.information_only is the
+# setup popup's title without "(information only)".
+# 2026-12-15 (private integration): all six maps changed: each pack gains its 7 draft entries of
+# COMMUNITY_ON_REQUEST_NEW_KEYS, appended last.
+# 2026-12-15 (recent Library list): all six maps changed (were d5df4857, d307d2cb, a49eade6,
+# 48ec9900, 5115868d, be16d8a2): each pack gains its 4 draft entries of RECENT_LIBRARY_NEW_KEYS,
+# appended last.
+# 2026-12-15 (Reference short topics): all six maps changed (were
+# 33d36f06, a19623bd, eefcaabc, 90c0009f, 655a94f6, 3d0253a5): 3 retired Reference entries
+# leave, 17 are reworded, one Sync text of the manual names the on-request setting and the 16 of
+# REFERENCE_SHORT_NEW_KEYS are appended last.
+# 2026-12-15 (Share minimum): all six maps changed (were
+# 4771f80b, ae8555e9, f0ecae1e, fe85d601, 3706a5c4, 135c7b94): each pack gains its draft entry
+# of SHARE_MINIMUM_NEW_KEYS, appended last.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "8cbf5902e8fac9b82a524eba17cf11d53ead823c3e3af4b79d73cb5ef1f55c4c",
-    "deDE": "eead4b96d1e15c47c70750aa3bb99f0122b20ca21e384b65b7c6224304295208",
-    "esES": "c4af11fb36982a908b696c56fa1d9e022cdbd173fbd6c3323038b5c41aadfd48",
-    "plPL": "12c9dc904a37892057344e9ef150cb22a0397ae4ceb4c86508ca88da5895a36c",
-    "ptBR": "ec996e5ef80a89feb01272b0d293037d79f8f7a2adfd0e025147ea59878f9354",
-    "ruRU": "bf77bdf4759f7ee1e34bd68be38110f213d5877df8a1502563bfef44ef43eedb",
+    "frFR": "6ec6e203efbfcf014db3296039d2265a868baf97ad645baf953fc395e623aed9",
+    "deDE": "018d326b069e1e4fd0fe141a15abe537e5467cf67e60fbb2081de83f43ef02b2",
+    "esES": "39306ebb5dd455680bcb2fe179b3b3ddb76c147f68e70dc1f42e2c15405be70c",
+    "plPL": "af5b1376e8791ccaa843580c08e7076060595b03f1a7be15ae468d72fd541f8f",
+    "ptBR": "fb057365aa757b9ad4b7d65623241b374a10a603170f2ef15a05c0350e5d4729",
+    "ruRU": "26d867afa47c6ec66e34d06d6ab37ec9a836f001ad5385877770784995d7a13e",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -633,7 +693,23 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # a Saved Build" row (guide.body.welcome_paths_existing_desc, guide.title.welcome_paths_existing_title)
 # are removed (4279 active).
 # 2026-12-05: guide.body.wishlist_more is retired with the guided setup's row bound (4278 active).
-CURRENT_FULL_UI_KEYS = 4272
+# 2026-12-14 (Settings in four sections): the 3 meanings of SETTINGS_SECTIONS_NEW_KEYS below are
+# appended last (4275 active; the six Changelog retirements had left 4272).
+# 2026-12-14 (Settings in four sections): the 4 meanings only the paged window showed
+# (settings.button.next, settings.button.previous, settings.label.long_setting,
+# settings.note.hover_explanation) are retired (4271 active).
+# Orbs appends eight independent meanings, taking the combined catalog to 4279.
+# Reference retires eight navigation labels, leaving 4271 in the combined catalog.
+# 2026-12-15 (private integration): the 7 meanings of Community Builds on request
+# (COMMUNITY_ON_REQUEST_NEW_KEYS below) are appended after those (4278 active); the bounded
+# runtime limit stays 5120.
+# 2026-12-15 (recent Library list): the 4 meanings of the Build Library's older-builds chip
+# (RECENT_LIBRARY_NEW_KEYS below) are appended after those (4282 active); the limit stays 5120.
+# 2026-12-15 (Reference short topics): 3 Reference meanings retire (the scroll hint and the two
+# lines of the Questions summary) and the 16 of REFERENCE_SHORT_NEW_KEYS below are appended last
+# (4295 active).
+# 2026-12-15 (Share minimum): its 1 meaning (SHARE_MINIMUM_NEW_KEYS below) is appended last (4296 active).
+CURRENT_FULL_UI_KEYS = 4296
 
 
 def current_english_oracle():
@@ -683,7 +759,12 @@ def full_english_oracle():
 # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
 # a Saved Build" row leave the cohort with the English and every pack (4075).
 # 2026-12-05: guide.body.wishlist_more leaves the cohort with the English and every pack (4074).
-CURRENT_PACK_COHORT_KEYS = 4068
+# 2026-12-14 (Settings in four sections): the 4 retired paged-window meanings leave the cohort
+# with the English and every pack (4064; the six Changelog retirements had left 4068).
+# Reference also retires eight cohort meanings.
+# 2026-12-15 (Reference short topics): three more Reference meanings leave the cohort with the
+# English and every pack (4053).
+CURRENT_PACK_COHORT_KEYS = 4053
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",
@@ -818,22 +899,84 @@ REACHABLE_ENGLISH_NEW_KEYS = (
     "editor.value.write_reason_migration_marker", "editor.value.write_reason_container",
     "editor.value.write_reason_row",
 )
+# 2026-12-14 (Settings in four sections): the read-only Now box heading and the two new section
+# names of the Nexus Options window, in their appended order. Every pack holds a draft entry for
+# each (draft_unreviewed); they are outside the protected cohort.
+SETTINGS_SECTIONS_NEW_KEYS = (
+    "settings.label.now", "settings.label.section_look", "settings.label.section_sharing",
+)
+
+# Orb Start needs and History scope: one draft entry per key in each pack.
+ORB_START_NEEDS_NEW_KEYS = (
+    "orb.heading.start_needs",
+    "orb.label.need_wishlist",
+    "orb.label.need_orb",
+    "orb.label.need_source",
+    "orb.status.need_met",
+    "orb.status.need_missing",
+    "orb.status.need_source_waits",
+    "orb.body.history_scope",
+)
+
+# 2026-12-14 (Community Builds on request): 7 meanings (the Load action and "Not loaded" title of the
+# shared-view startup window, its state sentence, body and saved-build count, and the Options row
+# with its note), in their appended order. Every pack holds a draft entry for each
+# (draft_unreviewed); they are outside the protected cohort.
+COMMUNITY_ON_REQUEST_NEW_KEYS = (
+    "library.button.startup_load_community", "library.status.startup_not_loaded",
+    "loading.status.community_not_loaded", "loading.body.community_on_request",
+    "loading.status.community_held_count", "settings.label.community_on_request",
+    "settings.note.community_on_request",
+)
+# 2026-12-15 (recent Library list): 4 meanings (the older-builds chip of the Build Library's filter
+# row: its offer with a count, its label once the older builds are shown, its statement that a
+# search includes them, and its hover), in their appended order. Every pack holds a draft entry
+# for each (draft_unreviewed); they are outside the protected cohort.
+RECENT_LIBRARY_NEW_KEYS = (
+    "library.button.show_older_builds", "library.label.older_builds_shown",
+    "library.label.search_includes_older", "library.tooltip.recent_list",
+)
+# 2026-12-15 (Reference short topics): 16 meanings (the Reference list's label, the label before a
+# topic's action, Show details / Hide details, five short questions with their answers, the Orbs
+# topic's Stop line and the Sync manual's on-request paragraph), in their appended order. Every
+# pack holds a draft entry for each (draft_unreviewed); they are outside the protected cohort.
+REFERENCE_SHORT_NEW_KEYS = (
+    "help.label.reference_group", "help.label.in_game", "help.button.details_show",
+    "help.button.details_hide", "help.label.short_faq_next_question",
+    "help.body.short_faq_next_answer", "help.label.short_faq_assign_question",
+    "help.body.short_faq_assign_answer", "help.label.short_faq_auto_off_question",
+    "help.body.short_faq_auto_off_answer", "help.label.short_faq_sends_question",
+    "help.body.short_faq_sends_answer", "help.label.short_faq_orb_start_question",
+    "help.body.short_faq_orb_start_answer", "help.body.topic_orbs_stop",
+    "help.body.sharing_sync_on_request",
+)
+# 2026-12-15 (Share minimum): the refusal text of a Share below 31 ordinary Echo copies, appended
+# last. Every pack holds a draft entry for it (draft_unreviewed); it is outside the protected cohort.
+SHARE_MINIMUM_NEW_KEYS = ("library.error.share_min_echoes",)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
                                  + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
-                                 + REACHABLE_ENGLISH_NEW_KEYS))
+                                 + REACHABLE_ENGLISH_NEW_KEYS + SETTINGS_SECTIONS_NEW_KEYS
+                                 + ORB_START_NEEDS_NEW_KEYS + COMMUNITY_ON_REQUEST_NEW_KEYS
+                                 + RECENT_LIBRARY_NEW_KEYS + REFERENCE_SHORT_NEW_KEYS
+                                 + SHARE_MINIMUM_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 204 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
-    auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English), in English
+    except the 243 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English, 3 of the Settings
+    sections, 8 of the Orb window, 7 of Community Builds on request, 4 of the recent Library
+    list, 16 of the Reference's short topics and 1 of the Share minimum), in English
     (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
-            or len(REACHABLE_ENGLISH_NEW_KEYS) != 106
-            or len(missing) != 204 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 204 distinct current English keys")
+            or len(REACHABLE_ENGLISH_NEW_KEYS) != 106 or len(SETTINGS_SECTIONS_NEW_KEYS) != 3
+            or len(ORB_START_NEEDS_NEW_KEYS) != 8 or len(COMMUNITY_ON_REQUEST_NEW_KEYS) != 7
+            or len(RECENT_LIBRARY_NEW_KEYS) != 4 or len(REFERENCE_SHORT_NEW_KEYS) != 16
+            or len(SHARE_MINIMUM_NEW_KEYS) != 1
+            or len(missing) != 243 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 243 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
