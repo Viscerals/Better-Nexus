@@ -7,7 +7,7 @@ local function check(v, msg)
     checks = checks + 1
 end
 
-local function FreshWorld()
+local function FreshWorld(initialDB)
     if NexusOrbRuntime then
         NexusOrbRuntime:SetScript("OnUpdate", nil)
         NexusOrbRuntime:SetScript("OnEvent", nil)
@@ -18,10 +18,11 @@ local function FreshWorld()
         NexusOrbAuto:SetScript("OnEvent", nil)
         NexusOrbAuto:Hide()
     end
-    Nexus = nil; NexusDB = nil; WishlistRealizerDB = nil
+    Nexus = nil; NexusDB = initialDB; WishlistRealizerDB = nil
     SlashCmdList = nil; ProjectEbonhold = nil
 
     local H = dofile("tests/prototype/harness.lua")
+    if initialDB ~= nil then NexusDB = H.Clone(initialDB) end
     -- Multi-rarity family A (groupId = 9001): Common -> Uncommon -> Rare -> Epic
     H.AddEcho(90010, "Quick Hands", 0, 3, 9001)
     H.AddEcho(90011, "Quick Hands", 1, 3, 9001)
@@ -534,6 +535,469 @@ do
         check(rolesExact and rolesExact.orBetterDropped == nil,
             "3e: ShareSourceRoles does not flag orBetterDropped for exact Wishlists")
     end
+end
+
+------------------------------------------------------------------------
+-- 4. Regression (Review #1): Freeze ONLY the rarity preference used by
+--    the paid OrbAuto action (spend + redraw, both edit directions).
+------------------------------------------------------------------------
+do
+    -- 4a. Exact -> spend -> save Or better -> Rare-only offer MUST stay Exact;
+    --     the later paid redraw uses live Or better and picks Rare.
+    local H, A, O = FreshWorld()
+    local M = Nexus.OrbAuto
+    H.granted["Disposable Source"] = {{spellId = 90030, quality = 0}, {spellId = 90030, quality = 0}}
+    H.Notify(); A.Poll()
+    assert(A.SetFirstLoadoutWishlistIdentity("Auto Freeze E2OB", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M.Start(), "4a: Start exact OrbAuto run")
+    H.Advance(0.5)
+    check(M.Status().inflight == "spend" and CountAction(H, "orb-spend") == 1, "4a: spend in flight")
+    -- Save the Wishlist as Or better while spend is in flight:
+    assert(A.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "Auto Freeze E2OB", {90010}))
+    assert(A.SetFirstLoadoutWishlistIdentity("Auto Freeze E2OB", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Deliver Rare-only offer for that Exact spend -> MUST NOT pick Rare (must redraw instead):
+    O.charges = O.charges - 1; O.offer = true
+    H.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H.Advance(0.5)
+    check(CountAction(H, "take") == 0 and O.redraws == 1 and M.Status().inflight == "redraw",
+        "4a: paid Exact spend offer stays Exact after saving Or better (no Rare pick; redraws)")
+    -- While that redraw is still pending on the OLD choice table, still do NOT pick Rare off old board:
+    H.Advance(0.5)
+    check(CountAction(H, "take") == 0, "4a: pending redraw waiting tick does not pick Rare from old Exact offer")
+    -- Later paid redraw delivers a NEW Rare-only choice table -> uses live Or better and picks Rare!
+    O.charges = O.charges - 1
+    H.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H.Advance(0.5)
+    check(CountAction(H, "take") == 1, "4a: later paid redraw uses updated Or better and picks Rare")
+    OrbTaken(H, O, 90012, 2)
+    H.Advance(0.5)
+    check(not M.Active() and M.Status().state == "DONE", "4a: completes cleanly after picking Rare")
+
+    -- 4b. Inverse edit on spend: Or better (2 stacks) -> spend -> save Exact ->
+    --     first Rare-only offer MUST stay Or better (picks Rare); second spend uses live Exact!
+    local H2, A2, O2 = FreshWorld()
+    local M2 = Nexus.OrbAuto
+    H2.granted["Disposable Source"] = {{spellId = 90030, quality = 0}, {spellId = 90030, quality = 0}}
+    H2.Notify(); A2.Poll()
+    assert(A2.SetFirstLoadoutWishlistIdentity("Auto Freeze OB2E", {
+        {spellId = 90010, quality = 0, stacks = 2, locked = false, orBetter = true},
+    }))
+    check(M2.Start(), "4b: Start Or better OrbAuto run")
+    H2.Advance(0.5)
+    check(M2.Status().inflight == "spend" and CountAction(H2, "orb-spend") == 1, "4b: 1st spend in flight")
+    -- Save as Exact while 1st spend is in flight:
+    assert(A2.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 2, locked = false}}, "Auto Freeze OB2E", {}))
+    assert(A2.SetFirstLoadoutWishlistIdentity("Auto Freeze OB2E", {
+        {spellId = 90010, quality = 0, stacks = 2, locked = false},
+    }))
+    -- Deliver Rare-only offer for 1st spend -> MUST still be handled as Or better and pick Rare!
+    O2.charges = O2.charges - 1; O2.offer = true
+    H2.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H2.Advance(0.5)
+    check(CountAction(H2, "take") == 1 and O2.redraws == 0,
+        "4b: paid Or better spend offer stays Or better after saving Exact (picks Rare)")
+    OrbTaken(H2, O2, 90012, 2)
+    -- 2nd spend runs under live Exact:
+    H2.Advance(0.5)
+    check(CountAction(H2, "orb-spend") == 2 and M2.Status().inflight == "spend", "4b: 2nd spend sent under Exact")
+    O2.charges = O2.charges - 1; O2.offer = true
+    H2.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H2.Advance(0.5)
+    check(CountAction(H2, "take") == 1 and O2.redraws == 1,
+        "4b: later paid spend uses updated Exact and redraws Rare-only offer")
+
+    -- 4c. Pending redraw (Exact -> save Or better while redraw is pending):
+    --     neither an in-place card change nor the redrawn Rare-only answer picks Rare;
+    --     the NEXT redraw (paid after saving Or better) uses Or better and picks Rare!
+    local H3, A3, O3 = FreshWorld()
+    local M3 = Nexus.OrbAuto
+    O3.offer = true
+    H3.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    assert(A3.SetFirstLoadoutWishlistIdentity("Auto Redraw E2OB", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M3.Start(), "4c: Start on open miss offer sends Exact redraw")
+    check(M3.Status().inflight == "redraw" and O3.redraws == 1, "4c: Exact redraw in flight")
+    -- Save as Or better while redraw is pending:
+    assert(A3.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "Auto Redraw E2OB", {90010}))
+    assert(A3.SetFirstLoadoutWishlistIdentity("Auto Redraw E2OB", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- In-place mutation of the same choice table to Rare -> MUST NOT pick Rare while Exact redraw pending:
+    H3.perks.currentChoice[1] = {spellId = 90012, quality = 2}
+    H3.Advance(0.5)
+    check(CountAction(H3, "take") == 0, "4c: in-place Rare during pending Exact redraw is not picked")
+    -- Redraw answer arrives (new choice table with Rare-only) -> MUST STILL stay Exact and trigger 2nd redraw!
+    O3.charges = O3.charges - 1
+    H3.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H3.Advance(0.5)
+    check(CountAction(H3, "take") == 0 and O3.redraws == 2 and M3.Status().inflight == "redraw",
+        "4c: paid Exact redraw answer stays Exact after saving Or better; 2nd redraw starts under Or better")
+    -- 2nd redraw (paid after saving Or better) delivers Rare-only -> picks Rare!
+    O3.charges = O3.charges - 1
+    H3.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H3.Advance(0.5)
+    check(CountAction(H3, "take") == 1, "4c: subsequent paid redraw uses live Or better and picks Rare")
+
+    -- 4d. Inverse pending redraw (Or better -> save Exact while redraw is pending):
+    --     redrawn Rare-only answer MUST STILL be handled as Or better (picks Rare);
+    --     subsequent spend uses live Exact!
+    local H4, A4, O4 = FreshWorld()
+    local M4 = Nexus.OrbAuto
+    H4.granted["Disposable Source"] = {{spellId = 90030, quality = 0}, {spellId = 90030, quality = 0}}
+    H4.Notify(); A4.Poll()
+    O4.offer = true
+    H4.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    assert(A4.SetFirstLoadoutWishlistIdentity("Auto Redraw OB2E", {
+        {spellId = 90010, quality = 0, stacks = 2, locked = false, orBetter = true},
+    }))
+    check(M4.Start(), "4d: Start on open miss offer sends Or better redraw")
+    check(M4.Status().inflight == "redraw" and O4.redraws == 1, "4d: Or better redraw in flight")
+    -- Save as Exact while redraw is pending:
+    assert(A4.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 2, locked = false}}, "Auto Redraw OB2E", {}))
+    assert(A4.SetFirstLoadoutWishlistIdentity("Auto Redraw OB2E", {
+        {spellId = 90010, quality = 0, stacks = 2, locked = false},
+    }))
+    -- Redraw answer arrives with Rare-only -> MUST still use Or better and pick Rare!
+    O4.charges = O4.charges - 1
+    H4.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H4.Advance(0.5)
+    check(CountAction(H4, "take") == 1, "4d: paid Or better redraw answer stays Or better after saving Exact")
+    OrbTaken(H4, O4, 90012, 2)
+    -- Next spend uses live Exact -> Rare-only offer redraws instead of picking Rare!
+    H4.Advance(0.5)
+    check(CountAction(H4, "orb-spend") == 1 and M4.Status().inflight == "spend", "4d: later spend sent")
+    O4.charges = O4.charges - 1; O4.offer = true
+    H4.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H4.Advance(0.5)
+    check(CountAction(H4, "take") == 1 and O4.redraws == 2,
+        "4d: later spend after inverse redraw uses live Exact and redraws Rare-only offer")
+end
+
+------------------------------------------------------------------------
+-- 5. Regression (Review #2): Persist by Wishlist identity, NEVER by
+--    another Wishlist's matching content (including EBH1 import, reopen,
+--    reselect, reload, and switching back to Exact).
+------------------------------------------------------------------------
+do
+    local function SeedServerSlots(H, includeBeta)
+        H.perks.serverActiveSlot = 1
+        local slots = {
+            [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+            [2] = {name = "Build Two", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+            [6] = {name = "Alpha", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+            [8] = {name = "Imported", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        }
+        if includeBeta then
+            slots[7] = {name = "Beta", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}}
+        end
+        H.perks.serverBuildSlots = slots
+        H.Notify()
+    end
+
+    local function FindCandidate(A, name, slot)
+        for _, c in ipairs(A.GetWishlistCandidates()) do
+            if c.name == name and (slot == nil or tonumber(c.slot) == slot) then return c end
+        end
+        return nil
+    end
+
+    local H, A = FreshWorld()
+    SeedServerSlots(H, true)
+    A.Poll()
+    local WM = Nexus.WishlistModel.New()
+    local Ctrl = Nexus.WishlistInternals.Controller.New({model = WM, store = Nexus.Store})
+    Ctrl.Initialize(A)
+    local echoes = {{spellId = 90010, quality = 0, stacks = 1, locked = false}}
+
+    -- Save Alpha with Or better; leave Beta Exact; import EBH1 into Imported as Exact.
+    check(A.RememberWishlistOrBetter(echoes, "Alpha", {90010}, 6), "5a: remember Alpha Or better")
+    check(A.RememberWishlistOrBetter(echoes, "Beta", {}, 7), "5a: keep Beta Exact")
+
+    -- EBH1 import of identical Echoes MUST start and remain Exact!
+    local code = Nexus.Codec.EncodeEBH1(echoes, "WARRIOR", "Imported")
+    local decoded = Nexus.Codec.DecodeEBH1(code, true)
+    local okImp = Ctrl.LoadImported(decoded, "Imported")
+    check(okImp and not Ctrl.HasOrBetter(), "5a: EBH1 import with identical content starts Exact")
+
+    -- Reopen Alpha, Beta, and Imported from server candidates:
+    local candA = assert(FindCandidate(A, "Alpha", 6), "5b: find Alpha candidate")
+    local candB = assert(FindCandidate(A, "Beta", 7), "5b: find Beta candidate")
+    local candC = assert(FindCandidate(A, "Imported", 8), "5b: find Imported candidate")
+    assert(Ctrl.BeginWishlist(candA))
+    check(Ctrl.HasOrBetter(), "5b: reopening Alpha restores Or better")
+    assert(Ctrl.BeginWishlist(candB))
+    check(not Ctrl.HasOrBetter(), "5b: reopening identical-content Beta stays Exact")
+    assert(Ctrl.BeginWishlist(candC))
+    check(not Ctrl.HasOrBetter(), "5b: reopening identical-content Imported stays Exact")
+
+    -- Reselect Alpha onto Loadout 1 and Beta onto Loadout 2:
+    check(A.SetLoadoutWishlist(1, 6, candA), "5c: assign Alpha to Loadout 1")
+    check(A.SetLoadoutWishlist(2, 7, candB), "5c: assign Beta to Loadout 2")
+    H.perks.serverActiveSlot = 1; H.Notify(); A.Poll()
+    local wl1 = A.Wishlist()
+    check(wl1 and wl1.name == "Alpha" and wl1.entries[1].orBetter == true,
+        "5c: Loadout 1 (Alpha) keeps Or better after reselect")
+    H.perks.serverActiveSlot = 2; H.Notify(); A.Poll()
+    local wl2 = A.Wishlist()
+    check(wl2 and wl2.name == "Beta" and wl2.entries[1].orBetter == nil,
+        "5c: Loadout 2 (Beta) stays Exact after reselect")
+
+    -- Reload simulation (fresh world booted with persisted NexusDB) with BOTH mirrors AND with Beta mirror missing!
+    local savedDB = H.Clone(NexusDB)
+    local function ReloadAndCheck(includeBeta, tag)
+        local Hr, Ar = FreshWorld(savedDB)
+        SeedServerSlots(Hr, includeBeta)
+        Ar.Poll()
+        Hr.perks.serverActiveSlot = 1; Hr.Notify(); Ar.Poll()
+        local r1 = Ar.Wishlist()
+        check(r1 and r1.name == "Alpha" and r1.entries[1].orBetter == true,
+            tag .. ": Alpha keeps Or better after reload")
+        Hr.perks.serverActiveSlot = 2; Hr.Notify(); Ar.Poll()
+        local r2 = Ar.Wishlist()
+        check(r2 and r2.entries[1].orBetter == nil,
+            tag .. ": Beta stays Exact after reload (never inherits Alpha)")
+        local WMr = Nexus.WishlistModel.New()
+        local Ctrlr = Nexus.WishlistInternals.Controller.New({model = WMr, store = Nexus.Store})
+        Ctrlr.Initialize(Ar)
+        local cA = assert(FindCandidate(Ar, "Alpha", 6))
+        assert(Ctrlr.BeginWishlist(cA))
+        check(Ctrlr.HasOrBetter(), tag .. ": reopening Alpha after reload keeps Or better")
+        if includeBeta then
+            local cB = assert(FindCandidate(Ar, "Beta", 7))
+            assert(Ctrlr.BeginWishlist(cB))
+            check(not Ctrlr.HasOrBetter(), tag .. ": reopening Beta after reload stays Exact")
+        end
+        return Hr, Ar, WMr, Ctrlr
+    end
+
+    ReloadAndCheck(true, "5d-both-mirrors")
+    local Hr, Ar, _, Ctrlr = ReloadAndCheck(false, "5d-beta-mirror-absent")
+    SeedServerSlots(Hr, true); Ar.Poll()
+
+    -- Switching Alpha back to Exact (including when Loadout 1 stored orBetterIds directly) MUST persist!
+    assert(Ar.SetLoadoutWishlistIdentity(1, "Alpha", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    check(Ar.RememberWishlistOrBetter(echoes, "Alpha", {}, 6), "5e: switch Alpha back to Exact")
+    Hr.perks.serverActiveSlot = 1; Hr.Notify(); Ar.Poll()
+    local wlAfterClear = Ar.Wishlist()
+    check(wlAfterClear and wlAfterClear.entries[1].orBetter == nil,
+        "5e: Loadout 1 (Alpha) immediately reflects Exact after clearing")
+    local cA2 = assert(FindCandidate(Ar, "Alpha", 6))
+    assert(Ctrlr.BeginWishlist(cA2))
+    check(not Ctrlr.HasOrBetter(), "5e: reopening Alpha after switching to Exact stays Exact")
+    check(Ar.SetLoadoutWishlist(1, 6, cA2), "5e: reselecting Alpha keeps Exact")
+
+    -- Reload after switching Alpha back to Exact:
+    local savedExactDB = Hr.Clone(NexusDB)
+    local He, Ae = FreshWorld(savedExactDB)
+    SeedServerSlots(He, true); Ae.Poll()
+    He.perks.serverActiveSlot = 1; He.Notify(); Ae.Poll()
+    local wlReloadExact = Ae.Wishlist()
+    check(wlReloadExact and wlReloadExact.entries[1].orBetter == nil,
+        "5e: Alpha stays Exact across reload")
+    -- And switching Alpha back to Exact via SetLoadoutWishlistIdentity also clears stale wishlistOrBetter:
+    assert(Ae.RememberWishlistOrBetter(echoes, "Alpha", {90010}, 6))
+    assert(Ae.SetLoadoutWishlistIdentity(1, "Alpha", echoes))
+    He.perks.serverActiveSlot = 1; He.Notify(); Ae.Poll()
+    local wlIdExact = Ae.Wishlist()
+    check(wlIdExact and wlIdExact.entries[1].orBetter == nil,
+        "5e: SetLoadoutWishlistIdentity with Exact clears stale wishlistOrBetter for Alpha")
+
+    -- Same-name, different-slot isolation: slot 6 "Twin" = Or better, slot 7 "Twin" = Exact
+    local Ht, At = FreshWorld()
+    Ht.perks.serverActiveSlot = 1
+    Ht.perks.serverBuildSlots = {
+        [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+        [6] = {name = "Twin", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        [7] = {name = "Twin", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+    }
+    Ht.Notify(); At.Poll()
+    check(At.RememberWishlistOrBetter(echoes, "Twin", {90010}, 6), "5f: remember slot 6 Twin Or better")
+    local WMt = Nexus.WishlistModel.New()
+    local Ctrlt = Nexus.WishlistInternals.Controller.New({model = WMt, store = Nexus.Store})
+    Ctrlt.Initialize(At)
+    assert(Ctrlt.BeginWishlist(assert(FindCandidate(At, "Twin", 6))))
+    check(Ctrlt.HasOrBetter(), "5f: slot 6 Twin keeps Or better")
+    assert(Ctrlt.BeginWishlist(assert(FindCandidate(At, "Twin", 7))))
+    check(not Ctrlt.HasOrBetter(), "5f: slot 7 Twin stays Exact despite identical name and content")
+end
+
+------------------------------------------------------------------------
+-- 6. Regression (Review #3): Allocate owned copies ONCE, with locked
+--    Exact first, across regular rolling, Orb progress/sources/Auto,
+--    and HUD progress + extra-copy (shed) display.
+------------------------------------------------------------------------
+do
+    local H, A = FreshWorld()
+    local Model = Nexus.Model
+    local Strategy = Nexus.Strategy
+    local EchoWeaver = Nexus.EchoWeaver
+    local OrbPolicy = Nexus.OrbPolicy
+    local M = Nexus.OrbAuto
+    local MainVM = Nexus.MainInternals.ViewModel.New({
+        model = Model,
+        ratchet = Nexus.Ratchet,
+        wishlistModel = Nexus.WishlistModel.New(),
+        qualityName = function(q) return ({"Common", "Uncommon", "Rare", "Epic", "Legendary"})[(tonumber(q) or 0) + 1] or "?" end,
+        qualityLabel = function(q) return ({"Common", "Uncommon", "Rare", "Epic", "Legendary"})[(tonumber(q) or 0) + 1] or "?" end,
+    })
+    local cat = A.Catalog()
+    local fam = cat.familyOf[90010]
+
+    local inlineEntries = {
+        {spellId = 90012, quality = 2, stacks = 1, family = fam, locked = true},
+        {spellId = 90010, quality = 0, stacks = 1, family = fam, locked = false, orBetter = true},
+    }
+    local wlInline = {
+        name = "Locked Plus Flex",
+        entries = inlineEntries,
+        byFamily = {
+            [fam] = {
+                targetStacks = 2, wishedQuality = 0, spellId = 90010,
+                qualityTiers = {{q = 0, n = 1, spellId = 90010}, {q = 2, n = 1, spellId = 90012}},
+            },
+        },
+    }
+    local planInline = Strategy.Compile(cat, wlInline, {})
+    local wlDesignForm = {
+        name = "Locked Plus Flex (Design)",
+        entries = {
+            {spellId = 90010, quality = 0, stacks = 1, family = fam, locked = false, orBetter = true},
+        },
+        byFamily = wlInline.byFamily,
+    }
+    local designTargets = {[90012] = 1}
+    local orbCatalog = {
+        [90010] = {spellId = 90010, name = "Quick Hands", quality = 0, maxStack = 3, group = "g:9001", available = true},
+        [90011] = {spellId = 90011, name = "Quick Hands", quality = 1, maxStack = 3, group = "g:9001", available = true},
+        [90012] = {spellId = 90012, name = "Quick Hands", quality = 2, maxStack = 3, group = "g:9001", available = true},
+        [90030] = {spellId = 90030, name = "Disposable Source", quality = 0, maxStack = 4, group = "g:9003", available = true},
+    }
+    local orbTargets = OrbPolicy.Normalize(inlineEntries)
+    local noLocked = {synced = true, bySpell = {}, byFamily = {}, occupied = 0, records = {}}
+
+    -- 6a. ONE owned Rare (0 locked owned): reserved for locked Rare; flexible Common stays UNMET everywhere!
+    local owned1Rare = {synced = true, bySpell = {[90012] = 1}, byFamily = {[fam] = 1}}
+    for _, mode in ipairs({"released", "adaptive"}) do
+        local dec = EchoWeaver.DecideNexus({
+            plan = planInline, catalog = cat, owned = owned1Rare, locked = noLocked,
+            horizon = 10, charges = {trustworthy = true, banish = 0, freeze = 0, reroll = 2},
+            rollingPolicy = mode,
+            board = {cards = {
+                {spellId = 90012, quality = 2},
+                {spellId = 90031, quality = 0},
+                {spellId = 90032, quality = 1},
+            }},
+        })
+        check(dec.type == "take" and dec.spellId == 90012 and dec.outstanding == 1,
+            "6a EchoWeaver (" .. mode .. "): 1 Rare reserved for locked Rare; Common orBetter remains unmet")
+    end
+
+    local sOrb1 = {granted = {["90012:2"] = 1, ["90030:0"] = 1}, locked = {}, catalog = orbCatalog}
+    local op1 = OrbPolicy.Progress(orbTargets, sOrb1)
+    check(op1.permanentMissing == 1 and op1.rolledMissing == 1,
+        "6a OrbPolicy.Progress: 1 Rare reserved for locked Rare; flexible Common stays missing")
+    local src1 = OrbPolicy.Sources(orbTargets, sOrb1)
+    check(#src1 == 1 and src1[1].spellId == 90030,
+        "6a OrbPolicy.Sources: reserved Rare is NOT offered as surplus source")
+
+    local m1 = Model.WishlistEntryProgress(inlineEntries, owned1Rare, noLocked, cat)
+    check(m1.lockedHave == 0 and m1.ordinaryHave == 0 and m1.ordinaryWant == 1 and m1.reservedBySpell[90012] == 1,
+        "6a Model.WishlistEntryProgress: 1 Rare reserved for locked Rare; flexible Common stays 0/1")
+
+    local hud1Inline = MainVM.BuildProgress({
+        plan = planInline, owned = owned1Rare, catalog = cat, wishlist = wlInline, lockedOwned = noLocked,
+    })
+    check(hud1Inline.owned == 0 and hud1Inline.total == 1 and #hud1Inline.missing == 1 and #hud1Inline.shed == 0,
+        "6a MainViewModel (inline): 0/1 rolled progress and 0 extra copies with 1 Rare")
+    local hud1Design = MainVM.BuildProgress({
+        plan = planInline, owned = owned1Rare, catalog = cat, wishlist = wlDesignForm,
+        lockedOwned = noLocked, designTargets = designTargets,
+    })
+    check(hud1Design.owned == 0 and hud1Design.total == 1 and #hud1Design.missing == 1 and #hud1Design.shed == 0,
+        "6a MainViewModel (designTargets): 0/1 rolled progress and 0 extra copies with 1 Rare")
+
+    -- OrbAuto MUST NOT declare the Wishlist full with 1 owned Rare!
+    H.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H.locked = {}
+    H.Notify(); A.Poll()
+    assert(A.SetFirstLoadoutWishlistIdentity("Locked Plus Flex Auto", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }, {[90012] = 1}))
+    local can1, why1 = M.CanStart()
+    check(can1 == true, "6a OrbAuto.CanStart: does NOT declare Wishlist full with 1 Rare (" .. tostring(why1) .. ")")
+
+    -- 6b. TWO owned Rares (0 locked owned): both targets count; NEITHER Rare is extra or a source!
+    local owned2Rare = {synced = true, bySpell = {[90012] = 2}, byFamily = {[fam] = 2}}
+    for _, mode in ipairs({"released", "adaptive"}) do
+        local dec = EchoWeaver.DecideNexus({
+            plan = planInline, catalog = cat, owned = owned2Rare, locked = noLocked,
+            horizon = 10, charges = {trustworthy = true, banish = 0, freeze = 0, reroll = 2},
+            rollingPolicy = mode,
+            board = {cards = {
+                {spellId = 90012, quality = 2},
+                {spellId = 90031, quality = 0},
+                {spellId = 90032, quality = 1},
+            }},
+        })
+        check(dec.outstanding == 0,
+            "6b EchoWeaver (" .. mode .. "): 2 Rares satisfy both locked Rare reservation and flexible Common")
+    end
+
+    local sOrb2 = {granted = {["90012:2"] = 2, ["90030:0"] = 1}, locked = {}, catalog = orbCatalog}
+    local op2 = OrbPolicy.Progress(orbTargets, sOrb2)
+    check(op2.permanentMissing == 1 and op2.rolledMissing == 0,
+        "6b OrbPolicy.Progress: 2 Rares satisfy flexible Common while reserving 1st for locked Rare")
+    local src2 = OrbPolicy.Sources(orbTargets, sOrb2)
+    check(#src2 == 1 and src2[1].spellId == 90030,
+        "6b OrbPolicy.Sources: NEITHER of the 2 reserved Rares is offered as surplus source")
+
+    local m2 = Model.WishlistEntryProgress(inlineEntries, owned2Rare, noLocked, cat)
+    check(m2.lockedHave == 0 and m2.ordinaryHave == 1 and m2.ordinaryWant == 1 and m2.reservedBySpell[90012] == 2,
+        "6b Model.WishlistEntryProgress: 2 Rares satisfy flexible Common and reserve both copies")
+
+    local hud2Inline = MainVM.BuildProgress({
+        plan = planInline, owned = owned2Rare, catalog = cat, wishlist = wlInline, lockedOwned = noLocked,
+    })
+    check(hud2Inline.owned == 1 and hud2Inline.total == 1 and #hud2Inline.missing == 0 and #hud2Inline.shed == 0,
+        "6b MainViewModel (inline): 1/1 rolled progress and 0 extra copies with 2 Rares")
+    local hud2Design = MainVM.BuildProgress({
+        plan = planInline, owned = owned2Rare, catalog = cat, wishlist = wlDesignForm,
+        lockedOwned = noLocked, designTargets = designTargets,
+    })
+    check(hud2Design.owned == 1 and hud2Design.total == 1 and #hud2Design.missing == 0 and #hud2Design.shed == 0,
+        "6b MainViewModel (designTargets): 1/1 rolled progress and 0 extra copies with 2 Rares")
+
+    -- OrbAuto declares rolled targets complete with 2 owned Rares (0 Orbs needed):
+    H.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}, {spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H.Notify(); A.Poll()
+    local can2, why2 = M.CanStart()
+    check(not can2 and tostring(why2):find("complete", 1, true),
+        "6b OrbAuto.CanStart: declares rolled targets complete with 2 Rares")
+
+    -- 6c. THREE owned Rares (0 locked owned): 3rd Rare IS extra / surplus!
+    local owned3Rare = {synced = true, bySpell = {[90012] = 3}, byFamily = {[fam] = 3}}
+    local sOrb3 = {granted = {["90012:2"] = 3}, locked = {}, catalog = orbCatalog}
+    local src3 = OrbPolicy.Sources(orbTargets, sOrb3)
+    check(#src3 == 1 and src3[1].spellId == 90012 and src3[1].excess == 1,
+        "6c OrbPolicy.Sources: 3rd Rare has excess=1 (no double-counting of locked reservation)")
+    local hud3Design = MainVM.BuildProgress({
+        plan = planInline, owned = owned3Rare, catalog = cat, wishlist = wlDesignForm,
+        lockedOwned = noLocked, designTargets = designTargets,
+    })
+    check(#hud3Design.shed == 1, "6c MainViewModel: 3rd Rare is shown as 1 extra copy")
 end
 
 print("PER_ECHO_OR_BETTER_OK checks=" .. tostring(checks))

@@ -69,6 +69,20 @@ function P.Progress(targets,s)
         allocated[i]=allocated[i]+take
         result.reserved[k]=(result.reserved[k] or 0)+take
     end
+    -- Pass 0: unmet permanent (locked) targets reserve exact granted copies first,
+    -- so rolled targets cannot count a copy reserved for locking. Permanent
+    -- progress itself still counts locked ownership only (allocated[i]).
+    for i,t in ipairs(targets or {}) do
+        if t.role=="permanent" then
+            local unmet=t.copies-allocated[i]
+            local avail=pool[t.key] or 0
+            if unmet>0 and avail>0 then
+                local take=math.min(unmet,avail)
+                pool[t.key]=avail-take
+                result.reserved[t.key]=(result.reserved[t.key] or 0)+take
+            end
+        end
+    end
     -- Pass 1: exact rolled targets first.
     for _,i in ipairs(exactIdx) do allocate(i,targets[i].key) end
     -- Pass 2: "or better" rolled targets from their own exact rarity next.
@@ -112,14 +126,6 @@ function P.Sources(targets,s,excluded)
     local progress=P.Progress(targets,s)
     local needed,groups,qualities={},{},{}
     for k,n in pairs(progress.reserved or {}) do needed[k]=(needed[k] or 0)+n end
-    for _,t in ipairs(targets or {}) do
-        if t.role=="permanent" then
-            -- A granted copy reserved for a future permanent slot is not also a
-            -- rolled target copy. Only existing exact permanent ownership offsets it.
-            local reserve=math.max(0,t.copies-((s.locked or {})[t.key] or 0))
-            needed[t.key]=(needed[t.key] or 0)+reserve
-        end
-    end
     for k,count in pairs(s.granted or {}) do
         local id,q=k:match("^(%d+):(%d+)$");id,q=tonumber(id),tonumber(q)
         local row=s.catalog[id]

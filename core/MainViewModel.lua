@@ -180,7 +180,7 @@ function ViewModel.New(options)
         end
         if (explicitRoles or hasOrBetter) and Model
             and type(Model.WishlistEntryProgress) == "function" then
-            local exact = Model.WishlistEntryProgress(entries, owned, trustedLocked, catalog)
+            local exact = Model.WishlistEntryProgress(entries, owned, trustedLocked, catalog, targetEntries)
             local missingBySpell, lockMissingBySpell = {}, {}
             for _, row in ipairs(exact.rows) do
                 if row.primary and row.locked then

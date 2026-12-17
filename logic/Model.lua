@@ -506,7 +506,7 @@ end
 -- Ordinary targets satisfy exact targets first, count each owned stack at most
 -- once, and let "or better" Common/Uncommon targets accept higher rarities of
 -- the same Echo family up to Rare.
-function Model.WishlistEntryProgress(entries, owned, lockedOwned, catalog)
+function Model.WishlistEntryProgress(entries, owned, lockedOwned, catalog, extraLocked)
     entries = type(entries) == "table" and entries or {}
     local ordinaryBySpell = type(owned) == "table"
         and type(owned.bySpell) == "table" and owned.bySpell or {}
@@ -595,7 +595,65 @@ function Model.WishlistEntryProgress(entries, owned, lockedOwned, catalog)
         return (a.spellId or 0) < (b.spellId or 0)
     end)
 
+    -- Locked targets always match exact locked ownership only, and any unmet
+    -- locked target reserves exact ordinary copies first (Pass 0) so no
+    -- ordinary target (exact or "or better") can double-count that copy.
+    local lockedWantBySpell, lockedOrder = {}, {}
+    local function addLockedWant(spellId, want)
+        if not spellId or want <= 0 then return end
+        if lockedWantBySpell[spellId] == nil then lockedOrder[#lockedOrder + 1] = spellId end
+        lockedWantBySpell[spellId] = (lockedWantBySpell[spellId] or 0) + want
+    end
+    for _, group in ipairs(lockedGroups) do
+        local available = group.spellId and NonNegativeCount(
+            lockedBySpell[group.spellId] ~= nil and lockedBySpell[group.spellId]
+                or lockedBySpell[tostring(group.spellId)]) or 0
+        group.have = math.min(group.want, available)
+        addLockedWant(group.spellId, group.want)
+    end
+    if type(extraLocked) == "table" then
+        local extraWant = {}
+        if #extraLocked > 0 then
+            for _, item in ipairs(extraLocked) do
+                if type(item) == "table" then
+                    local id = tonumber(item.spellId)
+                    local copies = NonNegativeCount(item.copies or item.stacks)
+                    if id and id > 0 and id == math.floor(id) and copies > 0 then
+                        extraWant[id] = (extraWant[id] or 0) + copies
+                    end
+                end
+            end
+        else
+            for rawId, rawCopies in pairs(extraLocked) do
+                local id = tonumber(rawId)
+                local copies = NonNegativeCount(rawCopies)
+                if id and id > 0 and id == math.floor(id) and copies > 0 then
+                    extraWant[id] = (extraWant[id] or 0) + copies
+                end
+            end
+        end
+        for id, copies in pairs(extraWant) do
+            local existing = lockedWantBySpell[id] or 0
+            if copies > existing then addLockedWant(id, copies - existing) end
+        end
+    end
+    table.sort(lockedOrder)
+
     local reserved = out.reservedBySpell
+    -- Pass 0: unmet locked targets reserve exact ordinary copies first.
+    for _, spellId in ipairs(lockedOrder) do
+        local want = lockedWantBySpell[spellId] or 0
+        local lockedHave = NonNegativeCount(
+            lockedBySpell[spellId] ~= nil and lockedBySpell[spellId]
+                or lockedBySpell[tostring(spellId)])
+        local unmet = math.max(0, want - lockedHave)
+        local avail = pool[spellId] or 0
+        if unmet > 0 and avail > 0 then
+            local take = math.min(unmet, avail)
+            pool[spellId] = avail - take
+            reserved[spellId] = (reserved[spellId] or 0) + take
+        end
+    end
     local function AllocateFrom(group, spellId)
         local avail = spellId and pool[spellId] or 0
         local need = group.want - group.have
@@ -641,14 +699,6 @@ function Model.WishlistEntryProgress(entries, owned, lockedOwned, catalog)
                 end
             end
         end
-    end
-
-    -- Locked targets always match exact locked ownership only.
-    for _, group in ipairs(lockedGroups) do
-        local available = group.spellId and NonNegativeCount(
-            lockedBySpell[group.spellId] ~= nil and lockedBySpell[group.spellId]
-                or lockedBySpell[tostring(group.spellId)]) or 0
-        group.have = math.min(group.want, available)
     end
 
     for _, group in pairs(groups) do

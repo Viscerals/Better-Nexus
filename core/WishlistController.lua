@@ -1281,7 +1281,7 @@ function Controller.New(options)
         return state.pickOffset
     end
 
-    function M.LoadPendingEchoes(echoes, trustOrder, designTargets, orBetterIds, wishlistName)
+    function M.LoadPendingEchoes(echoes, trustOrder, designTargets, orBetterIds, wishlistName, wishlistSlot, orBetterResolved)
         if trustOrder == nil then trustOrder = true end
         -- A loaded list replaces the draft a save result described.
         state.saveResult = nil
@@ -1353,9 +1353,9 @@ function Controller.New(options)
         state.pendingLock = withCommitted.pendingLock
         state.fulfilledDraftTargets = withCommitted.fulfilledTargets
         local resolvedOrBetter = type(orBetterIds) == "table" and orBetterIds or nil
-        if resolvedOrBetter == nil and wishlistName ~= nil and Adapter
+        if resolvedOrBetter == nil and orBetterResolved ~= true and wishlistName ~= nil and Adapter
             and type(Adapter.WishlistOrBetter) == "function" then
-            resolvedOrBetter = Adapter.WishlistOrBetter(echoes, wishlistName)
+            resolvedOrBetter = Adapter.WishlistOrBetter(echoes, wishlistName, wishlistSlot)
         end
         if type(resolvedOrBetter) == "table" and #resolvedOrBetter > 0 then
             local obSet = {}
@@ -1381,7 +1381,8 @@ function Controller.New(options)
         local wishlist = Adapter and Adapter.Wishlist and Adapter.Wishlist()
         if wishlist then
             M.LoadPendingEchoes(wishlist.entries or {}, false,
-                wishlist.designTargets, wishlist.orBetterIds, wishlist.name)
+                wishlist.designTargets, wishlist.orBetterIds, wishlist.name,
+                wishlist.slot, wishlist.orBetterResolved)
         end
         if not wishlist then TouchPresentation() end
         return wishlist ~= nil
@@ -1817,7 +1818,8 @@ function Controller.New(options)
             end
         end
         M.LoadPendingEchoes(wishlist.echoes or {}, false,
-            wishlist.designTargets, wishlist.orBetterIds, wishlist.name)
+            wishlist.designTargets, wishlist.orBetterIds, wishlist.name,
+            wishlist.slot, wishlist.orBetterResolved)
         NoteDraftSaved()
         return true
     end
@@ -2957,7 +2959,9 @@ function Controller.New(options)
             local orBetterSet = {}
             for i = 1, #orBetterIds do orBetterSet[orBetterIds[i]] = true end
             if Adapter and type(Adapter.RememberWishlistOrBetter) == "function" then
-                Adapter.RememberWishlistOrBetter(echoes, name, orBetterIds)
+                local saveSlot = tonumber(slot)
+                Adapter.RememberWishlistOrBetter(echoes, name, orBetterIds,
+                    saveSlot and saveSlot > 0 and saveSlot or nil)
             end
             -- Accepted by the Store, but kept only for this session when saved
             -- data cannot be written now: said, never shown as saved for good.
