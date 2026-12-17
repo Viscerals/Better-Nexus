@@ -105,10 +105,12 @@ function M.Compile(catalog, wishlist, settings)
 
     -- requestedCounts: every requested copy of an exact Echo, both roles.
     -- lockedRequestedCounts: the copies of it that are LOCKED targets.
+    -- orBetterRequestedCounts: ordinary Common/Uncommon copies opting into
+    --   "or better" matching (up to Rare). Locked targets are never included.
     -- explicitRoles: the plan's own rows state roles, so a current lock may
     -- cover only its locked targets, not its ordinary ones.
     -- An untyped (legacy) plan keeps its established reading.
-    local requestedCounts, lockedRequestedCounts = {}, {}
+    local requestedCounts, lockedRequestedCounts, orBetterRequestedCounts = {}, {}, {}
     local explicitRoles = false
     for _, entry in ipairs(wishlist and wishlist.entries or {}) do
         if type(entry) == "table" then
@@ -118,6 +120,12 @@ function M.Compile(catalog, wishlist, settings)
                 requestedCounts[id] = (requestedCounts[id] or 0) + count
                 if entry.locked == true then
                     lockedRequestedCounts[id] = (lockedRequestedCounts[id] or 0) + count
+                elseif entry.orBetter == true then
+                    local q = tonumber(entry.quality)
+                    if q == nil and rows[id] then q = tonumber(rows[id].quality) end
+                    if q == 0 or q == 1 then
+                        orBetterRequestedCounts[id] = (orBetterRequestedCounts[id] or 0) + count
+                    end
                 end
                 -- The same rule the HUD applies to the plan's own rows: any
                 -- stated role makes the plan explicit. Rows appended from the
@@ -134,6 +142,7 @@ function M.Compile(catalog, wishlist, settings)
     return {
         requestedCounts = requestedCounts,
         lockedRequestedCounts = lockedRequestedCounts,
+        orBetterRequestedCounts = orBetterRequestedCounts,
         explicitRoles = explicitRoles,
         targets = byFamily,
         wishedFamilies = wishedFamilies,

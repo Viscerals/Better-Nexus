@@ -1677,7 +1677,7 @@ local function CommandProgress(showMissing)
     end
     local plan = Strategy.Compile(catalog,
         WishlistWithLockTargets(wishlist, catalog), Store.Settings())
-    local have, total, missing = WishlistProgress(plan, owned, catalog)
+    local have, total, missing = WishlistProgress(plan, owned, catalog, nil, wishlist)
     local percent = (total > 0) and math.floor(have / total * 100 + 0.5) or 0
     -- The coloured have/total pair is a code-owned slot.
     SayFormat("command.chat.progress_this_run",

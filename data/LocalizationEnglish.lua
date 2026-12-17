@@ -4357,4 +4357,11 @@ Nexus.LocalizationEnglish = {
     ["help.body.topic_orbs_stop"] = "Press Stop to end a run. Closing the window doesn't stop it.",
     ["help.body.sharing_sync_on_request"] = "With Load Community Builds only when I ask on, logging in joins no channel and sends nothing. Loading Community Builds turns on the requests that discover other players' builds. Confirming a Share can join the channel and send your listing even while Community Builds are not loaded.",
     ["library.error.share_min_echoes"] = "a build needs at least 31 Echoes to be shared",
+    ["editor.button.match_exact"] = "Exact",
+    ["editor.button.match_or_better"] = "Or better",
+    ["editor.tooltip.or_better_heading"] = "Rarity matching",
+    ["editor.tooltip.or_better_common_body"] = "Exact matches only Common. Or better accepts Common, Uncommon, or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+    ["editor.tooltip.or_better_uncommon_body"] = "Exact matches only Uncommon. Or better accepts Uncommon or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+    ["wishlist.status.export_or_better_omitted"] = "Local 'or better' choices are not included in exported codes; imported copies use exact rarities",
+    ["library.status.share_or_better_omitted"] = "Local 'or better' choices are not included when sharing; shared builds use exact rarities.",
 }

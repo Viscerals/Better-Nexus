@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4296,
+    "declaredKeys": 4303,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -55031,6 +55031,62 @@
       "consumer": "core/CommunityController.lua REASON_KEYS (Share Build, Saved Build Share, Update from Wishlist)",
       "familySurface": "share minimum: the one refusal text of a Share below 31 ordinary Echo copies; family coverage PENDING review",
       "cohort": "fullui:share_minimum"
+    },
+    {
+      "key": "editor.button.match_exact",
+      "kind": "text",
+      "english": "Exact",
+      "cohort": "fullui:or_better",
+      "meaning": "Short toggle button label on a Wishlist editor row when the Echo matches only its exact rarity.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.button.match_or_better",
+      "kind": "text",
+      "english": "Or better",
+      "cohort": "fullui:or_better",
+      "meaning": "Short toggle button label on a Wishlist editor row when a Common or Uncommon Echo accepts higher rarities up to Rare.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_heading",
+      "kind": "text",
+      "english": "Rarity matching",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip heading for the per-Echo Exact / Or better button in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_common_body",
+      "kind": "text",
+      "english": "Exact matches only Common. Or better accepts Common, Uncommon, or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip body explaining Exact vs Or better for a Common Echo in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_uncommon_body",
+      "kind": "text",
+      "english": "Exact matches only Uncommon. Or better accepts Uncommon or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip body explaining Exact vs Or better for an Uncommon Echo in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "wishlist.status.export_or_better_omitted",
+      "kind": "text",
+      "english": "Local 'or better' choices are not included in exported codes; imported copies use exact rarities",
+      "cohort": "fullui:or_better",
+      "meaning": "Notice shown in the Wishlist Export popup and chat when exporting a Wishlist that uses local per-Echo or-better matching.",
+      "placeholders": []
+    },
+    {
+      "key": "library.status.share_or_better_omitted",
+      "kind": "text",
+      "english": "Local 'or better' choices are not included when sharing; shared builds use exact rarities.",
+      "cohort": "fullui:or_better",
+      "meaning": "Notice shown in the Community Share preview and edit chat when sharing a Wishlist that uses local per-Echo or-better matching.",
+      "placeholders": []
     }
   ],
   "currentAdoption": {
@@ -57327,7 +57383,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4296,
+    "totalKeys": 4303,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

@@ -608,11 +608,16 @@ function Controller.New(options)
 
     local function CurrentDraftToken()
         local ordinary, locked = {}, {}
+        local orBetterSet = {}
+        for _, id in ipairs(DraftModel.OrBetterSpellIds(state.pending)) do
+            orBetterSet[id] = true
+        end
         for _, echo in ipairs(DraftModel.CanonicalEchoes(state.pending)) do
             ordinary[#ordinary + 1] = table.concat({
                 tostring(echo.spellId or 0),
                 tostring(echo.quality or 0),
                 tostring(echo.stacks or 1),
+                orBetterSet[echo.spellId] and "ob" or "",
             }, ":")
         end
         local function AddLockedToken(id, copies, replaces)
@@ -1276,7 +1281,7 @@ function Controller.New(options)
         return state.pickOffset
     end
 
-    function M.LoadPendingEchoes(echoes, trustOrder, designTargets)
+    function M.LoadPendingEchoes(echoes, trustOrder, designTargets, orBetterIds, wishlistName)
         if trustOrder == nil then trustOrder = true end
         -- A loaded list replaces the draft a save result described.
         state.saveResult = nil
@@ -1347,6 +1352,25 @@ function Controller.New(options)
         state.pending = withCommitted.pending
         state.pendingLock = withCommitted.pendingLock
         state.fulfilledDraftTargets = withCommitted.fulfilledTargets
+        local resolvedOrBetter = type(orBetterIds) == "table" and orBetterIds or nil
+        if resolvedOrBetter == nil and wishlistName ~= nil and Adapter
+            and type(Adapter.WishlistOrBetter) == "function" then
+            resolvedOrBetter = Adapter.WishlistOrBetter(echoes, wishlistName)
+        end
+        if type(resolvedOrBetter) == "table" and #resolvedOrBetter > 0 then
+            local obSet = {}
+            for i = 1, #resolvedOrBetter do
+                local id = tonumber(resolvedOrBetter[i])
+                if id then obSet[id] = true end
+            end
+            for _, row in pairs(state.pending) do
+                if type(row) == "table" and not row.lockIntent
+                    and (row.quality == 0 or row.quality == 1)
+                    and obSet[tonumber(row.spellId)] then
+                    row.orBetter = true
+                end
+            end
+        end
         TouchPresentation()
         return true
     end
@@ -1355,7 +1379,10 @@ function Controller.New(options)
         if state.pendingSeeded then return false end
         state.pendingSeeded = true
         local wishlist = Adapter and Adapter.Wishlist and Adapter.Wishlist()
-        if wishlist then M.LoadPendingEchoes(wishlist.entries or {}, false,wishlist.designTargets) end
+        if wishlist then
+            M.LoadPendingEchoes(wishlist.entries or {}, false,
+                wishlist.designTargets, wishlist.orBetterIds, wishlist.name)
+        end
         if not wishlist then TouchPresentation() end
         return wishlist ~= nil
     end
@@ -1451,6 +1478,20 @@ function Controller.New(options)
         RetireResultIfEdited(before)
         TouchPresentation()
         return outcome
+    end
+
+    function M.ToggleOrBetter(rowKey)
+        local before = ResultDraftToken()
+        local nextPending, outcome = DraftModel.ToggleOrBetter(state.pending, rowKey)
+        if outcome ~= "toggled" then return outcome end
+        state.pending = nextPending
+        RetireResultIfEdited(before)
+        TouchPresentation()
+        return outcome
+    end
+
+    function M.HasOrBetter()
+        return #DraftModel.OrBetterSpellIds(state.pending) > 0
     end
 
     function M.AssignLockSlot(data)
@@ -1775,7 +1816,8 @@ function Controller.New(options)
                 state.editingContext.slotContradicted = true
             end
         end
-        M.LoadPendingEchoes(wishlist.echoes or {}, false,wishlist.designTargets)
+        M.LoadPendingEchoes(wishlist.echoes or {}, false,
+            wishlist.designTargets, wishlist.orBetterIds, wishlist.name)
         NoteDraftSaved()
         return true
     end
@@ -2078,11 +2120,18 @@ function Controller.New(options)
             and Adapter.Catalog and Adapter.Catalog() or nil
         local planned = DraftModel.ExportEntries(state.pending, state.pendingLock,
             {}, catalog, state.fulfilledDraftTargets)
+        local L = Nexus.Localization
+        local orBetterNote = M.HasOrBetter()
+            and L.Text("wishlist.status.export_or_better_omitted") or nil
+        local function CombineNotes(first, second)
+            if first and second then return first .. ". " .. second end
+            return first or second
+        end
         -- A design may intentionally differ from current permanent ownership.
         -- Do not append unrelated owned locks to its explicit target set: that
         -- corrupts the exported role split (and can exceed the six-copy limit).
         for _, echo in ipairs(planned) do
-            if echo.locked == true then return planned end
+            if echo.locked == true then return planned, orBetterNote end
         end
         -- A plan without locked targets carries the current locked Echoes as
         -- its locked rows only while their copies fit the six locked target
@@ -2093,12 +2142,12 @@ function Controller.New(options)
         if held > MAX_LOCK_SLOTS then
             -- Display only (the export dialog's prompt and its chat line):
             -- the reviewed seam's text, looked up now.
-            local L = Nexus.Localization
-            return planned, (L.Format("wishlist.status.export_locked_excess",
-                {held = L.Count(held), max = L.Count(MAX_LOCK_SLOTS)}))
+            local excessNote = L.Format("wishlist.status.export_locked_excess",
+                {held = L.Count(held), max = L.Count(MAX_LOCK_SLOTS)})
+            return planned, CombineNotes(excessNote, orBetterNote)
         end
         return DraftModel.ExportEntries(state.pending, state.pendingLock,
-            lockedBySpell, catalog, state.fulfilledDraftTargets)
+            lockedBySpell, catalog, state.fulfilledDraftTargets), orBetterNote
     end
 
     -- An exported code carries this name verbatim, and it is copied out of an
@@ -2904,6 +2953,12 @@ function Controller.New(options)
                 notify("|cffff6060Nexus:|r Wishlist uploaded, but local designed targets could not be saved. Your draft is preserved.")
                 return false, commitReason or "local_save_incomplete"
             end
+            local orBetterIds = DraftModel.OrBetterSpellIds(state.pending)
+            local orBetterSet = {}
+            for i = 1, #orBetterIds do orBetterSet[orBetterIds[i]] = true end
+            if Adapter and type(Adapter.RememberWishlistOrBetter) == "function" then
+                Adapter.RememberWishlistOrBetter(echoes, name, orBetterIds)
+            end
             -- Accepted by the Store, but kept only for this session when saved
             -- data cannot be written now: said, never shown as saved for good.
             trace.writeMode, trace.writeReason = SessionOnlyWrite()
@@ -2915,7 +2970,8 @@ function Controller.New(options)
             local recorded = {}
             for index, echo in ipairs(echoes) do
                 recorded[index] = {spellId=echo.spellId, quality=echo.quality,
-                    stacks=echo.stacks, locked=false}
+                    stacks=echo.stacks, locked=false,
+                    orBetter=orBetterSet[echo.spellId] or nil}
             end
             local associated, associationReason = true, nil
             local function KeptNotice()

@@ -278,7 +278,7 @@ local function init()
 end
 local function fingerprint(entries)
     local parts={}
-    for _,e in ipairs(entries or {}) do parts[#parts+1]=table.concat({e.spellId,e.quality,e.stacks or 1,e.locked==true and 1 or 0},":") end
+    for _,e in ipairs(entries or {}) do parts[#parts+1]=table.concat({e.spellId,e.quality,e.stacks or 1,e.locked==true and 1 or 0,e.orBetter==true and 1 or 0},":") end
     return table.concat(parts,",")
 end
 local function setState(state,reason) run.state=state;run.reason=reason end
@@ -632,7 +632,7 @@ local function sameContent(a,b)
     local function counts(entries)
         local out={}
         for _,e in ipairs(entries or {})do
-            local key=tostring(e.spellId)..":"..tostring(e.quality)..":"..tostring(e.locked==true)
+            local key=tostring(e.spellId)..":"..tostring(e.quality)..":"..tostring(e.locked==true)..":"..tostring(e.orBetter==true)
             out[key]=(out[key]or 0)+(tonumber(e.stacks)or 1)
         end
         return out

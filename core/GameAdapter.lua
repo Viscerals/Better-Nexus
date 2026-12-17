@@ -1632,7 +1632,10 @@ local function EchoesToWishlist(echoes, name, source, echoHasQuality, slot)
             -- own Import button (e.g. the game's native ImportEchoLoadout UI).
             entries[#entries + 1] = { spellId = id, quality = q,
                                       stacks = stacks, family = fam,
-                                      locked = LockState(e.locked) }
+                                      locked = LockState(e.locked),
+                                      orBetter = (LockState(e.locked) ~= true
+                                          and (q == 0 or q == 1)
+                                          and e.orBetter == true) or nil }
             local t = byFamily[fam]
             if not t then
                 byFamily[fam] = {
@@ -1938,10 +1941,159 @@ function WishlistRoles.Projection(candidate, echoes, source)
         stored=candidate.stored,
         assignmentId=candidate.assignmentId,
         designTargets=WishlistRoles.CopyDesign(candidate.designTargets),
+        orBetterIds=WishlistRoles.NormalizeOrBetter(candidate.orBetterIds, echoes),
         lockEvidenceVersion=WISHLIST_LOCK_EVIDENCE_VERSION,
         lockEvidenceStatus="authoritative",
         evidenceSource=WishlistRoles.IsLocal(source) and source or "user-confirmed",
     }
+end
+
+-- Local-only per-Echo "or better" choices. Stored as a flat sorted array of
+-- ordinary Common/Uncommon spell IDs inside assignment records and in a bounded
+-- character-local array (state.wishlistOrBetter, depth <= 4, no wide keys).
+function WishlistRoles.NormalizeOrBetter(ids, echoes)
+    local eligible = nil
+    local cat = type(echoes) == "table" and A.Catalog and A.Catalog() or nil
+    if type(echoes) == "table" then
+        eligible = {}
+        for _, e in ipairs(echoes) do
+            if type(e) == "table" and LockState(e.locked) ~= true then
+                local id = PositiveInteger(e.spellId)
+                if id then
+                    local row = cat and cat.rows and cat.rows[id]
+                    local q = row and NonNegativeInteger(row.quality)
+                    if q == nil then q = e.quality == nil and 0 or NonNegativeInteger(e.quality) end
+                    if q == 0 or q == 1 then eligible[id] = true end
+                end
+            end
+        end
+    end
+    local seen, out = {}, {}
+    local function add(rawId)
+        local id = PositiveInteger(rawId)
+        if not id or seen[id] or #out >= MAX_WISHLIST_ECHOES then return end
+        if eligible ~= nil and not eligible[id] then return end
+        seen[id] = true
+        out[#out + 1] = id
+    end
+    if type(ids) == "table" then
+        for _, rawId in ipairs(ids) do add(rawId) end
+    end
+    if type(echoes) == "table" then
+        for _, e in ipairs(echoes) do
+            if type(e) == "table" and e.orBetter == true and LockState(e.locked) ~= true then
+                add(e.spellId)
+            end
+        end
+    end
+    if #out == 0 then return nil end
+    table.sort(out)
+    return out
+end
+
+function WishlistRoles.OrBetterKey(ids)
+    if type(ids) ~= "table" or #ids == 0 then return "" end
+    local parts = {}
+    for i = 1, #ids do parts[i] = tostring(ids[i]) end
+    return table.concat(parts, ",")
+end
+
+function WishlistRoles.StoredOrBetter(echoes, name)
+    local key = WishlistIdentity(echoes)
+    if not key then return nil end
+    local character = Store and Store.State and Store.State()
+    local records = character and character.wishlistOrBetter
+    if type(records) ~= "table" or #records > WishlistRoles.MAX_RECORDS then return nil end
+    local wantName = tostring(name or "")
+    local uniqueIds, uniqueKey, conflict = nil, nil, false
+    for i = 1, #records do
+        local rec = records[i]
+        if type(rec) == "table" and rec.version == WishlistRoles.VERSION and rec.key == key then
+            local ids = WishlistRoles.NormalizeOrBetter(rec.spellIds, echoes)
+            if wantName ~= "" and tostring(rec.name or "") == wantName then
+                return ids
+            end
+            local sig = WishlistRoles.OrBetterKey(ids)
+            if uniqueKey == nil then
+                uniqueKey, uniqueIds = sig, ids
+            elseif uniqueKey ~= sig then
+                conflict = true
+            end
+        end
+    end
+    if not conflict then return uniqueIds end
+    return nil
+end
+
+function WishlistRoles.RememberOrBetter(echoes, name, spellIds)
+    if A.DIAGNOSTIC_PASSIVE then return false, "diagnostic mode is read-only" end
+    local key = WishlistIdentity(echoes)
+    if not key then return false, "Invalid Wishlist contents" end
+    local ids = WishlistRoles.NormalizeOrBetter(spellIds, echoes)
+    local storedName = tostring(name or "")
+    local character = Store and Store.State and Store.State()
+    if type(character) ~= "table" then return false, "Wishlist storage is unavailable" end
+    local old = character.wishlistOrBetter
+    if old ~= nil and type(old) ~= "table" then
+        return false, "Saved or-better choices are malformed; no data was replaced"
+    end
+    old = old or {}
+    local count, maxIndex = 0, 0
+    for k in pairs(old) do
+        if type(k) ~= "number" or k < 1 or k ~= math.floor(k) then
+            return false, "Saved or-better choices are malformed; no data was replaced"
+        end
+        count = count + 1; maxIndex = math.max(maxIndex, k)
+    end
+    if count ~= maxIndex or count > WishlistRoles.MAX_RECORDS then
+        return false, "Saved or-better choices are malformed; no data was replaced"
+    end
+    local matchIndex = nil
+    for i = 1, #old do
+        local rec = old[i]
+        if type(rec) == "table" and rec.key == key and tostring(rec.name or "") == storedName then
+            matchIndex = i; break
+        end
+    end
+    if not ids and not matchIndex then return true end
+    if not matchIndex and #old >= WishlistRoles.MAX_RECORDS then
+        return false, "Saved or-better limit reached; no existing choices were removed", "limit"
+    end
+    local ok, why = UpdateStoreState(function(state)
+        local current = state.wishlistOrBetter
+        if current ~= nil and type(current) ~= "table" then return false end
+        current = current or {}
+        local idx = nil
+        for i = 1, #current do
+            local rec = current[i]
+            if type(rec) == "table" and rec.key == key and tostring(rec.name or "") == storedName then
+                idx = i; break
+            end
+        end
+        if not ids then
+            if idx then table.remove(current, idx) end
+            if #current == 0 then state.wishlistOrBetter = nil
+            else state.wishlistOrBetter = current end
+            return true
+        end
+        local row = {version=WishlistRoles.VERSION, key=key, name=storedName, spellIds=ids}
+        if idx then current[idx] = row
+        elseif #current < WishlistRoles.MAX_RECORDS then current[#current + 1] = row
+        else return false end
+        state.wishlistOrBetter = current
+        return true
+    end)
+    if not ok or why == false then return false, "Could not preserve Wishlist or-better choices" end
+    MarkWishlistProjectionDirty()
+    return true
+end
+
+function A.RememberWishlistOrBetter(echoes, name, spellIds)
+    return WishlistRoles.RememberOrBetter(echoes, name, spellIds)
+end
+
+function A.WishlistOrBetter(echoes, name)
+    return WishlistRoles.StoredOrBetter(echoes, name)
 end
 
 function WishlistRoles.Stored(candidate)
@@ -2062,6 +2214,8 @@ local function StoredWishlistRecord(candidate)
         assignmentId=candidate.assignmentId,
         designRows=designRows,
     }
+    local orBetterIds = WishlistRoles.NormalizeOrBetter(candidate.orBetterIds, candidate.echoes)
+    if orBetterIds then record.orBetterIds = orBetterIds end
     if echoes then record.echoes = echoes end
     if hasLockEvidence then
         record.lockEvidenceVersion = WISHLIST_LOCK_EVIDENCE_VERSION
@@ -2092,6 +2246,7 @@ local function CandidateFromStoredRecord(saved)
         count=#echoes, echoes=echoes, key=key, active=false, stored=true,
         assignmentId=saved.assignmentId,
         designTargets=design,
+        orBetterIds=WishlistRoles.NormalizeOrBetter(saved.orBetterIds, echoes),
         evidenceSource=(saved.evidenceSource == "verified-active"
             or WishlistRoles.IsLocal(saved.evidenceSource)) and saved.evidenceSource or nil,
         lockEvidenceVersion=hasLockEvidence
@@ -2120,6 +2275,7 @@ local function CandidateSnapshot(candidate, expectedSlot)
         count=#echoes, echoes=echoes, key=key, active=false,
         assignmentId=candidate.assignmentId,
         designTargets=WishlistRoles.CopyDesign(candidate.designTargets),
+        orBetterIds=WishlistRoles.NormalizeOrBetter(candidate.orBetterIds, candidate.echoes),
         evidenceSource=(candidate.evidenceSource == "verified-active"
             or WishlistRoles.IsLocal(candidate.evidenceSource)) and candidate.evidenceSource or nil,
         lockEvidenceVersion=hasLockEvidence
@@ -2152,6 +2308,16 @@ function WishlistRoles.ResolveSaved(saved, candidates)
         mirror=#named==1 and named[1] or nil
         fallback.slot=mirror and mirror.slot or nil
         fallback.mirrorUnavailable=not mirror
+        return fallback
+    end
+    if fallback.orBetterIds~=nil then
+        mirror=#named==1 and named[1] or nil
+        if mirror then
+            mirror.assignmentId=saved.assignmentId
+            mirror.orBetterIds=WishlistRoles.CopyDesign(fallback.orBetterIds)
+            return mirror
+        end
+        fallback.slot=nil;fallback.mirrorUnavailable=true
         return fallback
     end
     if mirror then
@@ -2268,6 +2434,21 @@ function WishlistRoles.Wishlist(candidate, source, hasQuality)
         wishlist.assignmentId=candidate.assignmentId
         wishlist.designTargets=WishlistRoles.CopyDesign(candidate.designTargets)
         wishlist.mirrorUnavailable=candidate.mirrorUnavailable
+        local orBetterIds=WishlistRoles.NormalizeOrBetter(candidate.orBetterIds, wishlist.entries)
+        if orBetterIds==nil then
+            orBetterIds=WishlistRoles.StoredOrBetter(wishlist.entries, candidate.name)
+        end
+        if orBetterIds then
+            wishlist.orBetterIds=orBetterIds
+            local orBetterSet={}
+            for i=1,#orBetterIds do orBetterSet[orBetterIds[i]]=true end
+            for _,entry in ipairs(wishlist.entries or {}) do
+                if entry.locked~=true and (entry.quality==0 or entry.quality==1)
+                    and orBetterSet[entry.spellId] then
+                    entry.orBetter=true
+                end
+            end
+        end
         -- A plan without its own design would read the content-key bucket;
         -- when retained designs of that content differ, it reads none.
         if candidate.designTargets==nil then
@@ -3926,7 +4107,8 @@ function WishlistRoles.ProjectAssignment(result, w, state, saved, slots, context
     result.identity=type(saved)=="table" and (saved.assignmentId or saved.key) or result.key
     local permanent={}
     for _,e in ipairs(w.entries or {}) do
-        local row={spellId=e.spellId,quality=e.quality,stacks=e.stacks,locked=e.locked==true}
+        local row={spellId=e.spellId,quality=e.quality,stacks=e.stacks,locked=e.locked==true,
+            orBetter=(e.locked~=true and (e.quality==0 or e.quality==1) and e.orBetter==true) or nil}
         result.entries[#result.entries+1]=row
         if row.locked then permanent[row.spellId]=(permanent[row.spellId] or 0)+(row.stacks or 1) end
     end

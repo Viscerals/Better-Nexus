@@ -2589,6 +2589,32 @@ function Controller.New(options)
     -- the same role reading as the Share itself. Nothing is saved or sent.
     -- Returns {ordinary, permanent, ordinaryEchoes, lockedEchoes}; or nil and
     -- the message.
+    local function SourceHasOrBetter(wl, rows)
+        if type(wl) ~= "table" then return false end
+        if type(wl.orBetterIds) == "table" and #wl.orBetterIds > 0 then return true end
+        for _, list in ipairs({wl.entries, wl.echoes, rows}) do
+            if type(list) == "table" then
+                for _, e in ipairs(list) do
+                    if type(e) == "table" and e.orBetter == true and e.locked ~= true then
+                        return true
+                    end
+                end
+            end
+        end
+        if Adapter and type(Adapter.WishlistOrBetter) == "function" and type(rows) == "table" then
+            local stored = Adapter.WishlistOrBetter(rows, wl.name)
+            if type(stored) == "table" and #stored > 0 then return true end
+        end
+        return false
+    end
+
+    function M.ActiveWishlistHasOrBetter()
+        if not (Adapter and Adapter.Wishlist) then return false end
+        local wl = Adapter.Wishlist()
+        if type(wl) ~= "table" then return false end
+        return SourceHasOrBetter(wl, WishlistEchoes(wl))
+    end
+
     function M.ShareSourceRoles(wl)
         if type(wl) ~= "table" then return nil, "no source selected" end
         local rows = WishlistEchoes(wl)
@@ -2597,7 +2623,8 @@ function Controller.New(options)
         if not ok then return nil, "Echo roles cannot be read" end
         if not ordinary then return nil, locked end
         return {ordinary=counts.ordinary, permanent=counts.locked,
-            ordinaryEchoes=ordinary, lockedEchoes=locked}
+            ordinaryEchoes=ordinary, lockedEchoes=locked,
+            orBetterDropped=SourceHasOrBetter(wl, rows) or nil}
     end
 
     local function CanonicalFingerprintHash(text)

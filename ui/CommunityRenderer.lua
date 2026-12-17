@@ -1823,6 +1823,7 @@ local function EnsurePostPopup()
     local previewWishlist = p:CreateFontString(nil,"OVERLAY","GameFontHighlight"); previewWishlist:SetPoint("TOPLEFT",380,-54); previewWishlist:SetSize(350,16); previewWishlist:SetJustifyH("LEFT"); p._previewWishlist=previewWishlist
     local previewClass = p:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); previewClass:SetPoint("TOPLEFT",380,-74); previewClass:SetSize(350,14); previewClass:SetJustifyH("LEFT"); p._previewClass=previewClass
     local previewSummary = p:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); previewSummary:SetPoint("TOPLEFT",380,-92); previewSummary:SetSize(350,14); previewSummary:SetJustifyH("LEFT"); p._previewSummary=previewSummary
+    local previewOrBetterNote = p:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); previewOrBetterNote:SetPoint("TOPLEFT",380,-108); previewOrBetterNote:SetSize(350,28); previewOrBetterNote:SetJustifyH("LEFT"); previewOrBetterNote:SetJustifyV("TOP"); previewOrBetterNote:SetWordWrap(true); previewOrBetterNote:Hide(); p._previewOrBetterNote=previewOrBetterNote
     local previewClip=CreateFrame("Frame",nil,p); previewClip:SetPoint("TOPLEFT",374,-112); previewClip:SetSize(370,390); pcall(function() previewClip:SetClipsChildren(true) end); p._previewClip=previewClip
     local previewScroll=CreateFrame("ScrollFrame",nil,previewClip); previewScroll:SetAllPoints(previewClip); previewScroll:EnableMouseWheel(true); p._previewScroll=previewScroll
     local previewChild=CreateFrame("Frame",nil,previewScroll); previewChild:SetWidth(360); previewChild:SetHeight(1); previewScroll:SetScrollChild(previewChild); p._previewChild=previewChild
@@ -1911,7 +1912,7 @@ RefreshPostPopupPreview = function()
     if not wl or not echoes or #echoes==0 then
         for _,row in ipairs(postPopup._previewRows or {}) do row:Hide() end
         postPopup._noWishlistNote:SetText("|cffff6060"..T("library.status.share_no_source").."|r\n\n"..T("library.body.share_choose_source"))
-        postPopup._noWishlistNote:Show(); postPopup._previewWishlist:SetText(""); postPopup._previewSummary:SetText(""); postPopup._previewClass:SetText(""); postPopup._postGoBtn:Disable(); return
+        postPopup._noWishlistNote:Show(); postPopup._previewWishlist:SetText(""); postPopup._previewSummary:SetText(""); postPopup._previewClass:SetText(""); if postPopup._previewOrBetterNote then postPopup._previewOrBetterNote:SetText(""); postPopup._previewOrBetterNote:Hide() end; postPopup._postGoBtn:Disable(); return
     end
     postPopup._noWishlistNote:Hide()
     SeedPostFields(wl)
@@ -1940,6 +1941,21 @@ RefreshPostPopupPreview = function()
         echoes = shown
     else
         postPopup._previewSummary:SetText("|cffff6060"..T("library.status.share_roles_unsettled").."|r")
+    end
+    if postPopup._previewOrBetterNote and postPopup._previewClip then
+        if roles and roles.orBetterDropped then
+            postPopup._previewOrBetterNote:SetText("|cffffb040"..T("library.status.share_or_better_omitted").."|r")
+            postPopup._previewOrBetterNote:Show()
+            postPopup._previewClip:ClearAllPoints()
+            postPopup._previewClip:SetPoint("TOPLEFT",374,-142)
+            postPopup._previewClip:SetSize(370,360)
+        else
+            postPopup._previewOrBetterNote:SetText("")
+            postPopup._previewOrBetterNote:Hide()
+            postPopup._previewClip:ClearAllPoints()
+            postPopup._previewClip:SetPoint("TOPLEFT",374,-112)
+            postPopup._previewClip:SetSize(370,390)
+        end
     end
     local cc=CLASS_COLOR[(classToken or ""):upper()] or {1,1,1}; postPopup._previewClass:SetTextColor(cc[1],cc[2],cc[3]); postPopup._previewClass:SetText(TF("library.label.share_posting_as", {class=CLASS_LABEL[(classToken or ""):upper()] or classToken or T("library.value.class_select")}))
     local child=postPopup._previewChild
@@ -2062,9 +2078,14 @@ local function EnsureEditPopup()
     editEchoBtn:SetScript("OnClick",function()
         local draft = ControllerInstance().EditDraft()
         if not draft then return end
+        local droppedOrBetter = type(ControllerInstance().ActiveWishlistHasOrBetter) == "function"
+            and ControllerInstance().ActiveWishlistHasOrBetter() or false
         local ok, result = ControllerInstance().UpdateFromWishlist(draft.id)
         if ok then
             print("|cff4dff80Nexus:|r "..TF("library.chat.edit_echoes_replaced", {count=Count(result)}))
+            if droppedOrBetter then
+                print("|cffff9040Nexus:|r "..T("library.status.share_or_better_omitted"))
+            end
             ControllerInstance().ClearEditDraft()
             ClearEditDescriptionFocus(); p:Hide(); M.Refresh()
         else

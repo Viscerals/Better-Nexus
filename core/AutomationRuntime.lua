@@ -1374,8 +1374,8 @@ local function SaveChangeSummary(owned, incumbentEchoes, plan, catalog, diag)
     return out
 end
 
-local function MissingEchoSummary(plan, owned, catalog)
-    local _, _, missing = WishlistProgress(plan, owned, catalog)
+local function MissingEchoSummary(plan, owned, catalog, wishlist)
+    local _, _, missing = WishlistProgress(plan, owned, catalog, nil, wishlist)
     if #missing == 0 then return "none" end
     return table.concat(missing, ", ")
 end
@@ -1822,7 +1822,8 @@ local function StrategyWishlistKey(wishlist)
         -- change must not reuse the old plan.
         entryParts[index] = type(entry) == "table" and table.concat({
             KeyPart(entry.spellId), KeyPart(entry.stacks),
-            KeyPart(entry.locked), KeyPart(entry.sourceRole)}, ":")
+            KeyPart(entry.locked), KeyPart(entry.sourceRole),
+            KeyPart(entry.orBetter == true)}, ":")
             or KeyPart(nil)
     end
     return table.concat({

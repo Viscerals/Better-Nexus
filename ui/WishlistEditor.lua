@@ -230,9 +230,9 @@ local function EnsureWishlistRenderer()
             return Model and Model.MaskMatch
                 and Model.MaskMatch(classMask, playerMask)
         end,
-        entryProgress = function(entries, owned, locked)
+        entryProgress = function(entries, owned, locked, catalog)
             return Model and Model.WishlistEntryProgress
-                and Model.WishlistEntryProgress(entries, owned, locked) or nil
+                and Model.WishlistEntryProgress(entries, owned, locked, catalog) or nil
         end,
         syncFulfilled = SyncFulfilledDraftTargets,
         hideServerEchoUI = function()

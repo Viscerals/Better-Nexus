@@ -2338,6 +2338,10 @@ local function EnsureFrame()
         row.count:SetSize(1, ROW_HEIGHT)
         row.count:SetJustifyH("RIGHT")
 
+        row.orBetter = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        row.orBetter:SetSize(56, 22); row.orBetter:SetPoint("RIGHT", -72, 0)
+        row.orBetter:SetText(Nexus.Localization.Text("editor.button.match_exact"))
+        row.orBetter:Hide()
         row.minus = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
         row.minus:SetSize(22, 20); row.minus:SetPoint("RIGHT", -48, 0); row.minus:SetText("-")
         row.plus = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
@@ -2380,6 +2384,26 @@ local function EnsureFrame()
             end)
             hint[1]:SetScript("OnLeave", function() GameTooltip:Hide() end)
         end
+        row.orBetter:SetScript("OnEnter", function(self)
+            local d = self:GetParent().data
+            if not d then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(Nexus.Localization.Text("editor.tooltip.or_better_heading"), 1, 0.82, 0.2)
+            local bodyKey = d.quality == 0 and "editor.tooltip.or_better_common_body"
+                or "editor.tooltip.or_better_uncommon_body"
+            GameTooltip:AddLine(Nexus.Localization.Text(bodyKey) .. " "
+                .. Nexus.Localization.Text("editor.tooltip.step_nothing_saved"), 0.8, 0.8, 0.8, true)
+            GameTooltip:Show()
+        end)
+        row.orBetter:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        row.orBetter:SetScript("OnClick", function(self)
+            local d = self:GetParent().data
+            if d and not d.ghost and not d.toLock and not d.lockIntent
+                and Controller.ToggleOrBetter then
+                Controller.ToggleOrBetter(d.draftKey)
+                requestRefresh()
+            end
+        end)
         row.minus:SetScript("OnClick", function(self)
             local d = self:GetParent().data
             if d and not d.ghost then AdjustStacks(d.draftKey, -1); requestRefresh() end
@@ -2988,7 +3012,7 @@ local function RefreshView(catalogRevision)
             row.text:SetText(data.name .. suffix)
             local exactProgress = EntryProgress and EntryProgress({{
                 spellId=data.spellId,quality=data.quality,stacks=1,locked=false,
-            }}, owned, nil) or nil
+            }}, owned, nil, catalog) or nil
             local ownedCount = exactProgress and exactProgress.rows
                 and exactProgress.rows[1] and exactProgress.rows[1].have
                 or ownedBySpell[data.spellId] or 0
@@ -3030,6 +3054,7 @@ local function RefreshView(catalogRevision)
         list[#list + 1] = { spellId = p.spellId, family = p.family, stacks = p.stacks,
             draftKey = rowKey,
             maxStack = p.maxStack, quality = p.quality, lockIntent = p.lockIntent,
+            orBetter = p.orBetter,
             name = (row and row.name) or TF("editor.value.spell_id_fallback", {id = tostring(p.spellId)}),
             replaces = p.replaces }
         if p.lockIntent then designedCount = designedCount + 1 end
@@ -3142,6 +3167,7 @@ local function RefreshView(catalogRevision)
             row.text:SetTextColor(0.6, 0.6, 0.6)
             M.SetPickRowText(row, "    |cff8a8a8a-> " .. T("editor.value.pick_replaces") .. "|r " .. data.name,
                 "|cff8a8a8a" .. T("editor.value.pick_currently_locked") .. "|r", true)
+            if row.orBetter then row.orBetter:Hide() end
             if row.minus then row.minus:Hide() end
             if row.plus then row.plus:Hide() end
             if row.remove then row.remove:Hide() end
@@ -3157,6 +3183,8 @@ local function RefreshView(catalogRevision)
             -- "still needs acquiring" state is the more useful signal there.
             local pc = QUALITY_COLORS[data.quality] or QUALITY_COLORS[0]
             row.text:SetTextColor(pc[1], pc[2], pc[3])
+            local canOrBetter = not data.toLock and not data.lockIntent
+                and (data.quality == 0 or data.quality == 1)
             if data.toLock then
                 -- Separate locked-slot target: core/Main.lua injects it into
                 -- automation without consuming or uploading a normal slot.
@@ -3174,7 +3202,22 @@ local function RefreshView(catalogRevision)
                 -- header names + / -, which a one-copy Echo does not get
                 -- (below), and the count now says why.
                 M.SetPickRowText(row, data.name, "|cffffd200x" .. tostring(data.stacks or 1)
-                    .. "/" .. tostring(tonumber(data.maxStack) or 1) .. "|r")
+                    .. "/" .. tostring(tonumber(data.maxStack) or 1) .. "|r", false, canOrBetter)
+            end
+            if row.orBetter then
+                if canOrBetter then
+                    row.orBetter:Show()
+                    row.orBetter:SetText(T(data.orBetter and "editor.button.match_or_better"
+                        or "editor.button.match_exact"))
+                    local fs = type(row.orBetter.GetFontString) == "function"
+                        and row.orBetter:GetFontString() or nil
+                    if fs and type(fs.SetTextColor) == "function" then
+                        if data.orBetter then fs:SetTextColor(0.35, 1, 0.45)
+                        else fs:SetTextColor(0.72, 0.74, 0.78) end
+                    end
+                else
+                    row.orBetter:Hide()
+                end
             end
             -- An Echo that can only ever hold 1 stack has nothing to adjust --
             -- hiding +/- entirely for it instead of leaving inert-looking
@@ -3401,13 +3444,14 @@ end
     -- note is as wide as its text and at least one line high; the name keeps
     -- the rest (the client shortens a long one, whose whole name is on the
     -- row's Echo tooltip).
-    function M.SetPickRowText(row, name, note, controlsHidden)
+    function M.SetPickRowText(row, name, note, controlsHidden, hasOrBetter)
         local count = row.count
         if not count then
             row.text:SetText(name .. "  " .. note)
             return
         end
-        local textRight = controlsHidden and ((tonumber(row:GetWidth()) or 332) - 4) or 250
+        local textRight = controlsHidden and ((tonumber(row:GetWidth()) or 332) - 4)
+            or (hasOrBetter and 200 or 250)
         count:ClearAllPoints()
         count:SetPoint("RIGHT", row, "LEFT", textRight, 0)
         if type(count.SetWordWrap) == "function" then pcall(count.SetWordWrap, count, false) end

@@ -15,7 +15,7 @@ logic/Model.lua|31912|5938ef93|copy
 logic/Strategy.lua|5223|384dfcc1|copy
 logic/Ratchet.lua|28619|a82c8c1b|tree
 logic/EchoWeaver.lua|13468|75533259|copy
-logic/OrbPolicy.lua|6535|cca27eff|tree
+logic/OrbPolicy.lua|6535|cca27eff|copy
 logic/Policy.lua|69306|30c74a86|copy
 core/Revisions.lua|2435|0df23a6d|tree
 core/Identity.lua|27428|4979f88c|copy
