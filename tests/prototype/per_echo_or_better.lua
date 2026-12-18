@@ -1000,4 +1000,219 @@ do
     check(#hud3Design.shed == 1, "6c MainViewModel: 3rd Rare is shown as 1 extra copy")
 end
 
+------------------------------------------------------------------------
+-- 7. Regression (Follow-up #1): Separate resolving a paid Orb offer
+--    from paying for a new redraw, including Stop -> Save -> Start
+--    when the answer arrives while stopped.
+------------------------------------------------------------------------
+do
+    -- 7a. Start with Exact Common + owned Rare of same Echo + unrelated disposable
+    --     source. Spend once, then save Common-or-better before the answer.
+    --     On a board without Exact Common: zero picks under original Exact rule,
+    --     AND zero redraws because the CURRENT Wishlist is already full!
+    local H, A, O = FreshWorld()
+    local M = Nexus.OrbAuto
+    H.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H.Notify(); A.Poll()
+    assert(A.SetFirstLoadoutWishlistIdentity("PaidVsRedraw Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M.Start(), "7a: Start Exact Common run while holding Rare + disposable source")
+    H.Advance(0.5)
+    check(CountAction(H, "orb-spend") == 1 and M.Status().inflight == "spend",
+        "7a: 1 Orb spent under Exact Common")
+    -- Save Common-or-better before the offer arrives (current Wishlist is now full via owned Rare):
+    assert(A.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "PaidVsRedraw Full", {90010}))
+    assert(A.SetFirstLoadoutWishlistIdentity("PaidVsRedraw Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Deliver an offer without Exact Common (has Rare + 2 junk):
+    O.charges = O.charges - 1; O.offer = true
+    H.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H.Advance(0.5)
+    check(CountAction(H, "take") == 0 and O.redraws == 0 and CountAction(H, "orb-spend") == 1
+        and not M.Active() and M.Status().state == "DONE",
+        "7a: miss under original Exact rule stops with ZERO redraws when current Wishlist is full")
+
+    -- 7b. Stop -> Save Common-or-better -> answer arrives with Exact Common while
+    --     stopped -> Start: zero actions while stopped, CanStart & Start accept
+    --     the still-open offer under its original rule, one Exact Common pick,
+    --     no duplicate spend or redraw!
+    local H2, A2, O2 = FreshWorld()
+    local M2 = Nexus.OrbAuto
+    H2.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H2.Notify(); A2.Poll()
+    assert(A2.SetFirstLoadoutWishlistIdentity("StopSaveStart Pick", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M2.Start(), "7b: Start Exact Common run")
+    H2.Advance(0.5)
+    check(CountAction(H2, "orb-spend") == 1 and M2.Status().inflight == "spend", "7b: spend in flight")
+    check(M2.Stop(), "7b: Stop before offer arrives")
+    -- Save Common-or-better while stopped (current Wishlist is now full via owned Rare):
+    assert(A2.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "StopSaveStart Pick", {90010}))
+    assert(A2.SetFirstLoadoutWishlistIdentity("StopSaveStart Pick", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Board arrives with Exact Common while stopped:
+    O2.charges = O2.charges - 1; O2.offer = true
+    H2.Board({{spellId = 90010, quality = 0}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    -- Check CanStart both BEFORE and AFTER stopped OnUpdate settles carried:
+    local canBefore, whyBefore = M2.CanStart()
+    check(canBefore == true, "7b: CanStart accepts open paid offer before OnUpdate (" .. tostring(whyBefore) .. ")")
+    H2.Advance(0.5)
+    check(CountAction(H2, "take") == 0 and CountAction(H2, "orb-spend") == 1 and O2.redraws == 0,
+        "7b: zero actions sent while stopped")
+    local canAfter, whyAfter = M2.CanStart()
+    check(canAfter == true, "7b: CanStart accepts open paid offer after OnUpdate (" .. tostring(whyAfter) .. ")")
+    local okStart, whyStart = M2.Start()
+    check(okStart == true, "7b: Start accepts open paid offer (" .. tostring(whyStart) .. ")")
+    check(CountAction(H2, "take") == 1 and CountAction(H2, "orb-spend") == 1 and O2.redraws == 0,
+        "7b: Start makes one original-rule Exact Common pick with no duplicate spend or redraw")
+    local lastTake
+    for _, act in ipairs(H2.actions) do if act[1] == "take" then lastTake = act[2] end end
+    check(lastTake == 90010, "7b: picked Exact Common 90010 under original rule")
+    OrbTaken(H2, O2, 90010, 0)
+    H2.Advance(0.5)
+    check(not M2.Active() and M2.Status().state == "DONE"
+        and CountAction(H2, "orb-spend") == 1 and O2.redraws == 0,
+        "7b: finishes cleanly after original-rule pick with no extra spend or redraw")
+
+    -- 7c. Stop -> Save Common-or-better -> board arrives WITHOUT Exact Common while
+    --     stopped -> CanStart & Start reject as already complete (no paid redraw)!
+    local H3, A3, O3 = FreshWorld()
+    local M3 = Nexus.OrbAuto
+    H3.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H3.Notify(); A3.Poll()
+    assert(A3.SetFirstLoadoutWishlistIdentity("StopSaveStart Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M3.Start(), "7c: Start Exact Common run")
+    H3.Advance(0.5)
+    check(M3.Stop(), "7c: Stop before offer arrives")
+    assert(A3.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "StopSaveStart Full", {90010}))
+    assert(A3.SetFirstLoadoutWishlistIdentity("StopSaveStart Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    O3.charges = O3.charges - 1; O3.offer = true
+    H3.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H3.Advance(0.5)
+    local canMiss, whyMiss = M3.CanStart()
+    check(not canMiss and tostring(whyMiss):find("complete", 1, true),
+        "7c: CanStart refuses miss offer when current Wishlist is already complete")
+    local okMiss = M3.Start()
+    check(not okMiss and CountAction(H3, "take") == 0 and O3.redraws == 0 and CountAction(H3, "orb-spend") == 1,
+        "7c: Start refuses without redrawing or spending")
+end
+
+------------------------------------------------------------------------
+-- 8. Regression (Follow-up #2): Save chat ("Save sent" and "No
+--    improvement") agrees with the Wishlist HUD when a higher rarity
+--    already satisfies an "or better" Echo (reporting only; Ratchet
+--    save decision stays unchanged).
+------------------------------------------------------------------------
+do
+    local function FindChat(H, fragment)
+        for _, line in ipairs(H.chat) do
+            if tostring(line):find(fragment, 1, true) then return tostring(line) end
+        end
+        return nil
+    end
+
+    local wlEchoes = {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+        {spellId = 90020, quality = 0, stacks = 1, locked = false},
+    }
+    local function MakeFillerBuild(extraEchoes)
+        local out = {}
+        for _, e in ipairs(extraEchoes) do out[#out + 1] = e end
+        for i = 1, 79 - #extraEchoes do
+            out[#out + 1] = {spellId = 200000 + i, quality = i % 4, stacks = 1}
+        end
+        return out
+    end
+    local function MakeFillerGranted(extraList)
+        local out = {}
+        for _, e in ipairs(extraList) do
+            out[e.name] = out[e.name] or {}
+            out[e.name][#out[e.name] + 1] = {spellId = e.spellId, quality = e.quality}
+        end
+        for i = 1, 79 - #extraList do
+            out["Echo " .. i] = {{spellId = 200000 + i, quality = i % 4}}
+        end
+        return out
+    end
+
+    -- 8a. "Save sent" chat message: run gains exact Iron Skin (triggers save)
+    --     and holds Rare Quick Hands (satisfies Quick Hands Common or better).
+    --     Chat MUST report "Still needed: none." (never reporting Quick Hands missing).
+    local H1, A1 = FreshWorld()
+    H1.perks.serverActiveSlot = 1
+    H1.perks.serverBuildSlots = {
+        [1] = {name = "SaveChat", verified = true, echoes = MakeFillerBuild({
+            {spellId = 90030, quality = 0, stacks = 1},
+            {spellId = 90031, quality = 0, stacks = 1},
+        })},
+    }
+    H1.Notify(); A1.Poll()
+    assert(A1.SetLoadoutWishlistIdentity(1, "SaveChat", wlEchoes))
+    H1.Notify(); H1.Advance(1)
+    -- Observe an offering during the run so StepSave treats this as an active run:
+    H1.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    H1.Notify(); H1.Advance(0.5)
+    H1.perks.currentChoice = nil
+    H1.granted = MakeFillerGranted({
+        {name = "Quick Hands", spellId = 90012, quality = 2},
+        {name = "Iron Skin", spellId = 90020, quality = 0},
+    })
+    H1.playerLevel = 80; H1.Notify(); H1.Advance(0.5)
+    SlashCmdList.NEXUS("auto")
+    H1.Advance(6, 0.1)
+    local sentLine = FindChat(H1, "Save sent")
+    check(sentLine ~= nil, "8a: Save sent chat line printed")
+    check(sentLine and sentLine:find("Still needed: none.", 1, true) and not sentLine:find("Quick Hands", 1, true),
+        "8a: Save sent chat agrees with HUD (Still needed: none; got: " .. tostring(sentLine) .. ")")
+
+    -- 8b. "No improvement" chat message: incumbent already holds exact Iron Skin;
+    --     run holds exact Iron Skin + Rare Quick Hands (Ratchet stays exact ->
+    --     no improvement, not saving; HUD & chat both show Still needed: none).
+    local H2, A2 = FreshWorld()
+    H2.perks.serverActiveSlot = 1
+    H2.perks.serverBuildSlots = {
+        [1] = {name = "NoImpChat", verified = true, echoes = MakeFillerBuild({
+            {spellId = 90020, quality = 0, stacks = 1},
+            {spellId = 90030, quality = 0, stacks = 1},
+        })},
+    }
+    H2.Notify(); A2.Poll()
+    assert(A2.SetLoadoutWishlistIdentity(1, "NoImpChat", wlEchoes))
+    H2.Notify(); H2.Advance(1)
+    H2.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    H2.Notify(); H2.Advance(0.5)
+    H2.perks.currentChoice = nil
+    H2.granted = MakeFillerGranted({
+        {name = "Quick Hands", spellId = 90012, quality = 2},
+        {name = "Iron Skin", spellId = 90020, quality = 0},
+    })
+    H2.playerLevel = 80; H2.Notify(); H2.Advance(0.5)
+    SlashCmdList.NEXUS("auto")
+    H2.Advance(6, 0.1)
+    local noImpLine = FindChat(H2, "No improvement run")
+    check(noImpLine ~= nil, "8b: No improvement chat line printed")
+    check(noImpLine and noImpLine:find("Still needed: none.", 1, true) and not noImpLine:find("Quick Hands", 1, true),
+        "8b: No improvement chat agrees with HUD (Still needed: none; got: " .. tostring(noImpLine) .. ")")
+    local saves2 = 0
+    for _, act in ipairs(H2.actions) do if act[1] == "save" then saves2 = saves2 + 1 end end
+    check(saves2 == 0, "8b: Ratchet save decision unchanged (0 saves when only higher rarity differs)")
+end
+
 print("PER_ECHO_OR_BETTER_OK checks=" .. tostring(checks))

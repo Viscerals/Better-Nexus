@@ -3977,7 +3977,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
                     targetSlot = incumbent.slot, expectedActive = slots.activeSlot,
                     candidate = WishedCounts(snap.byFamily, plan), summary = save.verifySummary or "",
                 })
-                local stillNeeded = MissingEchoSummary(plan, owned, catalog)
+                local stillNeeded = MissingEchoSummary(plan, owned, catalog, wl or static.wishlist)
                 SetStatus("Save sent — checking server")
                 Print(string.format("Save sent — %s. Checking the Saved Build now. Still needed: %s.",
                     save.verifySummary or "loadout improved", stillNeeded))
@@ -4032,7 +4032,7 @@ local function StepSave(level, plan, slots, owned, static, locked)
             }
             if not save.noChangeReportedVisit then
                 Print(string.format("No improvement run — not saving. Still needed: %s.",
-                    MissingEchoSummary(plan, owned, catalog)))
+                    MissingEchoSummary(plan, owned, catalog, wl or static.wishlist)))
                 save.noChangeReportedVisit = true
             end
         end

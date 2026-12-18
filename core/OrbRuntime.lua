@@ -4222,6 +4222,9 @@ local function finish(state,reason,ended)
     local b=B()
     if run.token and b then b.Release(run.token) end
     if run.inflight then carried=run.inflight end
+    if run.offerOrBetter and rawequal(choiceRef(),run.offerRef) then
+        carriedOffer={ref=run.offerRef,orBetter=run.offerOrBetter}
+    end
     run.token=nil;run.on=false;run.inflight=nil;run.offerOrBetter=nil;run.offerRef=nil
     setState(state,reason)
     run.ended=ended or "STOPPED"
@@ -4352,6 +4355,16 @@ local function targets(reuse,frozenOrBetter)
     local list,why=P.Normalize(applyOrBetter(a.entries,frozenOrBetter))
     return list,why,a.entries
 end
+local function pendingOfferOrBetter()
+    local ref=choiceRef()
+    if ref==nil then return nil end
+    if carriedOffer and rawequal(ref,carriedOffer.ref) then return carriedOffer.orBetter end
+    if carried and (carried.kind=="spend" or carried.kind=="redraw")
+        and carried.paidOrBetter and carriedAnswered() then
+        return carried.paidOrBetter
+    end
+    return nil
+end
 local function settleCarried()
     if not carried then return end
     if (carried.kind=="spend" or carried.kind=="redraw") and carried.paidOrBetter and choiceRef()~=nil then
@@ -4389,7 +4402,7 @@ end
 -- a complete Wishlist: no card on it can be needed, and the only action left
 -- would be a paid redraw. The second result is true for the normal end on a
 -- clear table: nothing is in flight and a Start has no work.
-local function nothingToDo(list,s)
+local function nothingToDo(list,s,liveEntries)
     -- A current-state safeguard, not a history rule: Start waits for a clear
     -- table, and for an Orb action of this session that is still unresolved.
     -- Passive (ReasonView reads nothing): the earlier runtime's own run.
@@ -4402,7 +4415,16 @@ local function nothingToDo(list,s)
     if carried and not carriedAnswered() then return nil end
     if s.hostPending or s.selectInFlight~=nil then return "Resolve the current Echo action first." end
     local complete=P.Progress(list,s).rolledMissing==0 and "All rolled targets are already complete. No Orbs are needed." or nil
-    if s.offerPending and #s.board==3 then return complete end
+    if s.offerPending and #s.board==3 then
+        local offerFrozen=pendingOfferOrBetter()
+        if offerFrozen and liveEntries then
+            local offerList=P.Normalize(applyOrBetter(liveEntries,offerFrozen))
+            if offerList and P.Decide(s.board,P.Progress(offerList,s),s,false,nil) then
+                return nil
+            end
+        end
+        return complete
+    end
     -- A free (ordinary) draw is work only when it holds a needed Echo (taken
     -- through the ordinary Take); otherwise it is left to the ordinary flow.
     if #s.board>0 then
@@ -4434,7 +4456,7 @@ function M.CanStart()
     if sessionPaused() then return false,"Nexus is paused for this session. Resume Nexus first." end
     local b=B();if not b then return false,"Orb mode is unavailable." end
     local saved=savedDataRefusal();if saved then return false,saved end
-    local list,why=targets(true);if not list then return false,why end
+    local list,why,liveEntries=targets(true);if not list then return false,why end
     -- The Orb window's own display read of this moment is reused (no extra read).
     local dr=Nexus.OrbRuntime and Nexus.OrbRuntime._displayRead
     local s,err
@@ -4442,7 +4464,7 @@ function M.CanStart()
     if not s then return false,err end
     if b.IsOwned() then return false,"Orb mode already owns an operation." end
     if s.autoAccept then return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
-    local done,ended=nothingToDo(list,s);if done then return false,done,ended end
+    local done,ended=nothingToDo(list,s,liveEntries);if done then return false,done,ended end
     -- Start's last refusal (the adapter's AcquireRun), said before the click.
     local A=Nexus.GameAdapter
     if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
@@ -4453,10 +4475,10 @@ function M.Start()
     if sessionPaused() then return nil,"Nexus is paused for this session. Resume Nexus first." end
     local b=B();if not b then return nil,"Orb mode is unavailable." end
     local saved=savedDataRefusal();if saved then return nil,saved end
-    local list,why=targets();if not list then return nil,why end
+    local list,why,liveEntries=targets();if not list then return nil,why end
     local s,err=b.Read();if not s then return nil,err end
     if carried and carriedAnswered() then settleCarried() end
-    local done=nothingToDo(list,s);if done then return nil,done end
+    local done=nothingToDo(list,s,liveEntries);if done then return nil,done end
     local token,e=b.AcquireRun();if not token then return nil,e end
     -- Ordinary Auto and its settings are left as they are: the ordinary flow
     -- on a free draw is unchanged, and the adapter's single in-flight gate
@@ -4635,7 +4657,7 @@ function M.Pump()
     if s.hostPending or s.selectInFlight~=nil or (Nexus.GameAdapter.InFlight and Nexus.GameAdapter.InFlight()) then
         return wait("Waiting for the game's pending action.")
     end
-    local activeFrozen=(run.offerOrBetter and rawequal(choiceRef(),run.offerRef)) and run.offerOrBetter or nil
+    local activeFrozen=(s.offerPending and run.offerOrBetter and rawequal(choiceRef(),run.offerRef)) and run.offerOrBetter or nil
     if not activeFrozen then run.offerOrBetter,run.offerRef=nil,nil end
     local list,why,liveEntries=targets(false,activeFrozen)
     if not list then return finish("STOPPED",why) end
@@ -4650,8 +4672,11 @@ function M.Pump()
             if ok and run.inflight then run.inflight.boardKey=s.boardKey end
             return
         end
-        -- A complete Wishlist pays for no redraw: the offer is left to the player.
-        if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+        -- Paying for a new redraw uses the current Wishlist: a complete
+        -- current Wishlist pays for no redraw and leaves the offer to the player.
+        local liveList=activeFrozen and P.Normalize(liveEntries) or list
+        local liveProgress=(activeFrozen and liveList) and P.Progress(liveList,s) or progress
+        if liveProgress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
         if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
         local nextPaid=snapshotOrBetter(liveEntries)
         local vis=activeFrozen or nextPaid
