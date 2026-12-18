@@ -1112,6 +1112,76 @@ do
     local okMiss = M3.Start()
     check(not okMiss and CountAction(H3, "take") == 0 and O3.redraws == 0 and CountAction(H3, "orb-spend") == 1,
         "7c: Start refuses without redrawing or spending")
+
+    -- 7d. Timed retry of an unanswered redraw: start Exact Common with an owned
+    --     Rare + disposable source -> paid miss sends 1 redraw -> leave redraw
+    --     unanswered (same board & charge count) -> save Common-or-better ->
+    --     advance past existing retry interval (20s): current Wishlist is full,
+    --     so redraw count stays at 1 (no paid retry redraw)!
+    local H4, A4, O4 = FreshWorld()
+    local M4 = Nexus.OrbAuto
+    H4.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H4.Notify(); A4.Poll()
+    assert(A4.SetFirstLoadoutWishlistIdentity("TimedRetry Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M4.Start(), "7d: Start Exact Common run")
+    H4.Advance(0.5)
+    check(CountAction(H4, "orb-spend") == 1 and M4.Status().inflight == "spend", "7d: 1 Orb spent")
+    -- Deliver paid miss offer -> OrbAuto sends 1 redraw:
+    O4.charges = O4.charges - 1; O4.offer = true
+    H4.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H4.Advance(0.5)
+    check(O4.redraws == 1 and M4.Status().inflight == "redraw" and CountAction(H4, "take") == 0,
+        "7d: paid miss sent 1 redraw")
+    -- Leave redraw unanswered with the SAME board and SAME charge count, save Common-or-better:
+    assert(A4.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "TimedRetry Full", {90010}))
+    assert(A4.SetFirstLoadoutWishlistIdentity("TimedRetry Full", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Advance past ANSWER_GIVEUP (20s) retry interval:
+    H4.Advance(25, 0.5)
+    check(O4.redraws == 1 and CountAction(H4, "take") == 0 and CountAction(H4, "orb-spend") == 1,
+        "7d: timed retry does NOT send a second redraw when current Wishlist is already full (redraws=" .. tostring(O4.redraws) .. ")")
+
+    -- 7e. Same pending redraw after saving Common-or-better: if the already-paid
+    --     redraw's answer arrives before retry with Exact Common on the board,
+    --     OrbAuto still picks Exact Common under its original rule (0 extra redraws)!
+    local H5, A5, O5 = FreshWorld()
+    local M5 = Nexus.OrbAuto
+    H5.granted = {
+        ["Quick Hands"] = {{spellId = 90012, quality = 2}},
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H5.Notify(); A5.Poll()
+    assert(A5.SetFirstLoadoutWishlistIdentity("TimedRetry AnswerPick", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M5.Start(), "7e: Start Exact Common run")
+    H5.Advance(0.5)
+    O5.charges = O5.charges - 1; O5.offer = true
+    H5.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H5.Advance(0.5)
+    check(O5.redraws == 1 and M5.Status().inflight == "redraw", "7e: 1 redraw in flight")
+    assert(A5.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "TimedRetry AnswerPick", {90010}))
+    assert(A5.SetFirstLoadoutWishlistIdentity("TimedRetry AnswerPick", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    H5.Advance(5, 0.5)
+    check(O5.redraws == 1 and CountAction(H5, "take") == 0 and M5.Active(),
+        "7e: still waiting for already-paid redraw answer before retry interval")
+    O5.charges = O5.charges - 1
+    H5.Board({{spellId = 90010, quality = 0}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H5.Advance(0.5)
+    check(CountAction(H5, "take") == 1 and O5.redraws == 1 and CountAction(H5, "orb-spend") == 1,
+        "7e: late answer with Exact Common still picked under original rule with no extra redraw")
+    OrbTaken(H5, O5, 90010, 0)
+    H5.Advance(0.5)
+    check(not M5.Active() and M5.Status().state == "DONE" and O5.redraws == 1 and CountAction(H5, "orb-spend") == 1,
+        "7e: finishes cleanly after original-rule pick")
 end
 
 ------------------------------------------------------------------------

@@ -4566,7 +4566,7 @@ end
 -- failed. The retry belongs to that redraw (kept across Stop and Start, never
 -- given again); a later, independent redraw has its own. A retry refused
 -- before it is sent keeps it.
-local function retryRedraw(f,s)
+local function retryRedraw(f,s,liveEntries)
     local sent=f.sent
     if f.retried or not sent or now()-(f.at or now())<ANSWER_GIVEUP then return end
     -- (A new choice table never reaches here: it is the redraw's answer.)
@@ -4574,6 +4574,13 @@ local function retryRedraw(f,s)
     -- No pick in flight: hostPending includes the game's pending-pick flag.
     if s.hostPending or s.selectInFlight~=nil
         or (Nexus.GameAdapter.InFlight and Nexus.GameAdapter.InFlight()) then return end
+    -- A timed retry is a new paid redraw: check the current Wishlist before sending it.
+    if liveEntries then
+        local liveList=P.Normalize(liveEntries)
+        if liveList and P.Progress(liveList,s).rolledMissing==0 then
+            return finish("DONE","All selected targets are complete.","COMPLETE")
+        end
+    end
     local b=B()
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
@@ -4620,12 +4627,16 @@ function M.Pump()
             -- The retry is a paid redraw: it is sent only for a readable
             -- Wishlist that still needs a rolled Echo. Otherwise the run ends
             -- as on its ordinary pass; the redraw stays the pending request.
-            local list,why=targets(false,f.visibleOrBetter)
+            local list,why,liveEntries=targets(false,f.visibleOrBetter)
             if not list then return finish("STOPPED",why) end
             local progress=P.Progress(list,s)
-            if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
             local decision=P.Decide(s.board,progress,s,false,nil)
-            if not decision then return retryRedraw(f,s) end
+            if not decision then
+                if progress.rolledMissing==0 then
+                    return finish("DONE","All selected targets are complete.","COMPLETE")
+                end
+                return retryRedraw(f,s,liveEntries)
+            end
             if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
             run.sentRef=choiceRef();run.sentState=s
             local ok,code,reason,fixed=b.Select(run.token,decision.index,s.boardKey,decision.spellId,nil,function() return b.RunAdmission("choice") end)
