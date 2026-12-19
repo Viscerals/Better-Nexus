@@ -793,6 +793,7 @@ local function PrepareMetadata(source, summary, now, changed, firstSeen)
     return meta
 end
 
+local RequestEvidenceGc
 -- publicationGuard (optional, ranked runs): see Catalog.CommitMaintenance. A
 -- publication it refuses (PUBLICATION_SOURCE_CHANGED) writes nothing; the
 -- bounded retry in ScheduleRetention prepares the run again from the current
@@ -800,10 +801,15 @@ end
 local function FinishEnforcement(database, catalog, transaction, summary,
                                  changed, overrides, publicationGuard)
     local function Finish()
-        if changed and (summary.characterBestRemoved or 0)
+        local dpsRemoved = (summary.characterBestRemoved or 0)
             + (summary.personalRemoved or 0)
-            + (summary.buildBestRemoved or 0) > 0 then
+            + (summary.buildBestRemoved or 0)
+        if changed and dpsRemoved > 0 then
             BumpDpsAndViews(summary.reason)
+        end
+        if changed and catalog and (dpsRemoved > 0 or (summary.overlayRemoved or 0) > 0)
+            and RequestEvidenceGc then
+            RequestEvidenceGc()
         end
         local result = Copy(summary)
         result.pending = false
@@ -1200,6 +1206,78 @@ ScheduleRetention = function(scheduler, reason, delay, busyAttempts)
             end
         end
     end)
+end
+
+local EVIDENCE_GC_KEY = "data-retention.evidence-gc"
+local EVIDENCE_GC_DELAY = 3
+local EVIDENCE_GC_SLICE_DELAY = 0.05
+local EVIDENCE_GC_BUSY_DELAY, EVIDENCE_GC_BUSY_MAX_DELAY, EVIDENCE_GC_BUSY_LIMIT = 5, 60, 16
+local ScheduleEvidenceGc
+-- After a committed retention run removes builds or DPS rows, reclaim any
+-- unreferenced loadoutEvidence entries in a separate bounded, sliced
+-- DataCompaction.CollectGarbage() chain. Before opening a catalog transaction,
+-- check SessionPause, avoid contending with pending retention/compaction or an
+-- open evidence candidate, and run a read-only dry-run so shared loadouts with
+-- zero orphans never copy loadoutEvidence or open an empty transaction.
+ScheduleEvidenceGc = function(scheduler, delay, busyAttempts, started)
+    return scheduler.After(EVIDENCE_GC_KEY, delay, function()
+        local compaction = Nexus and Nexus.DataCompaction
+        if not (compaction and type(compaction.CollectGarbage) == "function") then
+            return
+        end
+        local attempts = busyAttempts or 0
+        if not started then
+            local pause = Nexus and Nexus.SessionPause
+            if pause and type(pause.IsPaused) == "function" and pause.IsPaused() then
+                return
+            end
+            local evidence = Nexus and Nexus.LoadoutEvidence
+            local pendingWork = type(scheduler.Pending) == "function"
+                and (scheduler.Pending("data-retention.enforce")
+                    or scheduler.Pending("data-compaction"))
+            local candidateOpen = evidence and type(evidence.CandidateOpen) == "function"
+                and evidence.CandidateOpen()
+            if pendingWork or candidateOpen then
+                if attempts < EVIDENCE_GC_BUSY_LIMIT then
+                    ScheduleEvidenceGc(scheduler, math.min(EVIDENCE_GC_BUSY_MAX_DELAY,
+                        EVIDENCE_GC_BUSY_DELAY * 2 ^ attempts), attempts + 1, false)
+                end
+                return
+            end
+            local dryOk, dry = pcall(compaction.CollectGarbage, nil, true)
+            if not dryOk or type(dry) ~= "table" or dry.blocked == true
+                or (tonumber(dry.providerFailures) or 0) > 0
+                or (tonumber(dry.candidates) or 0) <= 0 then
+                return
+            end
+        end
+        local ok, result = pcall(compaction.CollectGarbage)
+        if not ok or type(result) ~= "table" then return end
+        if result.pending == true then
+            ScheduleEvidenceGc(scheduler, EVIDENCE_GC_SLICE_DELAY, attempts, true)
+        elseif result.blocked == true and (result.reason == "ROOT_MUTATION_PENDING"
+            or result.reason == "ROOT_ADMISSION_PENDING"
+            or result.reason == "compaction already active"
+            or result.reason == "SOURCE_DRIFT") then
+            if attempts < EVIDENCE_GC_BUSY_LIMIT then
+                ScheduleEvidenceGc(scheduler, math.min(EVIDENCE_GC_BUSY_MAX_DELAY,
+                    EVIDENCE_GC_BUSY_DELAY * 2 ^ attempts), attempts + 1, false)
+            end
+        end
+    end)
+end
+
+RequestEvidenceGc = function(delay)
+    local scheduler = Nexus and Nexus.Scheduler
+    if not (scheduler and scheduler.IsInitialized and scheduler.IsInitialized()
+        and type(scheduler.After) == "function") then
+        return false, "scheduler unavailable"
+    end
+    if type(scheduler.Pending) == "function"
+        and scheduler.Pending(EVIDENCE_GC_KEY) then
+        return true
+    end
+    return ScheduleEvidenceGc(scheduler, tonumber(delay) or EVIDENCE_GC_DELAY, 0, false)
 end
 
 function Retention.Request(reason)
