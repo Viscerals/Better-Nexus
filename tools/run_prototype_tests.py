@@ -757,6 +757,8 @@ NAMES += ['community_share_minimum']
 NAMES += ['community_auto_share_public_best']
 # Stop Sharing of a held page is a local, pending-then-removed removal; the pair on a page made again is shared from its one save.
 NAMES += ['community_auto_share_stop_held']
+# Post-retention loadoutEvidence garbage collection: automatic bounded reclamation after committed removals, dry-run zero-orphan guard, busy retry recovery, SessionPause guard, and no scheduling on zero-removal runs.
+NAMES += ['retention_evidence_gc']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

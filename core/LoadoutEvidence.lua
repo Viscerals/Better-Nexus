@@ -1053,14 +1053,53 @@ local function ScanReferences(value, references, seen, poolEntries, providerMode
     end
 end
 
+-- Preserved top-level legacy locations replaced by authorityBundle once
+-- occupied (BuildCatalog BUNDLE_PAYLOAD_FIELDS). Never used as fallback after
+-- bundle occupancy, so ReferenceSnapshot must not let frozen legacy rows pin
+-- evicted loadoutEvidence entries forever.
+local BUNDLE_LEGACY_FIELDS = {
+    communityBuilds=true,
+    syncTombstones=true,
+    buildCatalog=true,
+    communityRetentionEvictions=true,
+    loadoutEvidence=true,
+    dpsCapture=true,
+    dpsAuthority=true,
+    storeData=true,
+    dataRetention=true,
+    dataCompaction=true,
+}
+
 -- Full scan first, deletion second. Providers protect transient retry owners
 -- such as Sync's hot-build window that are not represented in SavedVariables.
 function Evidence.ReferenceSnapshot(database)
     local store = Store(candidate ~= nil)
     local entries = type(store.entries) == "table" and store.entries or {}
     local references = {}
-    ScanReferences(type(database) == "table" and database or boundDb,
-        references, {}, entries, false)
+    local root = type(database) == "table" and database or boundDb
+    local seen = {[entries]=true}
+    local bundle = type(root) == "table" and rawget(root, "authorityBundle") or nil
+    local liveStore
+    if type(bundle) == "table" then
+        liveStore = rawget(bundle, "loadoutEvidence")
+    elseif type(root) == "table" then
+        liveStore = rawget(root, "loadoutEvidence")
+    end
+    if type(liveStore) == "table" and type(rawget(liveStore, "entries")) == "table" then
+        seen[rawget(liveStore, "entries")] = true
+    end
+    if type(bundle) == "table" then
+        seen[root] = true
+        for key, child in pairs(root) do
+            if key == "evidenceKey" or key == "lockedEvidenceKey" then
+                AddReference(references, child)
+            elseif not BUNDLE_LEGACY_FIELDS[key] then
+                ScanReferences(child, references, seen, entries, false)
+            end
+        end
+    else
+        ScanReferences(root, references, seen, entries, false)
+    end
     local providerFailures = 0
     for _, provider in pairs(referenceProviders) do
         local ok, provided = pcall(provider)
