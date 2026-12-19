@@ -1066,8 +1066,8 @@ do
   -- Settings added three and retired four; Orbs added eight; Reference retired eight (4271);
   -- the seven of Community Builds on request make 4278; the four of the
   -- recent Library list make 4282; the Reference's short topics retire 3
-  -- and add 16: 4295; the Share minimum text makes 4296.
-  check(keys==4296 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4296-key catalog ('..keys..')')
+  -- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303.
+  check(keys==4303 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4303-key catalog ('..keys..')')
   -- v11 (Root's disposition, required 2 and 3): the loader's frFR row is
   -- asked for the hook's own count of the entries it handed over
   -- (shippedFacts.supplied, counted before the loader ran): every one of
@@ -1269,7 +1269,7 @@ do
    'SETUP '..tag..': the hook handed the loader as many entries as the shipped frFR holds, the bad candidate in place of its Options entry ('
     ..tostring(supplied)..' of '..tostring(shippedFacts and shippedFacts.count)..')')
   -- (v45/v47, 2026-11-27, 2026-11-28: the same independent literal as above, 4175 English keys.)
-  check(keys==4296 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
+  check(keys==4303 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
    tag..': the loader refused the one overwritten entry, kept the other '..(supplied-1)..' and Options falls back to English ('
     ..tostring(reason)..', accepted '..tostring(row and row.accepted)..', rejected '..tostring(row and row.rejected)..')')
   check(shipped.frFR.entries[KEY]=='Options' and shipped.frFR.entries[KEY]==shippedFacts.options,

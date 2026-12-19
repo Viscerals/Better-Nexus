@@ -388,7 +388,7 @@ function M.Refresh()
     local list = {}
     local progress
     if Model and type(Model.WishlistEntryProgress) == "function" then
-        progress = Model.WishlistEntryProgress(wl.entries, owned, locked)
+        progress = Model.WishlistEntryProgress(wl.entries, owned, locked, catalog)
     end
     for index, e in ipairs(wl.entries or {}) do
         local row = catalog and catalog.rows and catalog.rows[e.spellId]

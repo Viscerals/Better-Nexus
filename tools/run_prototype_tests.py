@@ -757,6 +757,8 @@ NAMES += ['community_share_minimum']
 NAMES += ['community_auto_share_public_best']
 # Stop Sharing of a held page is a local, pending-then-removed removal; the pair on a page made again is shared from its one save.
 NAMES += ['community_auto_share_stop_held']
+# Per-Echo "or better" choice in the Wishlist editor across regular rolls, Orb rolls, progress, local persistence, export/share notices, and in-flight Orb isolation.
+NAMES += ['per_echo_or_better']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

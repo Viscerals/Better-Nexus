@@ -583,6 +583,7 @@ local function NormalizeDraft(echoes, options)
                     quality = quality,
                     stacks = keepStacks,
                     maxStack = maxStack,
+                    orBetter = ((quality == 0 or quality == 1) and echo.orBetter == true) or nil,
                 }
                 remaining = MAX_WISHLIST_ECHOES - PendingTotal(pending)
             elseif id == current.spellId then
@@ -685,6 +686,9 @@ local function NormalizeCandidateEvidence(ordinaryEchoes, lockedEchoes, options)
         if current then
             current.stacks = current.stacks + stacks
             current.maxStack = math.max(current.maxStack, current.stacks)
+            if (current.quality == 0 or current.quality == 1) and echo.orBetter == true then
+                current.orBetter = true
+            end
         else
             local catalogRow = options.catalog and options.catalog.rows
                 and options.catalog.rows[id]
@@ -696,6 +700,7 @@ local function NormalizeCandidateEvidence(ordinaryEchoes, lockedEchoes, options)
             row.stacks = stacks
             row.maxStack = math.max(MaxStack(id, options.catalog), stacks)
             row.locked, row.sourceRole = nil, "ordinary"
+            row.orBetter = ((row.quality == 0 or row.quality == 1) and echo.orBetter == true) or nil
             prepared.pending[key] = row
         end
     end
@@ -900,6 +905,7 @@ local function ToggleDesignLock(pending, pendingLock, rowKey, options)
     end
     nextRow.lockIntent = true
     nextRow.replaces = options.replacingSpellId
+    nextRow.orBetter = nil
     return nextPending, pendingLock, nil, "tagged"
 end
 
@@ -941,6 +947,7 @@ local function AssignLockSlot(pending, pendingLock, data, options)
             nextPending[rowKey].lockIntent = true
             nextPending[rowKey].replaces = options.replacingSpellId
             nextPending[rowKey].stacks = 1
+            nextPending[rowKey].orBetter = nil
         end
         return nextPending, pendingLock, nil, "tagged"
     end
@@ -963,6 +970,31 @@ local function AssignLockSlot(pending, pendingLock, data, options)
         replaces = options.replacingSpellId,
     }
     return pending, nextLock, nil, "queued"
+end
+
+local function ToggleOrBetter(pending, rowKey)
+    local resolved = ResolveDraftKey(pending, rowKey)
+    local row = resolved and pending[resolved]
+    if not row or row.lockIntent then return pending, "ineligible" end
+    local q = tonumber(row.quality)
+    if q ~= 0 and q ~= 1 then return pending, "ineligible" end
+    local nextPending = CopyMap(pending)
+    nextPending[resolved].orBetter = (not row.orBetter) and true or nil
+    return nextPending, "toggled"
+end
+
+local function OrBetterSpellIds(pending)
+    local ids, seen = {}, {}
+    for _, row in pairs(type(pending) == "table" and pending or {}) do
+        local id = type(row) == "table" and PositiveInteger(row.spellId) or nil
+        local q = type(row) == "table" and tonumber(row.quality) or nil
+        if id and not row.lockIntent and row.orBetter == true and (q == 0 or q == 1) and not seen[id] then
+            seen[id] = true
+            ids[#ids + 1] = id
+        end
+    end
+    table.sort(ids)
+    return ids
 end
 
 local function CanonicalEchoes(pending)
@@ -1251,6 +1283,8 @@ function Factory.New()
     Model.AddPending = AddPending
     Model.RemovePending = RemovePending
     Model.ToggleDesignLock = ToggleDesignLock
+    Model.ToggleOrBetter = ToggleOrBetter
+    Model.OrBetterSpellIds = OrBetterSpellIds
     Model.AdjustStacks = AdjustStacks
     Model.AssignLockSlot = AssignLockSlot
     Model.CanonicalEchoes = CanonicalEchoes

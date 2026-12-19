@@ -134,7 +134,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # appended last (4295 active).
 # 2026-12-15 (Share minimum): the 1 meaning of SHARE_MINIMUM_NEW_ROWS below is appended last
 # (4296 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4296
+# 2026-12-16 (Per-Echo or-better matching): the 7 meanings of OR_BETTER_NEW_ROWS below are
+# appended last (4303 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4303
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -724,6 +726,21 @@ REFERENCE_SHORT_NEW_ROWS = (
 # and context row.
 SHARE_MINIMUM_NEW_ROWS = (
     ("library.error.share_min_echoes", "text", "a build needs at least 31 Echoes to be shared", (), None),
+)
+# 2026-12-16 (Per-Echo or-better matching): 7 meanings for the per-Echo Exact / Or better button
+# in the Wishlist editor and the local-only export/share notices.
+OR_BETTER_NEW_ROWS = (
+    ("editor.button.match_exact", "text", "Exact", (), None),
+    ("editor.button.match_or_better", "text", "Or better", (), None),
+    ("editor.tooltip.or_better_heading", "text", "Rarity matching", (), None),
+    ("editor.tooltip.or_better_common_body", "text",
+     "Exact matches only Common. Or better accepts Common, Uncommon, or Rare of this Echo. Local to this character; not included in exported or shared builds.", (), None),
+    ("editor.tooltip.or_better_uncommon_body", "text",
+     "Exact matches only Uncommon. Or better accepts Uncommon or Rare of this Echo. Local to this character; not included in exported or shared builds.", (), None),
+    ("wishlist.status.export_or_better_omitted", "text",
+     "Local 'or better' choices are not included in exported codes; imported copies use exact rarities", (), None),
+    ("library.status.share_or_better_omitted", "text",
+     "Local 'or better' choices are not included when sharing; shared builds use exact rarities.", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

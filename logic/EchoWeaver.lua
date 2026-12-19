@@ -157,8 +157,14 @@ function EchoWeaver.Decide(input)
         -- the Freeze when that selection is the same Echo and exhausts its need:
         -- the held copy would then be surplus and would occupy an offer slot.
         local following = wanted[2]
-        local surplusAfterNext = policy.freezeMustStayNeeded == true and following ~= nil
-            and following.echoID == best.echoID and best.need <= 1
+        local surplusAfterNext = false
+        if policy.freezeMustStayNeeded == true and following ~= nil then
+            if type(policy.pairStillNeeded) == "function" then
+                surplusAfterNext = not policy.pairStillNeeded(best.index, following.index)
+            else
+                surplusAfterNext = following.echoID == best.echoID and best.need <= 1
+            end
+        end
         if pressure == "HIGH" and total >= 2 and left >= 2 and canFreeze and not surplusAfterNext
             and Count(resources.freezesRemaining)>0 and best.freezeEligible and banish then
             return Result("FREEZE",best,"FREEZE_OUTSTANDING_FOR_HIGH_PRESSURE_SEARCH")
@@ -248,52 +254,171 @@ local function Prepare(state)
     local locked = state.locked
     -- Permanent locked ownership must be known before subtracting copies.
     if locked and locked.synced == false then return Wait("waiting for locked Echo state") end
+    local OR_BETTER_MAX_QUALITY = 2 -- Rare
+    local function CatalogFamily(id, catalog)
+        if type(catalog) ~= "table" or not id then return nil end
+        if type(catalog.familyOf) == "table" and catalog.familyOf[id] ~= nil then
+            return catalog.familyOf[id]
+        end
+        local row = type(catalog.rows) == "table" and catalog.rows[id] or nil
+        if type(row) == "table" then
+            local g = tonumber(row.groupId)
+            if g and g > 0 then return "g" .. tostring(g) end
+            if type(row.name) == "string" and row.name ~= "" then
+                return "n:" .. row.name:lower()
+            end
+        end
+        return nil
+    end
+    local function CatalogQuality(id, explicitQ, catalog)
+        local q = tonumber(explicitQ)
+        if q ~= nil then return q end
+        local row = type(catalog) == "table" and type(catalog.rows) == "table"
+            and catalog.rows[id] or nil
+        return row and tonumber(row.quality) or nil
+    end
     local requested, outstanding, total = {}, {}, 0
     local lockedTargets = plan.lockedRequestedCounts or {}
+    local orBetterTargets = type(plan.orBetterRequestedCounts) == "table"
+        and plan.orBetterRequestedCounts or {}
+    local hasOrBetter = false
+    local exactDemand, orBetterDemand, orBetterOrder = {}, {}, {}
     for id,n in pairs(plan.requestedCounts or {}) do
-        requested[id]=Count(n)
+        local req = Count(n)
+        requested[id] = req
+        local lockedReq = Count(lockedTargets[id])
         local lockedHave = Count(locked and locked.bySpell and locked.bySpell[id])
-        -- With explicit roles a current lock covers only the plan's LOCKED
-        -- targets of that Echo; an ordinary target needs an ordinary copy.
-        -- (A held rolled copy still counts toward a locked target it will
-        -- become, so lock acquisition is neither dropped nor doubled.)
         if plan.explicitRoles then
-            lockedHave = math.min(lockedHave, Count(lockedTargets[id]))
+            lockedHave = math.min(lockedHave, lockedReq)
         end
-        local have = Count(owned.bySpell and owned.bySpell[id]) + lockedHave
-        outstanding[id]=math.max(0,requested[id]-have)
-        total=total+outstanding[id]
+        local obRaw = Count(orBetterTargets[id])
+        local q = CatalogQuality(id, nil, state.catalog)
+        local ordinaryReq = math.max(0, req - lockedReq)
+        local obReq = (q == 0 or q == 1) and math.min(ordinaryReq, obRaw) or 0
+        if obReq > 0 then hasOrBetter = true end
+        local exactReq
+        if plan.explicitRoles then
+            exactReq = math.max(0, lockedReq - lockedHave) + (ordinaryReq - obReq)
+        else
+            local baseExact = req - obReq
+            local lockedToExact = math.min(lockedHave, baseExact)
+            exactReq = baseExact - lockedToExact
+            local lockedLeft = lockedHave - lockedToExact
+            obReq = math.max(0, obReq - lockedLeft)
+        end
+        exactDemand[id] = exactReq
+        orBetterDemand[id] = obReq
+        if obReq > 0 then
+            orBetterOrder[#orBetterOrder + 1] = {id=id, q=q, fam=CatalogFamily(id, state.catalog)}
+        end
     end
     if next(requested)==nil then return Wait("no exact Wishlist targets") end
+    local pool, poolIds = {}, {}
+    for rawId, rawCount in pairs(type(owned.bySpell)=="table" and owned.bySpell or {}) do
+        local id = tonumber(rawId)
+        local count = Count(rawCount)
+        if id and id > 0 and id == math.floor(id) and count > 0 then
+            if pool[id] == nil then poolIds[#poolIds + 1] = id end
+            pool[id] = (pool[id] or 0) + count
+        end
+    end
+    table.sort(poolIds)
+    local exactRem, orBetterRem = {}, {}
+    -- Pass 1: exact targets first (including locked target acquisition).
+    for id, need in pairs(exactDemand) do
+        local take = math.min(need, pool[id] or 0)
+        if take > 0 then pool[id] = pool[id] - take end
+        exactRem[id] = need - take
+    end
+    -- Pass 2: "or better" targets from their own exact rarity next.
+    for id, need in pairs(orBetterDemand) do
+        local take = math.min(need, pool[id] or 0)
+        if take > 0 then pool[id] = pool[id] - take end
+        orBetterRem[id] = need - take
+    end
+    -- Pass 3: remaining "or better" targets from higher-rarity siblings up to Rare.
+    if #orBetterOrder > 0 then
+        table.sort(orBetterOrder, function(a, b)
+            if a.q ~= b.q then return a.q > b.q end
+            return a.id < b.id
+        end)
+        for _, ob in ipairs(orBetterOrder) do
+            local rem = orBetterRem[ob.id] or 0
+            if rem > 0 and ob.fam ~= nil then
+                local sibs = {}
+                for _, sibId in ipairs(poolIds) do
+                    if (pool[sibId] or 0) > 0 and sibId ~= ob.id
+                        and CatalogFamily(sibId, state.catalog) == ob.fam then
+                        local sibQ = CatalogQuality(sibId, nil, state.catalog)
+                        if sibQ ~= nil and sibQ > ob.q and sibQ <= OR_BETTER_MAX_QUALITY then
+                            sibs[#sibs + 1] = {id=sibId, q=sibQ}
+                        end
+                    end
+                end
+                table.sort(sibs, function(a, b)
+                    if a.q ~= b.q then return a.q < b.q end
+                    return a.id < b.id
+                end)
+                for _, sib in ipairs(sibs) do
+                    if rem <= 0 then break end
+                    local take = math.min(rem, pool[sib.id])
+                    pool[sib.id] = pool[sib.id] - take
+                    rem = rem - take
+                end
+                orBetterRem[ob.id] = rem
+            end
+        end
+    end
+    for id in pairs(requested) do
+        outstanding[id] = (exactRem[id] or 0) + (orBetterRem[id] or 0)
+        total = total + outstanding[id]
+    end
+    -- Effective board need / requested sets for board cards matching "or better" targets.
+    local boardOutstanding, boardRequested = {}, {}
+    for id, n in pairs(outstanding) do boardOutstanding[id] = n end
+    for id, n in pairs(requested) do boardRequested[id] = n end
+    local function OrBetterForCard(id, cardQ, fam)
+        local extraNeed, matchedAny = 0, false
+        if not hasOrBetter or fam == nil or cardQ == nil or cardQ > OR_BETTER_MAX_QUALITY then
+            return 0, false
+        end
+        for _, ob in ipairs(orBetterOrder) do
+            if ob.fam == fam and ob.id ~= id and ob.q < cardQ then
+                matchedAny = true
+                extraNeed = extraNeed + (orBetterRem[ob.id] or 0)
+            end
+        end
+        return extraNeed, matchedAny
+    end
     local choices, frozenCount = {},0
     for i,c in ipairs(board.cards) do
         local isFrozen=Frozen(c)
         if isFrozen then frozenCount=frozenCount+1 end
         local id=tonumber(c.spellId)
-        choices[i]={echoID=id,index=i,quality=c.quality,frozen=isFrozen,
+        local family=c.family
+        if family==nil and id then family=CatalogFamily(id, state.catalog) end
+        local cardQ=CatalogQuality(id, c.quality, state.catalog)
+        local extraNeed, matchedOrBetter = OrBetterForCard(id, cardQ, family)
+        if id and matchedOrBetter then
+            boardRequested[id] = math.max(boardRequested[id] or 0, 1)
+            boardOutstanding[id] = (outstanding[id] or 0) + extraNeed
+        end
+        choices[i]={echoID=id,index=i,quality=cardQ,family=family,frozen=isFrozen,
             selectable=c.selectable~=false,
             -- Nexus server guards: a guaranteed occurrence cannot be banished
             -- or frozen, even though the generic policy supports such inputs.
             banishEligible=not c.isGuaranteed and c.banishEligible~=false,
             freezeEligible=not c.isGuaranteed and c.freezeEligible~=false}
-        local wanted=id and (outstanding[id] or 0)>0
+        local wanted=id and (boardOutstanding[id] or 0)>0
         -- A different quality tier of a wished family is not taken in place
         -- of the requested tier, but it is on the Wishlist: say so rather
         -- than "not on Wishlist". Explanation only; the value is unchanged.
-        local family=c.family
-        if family==nil and id and state.catalog and state.catalog.familyOf then
-            family=state.catalog.familyOf[id]
-        end
         -- Only when the card's quality differs from every requested tier of
         -- that family: a same-quality variant is not a quality difference.
         local otherTier=false
         local target=family~=nil and plan.wishedFamilies and plan.wishedFamilies[family]
             and plan.targets and plan.targets[family]
         if target then
-            local cardQ=tonumber(c.quality)
-            if cardQ==nil and id and state.catalog and state.catalog.rows and state.catalog.rows[id] then
-                cardQ=tonumber(state.catalog.rows[id].quality)
-            end
             otherTier=cardQ~=nil
             for _,tier in ipairs(target.qualityTiers or {}) do
                 if tonumber(tier.q)==cardQ then otherTier=false end
@@ -303,9 +428,9 @@ local function Prepare(state)
             end
         end
         annotations[i]=isFrozen and "frozen" or c.isGuaranteed and "guaranteed"
-            or wanted and "wanted" or requested[id] and "target satisfied"
+            or wanted and "wanted" or boardRequested[id] and "target satisfied"
             or otherTier and "wrong quality" or "filler"
-        deltas[i]=wanted and (100+(tonumber(c.quality) or 0)*2) or -15
+        deltas[i]=wanted and (100+(cardQ or 0)*2) or -15
     end
     if memoryStage then
         -- Souvenir stage (updated provider). Taking any other card, or asking
@@ -323,16 +448,12 @@ local function Prepare(state)
         end
         local card=index and board.cards[index]
         local id=card and tonumber(card.spellId)
-        if not id or card.selectable==false or (outstanding[id] or 0)<=0 then
+        if not id or card.selectable==false or (boardOutstanding[id] or 0)<=0 then
             if board.revealSent==true then return Wait(SOUVENIR.SENT) end
             -- User requirement: an unneeded souvenir, shown alone (adapter
             -- revealable), is given up for the three hidden Echoes while a
             -- Wishlist target is still missing; with nothing missing the
-            -- player decides. "Unneeded" is by exact spell id: every rarity
-            -- of an Echo is its own spell (the game's build matching and
-            -- these targets both use the exact id), so a lower tier never
-            -- fulfils another tier's target, and the reveal loses only this
-            -- souvenir. (An earlier family-tier hold kept it for the player.)
+            -- player decides.
             local eligible=id and card.selectable~=false and #board.cards==1
                 and total>0
             if eligible and board.revealSettling==true then return Wait(SOUVENIR.SETTLE) end
@@ -354,7 +475,50 @@ local function Prepare(state)
     if board.revealSettling==true then return Wait(SOUVENIR.SETTLE) end
     local charges,refused=state.charges or {},state.searchRefused or {}
     local trusted=charges.trustworthy==true
-    return {state=state,requested=requested,outstanding=outstanding,total=total,choices=choices,
+    local function PairStillNeeded(firstIndex, secondIndex)
+        local a, b = choices[firstIndex], choices[secondIndex]
+        if not a or not b then return false end
+        if a.echoID == b.echoID then
+            return (boardOutstanding[a.echoID] or 0) >= 2
+        end
+        if not hasOrBetter or a.family == nil or a.family ~= b.family then
+            return true
+        end
+        -- Simulate taking `a` (exact target first, else highest-min eligible "or better"),
+        -- then check if `b` still matches an unmet target in the same family.
+        local exRem = (exactRem[a.echoID] or 0)
+        local simExactA = exRem
+        local simOb = {}
+        for _, ob in ipairs(orBetterOrder) do
+            if ob.fam == a.family then simOb[ob.id] = orBetterRem[ob.id] or 0 end
+        end
+        if simExactA > 0 then
+            simExactA = simExactA - 1
+        elseif (simOb[a.echoID] or 0) > 0 then
+            simOb[a.echoID] = simOb[a.echoID] - 1
+        elseif a.quality ~= nil and a.quality <= OR_BETTER_MAX_QUALITY then
+            for _, ob in ipairs(orBetterOrder) do
+                if ob.fam == a.family and ob.q < a.quality and (simOb[ob.id] or 0) > 0 then
+                    simOb[ob.id] = simOb[ob.id] - 1
+                    break
+                end
+            end
+        end
+        if (exactRem[b.echoID] or 0) > 0 then return true end
+        if (simOb[b.echoID] or 0) > 0 then return true end
+        if b.quality ~= nil and b.quality <= OR_BETTER_MAX_QUALITY then
+            for _, ob in ipairs(orBetterOrder) do
+                if ob.fam == b.family and ob.q < b.quality and (simOb[ob.id] or 0) > 0 then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    return {state=state,requested=requested,outstanding=outstanding,
+        boardRequested=boardRequested,boardOutstanding=boardOutstanding,
+        hasOrBetter=hasOrBetter,pairStillNeeded=PairStillNeeded,
+        total=total,choices=choices,
         frozenCount=frozenCount,annotations=annotations,deltas=deltas,charges=charges,trusted=trusted,
         catalog=state.catalog,
         canBanish=trusted and state.allowBanish~=false and not refused.banish and not revealed,
@@ -367,14 +531,24 @@ end
 -- Banish) without a second code path for the safety gates.
 local function PlannerInput(prep, canBanish, canFreeze, policy)
     local state, charges = prep.state, prep.charges
+    local effPolicy = policy
+    if prep.hasOrBetter and type(policy) == "table" and policy.freezeMustStayNeeded == true then
+        effPolicy = {}
+        for k, v in pairs(policy) do effPolicy[k] = v end
+        effPolicy.pairStillNeeded = prep.pairStillNeeded
+    end
     return {
-        objective={requestedCounts=prep.requested,outstandingCounts=prep.outstanding,outstandingTotal=prep.total},
+        objective={
+            requestedCounts=prep.boardRequested or prep.requested,
+            outstandingCounts=prep.boardOutstanding or prep.outstanding,
+            outstandingTotal=prep.total,
+        },
         remainingPicks=state.horizon,
         board={choices=prep.choices,twoFrozenRerollProhibited=prep.frozenCount>=2,
             capabilities={canSelect=true,canBanish=canBanish,canFreeze=canFreeze,canReroll=prep.canReroll}},
         resources={banishesRemaining=charges.banish,freezesRemaining=charges.freeze,rerollsRemaining=charges.reroll},
         commonBoardRerollEnabled=state.allowReroll~=false,
-        policy=policy}
+        policy=effPolicy}
 end
 
 local KINDS={SELECT="take",FREEZE="freeze",BANISH="banish",REROLL="reroll",BLOCKED="wait"}
@@ -416,7 +590,8 @@ end
 --   5. A Banish with only held useful offers becomes a Take of the held one.
 -- Returns the decision, or nil and a reason when a required input is missing.
 local function Adaptive(prep)
-    local choices, need, charges, state = prep.choices, prep.outstanding, prep.charges, prep.state
+    local choices, need, boardNeed, charges, state = prep.choices, prep.outstanding,
+        prep.boardOutstanding or prep.outstanding, prep.charges, prep.state
     local familyOf = prep.catalog and type(prep.catalog.familyOf)=="table" and prep.catalog.familyOf or nil
     local missing = {}
     for id,count in pairs(need) do
@@ -429,7 +604,7 @@ local function Adaptive(prep)
     local held, unheld = {}, {}
     for i=1,3 do
         local c=choices[i]
-        if c.selectable and (need[c.echoID] or 0)>0 then
+        if c.selectable and (boardNeed[c.echoID] or 0)>0 then
             local list=c.frozen and held or unheld
             list[#list+1]=i
         end
@@ -445,8 +620,7 @@ local function Adaptive(prep)
         for _,i in ipairs(unheld) do
             local card=choices[i]
             for _,j in ipairs(unheld) do
-                if i~=j and card.freezeEligible
-                    and (card.echoID~=choices[j].echoID or need[card.echoID]>=2) then
+                if i~=j and card.freezeEligible and prep.pairStillNeeded(i, j) then
                     decision=Redirect(prep,base,"FREEZE",i,"PAIR_FREEZE_SECOND_NEEDED")
                     break
                 end
@@ -463,11 +637,21 @@ local function Adaptive(prep)
             local eligible=action=="SELECT"
             if action=="FREEZE" and not c.frozen and c.freezeEligible then
                 for _,j in ipairs(unheld) do
-                    if j~=i and (choices[j].echoID~=c.echoID or need[c.echoID]>=2) then eligible=true end
+                    if j~=i and prep.pairStillNeeded(i, j) then eligible=true end
                 end
             end
-            local score=need[c.echoID]
-            if eligible and (not bestScore or score>bestScore) then best,bestScore=i,score end
+            local score=boardNeed[c.echoID]
+            if eligible then
+                local better = not bestScore or score > bestScore
+                if not better and score == bestScore and prep.hasOrBetter and best then
+                    local prev = choices[best]
+                    if prev and c.family ~= nil and c.family == prev.family
+                        and (c.quality or -math.huge) > (prev.quality or -math.huge) then
+                        better = true
+                    end
+                end
+                if better then best,bestScore=i,score end
+            end
         end
         if best and best~=decision.index then return Redirect(prep,decision,action,best) end
         return decision
@@ -476,7 +660,7 @@ local function Adaptive(prep)
         for i=1,3 do
             local c=choices[i]
             local family=familyOf and familyOf[c.echoID]
-            if not c.frozen and c.banishEligible and c.selectable and (need[c.echoID] or 0)==0
+            if not c.frozen and c.banishEligible and c.selectable and (boardNeed[c.echoID] or 0)==0
                 and family~=nil and not missing[family] then
                 if i==decision.index then return decision end
                 return Redirect(prep,decision,"BANISH",i)
