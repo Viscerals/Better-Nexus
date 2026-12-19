@@ -1182,6 +1182,77 @@ do
     H5.Advance(0.5)
     check(not M5.Active() and M5.Status().state == "DONE" and O5.redraws == 1 and CountAction(H5, "orb-spend") == 1,
         "7e: finishes cleanly after original-rule pick")
+
+    -- 7f. Timed retry bought AFTER saving Common-or-better (with 0 qualifying
+    --     copies owned) uses the CURRENT rarity (Common-or-better) for the new
+    --     retry request, while an answer to the original request still uses Exact!
+    local H6, A6, O6 = FreshWorld()
+    local M6 = Nexus.OrbAuto
+    H6.granted = {
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H6.Notify(); A6.Poll()
+    assert(A6.SetFirstLoadoutWishlistIdentity("TimedRetry NewRarity", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M6.Start(), "7f: Start Exact Common with 0 qualifying copies")
+    H6.Advance(0.5)
+    O6.charges = O6.charges - 1; O6.offer = true
+    H6.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    H6.Advance(0.5)
+    check(O6.redraws == 1 and M6.Status().inflight == "redraw", "7f: 1st Exact redraw in flight")
+    -- Save Common-or-better while redraw is pending (still 0 owned -> still needs Echo):
+    assert(A6.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "TimedRetry NewRarity", {90010}))
+    assert(A6.SetFirstLoadoutWishlistIdentity("TimedRetry NewRarity", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Advance past ANSWER_GIVEUP (20s) with same board & charge count -> timed retry buys 1 new redraw:
+    H6.Advance(22, 0.5)
+    check(O6.redraws == 2 and M6.Status().inflight == "redraw" and CountAction(H6, "take") == 0,
+        "7f: timed retry bought 1 new redraw under current Wishlist")
+    -- While waiting on the OLD board, an in-place Rare still follows the old offer's Exact rule:
+    H6.perks.currentChoice[1] = {spellId = 90012, quality = 2}
+    H6.Advance(0.5)
+    check(CountAction(H6, "take") == 0, "7f: old board still uses Exact rule while retry awaits new response")
+    -- New response to the timed retry shows Rare-only -> MUST pick Rare without a 3rd redraw!
+    O6.charges = O6.charges - 1
+    H6.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H6.Advance(0.5)
+    check(CountAction(H6, "take") == 1 and O6.redraws == 2,
+        "7f: timed retry bought after edit uses current Common-or-better and picks Rare without a 3rd redraw (takes="
+        .. tostring(CountAction(H6, "take")) .. ", redraws=" .. tostring(O6.redraws) .. ")")
+    OrbTaken(H6, O6, 90012, 2)
+    H6.Advance(0.5)
+    check(not M6.Active() and M6.Status().state == "DONE" and O6.redraws == 2,
+        "7f: completes cleanly after picking Rare from timed retry")
+
+    -- 7f-orig: Answer to the ORIGINAL redraw (before retry) still uses Exact!
+    local H7, A7, O7 = FreshWorld()
+    local M7 = Nexus.OrbAuto
+    H7.granted = {
+        ["Disposable Source"] = {{spellId = 90030, quality = 0}},
+    }
+    H7.Notify(); A7.Poll()
+    assert(A7.SetFirstLoadoutWishlistIdentity("TimedRetry OrigExact", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false},
+    }))
+    check(M7.Start(), "7f-orig: Start Exact Common with 0 qualifying copies")
+    H7.Advance(0.5)
+    O7.charges = O7.charges - 1; O7.offer = true
+    H7.Board({{spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}, {spellId = 90030, quality = 0}})
+    H7.Advance(0.5)
+    check(O7.redraws == 1 and M7.Status().inflight == "redraw", "7f-orig: 1st Exact redraw in flight")
+    assert(A7.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}}, "TimedRetry OrigExact", {90010}))
+    assert(A7.SetFirstLoadoutWishlistIdentity("TimedRetry OrigExact", {
+        {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = true},
+    }))
+    -- Answer to original redraw arrives at t+5s (before retry) with Rare-only -> stays Exact (does not pick Rare):
+    H7.Advance(5, 0.5)
+    O7.charges = O7.charges - 1
+    H7.Board({{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}})
+    H7.Advance(0.5)
+    check(CountAction(H7, "take") == 0 and O7.redraws == 2,
+        "7f-orig: answer to original redraw still uses Exact and redraws Rare-only offer")
 end
 
 ------------------------------------------------------------------------
@@ -1283,6 +1354,154 @@ do
     local saves2 = 0
     for _, act in ipairs(H2.actions) do if act[1] == "save" then saves2 = saves2 + 1 end end
     check(saves2 == 0, "8b: Ratchet save decision unchanged (0 saves when only higher rarity differs)")
+end
+
+------------------------------------------------------------------------
+-- 9. Regression (Review #6424703952 #2): "Or better" survives Save
+--    changes + reopen even at 128 stored preference records, only
+--    replaces a prior record for the exact Wishlist/slot without
+--    evicting unrelated preferences, and reports any preference-store
+--    failure in the existing save message rather than silently
+--    reopening as Exact.
+------------------------------------------------------------------------
+do
+    local function FindCandidate(A, name, slot)
+        for _, c in ipairs(A.GetWishlistCandidates()) do
+            if c.name == name and (slot == nil or tonumber(c.slot) == slot) then return c end
+        end
+        return nil
+    end
+
+    -- 9a. Seed 128 valid unrelated records, open an unassigned Wishlist, set
+    --     row to Common-or-better, choose Save changes, then reopen and confirm
+    --     it still says Or better (and zero unrelated records were evicted!).
+    local H, A = FreshWorld()
+    H.perks.serverActiveSlot = 1
+    H.perks.serverBuildSlots = {
+        [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+        [6] = {name = "Unassigned Plan", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        [7] = {name = "SameName Other", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+    }
+    H.Notify(); A.Poll()
+    for i = 1, 128 do
+        assert(A.RememberWishlistOrBetter(
+            {{spellId = 90010, quality = 0, stacks = 1, locked = false}},
+            "Seeded Pref " .. tostring(i), {90010}, 200 + i),
+            "9a setup: seed record " .. tostring(i))
+    end
+    check(#(Nexus.Store.State().wishlistOrBetter or {}) == 128, "9a setup: 128 stored preference records")
+
+    local WM = Nexus.WishlistModel.New()
+    local notices = {}
+    local Ctrl = Nexus.WishlistInternals.Controller.New({
+        model = WM, store = Nexus.Store,
+        notify = function(msg) notices[#notices + 1] = tostring(msg) end,
+    })
+    Ctrl.Initialize(A)
+    local cand = assert(FindCandidate(A, "Unassigned Plan", 6), "9a: find unassigned candidate")
+    assert(Ctrl.BeginWishlist(cand), "9a: open unassigned Wishlist")
+    check(not Ctrl.HasOrBetter(), "9a: starts Exact")
+    check(Ctrl.ToggleOrBetter(WM.DraftKey(90010, A.Catalog())) == "toggled", "9a: toggle Common-or-better")
+    local data, mode = Ctrl.PrepareApply("Unassigned Plan", Ctrl.INTENT.SAVE_CHANGES)
+    check(data ~= nil and mode == "update", "9a: PrepareApply Save changes ready")
+    local okSave, whySave = Ctrl.AcceptApply(data)
+    check(okSave == true, "9a: Save changes succeeds: " .. tostring(whySave))
+    -- Confirm zero unrelated records were evicted (128 seeded + 1 new = 129):
+    local stored = Nexus.Store.State().wishlistOrBetter or {}
+    check(#stored == 129, "9a: all 128 unrelated records preserved plus new record (count=" .. tostring(#stored) .. ")")
+    local seed1 = A.WishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1}}, "Seeded Pref 1", 201)
+    check(type(seed1) == "table" and seed1[1] == 90010, "9a: earliest unrelated seeded record was NOT evicted")
+    -- Reopen Unassigned Plan -> MUST still say Or better!
+    local candReopen = assert(FindCandidate(A, "Unassigned Plan", 6))
+    assert(Ctrl.BeginWishlist(candReopen), "9a: reopen Unassigned Plan")
+    check(Ctrl.HasOrBetter(), "9a: reopened Unassigned Plan still says Or better after Save changes at 128 records")
+    -- Unrelated same-content list stays Exact:
+    local candOther = assert(FindCandidate(A, "SameName Other", 7))
+    assert(Ctrl.BeginWishlist(candOther), "9a: open other same-content list")
+    check(not Ctrl.HasOrBetter(), "9a: unrelated same-content list stays Exact")
+
+    -- 9b. Editing an existing Wishlist's Echoes on its exact slot replaces ONLY
+    --     that exact Wishlist/slot's prior record (never touching a same-name
+    --     different-slot list or unrelated records).
+    local H2, A2 = FreshWorld()
+    H2.perks.serverActiveSlot = 1
+    H2.perks.serverBuildSlots = {
+        [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+        [6] = {name = "Twin Edit", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        [7] = {name = "Twin Edit", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+    }
+    H2.Notify(); A2.Poll()
+    assert(A2.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1}}, "Twin Edit", {90010}, 6))
+    assert(A2.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1}}, "Twin Edit", {90010}, 7))
+    for i = 1, 126 do
+        assert(A2.RememberWishlistOrBetter(
+            {{spellId = 90010, quality = 0, stacks = 1}}, "Other " .. tostring(i), {90010}, 300 + i))
+    end
+    check(#(Nexus.Store.State().wishlistOrBetter or {}) == 128, "9b setup: 128 records including slot 6 and slot 7 twins")
+    local WM2 = Nexus.WishlistModel.New()
+    local Ctrl2 = Nexus.WishlistInternals.Controller.New({model = WM2, store = Nexus.Store, notify = function() end})
+    Ctrl2.Initialize(A2)
+    assert(Ctrl2.BeginWishlist(assert(FindCandidate(A2, "Twin Edit", 6))))
+    check(Ctrl2.HasOrBetter(), "9b: slot 6 Twin Edit opens with Or better")
+    -- Edit slot 6 Echoes (add Iron Skin 90020 so Wishlist key changes) while keeping 90010 Or better:
+    check(Ctrl2.AddPending(A2.Catalog().rows[90020]) == "added", "9b: add 90020 to slot 6 draft")
+    local data2 = assert(Ctrl2.PrepareApply("Twin Edit", Ctrl2.INTENT.SAVE_CHANGES))
+    check(Ctrl2.AcceptApply(data2) == true, "9b: Save changes on edited slot 6 succeeds")
+    -- Simulate server reflecting slot 6's updated Echoes:
+    H2.perks.serverBuildSlots[6].echoes = {
+        {spellId = 90010, quality = 0, stacks = 1},
+        {spellId = 90020, quality = 0, stacks = 1},
+    }
+    H2.Notify(); A2.Poll()
+    check(#(Nexus.Store.State().wishlistOrBetter or {}) == 128,
+        "9b: replaced exact slot 6 prior record in place (count stays 128)")
+    assert(Ctrl2.BeginWishlist(assert(FindCandidate(A2, "Twin Edit", 6))))
+    check(Ctrl2.HasOrBetter(), "9b: edited slot 6 reopens with Or better")
+    assert(Ctrl2.BeginWishlist(assert(FindCandidate(A2, "Twin Edit", 7))))
+    check(Ctrl2.HasOrBetter(), "9b: same-name slot 7 record was NOT touched or replaced")
+
+    -- 9c. When the build saves on the server but the Or better preference cannot
+    --     be stored (real full-cap refusal in GameAdapter, zero mocks), no
+    --     unrelated records are evicted and the existing save message explicitly
+    --     says so rather than silently reporting a plain save and reopening as Exact!
+    local H3, A3 = FreshWorld()
+    H3.perks.serverActiveSlot = 1
+    H3.perks.serverBuildSlots = {
+        [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+        [6] = {name = "Refused Pref", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+    }
+    H3.Notify(); A3.Poll()
+    for i = 1, 512 do
+        assert(A3.RememberWishlistOrBetter(
+            {{spellId = 90010, quality = 0, stacks = 1}}, "Full Cap " .. tostring(i), {90010}, 1000 + i),
+            "9c setup: seed " .. tostring(i))
+    end
+    check(#(Nexus.Store.State().wishlistOrBetter or {}) == 512, "9c setup: 512 stored records")
+    local WM3 = Nexus.WishlistModel.New()
+    local notices3 = {}
+    local Ctrl3 = Nexus.WishlistInternals.Controller.New({
+        model = WM3, store = Nexus.Store,
+        notify = function(msg) notices3[#notices3 + 1] = tostring(msg) end,
+    })
+    Ctrl3.Initialize(A3)
+    assert(Ctrl3.BeginWishlist(assert(FindCandidate(A3, "Refused Pref", 6))))
+    check(Ctrl3.ToggleOrBetter(WM3.DraftKey(90010, A3.Catalog())) == "toggled", "9c: toggle Or better")
+    local data3 = assert(Ctrl3.PrepareApply("Refused Pref", Ctrl3.INTENT.SAVE_CHANGES))
+    local ok3 = Ctrl3.AcceptApply(data3)
+    check(ok3 == true, "9c: build upload/save still succeeds when only preference storage hits limit")
+    check(#(Nexus.Store.State().wishlistOrBetter or {}) == 512, "9c: zero unrelated records evicted at full cap")
+    local firstCap = A3.WishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1}}, "Full Cap 1", 1001)
+    check(type(firstCap) == "table" and firstCap[1] == 90010, "9c: earliest unrelated record preserved at full cap")
+    local saveLine = nil
+    for _, line in ipairs(notices3) do
+        if line:find("Wishlist saved (", 1, true) then saveLine = line end
+    end
+    check(saveLine ~= nil and saveLine:find("Or better", 1, true) ~= nil
+        and saveLine:find("Saved or-better limit reached", 1, true) ~= nil,
+        "9c: existing save message warns when Or better preference could not be stored (got: " .. tostring(saveLine) .. ")")
+    local sr3 = Ctrl3.SaveResult("Refused Pref")
+    check(sr3 and type(sr3.orBetterError) == "string" and sr3.orBetterError:find("limit", 1, true) ~= nil,
+        "9c: SaveResult records orBetterError")
 end
 
 print("PER_ECHO_OR_BETTER_OK checks=" .. tostring(checks))

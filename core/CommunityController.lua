@@ -2602,7 +2602,7 @@ function Controller.New(options)
             end
         end
         if Adapter and type(Adapter.WishlistOrBetter) == "function" and type(rows) == "table" then
-            local stored = Adapter.WishlistOrBetter(rows, wl.name)
+            local stored = Adapter.WishlistOrBetter(rows, wl.name, wl.slot)
             if type(stored) == "table" and #stored > 0 then return true end
         end
         return false

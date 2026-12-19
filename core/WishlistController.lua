@@ -2958,10 +2958,23 @@ function Controller.New(options)
             local orBetterIds = DraftModel.OrBetterSpellIds(state.pending)
             local orBetterSet = {}
             for i = 1, #orBetterIds do orBetterSet[orBetterIds[i]] = true end
+            local orBetterSaved, orBetterWhy = true, nil
             if Adapter and type(Adapter.RememberWishlistOrBetter) == "function" then
                 local saveSlot = tonumber(slot)
-                Adapter.RememberWishlistOrBetter(echoes, name, orBetterIds,
-                    saveSlot and saveSlot > 0 and saveSlot or nil)
+                local previous = submitting and {
+                    slot = tonumber(submitting.slot),
+                    name = submitting.name,
+                    key = submitting.orBetterKey or submitting.key,
+                } or nil
+                orBetterSaved, orBetterWhy = Adapter.RememberWishlistOrBetter(
+                    echoes, name, orBetterIds,
+                    saveSlot and saveSlot > 0 and saveSlot or nil,
+                    previous)
+                if orBetterSaved == false then
+                    trace.orBetterWhy = tostring(orBetterWhy or "storage unavailable")
+                elseif submitting and Adapter.WishlistKey then
+                    submitting.orBetterKey = Adapter.WishlistKey(echoes)
+                end
             end
             -- Accepted by the Store, but kept only for this session when saved
             -- data cannot be written now: said, never shown as saved for good.
@@ -3127,10 +3140,12 @@ function Controller.New(options)
             -- Read again after the writer: what it wrote is kept for good only
             -- while saved data can be written.
             trace.writeMode, trace.writeReason = SessionOnlyWrite()
-            notify("|cff4dff80Nexus:|r Wishlist saved ("
+            notify((orBetterSaved == false and "|cffffd200Nexus:|r Wishlist saved (" or "|cff4dff80Nexus:|r Wishlist saved (")
                 .. DraftModel.EchoListTotal(echoes) .. "/79 rolled copies planned; planned locked targets are saved separately)."
                 .. (trace.writeMode and " Saved data cannot be written right now, so its assignment and locked "
-                    .. "targets on this character last this session only." or ""))
+                    .. "targets on this character last this session only." or "")
+                .. (orBetterSaved == false and (" Local 'Or better' choices could not be saved ("
+                    .. tostring(orBetterWhy or "storage unavailable") .. "); exact rarities will be used on reopen.") or ""))
             return true
         end
         if tostring(err) == "host_error" then
@@ -3263,6 +3278,7 @@ function Controller.New(options)
         end
         if not ok and reason == "spacing" then return ok, reason end
         result.sessionOnly, result.writeReason = trace.writeMode, trace.writeReason
+        result.orBetterError = trace.orBetterWhy
         if not ok and reason == "host_error" then
             result.kind = "uncertain"
             state.saveResult = result
@@ -3363,6 +3379,7 @@ function Controller.New(options)
             -- character lasts this session only (saved data not writable).
             intent = result.intent, create = result.create,
             sessionOnly = result.sessionOnly, writeReason = result.writeReason,
+            orBetterError = result.orBetterError,
         }
     end
 

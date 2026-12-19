@@ -4584,6 +4584,7 @@ local function retryRedraw(f,s,liveEntries)
     local b=B()
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
+    local nextPaid=liveEntries and snapshotOrBetter(liveEntries) or f.paidOrBetter
     local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
     if code~="REJECTED" then f.retried=true end
     if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
@@ -4592,7 +4593,7 @@ local function retryRedraw(f,s,liveEntries)
     send("redraw",ok,code,reason,fixed)
     if code~="REJECTED" and run.inflight then run.inflight.retried=true end
     if run.inflight and run.inflight~=f then
-        run.inflight.paidOrBetter=f.paidOrBetter
+        run.inflight.paidOrBetter=nextPaid
         run.inflight.visibleOrBetter=f.visibleOrBetter
         if f.timing then timingSent(run.inflight,f.timing) end
     end
