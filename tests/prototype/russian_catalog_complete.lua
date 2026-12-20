@@ -111,8 +111,9 @@ do
 -- Settings added three and retired four; Orbs added eight; Reference retired eight (4271);
 -- the seven of Community Builds on request make 4278; the four of the
 -- recent Library list make 4282; the Reference's short topics retire 3
--- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303.
-check(#L.Keys()==4303,'fixture: the English catalog holds its 4303 keys',#L.Keys())
+-- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303;
+-- its three save lines make 4306.
+check(#L.Keys()==4306,'fixture: the English catalog holds its 4306 keys',#L.Keys())
  for _,row in ipairs(ADDED) do
   local text,source,reason=Show(L,row)
   check(L.Has(row[1]) and (source=='base' or source=='template') and reason==nil,

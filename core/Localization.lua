@@ -4649,6 +4649,9 @@ local DECLARATIONS = {
     ["editor.tooltip.or_better_uncommon_body"] = {kind = "text"},
     ["wishlist.status.export_or_better_omitted"] = {kind = "text"},
     ["library.status.share_or_better_omitted"] = {kind = "text"},
+    ["editor.notify.saved_session_only_or_better"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["editor.notify.saved_or_better_not_stored"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["editor.notify.saved_or_better_assignment_only"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
 }
 -- NEXUS-L10N-REGISTRY END
 

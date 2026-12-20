@@ -4364,4 +4364,7 @@ Nexus.LocalizationEnglish = {
     ["editor.tooltip.or_better_uncommon_body"] = "Exact matches only Uncommon. Or better accepts Uncommon or Rare of this Echo. Local to this character; not included in exported or shared builds.",
     ["wishlist.status.export_or_better_omitted"] = "Local 'or better' choices are not included in exported codes; imported copies use exact rarities",
     ["library.status.share_or_better_omitted"] = "Local 'or better' choices are not included when sharing; shared builds use exact rarities.",
+    ["editor.notify.saved_session_only_or_better"] = "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). Saved data cannot be written right now, so its assignment, locked targets and 'Or better' choices on this character last this session only.",
+    ["editor.notify.saved_or_better_not_stored"] = "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save could not be stored on this character; reopening this Wishlist uses the earlier ones, or exact rarities if there were none.",
+    ["editor.notify.saved_or_better_assignment_only"] = "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save stay with this assignment, but could not be stored with the Wishlist itself; once it is no longer assigned here, reopening it uses the earlier ones, or exact rarities if there were none.",
 }

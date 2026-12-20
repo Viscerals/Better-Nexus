@@ -4342,6 +4342,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Exacte n'accepte qu'Inhabituel. Ou mieux accepte Inhabituel ou Rare de cet Écho. Local à ce personnage ; non inclus dans les builds exportés ou partagés.",
             ["wishlist.status.export_or_better_omitted"] = "Les choix locaux « ou mieux » ne sont pas inclus dans les codes exportés ; les copies importées utilisent des raretés exactes",
             ["library.status.share_or_better_omitted"] = "Les choix locaux « ou mieux » ne sont pas inclus lors du partage ; les builds partagés utilisent des raretés exactes.",
+            ["editor.notify.saved_session_only_or_better"] = "Liste de souhaits enregistrée ({count}/79 copies à obtenir par tirage prévues ; les cibles verrouillées prévues sont enregistrées à part). Les données enregistrées ne peuvent pas être écrites pour l'instant : son assignation, ses cibles verrouillées et ses choix « Ou mieux » sur ce personnage ne durent donc que pour cette session.",
+            ["editor.notify.saved_or_better_not_stored"] = "Liste de souhaits enregistrée ({count}/79 copies à obtenir par tirage prévues ; les cibles verrouillées prévues sont enregistrées séparément). Les choix « Ou mieux » de cet enregistrement n'ont pas pu être conservés sur ce personnage ; à la réouverture, cette liste de souhaits utilise les choix précédents, ou des raretés exactes s'il n'y en avait pas.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Liste de souhaits enregistrée ({count}/79 copies à obtenir par tirage prévues ; les cibles verrouillées prévues sont enregistrées séparément). Les choix « Ou mieux » de cet enregistrement restent liés à cette assignation, mais n'ont pas pu être conservés avec la liste de souhaits elle-même ; une fois qu'elle n'est plus assignée ici, sa réouverture utilise les choix précédents, ou des raretés exactes s'il n'y en avait pas.",
         },
     },
     deDE = {
@@ -8650,6 +8653,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Exakt passt nur zu Ungewöhnlich. Oder besser akzeptiert Ungewöhnlich oder Selten dieses Echos. Lokal für diesen Charakter; nicht in exportierten oder geteilten Builds enthalten.",
             ["wishlist.status.export_or_better_omitted"] = "Lokale „Oder besser“-Einstellungen sind in exportierten Codes nicht enthalten; importierte Kopien verwenden exakte Seltenheiten",
             ["library.status.share_or_better_omitted"] = "Lokale „Oder besser“-Einstellungen werden beim Teilen nicht übernommen; geteilte Builds verwenden exakte Seltenheiten.",
+            ["editor.notify.saved_session_only_or_better"] = "Wunschliste gespeichert (geplante gewürfelte Kopien: {count}/79; geplante gesperrte Ziele werden separat gespeichert). Gespeicherte Daten können gerade nicht geschrieben werden, daher gelten ihre Zuweisung, ihre gesperrten Ziele und ihre „Oder besser“-Einstellungen auf diesem Charakter nur für diese Sitzung.",
+            ["editor.notify.saved_or_better_not_stored"] = "Wunschliste gespeichert (geplante gewürfelte Kopien: {count}/79; geplante gesperrte Ziele werden getrennt gespeichert). Die „Oder besser“-Einstellungen dieser Speicherung konnten auf diesem Charakter nicht abgelegt werden; beim erneuten Öffnen verwendet diese Wunschliste die früheren Einstellungen oder exakte Seltenheiten, falls es keine gab.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Wunschliste gespeichert (geplante gewürfelte Kopien: {count}/79; geplante gesperrte Ziele werden getrennt gespeichert). Die „Oder besser“-Einstellungen dieser Speicherung bleiben bei dieser Zuweisung, konnten aber nicht bei der Wunschliste selbst abgelegt werden; sobald sie hier nicht mehr zugewiesen ist, verwendet sie beim erneuten Öffnen die früheren Einstellungen oder exakte Seltenheiten, falls es keine gab.",
         },
     },
     esES = {
@@ -12958,6 +12964,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Exacta solo acepta Poco común. O mejor acepta Poco común o Raro de este Eco. Local de este personaje; no se incluye en builds exportadas o compartidas.",
             ["wishlist.status.export_or_better_omitted"] = "Las opciones locales «o mejor» no se incluyen en los códigos exportados; las copias importadas usan rarezas exactas",
             ["library.status.share_or_better_omitted"] = "Las opciones locales «o mejor» no se incluyen al compartir; las builds compartidas usan rarezas exactas.",
+            ["editor.notify.saved_session_only_or_better"] = "Lista de deseos guardada ({count}/79 copias obtenidas planificadas; los objetivos bloqueados planificados se guardan por separado). Ahora mismo no se pueden escribir los datos guardados, así que su asignación, sus objetivos bloqueados y sus opciones «O mejor» en este personaje solo duran esta sesión de juego.",
+            ["editor.notify.saved_or_better_not_stored"] = "Lista de deseos guardada ({count}/79 copias obtenidas planificadas; los objetivos bloqueados planificados se guardan por separado). Las opciones «O mejor» de este guardado no se pudieron conservar en este personaje; al reabrirla, esta lista de deseos usa las opciones anteriores, o rarezas exactas si no había ninguna.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Lista de deseos guardada ({count}/79 copias obtenidas planificadas; los objetivos bloqueados planificados se guardan por separado). Las opciones «O mejor» de este guardado se mantienen con esta asignación, pero no se pudieron conservar con la propia lista de deseos; cuando deje de estar asignada aquí, al reabrirla usará las opciones anteriores, o rarezas exactas si no había ninguna.",
         },
     },
     plPL = {
@@ -17266,6 +17275,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Dokładnie pasuje tylko do Niezwykłego. Lub lepiej akceptuje Niezwykłe lub Rzadkie tego Echa. Lokalne dla tej postaci; nie jest uwzględniane w eksportowanych ani udostępnianych buildach.",
             ["wishlist.status.export_or_better_omitted"] = "Lokalne ustawienia „lub lepiej” nie są uwzględniane w eksportowanych kodach; zaimportowane kopie używają dokładnych rzadkości",
             ["library.status.share_or_better_omitted"] = "Lokalne ustawienia „lub lepiej” nie są uwzględniane przy udostępnianiu; udostępnione buildy używają dokładnych rzadkości.",
+            ["editor.notify.saved_session_only_or_better"] = "Lista życzeń zapisana (zaplanowane wylosowane kopie: {count}/79; zaplanowane zablokowane cele są zapisywane osobno). Zapisanych danych nie można teraz zmienić, więc jej przypisanie, zablokowane cele i ustawienia „Lub lepiej” na tej postaci obowiązują tylko w tej sesji.",
+            ["editor.notify.saved_or_better_not_stored"] = "Lista życzeń zapisana (zaplanowane wylosowane kopie: {count}/79; zaplanowane zablokowane cele są zapisywane osobno). Ustawień „Lub lepiej” z tego zapisu nie udało się zachować na tej postaci; po ponownym otwarciu ta lista życzeń użyje wcześniejszych ustawień albo dokładnych rzadkości, jeśli ich nie było.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Lista życzeń zapisana (zaplanowane wylosowane kopie: {count}/79; zaplanowane zablokowane cele są zapisywane osobno). Ustawienia „Lub lepiej” z tego zapisu pozostają przy tym przypisaniu, ale nie udało się ich zachować przy samej liście życzeń; gdy przestanie być tu przypisana, po ponownym otwarciu użyje wcześniejszych ustawień albo dokładnych rzadkości, jeśli ich nie było.",
         },
     },
     ptBR = {
@@ -21574,6 +21586,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Exata aceita apenas Incomum. Ou melhor aceita Incomum ou Raro deste Eco. Local deste personagem; não é incluído em builds exportadas ou compartilhadas.",
             ["wishlist.status.export_or_better_omitted"] = "As opções locais 'ou melhor' não são incluídas nos códigos exportados; as cópias importadas usam raridades exatas",
             ["library.status.share_or_better_omitted"] = "As opções locais 'ou melhor' não são incluídas ao compartilhar; builds compartilhadas usam raridades exatas.",
+            ["editor.notify.saved_session_only_or_better"] = "Lista de desejos salva ({count}/79 cópias roladas planejadas; os alvos bloqueados planejados são salvos separadamente). Os dados salvos não podem ser gravados agora, então a atribuição dela, os alvos bloqueados e as opções 'Ou melhor' neste personagem valem só nesta sessão.",
+            ["editor.notify.saved_or_better_not_stored"] = "Lista de desejos salva ({count}/79 cópias roladas planejadas; os alvos bloqueados planejados são salvos separadamente). As opções 'Ou melhor' deste salvamento não puderam ser guardadas neste personagem; ao reabrir, esta lista de desejos usa as opções anteriores, ou raridades exatas se não havia nenhuma.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Lista de desejos salva ({count}/79 cópias roladas planejadas; os alvos bloqueados planejados são salvos separadamente). As opções 'Ou melhor' deste salvamento ficam com esta atribuição, mas não puderam ser guardadas com a própria lista de desejos; quando ela não estiver mais atribuída aqui, ao reabrir ela usa as opções anteriores, ou raridades exatas se não havia nenhuma.",
         },
     },
     ruRU = {
@@ -25882,6 +25897,9 @@ Nexus.LocalizationPacks = {
             ["editor.tooltip.or_better_uncommon_body"] = "Точно принимает только Необычное. Или выше принимает Необычное или Редкое этого Эха. Локально; не входит в экспорт и общие сборки.",
             ["wishlist.status.export_or_better_omitted"] = "Локальные настройки «или выше» не включаются в экспорт; импортированные копии используют точные редкости",
             ["library.status.share_or_better_omitted"] = "Локальные настройки «или выше» не передаются при публикации; общие сборки используют точные редкости.",
+            ["editor.notify.saved_session_only_or_better"] = "Вишлист сохранён (запланировано копий от бросков: {count}/79; запланированные закреплённые цели сохраняются отдельно). Сохранённые данные сейчас нельзя записать, поэтому его назначение, закреплённые цели и настройки «Или выше» на этом персонаже действуют только до конца этого сеанса.",
+            ["editor.notify.saved_or_better_not_stored"] = "Вишлист сохранён (запланировано копий от бросков: {count}/79; запланированные закреплённые цели сохраняются отдельно). Настройки «Или выше» этого сохранения не удалось сохранить на этом персонаже; при повторном открытии этот вишлист использует прежние настройки или точные редкости, если их не было.",
+            ["editor.notify.saved_or_better_assignment_only"] = "Вишлист сохранён (запланировано копий от бросков: {count}/79; запланированные закреплённые цели сохраняются отдельно). Настройки «Или выше» этого сохранения остаются у этого назначения, но их не удалось сохранить вместе с самим вишлистом; когда он перестанет быть назначен здесь, при повторном открытии он использует прежние настройки или точные редкости, если их не было.",
         },
     },
 }

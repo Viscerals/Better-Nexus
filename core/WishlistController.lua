@@ -280,6 +280,12 @@ local NOTIFY_PHRASES={exact={
         key="editor.notify.assignment_failed_reason", fields={"reason"}},
     {format="Wishlist saved (%d/79 rolled copies planned; planned locked targets are saved separately). Saved data cannot be written right now, so its assignment and locked targets on this character last this session only.",
         key="editor.notify.saved_session_only", fields={"count"}},
+    {format="Wishlist saved (%d/79 rolled copies planned; planned locked targets are saved separately). Saved data cannot be written right now, so its assignment, locked targets and 'Or better' choices on this character last this session only.",
+        key="editor.notify.saved_session_only_or_better", fields={"count"}},
+    {format="Wishlist saved (%d/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save could not be stored on this character; reopening this Wishlist uses the earlier ones, or exact rarities if there were none.",
+        key="editor.notify.saved_or_better_not_stored", fields={"count"}},
+    {format="Wishlist saved (%d/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save stay with this assignment, but could not be stored with the Wishlist itself; once it is no longer assigned here, reopening it uses the earlier ones, or exact rarities if there were none.",
+        key="editor.notify.saved_or_better_assignment_only", fields={"count"}},
     {format="Wishlist saved (%d/79 rolled copies planned; planned locked targets are saved separately).",
         key="editor.notify.saved", fields={"count"}},
     {format="The game reported an error while sending '%s'. It may or may not have reached the server, so it is not sent again from this draft and nothing was assigned. Check the Wishlist list in the Echo Journal before saving again.",
@@ -3140,12 +3146,27 @@ function Controller.New(options)
             -- Read again after the writer: what it wrote is kept for good only
             -- while saved data can be written.
             trace.writeMode, trace.writeReason = SessionOnlyWrite()
-            notify((orBetterSaved == false and "|cffffd200Nexus:|r Wishlist saved (" or "|cff4dff80Nexus:|r Wishlist saved (")
+            -- Or better is kept in two places: with the Wishlist itself
+            -- (reopening it) and on the assignment this save wrote. A refused
+            -- store leaves the second untouched, so each case says only what
+            -- is true of it; the store's reason stays in SaveResult.
+            local saved = (orBetterSaved == false and "|cffffd200Nexus:|r Wishlist saved (" or "|cff4dff80Nexus:|r Wishlist saved (")
                 .. DraftModel.EchoListTotal(echoes) .. "/79 rolled copies planned; planned locked targets are saved separately)."
-                .. (trace.writeMode and " Saved data cannot be written right now, so its assignment and locked "
-                    .. "targets on this character last this session only." or "")
-                .. (orBetterSaved == false and (" Local 'Or better' choices could not be saved ("
-                    .. tostring(orBetterWhy or "storage unavailable") .. "); exact rarities will be used on reopen.") or ""))
+            if trace.writeMode then
+                saved = saved .. (#orBetterIds > 0
+                    and " Saved data cannot be written right now, so its assignment, locked targets and "
+                        .. "'Or better' choices on this character last this session only."
+                    or " Saved data cannot be written right now, so its assignment and locked "
+                        .. "targets on this character last this session only.")
+            elseif orBetterSaved == false then
+                saved = saved .. ((trace.outcome == "assigned" or trace.outcome == "firstRun")
+                    and " The 'Or better' choices of this save stay with this assignment, but could not be "
+                        .. "stored with the Wishlist itself; once it is no longer assigned here, reopening it "
+                        .. "uses the earlier ones, or exact rarities if there were none."
+                    or " The 'Or better' choices of this save could not be stored on this character; "
+                        .. "reopening this Wishlist uses the earlier ones, or exact rarities if there were none.")
+            end
+            notify(saved)
             return true
         end
         if tostring(err) == "host_error" then

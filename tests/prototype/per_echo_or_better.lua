@@ -1253,6 +1253,87 @@ do
     H7.Advance(0.5)
     check(CountAction(H7, "take") == 0 and O7.redraws == 2,
         "7f-orig: answer to original redraw still uses Exact and redraws Rare-only offer")
+
+    -- 7g. A refused pick leaves the SAME paid offer on screen: Stop, edit the
+    --     rarity either way, Start again. That offer is still resolved under
+    --     the rule it was paid with (no further Orb, no redraw), whether the
+    --     refusal arrived while running or after Stop. Controls: an offer
+    --     that was replaced or cleared meanwhile follows the edited Wishlist.
+    local MIXED = {{spellId = 90010, quality = 0}, {spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}}
+    local RARE_ONLY = {{spellId = 90012, quality = 2}, {spellId = 90031, quality = 0}, {spellId = 90032, quality = 1}}
+    local function RefusedPick(label, paidOrBetter, board, how, stopFirst)
+        local Hr, Ar, Or = FreshWorld()
+        local Mr = Nexus.OrbAuto
+        local function SetRule(orBetter)
+            assert(Ar.RememberWishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1, locked = false}},
+                "Refused Pick", orBetter and {90010} or nil))
+            assert(Ar.SetFirstLoadoutWishlistIdentity("Refused Pick", {
+                {spellId = 90010, quality = 0, stacks = 1, locked = false, orBetter = orBetter or nil},
+            }))
+        end
+        SetRule(paidOrBetter)
+        check(Mr.Start(), label .. ": Start")
+        Hr.Advance(0.5)
+        Or.charges = Or.charges - 1; Or.offer = true
+        Hr.Board(board)
+        Hr.Advance(0.5)
+        check(Mr.Status().inflight == "select" and CountAction(Hr, "take") == 1, label .. ": paid-rule pick in flight")
+        local paidRef = Hr.perks.currentChoice
+        if stopFirst then check(Mr.Stop(), label .. ": Stop before the refusal arrives") end
+        Hr.perks.pendingSelectSpellId = nil
+        Hr.Notify(); Ar.Poll()
+        Hr.Advance(2)
+        check(not Mr.Active(), label .. ": the refused pick ends the run")
+        if how == "same" then
+            check(rawequal(Hr.perks.currentChoice, paidRef) and Or.offer, label .. ": the same paid offer is still shown")
+        elseif how == "replaced" then
+            Hr.Board(board)
+            Hr.Advance(0.5)
+            check(not rawequal(Hr.perks.currentChoice, paidRef), label .. ": another offer replaced the paid one")
+        else
+            Hr.perks.currentChoice = nil; Or.offer = false
+            Hr.Notify(); Ar.Poll()
+            Hr.Advance(0.5)
+        end
+        Mr.Stop()
+        SetRule(not paidOrBetter)
+        local takes, spends, redraws = CountAction(Hr, "take"), CountAction(Hr, "orb-spend"), Or.redraws
+        check(Mr.Start(), label .. ": Start after the edit")
+        Hr.Advance(1)
+        if how == "cleared" and Mr.Status().inflight == "spend" then
+            Or.charges = Or.charges - 1; Or.offer = true
+            Hr.Board(board)
+            Hr.Advance(1)
+        end
+        local lastTake
+        for _, act in ipairs(Hr.actions) do if act[1] == "take" then lastTake = act[2] end end
+        return CountAction(Hr, "take") - takes, lastTake, CountAction(Hr, "orb-spend") - spends, Or.redraws - redraws
+    end
+    for _, stopFirst in ipairs({false, true}) do
+        local tag = stopFirst and "7g (refused while stopped) " or "7g (refused while running) "
+        local takes, picked, spends, redraws = RefusedPick(tag .. "Or better to Exact", true, RARE_ONLY, "same", stopFirst)
+        check(takes == 1 and picked == 90012 and spends == 0 and redraws == 0,
+            tag .. "Or better to Exact: the still-shown paid offer keeps Or better and takes Rare with no new Orb or redraw"
+            .. " (takes=" .. tostring(takes) .. " picked=" .. tostring(picked) .. " spends=" .. tostring(spends)
+            .. " redraws=" .. tostring(redraws) .. ")")
+        takes, picked, spends, redraws = RefusedPick(tag .. "Exact to Or better", false, MIXED, "same", stopFirst)
+        check(takes == 1 and picked == 90010 and spends == 0 and redraws == 0,
+            tag .. "Exact to Or better: the still-shown paid offer keeps Exact and takes Common with no new Orb or redraw"
+            .. " (takes=" .. tostring(takes) .. " picked=" .. tostring(picked) .. " spends=" .. tostring(spends)
+            .. " redraws=" .. tostring(redraws) .. ")")
+    end
+    local takes, picked, spends, redraws = RefusedPick("7g control (replaced) Or better to Exact", true, RARE_ONLY, "replaced", false)
+    check(takes == 0 and spends == 0 and redraws == 1,
+        "7g control: a replaced offer follows the edited Exact rule (Rare is not taken)")
+    takes, picked, spends, redraws = RefusedPick("7g control (replaced) Exact to Or better", false, MIXED, "replaced", false)
+    check(takes == 1 and picked == 90012 and spends == 0 and redraws == 0,
+        "7g control: a replaced offer follows the edited Or better rule (picked=" .. tostring(picked) .. ")")
+    takes, picked, spends, redraws = RefusedPick("7g control (cleared) Or better to Exact", true, RARE_ONLY, "cleared", false)
+    check(takes == 0 and spends == 1 and redraws == 1,
+        "7g control: after a cleared offer the new request follows the edited Exact rule")
+    takes, picked, spends, redraws = RefusedPick("7g control (cleared) Exact to Or better", false, MIXED, "cleared", false)
+    check(takes == 1 and picked == 90012 and spends == 1 and redraws == 0,
+        "7g control: after a cleared offer the new request follows the edited Or better rule (picked=" .. tostring(picked) .. ")")
 end
 
 ------------------------------------------------------------------------
@@ -1492,16 +1573,146 @@ do
     check(#(Nexus.Store.State().wishlistOrBetter or {}) == 512, "9c: zero unrelated records evicted at full cap")
     local firstCap = A3.WishlistOrBetter({{spellId = 90010, quality = 0, stacks = 1}}, "Full Cap 1", 1001)
     check(type(firstCap) == "table" and firstCap[1] == 90010, "9c: earliest unrelated record preserved at full cap")
-    local saveLine = nil
-    for _, line in ipairs(notices3) do
-        if line:find("Wishlist saved (", 1, true) then saveLine = line end
+    local function SaveLine(lines)
+        local found
+        for _, line in ipairs(lines) do
+            if line:find("Wishlist saved (", 1, true) then found = line end
+        end
+        return found
     end
-    check(saveLine ~= nil and saveLine:find("Or better", 1, true) ~= nil
-        and saveLine:find("Saved or-better limit reached", 1, true) ~= nil,
-        "9c: existing save message warns when Or better preference could not be stored (got: " .. tostring(saveLine) .. ")")
+    local SAVED = "Nexus:|r Wishlist saved (1/79 rolled copies planned; planned locked targets are saved separately)."
+    local NOT_STORED = " The 'Or better' choices of this save could not be stored on this character; "
+        .. "reopening this Wishlist uses the earlier ones, or exact rarities if there were none."
+    local saveLine = SaveLine(notices3)
+    check(saveLine == "|cffffd200" .. SAVED .. NOT_STORED,
+        "9c: the save line says the Or better choices were not stored (got: " .. tostring(saveLine) .. ")")
+    check(saveLine ~= nil and saveLine:find("limit", 1, true) == nil,
+        "9c: the store's own reason is not part of the player's line")
     local sr3 = Ctrl3.SaveResult("Refused Pref")
     check(sr3 and type(sr3.orBetterError) == "string" and sr3.orBetterError:find("limit", 1, true) ~= nil,
         "9c: SaveResult records orBetterError")
+    assert(Ctrl3.BeginWishlist(assert(FindCandidate(A3, "Refused Pref", 6))))
+    check(not Ctrl3.HasOrBetter(), "9c: with none stored earlier, the unassigned Wishlist reopens with exact rarities")
+
+    -- 9d. The same full store, but the save is of the Wishlist ASSIGNED to the
+    --     active Saved Build: the assignment keeps Or better (an Orb run reads
+    --     it), which the line says; only the Wishlist's own record is missing,
+    --     so it reopens exact once that Saved Build holds another Wishlist.
+    local H4, A4 = FreshWorld()
+    H4.perks.serverActiveSlot = 1
+    H4.perks.serverBuildSlots = {
+        [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+        [6] = {name = "Assigned Pref", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        [7] = {name = "Other Plan", verified = false, echoes = {{spellId = 90020, quality = 0, stacks = 1}}},
+    }
+    H4.Notify(); A4.Poll()
+    assert(A4.SetLoadoutWishlistIdentity(1, "Assigned Pref", {{spellId = 90010, quality = 0, stacks = 1, locked = false}}))
+    for i = 1, 512 do
+        assert(A4.RememberWishlistOrBetter(
+            {{spellId = 90010, quality = 0, stacks = 1}}, "Full Cap " .. tostring(i), {90010}, 1000 + i))
+    end
+    local notices4 = {}
+    local Ctrl4 = Nexus.WishlistInternals.Controller.New({
+        model = Nexus.WishlistModel.New(), store = Nexus.Store,
+        notify = function(msg) notices4[#notices4 + 1] = tostring(msg) end,
+    })
+    Ctrl4.Initialize(A4)
+    assert(Ctrl4.BeginWishlist(assert(FindCandidate(A4, "Assigned Pref", 6)), 1))
+    check(Ctrl4.ToggleOrBetter(Nexus.WishlistModel.New().DraftKey(90010, A4.Catalog())) == "toggled", "9d: toggle Or better")
+    check(Ctrl4.AcceptApply(assert(Ctrl4.PrepareApply("Assigned Pref", Ctrl4.INTENT.SAVE_CHANGES))) == true,
+        "9d: Save changes of the assigned Wishlist succeeds at the full store")
+    local line4 = SaveLine(notices4)
+    check(line4 == "|cffffd200" .. SAVED .. " The 'Or better' choices of this save stay with this assignment, but "
+        .. "could not be stored with the Wishlist itself; once it is no longer assigned here, reopening it uses "
+        .. "the earlier ones, or exact rarities if there were none.",
+        "9d: the save line says the assignment keeps Or better (got: " .. tostring(line4) .. ")")
+    local sr4 = Ctrl4.SaveResult("Assigned Pref")
+    check(sr4 and type(sr4.orBetterError) == "string" and sr4.orBetterError:find("limit", 1, true) ~= nil,
+        "9d: SaveResult still records orBetterError")
+    H4.Notify(); A4.Poll()
+    local assigned4 = A4.AssignedWishlist()
+    check(assigned4 and assigned4.entries and assigned4.entries[1] and assigned4.entries[1].orBetter == true,
+        "9d: the assignment still matches Or better, as the line says")
+    assert(A4.SetLoadoutWishlistIdentity(1, "Other Plan", {{spellId = 90020, quality = 0, stacks = 1, locked = false}}))
+    H4.Notify(); A4.Poll()
+    assert(Ctrl4.BeginWishlist(assert(FindCandidate(A4, "Assigned Pref", 6))))
+    check(not Ctrl4.HasOrBetter(), "9d: once no longer assigned there, it reopens with exact rarities")
+
+    -- 9e. Saved data that cannot be written: the session-only line names the
+    --     Or better choices too when the save has some, and is the line it
+    --     always was when it has none. The ordinary save line is unchanged.
+    local function SavedLine(orBetter, sessionOnly)
+        local H5, A5 = FreshWorld()
+        H5.perks.serverActiveSlot = 1
+        H5.perks.serverBuildSlots = {
+            [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+            [6] = {name = "Plain Plan", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
+        }
+        H5.Notify(); A5.Poll()
+        local lines = {}
+        local Ctrl5 = Nexus.WishlistInternals.Controller.New({
+            model = Nexus.WishlistModel.New(), store = Nexus.Store,
+            notify = function(msg) lines[#lines + 1] = tostring(msg) end,
+        })
+        Ctrl5.Initialize(A5)
+        assert(Ctrl5.BeginWishlist(assert(FindCandidate(A5, "Plain Plan", 6))))
+        if orBetter then
+            assert(Ctrl5.ToggleOrBetter(Nexus.WishlistModel.New().DraftKey(90010, A5.Catalog())) == "toggled")
+        else
+            -- Something to save: one more Echo, all rows Exact.
+            assert(Ctrl5.AddPending(A5.Catalog().rows[90020]) == "added")
+        end
+        local data5 = assert(Ctrl5.PrepareApply("Plain Plan", Ctrl5.INTENT.SAVE_CHANGES))
+        local realStatus = Nexus.Store.StateWriteStatus
+        if sessionOnly then
+            Nexus.Store.StateWriteStatus = function() return {mode = "unavailable", reason = "database"} end
+        end
+        local ok5 = Ctrl5.AcceptApply(data5)
+        Nexus.Store.StateWriteStatus = realStatus
+        assert(ok5 == true, "9e: save succeeds")
+        return SaveLine(lines)
+    end
+    local SAVED2 = "Nexus:|r Wishlist saved (2/79 rolled copies planned; planned locked targets are saved separately)."
+    local line5 = SavedLine(true, true)
+    check(line5 == "|cff4dff80" .. SAVED .. " Saved data cannot be written right now, so its assignment, locked "
+        .. "targets and 'Or better' choices on this character last this session only.",
+        "9e: the session-only line names the Or better choices (got: " .. tostring(line5) .. ")")
+    check(select(2, Nexus.WishlistInternals.Controller.NotifyPhrase(line5)) == true, "9e: that line is a known phrase")
+    line5 = SavedLine(false, true)
+    check(line5 == "|cff4dff80" .. SAVED2 .. " Saved data cannot be written right now, so its assignment and locked "
+        .. "targets on this character last this session only.",
+        "9e: without Or better choices the session-only line is unchanged (got: " .. tostring(line5) .. ")")
+    line5 = SavedLine(true, false)
+    check(line5 == "|cff4dff80" .. SAVED, "9e: a stored Or better save says the ordinary line (got: " .. tostring(line5) .. ")")
+    line5 = SavedLine(false, false)
+    check(line5 == "|cff4dff80" .. SAVED2, "9e: the ordinary save line is unchanged (got: " .. tostring(line5) .. ")")
+
+    -- 9f. Each of the six language packs says the save line, ordinary and
+    --     the three Or better ones, through its own text with the count filled.
+    local NotifyPhrase = Nexus.WishlistInternals.Controller.NotifyPhrase
+    local TAILS = {
+        {"editor.notify.saved", ""},
+        {"editor.notify.saved_session_only_or_better", " Saved data cannot be written right now, so its assignment, "
+            .. "locked targets and 'Or better' choices on this character last this session only."},
+        {"editor.notify.saved_or_better_not_stored", NOT_STORED},
+        {"editor.notify.saved_or_better_assignment_only", " The 'Or better' choices of this save stay with this "
+            .. "assignment, but could not be stored with the Wishlist itself; once it is no longer assigned here, "
+            .. "reopening it uses the earlier ones, or exact rarities if there were none."},
+    }
+    for _, language in ipairs({"frFR", "deDE", "esES", "plPL", "ptBR", "ruRU"}) do
+        FreshWorld({settings = {uiLanguage = language}})
+        local L = Nexus.Localization
+        check(L.ActiveLanguage() == language, "9f: " .. language .. " is the session language")
+        NotifyPhrase = Nexus.WishlistInternals.Controller.NotifyPhrase
+        for _, row in ipairs(TAILS) do
+            local english = "|cffffd200" .. SAVED .. row[2]
+            local shown, known = NotifyPhrase(english)
+            local own, source = L.Format(row[1], {count = L.Count(1)})
+            check(known == true and source ~= "unavailable" and shown == "|cffffd200Nexus:|r " .. tostring(own)
+                and shown ~= english and shown:find("1/79", 1, true) ~= nil,
+                "9f: " .. language .. " says " .. row[1] .. " in its own text (got: " .. tostring(shown) .. ")")
+        end
+    end
 end
 
 print("PER_ECHO_OR_BETTER_OK checks=" .. tostring(checks))

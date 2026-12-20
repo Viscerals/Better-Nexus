@@ -4369,8 +4369,6 @@ local function settleCarried()
     if not carried then return end
     if (carried.kind=="spend" or carried.kind=="redraw") and carried.paidOrBetter and choiceRef()~=nil then
         carriedOffer={ref=choiceRef(),orBetter=carried.paidOrBetter}
-    else
-        carriedOffer=nil
     end
     timingAnswered(carried);carried=nil
 end
@@ -4649,8 +4647,6 @@ function M.Pump()
             run.inflight=nil
             if (f.kind=="spend" or f.kind=="redraw") and f.paidOrBetter and choiceRef()~=nil then
                 run.offerOrBetter,run.offerRef=f.paidOrBetter,choiceRef()
-            else
-                run.offerOrBetter,run.offerRef=nil,nil
             end
             timingAnswered(f)
             -- A choice the game kept open after Nexus answered it: the game refused it.

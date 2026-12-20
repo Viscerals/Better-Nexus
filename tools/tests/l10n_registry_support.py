@@ -136,7 +136,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # (4296 active); the bounded limit stays 5120.
 # 2026-12-16 (Per-Echo or-better matching): the 7 meanings of OR_BETTER_NEW_ROWS below are
 # appended last (4303 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4303
+# 2026-12-20 (Or better save lines): the 3 meanings of OR_BETTER_SAVE_NEW_ROWS below are appended
+# last (4306 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4306
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -741,6 +743,24 @@ OR_BETTER_NEW_ROWS = (
      "Local 'or better' choices are not included in exported codes; imported copies use exact rarities", (), None),
     ("library.status.share_or_better_omitted", "text",
      "Local 'or better' choices are not included when sharing; shared builds use exact rarities.", (), None),
+)
+# 2026-12-20 (Or better save lines): the 3 Wishlist editor save lines that say what became of the
+# per-Echo Or better choices of a save (session-only saved data; not stored; kept on the assignment
+# only). Each is a one-line template with the planned-copies count.
+OR_BETTER_SAVE_NEW_ROWS = (
+    ("editor.notify.saved_session_only_or_better", "template",
+     "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). "
+     "Saved data cannot be written right now, so its assignment, locked targets and 'Or better' choices "
+     "on this character last this session only.", (("count", "count"),), 2048),
+    ("editor.notify.saved_or_better_not_stored", "template",
+     "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). "
+     "The 'Or better' choices of this save could not be stored on this character; reopening this "
+     "Wishlist uses the earlier ones, or exact rarities if there were none.", (("count", "count"),), 2048),
+    ("editor.notify.saved_or_better_assignment_only", "template",
+     "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). "
+     "The 'Or better' choices of this save stay with this assignment, but could not be stored with the "
+     "Wishlist itself; once it is no longer assigned here, reopening it uses the earlier ones, or exact "
+     "rarities if there were none.", (("count", "count"),), 2048),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).
