@@ -1641,28 +1641,47 @@ do
     -- 9e. Saved data that cannot be written: the session-only line names the
     --     Or better choices too when the save has some, and is the line it
     --     always was when it has none. The ordinary save line is unchanged.
-    local function SavedLine(orBetter, sessionOnly)
+    --     With the store refusing as well (full), the choices are named only
+    --     where the assignment this save wrote keeps them; an unassigned
+    --     save, which keeps none, says the plain session-only line.
+    local function SavedLine(orBetter, sessionOnly, storeFull, assign)
         local H5, A5 = FreshWorld()
-        H5.perks.serverActiveSlot = 1
+        -- "first": no Saved Build is active, and a new plan is created.
+        local first = assign == "first"
+        local name = first and "Starter Plan" or "Plain Plan"
+        H5.perks.serverActiveSlot = first and 0 or 1
         H5.perks.serverBuildSlots = {
-            [1] = {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}},
+            [1] = not first
+                and {name = "Build One", verified = true, echoes = {{spellId = 90030, quality = 0, stacks = 1}}} or nil,
             [6] = {name = "Plain Plan", verified = false, echoes = {{spellId = 90010, quality = 0, stacks = 1}}},
         }
         H5.Notify(); A5.Poll()
+        local plain = {{spellId = 90010, quality = 0, stacks = 1, locked = false}}
+        if assign == "build" then assert(A5.SetLoadoutWishlistIdentity(1, "Plain Plan", plain)) end
+        for i = 1, storeFull and 512 or 0 do
+            assert(A5.RememberWishlistOrBetter(
+                {{spellId = 90010, quality = 0, stacks = 1}}, "Full Cap " .. tostring(i), {90010}, 1000 + i))
+        end
         local lines = {}
         local Ctrl5 = Nexus.WishlistInternals.Controller.New({
             model = Nexus.WishlistModel.New(), store = Nexus.Store,
             notify = function(msg) lines[#lines + 1] = tostring(msg) end,
         })
         Ctrl5.Initialize(A5)
-        assert(Ctrl5.BeginWishlist(assert(FindCandidate(A5, "Plain Plan", 6))))
+        local function Open()
+            if first then return true end
+            return Ctrl5.BeginWishlist(assert(FindCandidate(A5, "Plain Plan", 6)), assign == "build" and 1 or nil)
+        end
+        assert(Open(), "9e: open")
+        if first then assert(Ctrl5.AddPending(A5.Catalog().rows[90010]) == "added") end
         if orBetter then
             assert(Ctrl5.ToggleOrBetter(Nexus.WishlistModel.New().DraftKey(90010, A5.Catalog())) == "toggled")
         else
             -- Something to save: one more Echo, all rows Exact.
             assert(Ctrl5.AddPending(A5.Catalog().rows[90020]) == "added")
         end
-        local data5 = assert(Ctrl5.PrepareApply("Plain Plan", Ctrl5.INTENT.SAVE_CHANGES))
+        local data5 = assert(Ctrl5.PrepareApply(name,
+            first and Ctrl5.INTENT.SAVE_AND_ASSIGN or Ctrl5.INTENT.SAVE_CHANGES))
         local realStatus = Nexus.Store.StateWriteStatus
         if sessionOnly then
             Nexus.Store.StateWriteStatus = function() return {mode = "unavailable", reason = "database"} end
@@ -1670,7 +1689,12 @@ do
         local ok5 = Ctrl5.AcceptApply(data5)
         Nexus.Store.StateWriteStatus = realStatus
         assert(ok5 == true, "9e: save succeeds")
-        return SaveLine(lines)
+        local result = Ctrl5.SaveResult(name)
+        H5.Notify(); A5.Poll()
+        local held = A5.AssignedWishlist()
+        local reopened = not first and Open() and Ctrl5.HasOrBetter()
+        return SaveLine(lines), result,
+            held and held.entries and held.entries[1] and held.entries[1].orBetter == true, reopened
     end
     local SAVED2 = "Nexus:|r Wishlist saved (2/79 rolled copies planned; planned locked targets are saved separately)."
     local line5 = SavedLine(true, true)
@@ -1682,6 +1706,32 @@ do
     check(line5 == "|cff4dff80" .. SAVED2 .. " Saved data cannot be written right now, so its assignment and locked "
         .. "targets on this character last this session only.",
         "9e: without Or better choices the session-only line is unchanged (got: " .. tostring(line5) .. ")")
+    local SESSION_PLAIN = " Saved data cannot be written right now, so its assignment and locked "
+        .. "targets on this character last this session only."
+    local SESSION_OR_BETTER = " Saved data cannot be written right now, so its assignment, locked "
+        .. "targets and 'Or better' choices on this character last this session only."
+    local result5, held5, reopened5
+    line5, result5, held5, reopened5 = SavedLine(true, true, true, nil)
+    check(line5 == "|cffffd200" .. SAVED .. SESSION_PLAIN and not reopened5,
+        "9e: session-only and refused store, unassigned: no Or better is claimed and it reopens exact (got: "
+        .. tostring(line5) .. ")")
+    check(result5 and type(result5.orBetterError) == "string" and result5.orBetterError:find("limit", 1, true) ~= nil,
+        "9e: that save still records orBetterError")
+    line5, result5, held5 = SavedLine(true, true, true, "build")
+    check(result5 and result5.kind == "assigned" and held5 == true
+        and line5 == "|cffffd200" .. SAVED .. SESSION_OR_BETTER,
+        "9e: session-only and refused store, assigned: the assignment keeps Or better and the line names it (kind="
+        .. tostring(result5 and result5.kind) .. " held=" .. tostring(held5) .. " got: " .. tostring(line5) .. ")")
+    check(result5 and type(result5.orBetterError) == "string", "9e: the assigned save still records orBetterError")
+    line5, result5, held5 = SavedLine(true, true, true, "first")
+    check(result5 and result5.kind == "firstRun" and held5 == true
+        and line5 == "|cffffd200" .. SAVED .. SESSION_OR_BETTER,
+        "9e: session-only and refused store, first-run target: kept and named (kind="
+        .. tostring(result5 and result5.kind) .. " held=" .. tostring(held5) .. " got: " .. tostring(line5) .. ")")
+    line5, result5, held5 = SavedLine(true, false, true, "first")
+    check(result5 and result5.kind == "firstRun" and held5 == true
+        and line5 ~= nil and line5:find("stay with this assignment", 1, true) ~= nil,
+        "9e: refused store alone, first-run target: the assignment line (got: " .. tostring(line5) .. ")")
     line5 = SavedLine(true, false)
     check(line5 == "|cff4dff80" .. SAVED, "9e: a stored Or better save says the ordinary line (got: " .. tostring(line5) .. ")")
     line5 = SavedLine(false, false)

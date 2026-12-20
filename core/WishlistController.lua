@@ -3150,16 +3150,19 @@ function Controller.New(options)
             -- (reopening it) and on the assignment this save wrote. A refused
             -- store leaves the second untouched, so each case says only what
             -- is true of it; the store's reason stays in SaveResult.
+            local onAssignment = trace.outcome == "assigned" or trace.outcome == "firstRun"
             local saved = (orBetterSaved == false and "|cffffd200Nexus:|r Wishlist saved (" or "|cff4dff80Nexus:|r Wishlist saved (")
                 .. DraftModel.EchoListTotal(echoes) .. "/79 rolled copies planned; planned locked targets are saved separately)."
             if trace.writeMode then
-                saved = saved .. (#orBetterIds > 0
+                -- Named only where some were kept for the session: stored, or
+                -- on the assignment this save wrote.
+                saved = saved .. (#orBetterIds > 0 and (orBetterSaved ~= false or onAssignment)
                     and " Saved data cannot be written right now, so its assignment, locked targets and "
                         .. "'Or better' choices on this character last this session only."
                     or " Saved data cannot be written right now, so its assignment and locked "
                         .. "targets on this character last this session only.")
             elseif orBetterSaved == false then
-                saved = saved .. ((trace.outcome == "assigned" or trace.outcome == "firstRun")
+                saved = saved .. (onAssignment
                     and " The 'Or better' choices of this save stay with this assignment, but could not be "
                         .. "stored with the Wishlist itself; once it is no longer assigned here, reopening it "
                         .. "uses the earlier ones, or exact rarities if there were none."
