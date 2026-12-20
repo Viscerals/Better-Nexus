@@ -1,0 +1,175 @@
+-- One copy for an ordinary Auto wait. A player whose Auto is waiting on a
+-- selection has no incident and no Lua error to send: the Copy summary itself
+-- has to carry the Auto state and reason and the own Select with its counts.
+-- Driven through the real command, page, builder, runtime and adapter with the
+-- synthetic Select reproduction. No game, no private data, and an offline
+-- focus/highlight check is NOT proof of what the 3.3.5a clipboard receives.
+local R=dofile('tests/prototype/select_recovery_support.lua')
+local scenario,finish=R.Checks()
+local function has(text,part) return text:find(part,1,true)~=nil end
+local function button(H,label,parent)
+ for _,b in ipairs(H.frames)do
+  if b.kind=='Button' and b:GetText()==label and b:GetParent()==parent then return b end
+ end
+ error('button not found: '..label)
+end
+-- Every client service, adapter gate and getter is counted, and so is every
+-- Perks field read (the same sweep as select_recovery_controls).
+local function Passive(H,A,fn)
+ local calls,reads,service,adapter=0,0,{},{}
+ for name,f in pairs(H.service) do
+  if type(f)=='function' then service[name]=f;H.service[name]=function(...)calls=calls+1;return f(...)end end
+ end
+ for _,k in ipairs({'InFlight','PendingActions','UnconfirmedLatch','GrantedCount','Owned','RequestGranted','RecheckSelect',
+  'Take','Ready','RivalDetected','AutoAcceptOn','OrdinaryBoardAllowed','Board','Poll'}) do
+  local f=A[k];if type(f)=='function' then adapter[k]=f;A[k]=function(...)calls=calls+1;return f(...)end end
+ end
+ local perks=ProjectEbonhold.Perks
+ ProjectEbonhold.Perks=setmetatable({},{__index=function(_,k)reads=reads+1;return perks[k] end})
+ local ok,a,b=pcall(fn)
+ ProjectEbonhold.Perks=perks
+ for k,f in pairs(adapter) do A[k]=f end
+ for k,f in pairs(service) do H.service[k]=f end
+ assert(ok,a)
+ return a,b,calls,reads
+end
+local function Waiting(H)
+ R.AutoSubmit(H);H.Advance(20)
+ local own=Nexus.GameAdapter.SelectRecoveryFacts().unresolved
+ assert(own and own.rechecks>=1,'fixture: the own Select is unresolved and was rechecked')
+ return own
+end
+
+scenario('zero incidents: the summary alone carries the Auto wait',function(check)
+ local H,A=R.Boot();local own=Waiting(H)
+ local M=Nexus.SupportReport
+ check(Nexus.SupportIncidents.Count()==0 and #Nexus.Errors.History()==0,'fixture: no incident and no Lua error')
+ local saved=Nexus.Codec.JSONEncode(NexusDB);local requests,attempts=H.grantedRequests,H.selectAttempts
+ local body,meta,calls,reads=Passive(H,A,function() return M.Summary() end)
+ check(calls==0 and reads==0,'the summary calls no client service, gate or getter and reads no Perks field: calls='..calls..' reads='..reads)
+ check(H.grantedRequests==requests and H.selectAttempts==attempts and saved==Nexus.Codec.JSONEncode(NexusDB),
+  'it requests nothing, sends nothing and changes no saved data')
+ check(NexusSupportStorage==nil and NexusSupportDB==nil,'and loads no storage component')
+ check(#body<=M.SUMMARY_MAX_BYTES and meta.bytes==#body,'within the '..M.SUMMARY_MAX_BYTES..' byte bound: '..#body)
+ check(has(body,'No incident was retained in this session.'),'it still says that no incident was retained')
+ check(has(body,'Auto: selected=yes effective=rechecking rechecks requested this session (all own Selects)='..own.rechecks),
+  'the Auto selection, effective state and bounded recheck count: '..body)
+ check(has(body,'Auto reason: waiting for the result of the Echo selection already sent'),'the reason of the wait')
+ check(has(body,'Select unresolved: local #1 spell='..R.X..' quality=2 pre-send count=0 last count=0 phase=')
+  and has(body,' rechecks requested for it='..own.rechecks..' age at last poll='),
+  'the outstanding Select with its counts before and as last observed')
+ check(has(body,'not a server token') and has(body,'not a server answer'),'labelled as local provenance, never as a server answer')
+ check(has(body,'Session pause: paused=no transitions=0'),'and that Nexus is not paused for this session')
+ check(not has(body,'PrototypeTester'),'and no character name')
+ local auto,incident=body:find('Auto: selected=',1,true),body:find('No incident was retained',1,true)
+ local errors=body:find('Recorded Lua errors',1,true)
+ check(auto and incident and errors and auto<incident and incident<errors,'the wait evidence precedes the incident and all optional context')
+ check(select(2,body:gsub('Select resolved: ',''))==0,'nothing resolved is invented')
+
+ -- The proof arrives: the last action is the resolved Select, before/after.
+ R.Grant(H,R.X);H.perks.pendingSelectSpellId=nil;H.Advance(1)
+ local after=M.Summary()
+ check(has(after,'Select unresolved: none'),'after the grant nothing is outstanding')
+ check(has(after,'Select resolved: local #1 spell='..R.X..' quality=2 pre-send count=0 last count=1 ') and has(after,'outcome=proven'),
+  'and the last Select states its counts before and after and its outcome: '..after)
+end)
+
+-- The effective Auto state does not look at the whole-addon session pause, so
+-- a paused session would otherwise read as an Auto that is simply ready.
+scenario('a session pause is stated beside the Auto state',function(check)
+ local H=R.Boot();H.Offer();SlashCmdList.NEXUS('auto');H.Advance(1)
+ local M,pause=Nexus.SupportReport,Nexus.SessionPause
+ pause.Pause();H.Advance(1)
+ local body=M.Summary();local text=table.concat(M.Prepare({}).chunks)
+ check(pause.Status().paused==true and pause.Status().epoch==1,'reading the report leaves the pause as it was')
+ check(has(body,'Auto: selected=yes ') and has(body,'Session pause: paused=yes transitions=1'),'the summary states the pause: '..body)
+ check(has(text,'Session pause: paused=yes transitions=1'),'and so does the prepared file')
+ pause.Resume()
+ check(has(M.Summary(),'Session pause: paused=no transitions=2'),'a Resume is a second transition, not a pause')
+ local status=pause.Status;pause.Status=function() error('PRIVATEFAILURE') end
+ local ok,broken=pcall(M.Summary);pause.Status=status
+ check(ok and has(broken,'Session pause: unknown (the owner did not answer)') and not has(broken,'PRIVATEFAILURE'),
+  'an owner that cannot answer is unknown, never "not paused"')
+end)
+
+scenario('the wait evidence survives a near-budget summary',function(check)
+ local H=R.Boot();Waiting(H)
+ local M,support=Nexus.SupportReport,Nexus.SupportIncidents
+ local wide,many={},{}
+ for i=1,400 do wide['key'..i]=string.rep('v',200) end
+ for i=1,200 do many[#many+1]={spellId=2000000+i,quality=3,stacks=9} end
+ for i=1,20 do
+  support.Record('catalog-refusal',{reason='WIDE'..i,producer=string.rep('p',400),
+   operation=string.rep('o',400),detail=string.rep('d',400),scope=string.rep('s',400),
+   counts={ordinary=79+i,locked=6,total=85+i},limits={ordinary=79,locked=6,total=85},
+   readiness=wide,affected=many,committed=false})
+ end
+ for i=1,30 do Nexus.Errors.Record('synthetic '..i,string.rep('e',300)) end
+ local body,meta=M.Summary()
+ check(#body<=M.SUMMARY_MAX_BYTES and meta.bytes==#body,'the bound holds under pressure: '..#body)
+ check(#body>M.SUMMARY_MAX_BYTES-1500,'fixture: the summary really is near its budget: '..#body)
+ check(has(body,'Auto: selected=yes effective=') and has(body,'Auto reason: waiting for the result of the Echo selection already sent')
+  and has(body,'Select unresolved: local #1 spell='..R.X),'the Auto state, its reason and the outstanding Select are all kept')
+ check(has(body,'Incident: catalog-refusal / WIDE20'),'together with the selected incident')
+ check(has(body,'Recorded Lua errors retained: ') and has(body,'Newest recorded Lua error: ') and has(body,'context line(s) omitted'),
+  'and the error lines: the rows of the other incidents give way first')
+ for line in (body..'\n'):gmatch('(.-)\n') do
+  if line:find('^Select unresolved: ') then check(has(line,' age at last poll='),'the Select row is whole, never cut mid-line') end
+ end
+end)
+
+scenario('an owner that cannot answer is unknown, never a guess',function(check)
+ local H,A=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ local effective,facts=Nexus.AutomationEffectiveState,A.SelectRecoveryFacts
+ Nexus.AutomationEffectiveState=function() error('PRIVATEFAILURE') end
+ A.SelectRecoveryFacts=function() error('PRIVATEFAILURE') end
+ local ok,body=pcall(M.Summary)
+ Nexus.AutomationEffectiveState=nil
+ local absent=M.Summary()
+ Nexus.AutomationEffectiveState,A.SelectRecoveryFacts=effective,facts
+ check(ok and has(body,'Auto: effective state unavailable (the runtime did not answer)')
+  and has(body,'Select: unavailable (the adapter did not answer)'),'failing owners read as unavailable: '..tostring(body))
+ check(ok and not has(body,'PRIVATEFAILURE') and not has(body,'selected=') and not has(body,'Select unresolved'),
+  'with no exception text and no invented state')
+ check(has(absent,'Auto: effective state unavailable (the runtime did not answer)'),'and so does a runtime that was never published')
+end)
+
+scenario('the file route and the page keep working; one Ctrl+C on the page',function(check)
+ local H=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ local report=M.Prepare({});local text=table.concat(report.chunks)
+ local summary=M.Summary()
+ check(has(text,'-- ordinary Select recovery (memory only; facts as observed, not refreshed) --'),'the prepared file keeps its own section')
+ for line in (summary..'\n'):gmatch('(.-)\n') do
+  if line:find('^Auto') or line:find('^Select') then check(has(text,line),'the file carries the same line as the summary: '..line:sub(1,48)) end
+ end
+ SlashCmdList.NEXUS('report')
+ local page=assert(NexusSupportReport,'/nexus report opens the page')
+ local box=page.copyBox;local highlights={}
+ rawset(box,'HighlightText',function(self,from,to) highlights[#highlights+1]={from,to,self:HasFocus()} end)
+ check(not box:HasFocus(),'opening the page takes no keyboard focus')
+ local attempts=H.selectAttempts
+ button(H,'Copy summary',page):Click()
+ check(box:GetText()==M.Summary() and has(box:GetText(),'Select unresolved: local #1'),'Copy summary fills the one copy field with the summary')
+ check(box:HasFocus(),'the copy field has keyboard focus')
+ check(#highlights==1 and highlights[1][1]==nil and highlights[1][2]==nil and highlights[1][3]==true,
+  'and its whole text is highlighted once, after the focus: one Ctrl+C copies it')
+ check(H.selectAttempts==attempts,'the click sends no game action')
+ button(H,'Clear focus',page):Click()
+ check(not box:HasFocus(),'Clear focus gives the keyboard back')
+ -- The private file fallback is still the explicit second button.
+ LoadAddOn=function(name)
+  if name~='NexusSupport' then return false end
+  dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
+ end
+ local prepared=assert(Nexus.SupportReportUI.PrepareFile(false),'Prepare report file still prepares the file')
+ check(type(NexusSupportDB)=='table' and has(table.concat(NexusSupportDB.report.chunks),'Select unresolved: local #1'),
+  'and the stored report carries the Select evidence')
+ check(prepared.checksum==M.Checksum(NexusSupportDB.report.chunks) and has(page.prepared:GetText(),'not yet verified on disk'),
+  'with its checksum, and still without claiming a file on disk')
+ NexusSupportDB=nil;NexusSupportStorage=nil;LoadAddOn=function() return false end
+ check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Use Copy summary instead'),
+  'a missing component still points back at Copy summary')
+end)
+finish()

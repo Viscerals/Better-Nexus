@@ -198,6 +198,10 @@ local function showCopy(body, note)
     frame.copyBox:SetText(body or "")
     frame.copyBox:SetCursorPosition(0)
     frame.copyScroll:Show()
+    -- Focused and highlighted, so Ctrl+C alone copies it. The addon cannot
+    -- write the clipboard; the keypress is the player's.
+    frame.copyBox:SetFocus()
+    frame.copyBox:HighlightText()
 end
 
 local function ensure()

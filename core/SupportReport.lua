@@ -1061,13 +1061,23 @@ function M.Summary(selection)
         add("")
         for _, line in ipairs(M.StartupLines(startup, false)) do add(line) end
     end
+    -- An ordinary Auto wait is neither an incident nor an error, so this copy
+    -- is all its player has to send. Above the incident: the backstop below
+    -- drops lines from the end, and this block is bounded (the reason, the
+    -- unresolved Select and the newest resolved one).
+    add("")
+    for _, line in ipairs(M.SelectRecoveryLines(1)) do add(line) end
     add("")
     for _, line in ipairs(M.IncidentLines(incident)) do add(line) end
     local budget = SUMMARY_MAX_BYTES
     local used = 0
     for _, line in ipairs(out) do used = used + #escape(line) + 1 end
-    -- Context after the incident, and only while it fits.
-    local context = {}
+    -- Context after the incident, and only while it fits. It is shown in
+    -- this order and fitted in three passes: the start-up, error and Orb
+    -- lines first, then the rows of the other incidents, then the passive
+    -- choice lines -- so the block above the incident costs a long incident
+    -- list a row, not the Orb evidence.
+    local context, pass = {}, {}
     context[#context + 1] = ""
     context[#context + 1] = "Other retained incidents this session (newest last):"
     if #incidents == 0 then
@@ -1075,6 +1085,7 @@ function M.Summary(selection)
     end
     for _, entry in ipairs(incidents) do
         if not incident or entry.id ~= incident.id then
+            pass[#context + 1] = 2
             context[#context + 1] = "  " .. safeText(entry.id, 16) .. ". "
                 .. shown(retained(entry.kind, 64), 64) .. "/"
                 .. shown(retained(entry.reason, 96), 96)
@@ -1108,16 +1119,26 @@ function M.Summary(selection)
     -- After the Lua error line, so a nearly full summary keeps that first.
     for _, line in ipairs(M.OrbLines()) do context[#context + 1] = line end
     for _, line in ipairs(M.TargetedDiagnosticLines(true)) do context[#context + 1] = line end
-    for _, line in ipairs(M.ChoicePresenceLines()) do context[#context + 1] = line end
-    local omitted = 0
-    for _, line in ipairs(context) do
-        local size = #escape(line) + 1
-        if used + size <= budget - 80 then
-            add(line)
-            used = used + size
-        else
-            omitted = omitted + 1
+    for _, line in ipairs(M.ChoicePresenceLines()) do
+        pass[#context + 1] = 3
+        context[#context + 1] = line
+    end
+    local kept, omitted = {}, 0
+    for turn = 1, 3 do
+        for index, line in ipairs(context) do
+            if (pass[index] or 1) == turn then
+                local size = #escape(line) + 1
+                if used + size <= budget - 80 then
+                    kept[index] = true
+                    used = used + size
+                else
+                    omitted = omitted + 1
+                end
+            end
         end
+    end
+    for index, line in ipairs(context) do
+        if kept[index] then add(line) end
     end
     if omitted > 0 then
         add("[" .. omitted .. " context line(s) omitted to keep this summary under "
@@ -1655,7 +1676,9 @@ function M.TomeObservationLines()
     return out
 end
 
-local function selectRecoveryLines()
+-- resolved: how many resolved rows to list, newest first (all retained when
+-- omitted).
+function M.SelectRecoveryLines(resolved)
     local out = {}
     local ok, effective = pcall(function()
         local fn = Nexus.AutomationEffectiveState
@@ -1678,6 +1701,12 @@ local function selectRecoveryLines()
     else
         out[#out + 1] = "Auto: effective state unavailable (the runtime did not answer)"
     end
+    -- The effective state above does not look at the whole-addon session
+    -- pause (core/SessionPause.lua: memory only; its Status reads nothing).
+    local pause = accessorFacts("SessionPause", "Status", {"paused", "epoch"})
+    out[#out + 1] = pause and ("Session pause: paused=" .. factFlag(pause.paused)
+            .. " transitions=" .. factCount(pause.epoch))
+        or "Session pause: unknown (the owner did not answer)"
     local view = accessorFacts("GameAdapter", "SelectRecoveryFacts",
         {"submitted", "unresolved", "outcomes"})
     if not view then
@@ -1690,7 +1719,8 @@ local function selectRecoveryLines()
     out[#out + 1] = view.unresolved ~= nil and selectRow("Select unresolved", view.unresolved)
         or "Select unresolved: none"
     if type(view.outcomes) == "table" then
-        for index = math.min(#view.outcomes, 4), 1, -1 do
+        local newest = #view.outcomes
+        for index = newest, math.max(newest - (resolved or newest), 0) + 1, -1 do
             out[#out + 1] = selectRow("Select resolved", view.outcomes[index])
         end
     end
@@ -1972,7 +2002,7 @@ function M.Step(job)
             end},
             {name = "select recovery", build = function()
                 local out = {"-- ordinary Select recovery (memory only; facts as observed, not refreshed) --"}
-                for _, line in ipairs(selectRecoveryLines()) do out[#out + 1] = line end
+                for _, line in ipairs(M.SelectRecoveryLines()) do out[#out + 1] = line end
                 return out
             end},
             {name = "tome permission", build = function()
