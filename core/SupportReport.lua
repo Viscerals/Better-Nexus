@@ -1062,88 +1062,110 @@ function M.Summary(selection)
         for _, line in ipairs(M.StartupLines(startup, false)) do add(line) end
     end
     -- An ordinary Auto wait is neither an incident nor an error, so this copy
-    -- is all its player has to send. Above the incident: the backstop below
-    -- drops lines from the end, and this block is bounded (the reason, the
-    -- unresolved Select and the newest resolved one).
+    -- is all its player has to send. Its core (the Auto state, the session
+    -- pause, the unresolved Select) is three bounded lines above the
+    -- incident; its detail (the reason, the legend, the newest resolved
+    -- Select) is the first context below it.
+    local _, core, detail = M.SelectRecoveryLines(1)
     add("")
-    for _, line in ipairs(M.SelectRecoveryLines(1)) do add(line) end
+    for _, line in ipairs(core) do add(line) end
     add("")
     for _, line in ipairs(M.IncidentLines(incident)) do add(line) end
-    local budget = SUMMARY_MAX_BYTES
+    -- The cost of a line is what it adds to the copied text: itself and its
+    -- line break.
     local used = 0
-    for _, line in ipairs(out) do used = used + #escape(line) + 1 end
-    -- Context after the incident, and only while it fits. It is shown in
-    -- this order and fitted in three passes: the start-up, error and Orb
-    -- lines first, then the rows of the other incidents, then the passive
-    -- choice lines -- so the block above the incident costs a long incident
-    -- list a row, not the Orb evidence.
-    local context, pass = {}, {}
-    context[#context + 1] = ""
-    context[#context + 1] = "Other retained incidents this session (newest last):"
-    if #incidents == 0 then
-        context[#context + 1] = "  (none)"
+    for _, line in ipairs(out) do used = used + #line + 1 end
+    -- Context after the incident, in whole lines and only while it fits. It
+    -- is shown in this order and fitted in three turns: (1) the wait detail,
+    -- the start-up, error and Orb run lines; (2) the rows of the other
+    -- incidents, newest first; (3) the passive choice and service reads.
+    local context, turn = {}, {}
+    local function push(line, when)
+        context[#context + 1] = line
+        turn[#context] = when
     end
+    push("", 1)
+    for _, line in ipairs(detail) do push(line, 1) end
+    push("", 1)
+    push("Other retained incidents this session (newest last):", 1)
+    if #incidents == 0 then push("  (none)", 1) end
     for _, entry in ipairs(incidents) do
         if not incident or entry.id ~= incident.id then
-            pass[#context + 1] = 2
-            context[#context + 1] = "  " .. safeText(entry.id, 16) .. ". "
+            push("  " .. safeText(entry.id, 16) .. ". "
                 .. shown(retained(entry.kind, 64), 64) .. "/"
                 .. shown(retained(entry.reason, 96), 96)
                 .. " from " .. (retained(entry.producer, 96) or "unknown producer")
-                .. " x" .. safeText(entry.occurrences or 1, 16)
+                .. " x" .. safeText(entry.occurrences or 1, 16), 2)
         end
     end
     -- Every owner read here is protected: this summary is the route a player
     -- uses when something else is already broken, so one failing owner must
     -- not take it away.
     if type(startup) == "table" and startup.state ~= "failed" then
-        context[#context + 1] = ""
-        for _, line in ipairs(M.StartupLines(startup, false)) do
-            context[#context + 1] = line
-        end
+        push("", 1)
+        for _, line in ipairs(M.StartupLines(startup, false)) do push(line, 1) end
     end
     local errorView = errorHistoryView()
     if not errorView then
-        context[#context + 1] = "Recorded Lua errors: not available (the error owner did not answer)"
+        push("Recorded Lua errors: not available (the error owner did not answer)", 1)
     else
-        context[#context + 1] = "Recorded Lua errors retained: " .. errorView.total
+        push("Recorded Lua errors retained: " .. errorView.total
             .. " (" .. errorSessionText(errorView) .. ")"
             .. (errorView.total == 0 and (#incidents > 0
                 and " (a refusal is not an error; the incident above is retained separately)"
-                or " (a refusal is not an error, and nothing was retained in either history)") or "")
+                or " (a refusal is not an error, and nothing was retained in either history)") or ""), 1)
         if errorView.total > 0 then
-            context[#context + 1] = "Newest recorded Lua error: "
-                .. errorLine(errorView.history[errorView.total], errorOrigin(errorView, 1))
+            push("Newest recorded Lua error: "
+                .. errorLine(errorView.history[errorView.total], errorOrigin(errorView, 1)), 1)
         end
     end
-    -- After the Lua error line, so a nearly full summary keeps that first.
-    for _, line in ipairs(M.OrbLines()) do context[#context + 1] = line end
-    for _, line in ipairs(M.TargetedDiagnosticLines(true)) do context[#context + 1] = line end
+    for _, line in ipairs(M.OrbLines()) do push(line, 1) end
+    for _, line in ipairs(M.TargetedDiagnosticLines(true)) do push(line, 1) end
     for _, line in ipairs(M.ChoicePresenceLines()) do
-        pass[#context + 1] = 3
-        context[#context + 1] = line
+        push(line, (line:find("^Echo choice:") or line:find("^Orb service:")) and 3 or 1)
     end
-    local kept, omitted = {}, 0
-    for turn = 1, 3 do
-        for index, line in ipairs(context) do
-            if (pass[index] or 1) == turn then
-                local size = #escape(line) + 1
-                if used + size <= budget - 80 then
-                    kept[index] = true
-                    used = used + size
-                else
-                    omitted = omitted + 1
-                end
-            end
+    local function omission(lines, rows)
+        return "[" .. lines .. " context line(s) omitted to keep this summary under "
+            .. SUMMARY_MAX_BYTES .. " bytes" .. (rows > 0
+                and ("; " .. rows .. " of them the oldest other incidents") or "")
+            .. "; use Prepare report file for the full retained report]"
+    end
+    -- Room is kept for the longest note this context can need.
+    local room = SUMMARY_MAX_BYTES - #omission(#context, #context) - 1
+    local kept, omitted, rows = {}, 0, 0
+    local function fit(index)
+        local size = #context[index] + 1
+        if used + size > room then
+            omitted = omitted + 1
+            return false
         end
+        kept[index] = true
+        used = used + size
+        return true
+    end
+    for index = 1, #context do
+        if turn[index] == 1 then fit(index) end
+    end
+    -- The first row that does not fit ends the rows: the ones kept are the
+    -- newest, with none left out between them.
+    local full = false
+    for index = #context, 1, -1 do
+        if turn[index] == 2 then
+            if full then
+                omitted = omitted + 1
+            elseif not fit(index) then
+                full = true
+            end
+            if full then rows = rows + 1 end
+        end
+    end
+    for index = 1, #context do
+        if turn[index] == 3 then fit(index) end
     end
     for index, line in ipairs(context) do
         if kept[index] then add(line) end
     end
-    if omitted > 0 then
-        add("[" .. omitted .. " context line(s) omitted to keep this summary under "
-            .. SUMMARY_MAX_BYTES .. " bytes; use Prepare report file for the full retained report]")
-    end
+    if omitted > 0 then add(omission(omitted, rows)) end
     -- The copyable size is measured on the text the player selects, and the
     -- backstop drops WHOLE LINES: cutting mid-line could leave a partial
     -- escape or half a recorded identifier in the ticket.
@@ -1561,7 +1583,7 @@ end
 -- server answer or acknowledgement.
 local SELECT_PHASES = codeSet({"latch", "grant"})
 local SELECT_WAITS = codeSet({"latch", "latch_after_grant", "latch_unknown",
-    "grant", "ambiguous", "run"})
+    "grant", "ambiguous", "unread", "run"})
 local SELECT_OUTCOMES = codeSet({"proven", "voided"})
 local SELECT_BOARDS = codeSet({"same", "moved", "missing"})
 local EFFECTIVE_STATES = codeSet({"off", "paused", "waiting", "rechecking", "ready"})
@@ -1676,18 +1698,24 @@ function M.TomeObservationLines()
     return out
 end
 
--- resolved: how many resolved rows to list, newest first (all retained when
--- omitted).
+-- All lines in the file's order, then the same lines in two groups for the
+-- summary: core (the Auto state, the session pause, the unresolved Select)
+-- and detail (the reason, the legend, the resolved rows). resolved: how many
+-- resolved rows to list, newest first; four when omitted.
 function M.SelectRecoveryLines(resolved)
-    local out = {}
+    local out, core, detail = {}, {}, {}
+    local function put(group, line)
+        out[#out + 1] = line
+        group[#group + 1] = line
+    end
     local ok, effective = pcall(function()
         local fn = Nexus.AutomationEffectiveState
         return type(fn) == "function" and fn() or nil
     end)
     if ok and type(effective) == "table" then
-        out[#out + 1] = "Auto: selected=" .. factFlag(effective.selected)
+        put(core, "Auto: selected=" .. factFlag(effective.selected)
             .. " effective=" .. factCode(effective.state, EFFECTIVE_STATES)
-            .. " rechecks requested this session (all own Selects)=" .. factCount(effective.rechecks)
+            .. " rechecks requested this session (all own Selects)=" .. factCount(effective.rechecks))
         -- safeText's conversion, then a cut that never splits a character
         -- (Identity.Utf8Prefix, loaded earlier in the TOC; a byte cut only
         -- without it, as in core/Errors.lua) and says that text was left out.
@@ -1697,34 +1725,34 @@ function M.SelectRecoveryLines(resolved)
             reason = (identity and type(identity.Utf8Prefix) == "function"
                 and identity.Utf8Prefix(reason, keep) or reason:sub(1, keep)) .. " ..."
         end
-        out[#out + 1] = "Auto reason: " .. reason
+        put(detail, "Auto reason: " .. reason)
     else
-        out[#out + 1] = "Auto: effective state unavailable (the runtime did not answer)"
+        put(core, "Auto: effective state unavailable (the runtime did not answer)")
     end
     -- The effective state above does not look at the whole-addon session
     -- pause (core/SessionPause.lua: memory only; its Status reads nothing).
     local pause = accessorFacts("SessionPause", "Status", {"paused", "epoch"})
-    out[#out + 1] = pause and ("Session pause: paused=" .. factFlag(pause.paused)
+    put(core, pause and ("Session pause: paused=" .. factFlag(pause.paused)
             .. " transitions=" .. factCount(pause.epoch))
-        or "Session pause: unknown (the owner did not answer)"
+        or "Session pause: unknown (the owner did not answer)")
     local view = accessorFacts("GameAdapter", "SelectRecoveryFacts",
         {"submitted", "unresolved", "outcomes"})
     if not view then
-        out[#out + 1] = "Select: unavailable (the adapter did not answer)"
-        return out
+        put(core, "Select: unavailable (the adapter did not answer)")
+        return out, core, detail
     end
-    out[#out + 1] = "Select: own submissions this session=" .. factCount(view.submitted)
+    put(detail, "Select: own submissions this session=" .. factCount(view.submitted)
         .. " (a local # is provenance in this session, not a server token;"
-        .. " a recheck is a read refresh sent, not a server answer)"
-    out[#out + 1] = view.unresolved ~= nil and selectRow("Select unresolved", view.unresolved)
-        or "Select unresolved: none"
+        .. " a recheck is a read refresh sent, not a server answer)")
+    put(core, view.unresolved ~= nil and selectRow("Select unresolved", view.unresolved)
+        or "Select unresolved: none")
     if type(view.outcomes) == "table" then
         local newest = #view.outcomes
-        for index = newest, math.max(newest - (resolved or newest), 0) + 1, -1 do
-            out[#out + 1] = selectRow("Select resolved", view.outcomes[index])
+        for index = newest, math.max(newest - (resolved or 4), 0) + 1, -1 do
+            put(detail, selectRow("Select resolved", view.outcomes[index]))
         end
     end
-    return out
+    return out, core, detail
 end
 
 ------------------------------------------------------------------------

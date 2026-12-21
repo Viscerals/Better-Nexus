@@ -198,8 +198,9 @@ local function showCopy(body, note)
     frame.copyBox:SetText(body or "")
     frame.copyBox:SetCursorPosition(0)
     frame.copyScroll:Show()
-    -- Focused and highlighted, so Ctrl+C alone copies it. The addon cannot
-    -- write the clipboard; the keypress is the player's.
+    -- Focus and a highlight of the whole text are requested, so that Ctrl+C
+    -- needs no click or Ctrl+A first. The addon cannot write the clipboard,
+    -- and the selection a 3.3.5a client keeps is not verified offline.
     frame.copyBox:SetFocus()
     frame.copyBox:HighlightText()
 end
@@ -293,6 +294,9 @@ local function ensure()
     -- v26: a page lifted over the game's "Select an Echo" control takes its
     -- own default levels back when it hides (Close, Escape or the handoff).
     frame:SetScript("OnHide", function()
+        -- Copy summary focuses the field; a hidden page gives the keyboard
+        -- back (as the Orb copy window does).
+        frame.copyBox:ClearFocus()
         local metrics = Nexus.LayoutMetrics
         if metrics and type(metrics.RestoreOwned) == "function" then pcall(metrics.RestoreOwned, frame) end
     end)

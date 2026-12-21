@@ -3,7 +3,8 @@
 -- has to carry the Auto state and reason and the own Select with its counts.
 -- Driven through the real command, page, builder, runtime and adapter with the
 -- synthetic Select reproduction. No game, no private data, and an offline
--- focus/highlight check is NOT proof of what the 3.3.5a clipboard receives.
+-- focus/highlight check is NOT proof that a 3.3.5a client keeps the selection
+-- or of what its clipboard receives.
 local R=dofile('tests/prototype/select_recovery_support.lua')
 local scenario,finish=R.Checks()
 local function has(text,part) return text:find(part,1,true)~=nil end
@@ -135,7 +136,7 @@ scenario('an owner that cannot answer is unknown, never a guess',function(check)
  check(has(absent,'Auto: effective state unavailable (the runtime did not answer)'),'and so does a runtime that was never published')
 end)
 
-scenario('the file route and the page keep working; one Ctrl+C on the page',function(check)
+scenario('the file route and the page keep working; the copy field is focused and highlighted',function(check)
  local H=R.Boot();Waiting(H)
  local M=Nexus.SupportReport
  local report=M.Prepare({});local text=table.concat(report.chunks)
@@ -154,10 +155,13 @@ scenario('the file route and the page keep working; one Ctrl+C on the page',func
  check(box:GetText()==M.Summary() and has(box:GetText(),'Select unresolved: local #1'),'Copy summary fills the one copy field with the summary')
  check(box:HasFocus(),'the copy field has keyboard focus')
  check(#highlights==1 and highlights[1][1]==nil and highlights[1][2]==nil and highlights[1][3]==true,
-  'and its whole text is highlighted once, after the focus: one Ctrl+C copies it')
+  'and a highlight of its whole text is requested once, after the focus (the native result is not checked here)')
  check(H.selectAttempts==attempts,'the click sends no game action')
  button(H,'Clear focus',page):Click()
  check(not box:HasFocus(),'Clear focus gives the keyboard back')
+ button(H,'Copy summary',page):Click();button(H,'Close',page):Click()
+ check(not page:IsShown() and not box:HasFocus(),'closing the page does not leave the keyboard in a hidden field')
+ SlashCmdList.NEXUS('report')
  -- The private file fallback is still the explicit second button.
  LoadAddOn=function(name)
   if name~='NexusSupport' then return false end
@@ -171,5 +175,101 @@ scenario('the file route and the page keep working; one Ctrl+C on the page',func
  NexusSupportDB=nil;NexusSupportStorage=nil;LoadAddOn=function() return false end
  check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Use Copy summary instead'),
   'a missing component still points back at Copy summary')
+end)
+
+-- Synthetic incidents: `rows` of them, the last one (the selected one) with
+-- `sources` 240-byte capture-time values.
+local function Incidents(rows,sources)
+ local support=Nexus.SupportIncidents;support.Clear()
+ local small={};for i=1,12 do small['source'..i]=string.rep('d',47) end
+ local large={};for i=1,sources or 0 do large['source'..i]=string.rep('D',240) end
+ for i=1,rows do
+  support.Record('catalog-refusal',{reason=string.rep('r',96)..i,producer=string.rep('p',96),
+   operation='budget fixture',counts={ordinary=80,locked=0,total=80},
+   readiness=(sources and i==rows) and large or small,committed=false})
+ end
+end
+local function Lines(text) local out={};for line in (text..'\n'):gmatch('(.-)\n') do out[#out+1]=line end;return out end
+local function Row(body,id) return has(body,'\n  '..id..'. catalog-refusal/') end
+
+scenario('moderate pressure: the Orb run and error evidence outrank the other rows, newest rows first',function(check)
+ local H=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ Nexus.Errors.Record('synthetic','moderate pressure')
+ Incidents(20)
+ local body,meta=M.Summary()
+ check(#body<=M.SUMMARY_MAX_BYTES and meta.bytes==#body and meta.cut==nil,'within the bound, and nothing was cut from the end: '..#body)
+ for _,prefix in ipairs({'Auto: selected=yes','Session pause: paused=no','Select unresolved: local #1','Auto reason: waiting for',
+  'Incident: catalog-refusal','Capture-time sources: ','Newest recorded Lua error: ','Orb action: ','Orb boundary diagnostics:',
+  'Orb comparisons:','Orb runner:','Orb Start/Stop request:','Orb redraw timing:'}) do
+  check(has(body,'\n'..prefix),'kept under moderate pressure: '..prefix)
+ end
+ local shown,first,last=0
+ for _,line in ipairs(Lines(body)) do
+  local id=tonumber(line:match('^  (%d+)%. catalog%-refusal/'))
+  if id then shown=shown+1;check(last==nil or id==last+1,'the rows are consecutive, newest last: '..id);first=first or id;last=id end
+ end
+ check(shown>0 and shown<19 and last==19 and first==20-shown,'the newest other rows are the ones kept: '..tostring(first)..'..'..tostring(last))
+ check(not Row(body,1),'and the oldest row is the one that gives way')
+ local total,rows=body:match('%[(%d+) context line%(s%) omitted to keep this summary under 8000 bytes; (%d+) of them the oldest other incidents;')
+ check(tonumber(rows)==19-shown and tonumber(total)>=tonumber(rows),'the note counts the omitted lines and names the oldest rows among them: '..tostring(total)..'/'..tostring(rows))
+end)
+
+scenario('extreme pressure: the selected incident and the core wait are whole; detail gives way in whole lines',function(check)
+ local H,A=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ for i=1,30 do Nexus.Errors.Record('synthetic '..i,string.rep('e',300)) end
+ Incidents(20,12)
+ local reason=string.rep('long reason ',90)
+ local effective=Nexus.AutomationEffectiveState
+ Nexus.AutomationEffectiveState=function() local e=effective();e.reason=reason;return e end
+ local body,meta=M.Summary()
+ Nexus.AutomationEffectiveState=effective
+ local incident=M.IncidentLines(Nexus.SupportIncidents.Latest())
+ local size=0;for _,line in ipairs(incident) do size=size+#line+1 end
+ check(size>3500,'fixture: the selected incident is large: '..size)
+ check(#body<=M.SUMMARY_MAX_BYTES and meta.bytes==#body and meta.cut==nil and not has(body,'summary shortened'),
+  'the bound holds without the end-of-text backstop: '..#body)
+ local present={};for _,line in ipairs(Lines(body)) do present[line]=true end
+ for _,line in ipairs(incident) do check(present[line],'the selected incident is whole: '..line:sub(1,40)) end
+ local _,core=M.SelectRecoveryLines(1)
+ check(#core==3,'the core wait is three lines: '..#core)
+ for _,line in ipairs(core) do check(present[line],'the core wait is whole: '..line:sub(1,40)) end
+ for _,line in ipairs(Lines(body)) do
+  if line:find('^Auto reason: ') then check(#line==#'Auto reason: '+1024 and line:sub(-4)==' ...','a reason is at its own bound and marked, never cut by the budget') end
+  if line:find('^Select ') then check(line:find('^Select: own submissions') or line:find(' age at last poll=') or line:find(' outcome='),'a Select line is whole: '..line:sub(1,40)) end
+ end
+ check(has(body,'context line(s) omitted'),'and what was left out is counted')
+ local auto,incidentAt=body:find('\nAuto: selected=',1,true),body:find('\nIncident: ',1,true)
+ check(auto and incidentAt and auto<incidentAt,'the core wait precedes the incident')
+end)
+
+scenario('Auto OFF with a session pause; the unread wait; the file keeps four resolved rows',function(check)
+ local H,A=R.Boot()
+ local M,pause=Nexus.SupportReport,Nexus.SessionPause
+ pause.Pause()
+ local body=M.Summary()
+ local auto,paused,incident=body:find('\nAuto: selected=no effective=off ',1,true),body:find('\nSession pause: paused=yes transitions=1',1,true),body:find('\nNo incident was retained',1,true)
+ check(auto and paused and incident and auto<paused and paused<incident,'Auto OFF and the pause are both stated, above the incident: '..body)
+ check(has(body,'\nAuto reason: Auto is OFF: no rechecks and no automatic actions'),'with the reason Auto gives')
+ pause.Resume()
+ local facts=A.SelectRecoveryFacts
+ local function row(ordinal,extra)
+  local out={ordinal=ordinal,spellId=R.X,quality=2,baseline=0,count=0,phase='grant',wait='grant',competing=0,entries=0,rechecks=0,sentAt=10,sampledAt=12}
+  for k,v in pairs(extra or {}) do out[k]=v end
+  return out
+ end
+ A.SelectRecoveryFacts=function()
+  local outcomes={}
+  for i=1,6 do outcomes[i]=row(i,{count=1,resolvedAt=11,outcome='proven'}) end
+  return {submitted=7,unresolved=row(7,{wait='unread',postsend='unread'}),outcomes=outcomes}
+ end
+ local summary=M.Summary();local text=table.concat(M.Prepare({}).chunks)
+ A.SelectRecoveryFacts=facts
+ check(has(summary,'Select unresolved: local #7 ') and has(summary,' wait=unread '),'the unread wait is named, not "unknown": '..summary)
+ check(select(2,summary:gsub('\nSelect resolved: ',''))==1 and has(summary,'Select resolved: local #6 '),'the summary lists the newest resolved Select only')
+ check(select(2,text:gsub('\nSelect resolved: ',''))==4 and has(text,'Select resolved: local #6 ') and has(text,'Select resolved: local #3 ')
+  and not has(text,'Select resolved: local #2 '),'the prepared file keeps its four newest resolved rows')
+ check(has(text,' wait=unread '),'and names the unread wait as well')
 end)
 finish()
