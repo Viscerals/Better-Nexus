@@ -22,7 +22,7 @@ local function Passive(H,A,fn)
   if type(f)=='function' then service[name]=f;H.service[name]=function(...)calls=calls+1;return f(...)end end
  end
  for _,k in ipairs({'InFlight','PendingActions','UnconfirmedLatch','GrantedCount','Owned','RequestGranted','RecheckSelect',
-  'Take','Ready','RivalDetected','AutoAcceptOn','OrdinaryBoardAllowed','Board','Poll'}) do
+  'Take','Ready','RivalDetected','AutoAcceptOn','OrdinaryBoardAllowed','Board','Poll','Level','Horizon'}) do
   local f=A[k];if type(f)=='function' then adapter[k]=f;A[k]=function(...)calls=calls+1;return f(...)end end
  end
  local perks=ProjectEbonhold.Perks
@@ -91,6 +91,34 @@ scenario('a session pause is stated beside the Auto state',function(check)
  local ok,broken=pcall(M.Summary);pause.Status=status
  check(ok and has(broken,'Session pause: unknown (the owner did not answer)') and not has(broken,'PRIVATEFAILURE'),
   'an owner that cannot answer is unknown, never "not paused"')
+end)
+
+-- A new run is recognized only after this session observed level 80 and then
+-- a lower level. An unresolved Select whose session never saw level 80 cannot
+-- be voided by a level drop: the summary has to show which of the two it is.
+scenario('the new-run signal is stated beside an unresolved Select',function(check)
+ local H,A=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ H.playerLevel=45;H.Offer(R.next);H.Advance(5)
+ check(A.SelectRecoveryFacts().unresolved~=nil,'fixture: with no level 80 observed, a lower level leaves the Select unresolved')
+ local body,_,calls,reads=Passive(H,A,function() return M.Summary() end)
+ check(calls==0 and reads==0,'the summary reads no level and calls no client service: calls='..calls..' reads='..reads)
+ local signal=body:find('\nNew-run signal: boundaries observed=0 armed by level 80=no level-up events=0 level at last level-up=0 ',1,true)
+ local incident=body:find('\nNo incident was retained',1,true)
+ check(signal and incident and signal<incident and has(body,'\nSelect unresolved: local #1 '),
+  'no boundary was observed and level 80 never armed one, stated above the incident: '..body)
+ check(has(table.concat(M.Prepare({}).chunks),'New-run signal: boundaries observed=0 armed by level 80=no '),'the prepared file states it too')
+
+ -- With level 80 observed first, the lower level is a boundary and voids it.
+ H,A=R.Boot();M=Nexus.SupportReport
+ H.playerLevel=80;H.Advance(1)
+ check(has(M.Summary(),'New-run signal: boundaries observed=0 armed by level 80=yes '),'level 80 arms the signal')
+ H.playerLevel=66;H.Advance(1)
+ check(has(M.Summary(),'New-run signal: boundaries observed=1 armed by level 80=no '),'and the lower level is one observed boundary')
+ local stats=A.LevelBurstStats;A.LevelBurstStats=function() error('PRIVATEFAILURE') end
+ local ok,broken=pcall(M.Summary);A.LevelBurstStats=stats
+ check(ok and has(broken,'New-run signal: unknown (the adapter did not answer)') and not has(broken,'PRIVATEFAILURE'),
+  'an adapter that cannot answer is unknown, never "no boundary"')
 end)
 
 scenario('the wait evidence survives a near-budget summary',function(check)
@@ -233,7 +261,7 @@ scenario('extreme pressure: the selected incident and the core wait are whole; d
  local present={};for _,line in ipairs(Lines(body)) do present[line]=true end
  for _,line in ipairs(incident) do check(present[line],'the selected incident is whole: '..line:sub(1,40)) end
  local _,core=M.SelectRecoveryLines(1)
- check(#core==3,'the core wait is three lines: '..#core)
+ check(#core==4,'the core wait is four lines: '..#core)
  for _,line in ipairs(core) do check(present[line],'the core wait is whole: '..line:sub(1,40)) end
  for _,line in ipairs(Lines(body)) do
   if line:find('^Auto reason: ') then check(#line==#'Auto reason: '+1024 and line:sub(-4)==' ...','a reason is at its own bound and marked, never cut by the budget') end

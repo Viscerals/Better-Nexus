@@ -1063,9 +1063,9 @@ function M.Summary(selection)
     end
     -- An ordinary Auto wait is neither an incident nor an error, so this copy
     -- is all its player has to send. Its core (the Auto state, the session
-    -- pause, the unresolved Select) is three bounded lines above the
-    -- incident; its detail (the reason, the legend, the newest resolved
-    -- Select) is the first context below it.
+    -- pause, the new-run signal, the unresolved Select) is four bounded lines
+    -- above the incident; its detail (the reason, the legend, the newest
+    -- resolved Select) is the first context below it.
     local _, core, detail = M.SelectRecoveryLines(1)
     add("")
     for _, line in ipairs(core) do add(line) end
@@ -1699,7 +1699,8 @@ function M.TomeObservationLines()
 end
 
 -- All lines in the file's order, then the same lines in two groups for the
--- summary: core (the Auto state, the session pause, the unresolved Select)
+-- summary: core (the Auto state, the session pause, the new-run signal, the
+-- unresolved Select)
 -- and detail (the reason, the legend, the resolved rows). resolved: how many
 -- resolved rows to list, newest first; four when omitted.
 function M.SelectRecoveryLines(resolved)
@@ -1735,6 +1736,18 @@ function M.SelectRecoveryLines(resolved)
     put(core, pause and ("Session pause: paused=" .. factFlag(pause.paused)
             .. " transitions=" .. factCount(pause.epoch))
         or "Session pause: unknown (the owner did not answer)")
+    -- Whether a new run could have voided an unresolved Select: the adapter
+    -- recognizes one only after it observed level 80 in this session and
+    -- then a lower level (GameAdapter.LevelBurstStats: its counters, copied;
+    -- no level is read here).
+    local run = accessorFacts("GameAdapter", "LevelBurstStats",
+        {"runBoundaryGeneration", "runBoundaryArmed", "events", "lastLevel"})
+    put(core, run and ("New-run signal: boundaries observed=" .. factCount(run.runBoundaryGeneration)
+            .. " armed by level 80=" .. factFlag(run.runBoundaryArmed)
+            .. " level-up events=" .. factCount(run.events)
+            .. " level at last level-up=" .. factCount(run.lastLevel)
+            .. " (this session; a lower level is a new run only after level 80 was observed)")
+        or "New-run signal: unknown (the adapter did not answer)")
     local view = accessorFacts("GameAdapter", "SelectRecoveryFacts",
         {"submitted", "unresolved", "outcomes"})
     if not view then
