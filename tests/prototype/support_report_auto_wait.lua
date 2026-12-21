@@ -93,32 +93,42 @@ scenario('a session pause is stated beside the Auto state',function(check)
   'an owner that cannot answer is unknown, never "not paused"')
 end)
 
--- A new run is recognized only after this session observed level 80 and then
--- a lower level. An unresolved Select whose session never saw level 80 cannot
--- be voided by a level drop: the summary has to show which of the two it is.
-scenario('the new-run signal is stated beside an unresolved Select',function(check)
- local H,A=R.Boot();Waiting(H)
+-- The adapter's own run-boundary counters, as it holds them for the whole
+-- session. They are not tied to a Select and say nothing the game said: an
+-- observed count of 0 does not show that no new run began.
+local SESSION="Session run boundaries (Nexus's own count, not tied to a Select): "
+scenario('the session run-boundary counters are stated, with or without a Select',function(check)
+ local H,A=R.Boot()
  local M=Nexus.SupportReport
- H.playerLevel=45;H.Offer(R.next);H.Advance(5)
- check(A.SelectRecoveryFacts().unresolved~=nil,'fixture: with no level 80 observed, a lower level leaves the Select unresolved')
  local body,_,calls,reads=Passive(H,A,function() return M.Summary() end)
  check(calls==0 and reads==0,'the summary reads no level and calls no client service: calls='..calls..' reads='..reads)
- local signal=body:find('\nNew-run signal: boundaries observed=0 armed by level 80=no level-up events=0 level at last level-up=0 ',1,true)
- local incident=body:find('\nNo incident was retained',1,true)
- check(signal and incident and signal<incident and has(body,'\nSelect unresolved: local #1 '),
-  'no boundary was observed and level 80 never armed one, stated above the incident: '..body)
- check(has(table.concat(M.Prepare({}).chunks),'New-run signal: boundaries observed=0 armed by level 80=no '),'the prepared file states it too')
+ local counters=body:find('\n'..SESSION..'observed=0 level 80 seen since=no level-up events=0 last level-up level=none\n',1,true)
+ local unresolved,incident=body:find('\nSelect unresolved: none\n',1,true),body:find('\nNo incident was retained',1,true)
+ check(counters and unresolved and incident and counters<unresolved and unresolved<incident,
+  'before any Select: the counters, no level where no level-up was consumed, above the Select line and the incident: '..body)
+ check(not has(body,'new run') and not has(body,'New-run') and not has(body,'armed'),'the line states counters, not a rule or a conclusion')
+ H.playerLevel=67;H.Fire('PLAYER_LEVEL_UP',67);H.Advance(1)
+ check(has(M.Summary(),'\n'..SESSION..'observed=0 level 80 seen since=no level-up events=1 last level-up level=67\n'),
+  'a consumed level-up is counted with its level: '..M.Summary())
+ H.playerLevel=66
 
- -- With level 80 observed first, the lower level is a boundary and voids it.
+ -- The probe: a Select sent at 66 stays unresolved at 45 on a new board.
+ Waiting(H);H.playerLevel=45;H.Offer(R.next);H.Advance(5)
+ check(A.SelectRecoveryFacts().unresolved~=nil,'fixture: with no level 80 observed, a lower level leaves the Select unresolved')
+ body=M.Summary()
+ counters,unresolved=body:find('\n'..SESSION..'observed=0 level 80 seen since=no ',1,true),body:find('\nSelect unresolved: local #1 ',1,true)
+ check(counters and unresolved and counters<unresolved,'the same counters stand above the unresolved Select: '..body)
+ check(has(table.concat(M.Prepare({}).chunks),SESSION..'observed=0 level 80 seen since=no '),'the prepared file states them too')
+
  H,A=R.Boot();M=Nexus.SupportReport
  H.playerLevel=80;H.Advance(1)
- check(has(M.Summary(),'New-run signal: boundaries observed=0 armed by level 80=yes '),'level 80 arms the signal')
+ check(has(M.Summary(),SESSION..'observed=0 level 80 seen since=yes '),'level 80 seen is stated as seen')
  H.playerLevel=66;H.Advance(1)
- check(has(M.Summary(),'New-run signal: boundaries observed=1 armed by level 80=no '),'and the lower level is one observed boundary')
+ check(has(M.Summary(),SESSION..'observed=1 level 80 seen since=no '),'and a lower level after it is one observed boundary')
  local stats=A.LevelBurstStats;A.LevelBurstStats=function() error('PRIVATEFAILURE') end
  local ok,broken=pcall(M.Summary);A.LevelBurstStats=stats
- check(ok and has(broken,'New-run signal: unknown (the adapter did not answer)') and not has(broken,'PRIVATEFAILURE'),
-  'an adapter that cannot answer is unknown, never "no boundary"')
+ check(ok and has(broken,'\nSession run boundaries: unknown (the adapter did not answer)\n') and not has(broken,'PRIVATEFAILURE'),
+  'an adapter that cannot answer is unknown, never a count')
 end)
 
 scenario('the wait evidence survives a near-budget summary',function(check)
@@ -211,9 +221,12 @@ local function Incidents(rows,sources)
  local support=Nexus.SupportIncidents;support.Clear()
  local small={};for i=1,12 do small['source'..i]=string.rep('d',47) end
  local large={};for i=1,sources or 0 do large['source'..i]=string.rep('D',240) end
+ local many={};for i=1,24 do many[i]={spellId=2000000+i,quality=3,stacks=9} end
  for i=1,rows do
   support.Record('catalog-refusal',{reason=string.rep('r',96)..i,producer=string.rep('p',96),
    operation='budget fixture',counts={ordinary=80,locked=0,total=80},
+   detail=(sources and i==rows) and string.rep('t',240) or nil,scope=(sources and i==rows) and string.rep('s',240) or nil,
+   affected=(sources and i==rows) and many or nil,
    readiness=(sources and i==rows) and large or small,committed=false})
  end
 end
@@ -268,6 +281,13 @@ scenario('extreme pressure: the selected incident and the core wait are whole; d
   if line:find('^Select ') then check(line:find('^Select: own submissions') or line:find(' age at last poll=') or line:find(' outcome='),'a Select line is whole: '..line:sub(1,40)) end
  end
  check(has(body,'context line(s) omitted'),'and what was left out is counted')
+ -- The chosen priority: a later turn is fitted only while every line of the
+ -- earlier ones was kept, so no other-incident row outlives an Orb run line.
+ check(not has(body,'\nOrb redraw timing:'),'fixture: an Orb run line did not fit')
+ check(not has(body,'. catalog-refusal/') and not has(body,'\nEcho choice:') and not has(body,'\nOrb service:'),
+  'so no other-incident row and no passive read is kept in its place')
+ local total,rows=body:match('%[(%d+) context line%(s%) omitted to keep this summary under 8000 bytes; (%d+) of them the oldest other incidents;')
+ check(tonumber(rows)==19 and tonumber(total)>19,'and the note counts all nineteen rows among the omitted lines: '..tostring(total)..'/'..tostring(rows))
  local auto,incidentAt=body:find('\nAuto: selected=',1,true),body:find('\nIncident: ',1,true)
  check(auto and incidentAt and auto<incidentAt,'the core wait precedes the incident')
 end)
