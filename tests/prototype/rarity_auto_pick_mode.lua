@@ -1,5 +1,5 @@
 -- Auto-pick by rarity as the alternative to a Wishlist (the optional leveling
--- pick, settings.autoPickLeveling, "Random Roll" in Options), offered in Plan
+-- pick, settings.autoPickLeveling, "Auto-pick by rarity" in Options), offered in Plan
 -- and shown in Play. The user's words: "it should be like a button or
 -- something that says don't use a wish list and random roll instead", "and
 -- in this section then probably have like Random roll choice".
@@ -27,9 +27,9 @@
 -- M9  a pending Save refuses the choice, before and after the question;
 -- M10 the first-run plan is removed with its own stamped Saved Build 1 copy
 --     and kept as a recoverable plan that can be brought back (review SP-4);
--- M11 Plan: the button and the chooser's row exist beside the saved
---     Wishlists; showing, hovering and opening them changes nothing; saved
---     rows still open their Wishlist; an unsaved draft survives the choice;
+-- M11 Plan: the Options row exists beside the saved Wishlists' list;
+--     showing, hovering and opening them changes nothing; saved rows still
+--     open their Wishlist; an unsaved draft survives the choice;
 -- M12 with Auto selected ON the choice asks first, and accepting it turns
 --     Auto OFF through the stop-only route before anything else: with an
 --     offer open the runtime takes nothing until the player's own Auto start;
@@ -40,7 +40,7 @@
 -- M14 an unrelated first-run plan that would take the removed assignment's
 --     place is not guessed away: the choice refuses with its reason;
 -- M15 Plan's destination row says the mode and its state where it shows the
---     destination's Wishlist, with the chooser closed, and only for the
+--     destination's Wishlist, with no menu open, and only for the
 --     destination that uses it; "Editing" stays the draft (review SP-2);
 -- M16 a first-run plan assigned by the real picker route alone (no Saved
 --     Build 1 copy): kept with its first-run origin in words, never "nil";
@@ -57,6 +57,10 @@
 -- synthetic harness; no game, saved data or native popup. Native look and
 -- the real client's confirmation dialog are NOT RUN.
 local V=dofile('tests/prototype/view_regression_support.lua')
+-- The A + B prototype: Plan's footer button for the mode is gone; the mode is a
+-- row of the editor's Options menu, driven here as the client's list drives a
+-- row (its click; its tooltipTitle and tooltipText on hover).
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
 local C=V.Checker('rarity_auto_pick_mode')
 
@@ -65,8 +69,7 @@ local realPrint=print
 local function Boot(o)
  o=o or {}
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusPanel=nil;NexusEditorFrame=nil
- NexusWishlistEditorSwitchMenu=nil;NexusWishlistEditorSwitchButton=nil;NexusWishlistEditorRarityButton=nil
- NexusWishlistEditorRarityRow=nil;NexusWishlistNameInput=nil
+ NexusWishlistEditorRail=nil;NexusWishlistNameInput=nil
  print=realPrint
  local L=dofile('tests/prototype/harness.lua');L.pendingRolls=40;L.playerLevel=o.level or 10
  if o.before then o.before(L) end
@@ -434,7 +437,7 @@ C.scenario('M10 the first-run plan is removed by the first-run Unassign only',fu
   'M10: bringing it back does not undo the explicit first-run Unassign, start Auto or send anything')
 end)
 
-C.scenario('M11 Plan: the button and the chooser row sit beside the saved Wishlists; looking changes nothing; a draft survives',function()
+C.scenario('M11 Plan: the Options row stands beside the saved Wishlists; looking changes nothing; a draft survives',function()
  local L=Boot({before=TwoBuilds,after=function()
   assert(Nexus.GameAdapter.SetLoadoutWishlistIdentity(2,'Plan two',{{spellId=200002,quality=2,stacks=1}})) end})
  C.setup(Nexus.GameAdapter.AssignedWishlist().knownUnassigned==true,'M11: fixture: Saved Build 1 has nothing assigned; Plan two is saved on Saved Build 2')
@@ -443,62 +446,49 @@ C.scenario('M11 Plan: the button and the chooser row sit beside the saved Wishli
  local name=_G.NexusWishlistNameInput
  if name and name._NexusSetRawText then name:_NexusSetRawText('My unsaved draft') end
  local before=Facts(L)
- local button=_G.NexusWishlistEditorRarityButton
- C.expect(button~=nil and button:IsVisible() and button:GetText()=='Auto-pick by rarity','M11: Plan shows an Auto-pick by rarity button',button and button:GetText())
- if button then
-  -- Model geometry: inside Plan and clear of every other visible button of the window.
-  local own,window,clear=G.Rect(button,NexusEditorFrame),G.Rect(NexusEditorFrame,NexusEditorFrame),true
-  local hit
-  for _,f in ipairs(L.frames) do
-   if f~=button and f.kind=='Button' and f:GetParent()==NexusEditorFrame and f:IsVisible() then
-    local ok,r=pcall(G.Rect,f,NexusEditorFrame)
-    if ok and r and not G.Apart(own,r) then clear=false;hit=tostring(f:GetText()) end
-   end
-  end
-  C.expect(G.Inside(own,window,0.01) and clear,'M11: the button is inside Plan and overlaps no other button',G.Text(own)..' '..tostring(hit))
+ local button=Options.Widget('editor.button.rarity_mode')
+ C.expect(button:IsVisible() and button:GetText()=='Auto-pick by rarity','M11: Plan\'s Options menu holds an Auto-pick by rarity row')
+ -- The window itself no longer carries a button for it.
+ local onWindow
+ for _,f in ipairs(L.frames) do
+  if f.kind=='Button' and f:GetParent()==NexusEditorFrame and f:IsVisible() and f:GetText()=='Auto-pick by rarity' then onWindow=f end
  end
- local sw=_G.NexusWishlistEditorSwitchButton
- sw:GetScript('OnClick')(sw)
- local menu=_G.NexusWishlistEditorSwitchMenu
- C.setup(menu~=nil and menu:IsVisible(),'M11: fixture: the Wishlist chooser is open')
+ C.expect(onWindow==nil and Options.Key('editor.button.rarity_mode').checked==false,
+  'M11: it is a row of the menu, not ticked, and no button of the window')
+ -- The Wishlist list (design C) is in view beside it and lists Wishlists
+ -- only: the mode has the one row, in the Options menu.
+ local menu=_G.NexusWishlistEditorRail
+ C.setup(menu~=nil and menu:IsVisible(),'M11: fixture: the Wishlist list is in view')
  local saved
  for _,row in ipairs(menu.rows) do if row:IsVisible() and tostring(row._label:GetText()):find('Plan two',1,true) then saved=row end end
- C.guard(saved~=nil,'M11: the chooser still lists the saved Wishlist')
- local row=menu.modeRow
- C.expect(row~=nil and row:IsVisible() and tostring(row._label:GetText()):find('No Wishlist: auto-pick by rarity',1,true)==1
-  and not row._check:IsShown(),'M11: below it the chooser offers No Wishlist: auto-pick by rarity, not checked',row and row._label:GetText())
- if row and saved then
-  local m,r,sv=G.Rect(menu,menu),G.Rect(row,menu),G.Rect(saved,menu)
-  C.expect(r[2]>=sv[4] and G.Inside(r,m,0.01),'M11: the row is its own row under the saved ones, inside the menu',G.Text(r)..' in '..G.Text(m))
+ C.guard(saved~=nil,'M11: the list still lists the saved Wishlist')
+ local listed={}
+ for _,row in ipairs({menu.draftRow,menu.pager,unpack(menu.rows)}) do
+  if row:IsVisible() then listed[#listed+1]=tostring(row._label:GetText())..' / '..tostring(row._sub:GetText()) end
  end
- for _,widget in ipairs({button,row}) do
-  if widget then
-   local lines=V.TooltipLines(widget:GetScript('OnEnter'),widget)
-   local tip=table.concat(lines,' ')
-   C.expect(tip:find('instead of a Wishlist',1,true) and tip:find('highest-rarity',1,true) and tip:find('never starts Auto',1,true)
-    and tip:find('Saved Build \'Build one\' (slot 1)',1,true),'M11: its hover explains the rule, names the destination and says Auto is not started',tip)
-  end
+ C.expect(#listed==2 and not table.concat(listed,' | '):lower():find('auto-pick by rarity',1,true),
+  'M11: the list holds the draft and the saved Wishlist, and no row for the mode',table.concat(listed,' | '))
+ do
+  local lines=V.TooltipLines(button:GetScript('OnEnter'),button)
+  local tip=table.concat(lines,' ')
+  C.expect(tip:find('instead of a Wishlist',1,true) and tip:find('highest-rarity',1,true) and tip:find('never starts Auto',1,true)
+   and tip:find('Saved Build \'Build one\' (slot 1)',1,true),'M11: its hover explains the rule, names the destination and says Auto is not started',tip)
  end
- C.guard(Facts(L)==before,'M11: showing, opening and hovering changed nothing',Facts(L))
- if row then row:GetScript('OnClick')(row) end
+ C.guard(Facts(L)==before,'M11: showing and hovering changed nothing',Facts(L))
+ button:GetScript('OnClick')(button)
  L.Advance(1)
  C.expect(Option()==true and not Auto() and not Asked(L),'M11: the row\'s click selects the mode (nothing assigned, Auto OFF): option on, Auto OFF')
  C.guard(NexusEditorFrame:IsVisible() and name~=nil and name:_NexusRawText()=='My unsaved draft','M11: Plan stays open with the unsaved draft\'s name',name and name:_NexusRawText())
- C.expect(button~=nil and button._nexusSelected==true,'M11: the button is lit as selected after the choice')
- sw:GetScript('OnClick')(sw)
- if not menu:IsVisible() then sw:GetScript('OnClick')(sw) end
- C.expect(menu.modeRow~=nil and menu.modeRow._check:IsShown() and tostring(menu.modeRow._label:GetText()):find('(Auto OFF)',1,true)~=nil,
-  'M11: reopened, the row is checked and says Auto OFF',menu.modeRow and menu.modeRow._label:GetText())
- if button then button:GetScript('OnClick')(button) end
+ C.expect(Options.Key('editor.button.rarity_mode').checked==true,'M11: the Options row is ticked after the choice')
+ button:GetScript('OnClick')(button)
  L.Advance(1)
- C.expect(Option()==false and not Auto(),'M11: the button\'s click on a selected mode turns only the option off')
+ C.expect(Option()==false and not Auto(),'M11: the Options row\'s click on a selected mode turns only the option off')
  C.guard(type(Nexus.Store.State().loadoutWishlists[2])=='table','M11: the saved Wishlist\'s assignment is untouched throughout')
- for _,r in ipairs(menu.rows) do if tostring(r._label:GetText()):find('Plan two',1,true) then saved=r end end
- sw:GetScript('OnClick')(sw)
- if not menu:IsVisible() then sw:GetScript('OnClick')(sw) end
+ saved=nil
+ for _,r in ipairs(menu.rows) do if r:IsVisible() and tostring(r._label:GetText()):find('Plan two',1,true) then saved=r end end
  if saved and saved:GetScript('OnClick') then saved:GetScript('OnClick')(saved) end
  L.Advance(1)
- local shown=tostring(sw:GetText())
+ local shown=tostring(NexusEditorFrame._editingName:IsShown() and NexusEditorFrame._editingName:GetText() or '')
  C.guard(shown:find('Plan two',1,true)~=nil or Asked(L)==false,'M11: a saved row still follows its existing open-for-editing route',shown)
 end)
 
@@ -604,27 +594,27 @@ C.scenario('M15 Plan\'s destination row says the mode and its state for the dest
  local function Cell() local row=NexusEditorFrame and NexusEditorFrame._destinationRow;return row and row.cells and tostring(row.cells[3]:GetText()) or '' end
  local function CellHover() local row=NexusEditorFrame._destinationRow;return tostring(row.hits and row.hits[3] and row.hits[3]._nexusFull or row._nexusFull or '') end
  Nexus.WishlistEditor.NewWishlist();L.Advance(1)
- local sw=_G.NexusWishlistEditorSwitchButton
- C.setup(NexusEditorFrame~=nil and NexusEditorFrame:IsVisible() and sw~=nil,'M15: fixture: Plan is open on a new draft for Saved Build 1, nothing assigned there')
- local plain,draft=Cell(),tostring(sw:GetText())
+ local rail=_G.NexusWishlistEditorRail
+ C.setup(NexusEditorFrame~=nil and NexusEditorFrame:IsVisible() and rail~=nil and rail.draftRow:IsVisible(),
+  'M15: fixture: Plan is open on a new draft for Saved Build 1, nothing assigned there')
+ local function Draft() return rail.draftRow:IsVisible() and tostring(rail.draftRow._label:GetText())..' / '..tostring(rail.draftRow._sub:GetText()) or '' end
+ local plain,draft=Cell(),Draft()
+ C.setup(draft=='New Wishlist / Draft - not saved','M15: fixture: the list marks the new draft',draft)
  C.guard(plain:find('Auto-pick',1,true)==nil,'M15: before the choice the row\'s Wishlist cell does not name the mode',plain)
  Use();L.Advance(1)
  C.setup(Option()==true and not Asked(L),'M15: fixture: the mode is selected for Saved Build 1 (nothing assigned, Auto OFF)')
- local menu=_G.NexusWishlistEditorSwitchMenu
- C.guard(menu==nil or not menu:IsVisible(),'M15: the chooser is closed')
- C.expect(Cell():find('Auto-pick by rarity (Auto OFF)',1,true)~=nil,'M15: with the chooser closed the destination row\'s Wishlist cell says the mode and its state',Cell())
- C.guard(tostring(sw:GetText())==draft,'M15: the chooser button still names the draft being edited, not the mode',tostring(sw:GetText()))
+ C.expect(Cell():find('Auto-pick by rarity (Auto OFF)',1,true)~=nil,'M15: the destination row\'s Wishlist cell says the mode and its state',Cell())
+ C.guard(Draft()==draft,'M15: the list still marks the draft being edited, not the mode',Draft())
  SlashCmdList.NEXUS('auto');L.Advance(2);Nexus.WishlistEditor.Refresh();L.Advance(1)
  C.expect(Cell():find('Auto-pick by rarity (ON)',1,true)~=nil,'M15: after the player\'s own Auto start the cell says ON on the next Plan refresh',Cell())
  Nexus.DisableOrdinaryAutomation();L.Advance(1)
  -- A saved Wishlist of the OTHER Saved Build opened for editing: its row is that destination's.
- sw:GetScript('OnClick')(sw)
- menu=_G.NexusWishlistEditorSwitchMenu
  local saved
- for _,row in ipairs(menu and menu.rows or {}) do if row:IsVisible() and tostring(row._label:GetText()):find('Plan two',1,true) then saved=row end end
- if C.setup(saved~=nil and saved:GetScript('OnClick')~=nil,'M15: fixture: the chooser lists Plan two') then
+ for _,row in ipairs(rail.rows or {}) do if row:IsVisible() and tostring(row._label:GetText()):find('Plan two',1,true) then saved=row end end
+ if C.setup(saved~=nil and saved:GetScript('OnClick')~=nil,'M15: fixture: the Wishlist list lists Plan two') then
   saved:GetScript('OnClick')(saved);L.Advance(1)
-  C.guard(tostring(sw:GetText()):find('Plan two',1,true)~=nil,'M15: Editing names the opened Wishlist',tostring(sw:GetText()))
+  local editing=NexusEditorFrame._editingName
+  C.guard(editing:IsShown() and tostring(editing:GetText()):find('Plan two',1,true)~=nil,'M15: Editing names the opened Wishlist',tostring(editing:GetText()))
   C.guard(Cell():find('Auto-pick',1,true)==nil,'M15: the row of Saved Build 2, which uses that Wishlist, does not show the mode',Cell())
  end
  C.guard(Option()==true and type(Nexus.Store.State().loadoutWishlists[2])=='table','M15: looking and editing changed neither the mode nor the saved assignment')
@@ -641,9 +631,7 @@ C.scenario('M16 a first-run-only plan: its Undo row names the first run, and the
  end
  -- The Undo row of Plan's Manage list, read from the real menu.
  local function UndoRow(L)
-  local manage=_G.NexusWishlistEditorManageButton
-  if not manage then return nil end
-  manage:GetScript('OnClick')(manage)
+  Options.Choose('Manage')
   local found
   for _,f in ipairs(L.frames) do
    if f.kind=='Button' and f:IsVisible() and type(rawget(f,'_label'))=='table'

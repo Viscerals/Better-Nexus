@@ -39,9 +39,11 @@ local function Put(id,title,text,echoes)
  C.setup(ok==true and (CAT.Get(id) or {}).description==text,
   'the actual catalog admits the own '..#text..'-byte description of '..id,why)
 end
-Put(X,'Synthetic long title',LONG,H.Clone(F.PLAN))
-Put(Y,'Synthetic short title',SHORT,{{spellId=200004,quality=0,stacks=1},{spellId=200005,quality=1,stacks=2}})
-Put(Z,'Synthetic delete title',LONG,{{spellId=200006,quality=2,stacks=3}})
+-- An edit of an own listing is sent, so each listing here has the 31 copies a Share needs.
+local plan=H.Clone(F.PLAN);plan[1].stacks=27
+Put(X,'Synthetic long title',LONG,plan)
+Put(Y,'Synthetic short title',SHORT,{{spellId=200004,quality=0,stacks=1},{spellId=200005,quality=1,stacks=30}})
+Put(Z,'Synthetic delete title',LONG,{{spellId=200006,quality=2,stacks=31}})
 
 -- The stored row (read only) and a stable dump of every field.
 local function StoredRow(id)

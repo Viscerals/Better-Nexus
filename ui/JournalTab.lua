@@ -97,6 +97,15 @@ local function EmptySlotSelector()
     return T("journal.tooltip.empty_slot_no_assign") .. " " .. T("journal.tooltip.empty_slot_name_first_run")
         .. " " .. AssignNote()
 end
+-- An Edit or New Wishlist that would replace an unsaved Plan draft is refused
+-- by the editor. The reason is the last line of the hover of the control that
+-- asks for it, so the refusal is not only a chat line.
+local function AddDraftBlockLine()
+    local editor = Nexus and Nexus.WishlistEditor
+    if editor and type(editor.SuspendedPlanDraft) == "function" and editor.SuspendedPlanDraft() then
+        GameTooltip:AddLine(T("editor.chat.plan_draft_suspended"), 1, .82, .25, true)
+    end
+end
 
 -- UX-05: an assignment to a numbered Saved Build while Auto is selected (ON,
 -- also while held) asks first, naming the Wishlist, the target captured when
@@ -183,8 +192,10 @@ local function TargetHolds(binding)
 end
 
 -- The refusal for a represented Saved Build that changed or cannot be read.
--- English only, with no catalog key: it takes the route the adapter's own
--- unlisted refusal reasons take to chat (UserText.Recognized, as supplied).
+-- The English stays here; it takes the route the adapter's own refusal
+-- reasons take to chat (UserText.Recognized): the Wishlist reason book
+-- (core/WishlistController.lua WISHLIST_REASONS) holds this exact sentence
+-- and names its key, and the sentence is shown as supplied without one.
 local TARGET_CHANGED = "That Saved Build changed or could not be read after you chose it. "
     .. "Nothing was assigned. Open the Wishlist list and choose again."
 local function SayTargetChanged(binding)
@@ -286,6 +297,16 @@ function M.RarityTargetLabel(destination)
     return words("target_saved_build", {name = name, slot = slot})
 end
 
+-- The same destination in parts, safe to show, for the hover that words it
+-- in the session's language (Readout.RarityTip): the first run, a Saved Build
+-- with its slot and its name ("" when it has none), or not known.
+function M.RarityTargetPlace(destination)
+    if type(destination) ~= "table" then return {kind = "unknown"} end
+    if destination.kind == "firstRun" then return {kind = "firstRun"} end
+    return {kind = "savedBuild", slot = tostring(tonumber(destination.slot) or "?"),
+        name = M.SafeName(destination.name, "")}
+end
+
 -- Everything the choice and its display rest on, read now and read only:
 -- the two settings, the adapter's verified destination and assignment, the
 -- level, whether Auto is selected, the session pause, and whether the panel
@@ -313,6 +334,7 @@ function M.RarityAutoPickStatus()
     local okRun, running = pcall(function() return panel.RandomRollShown(panel._lastModel) end)
     out.running = okRun and running == true
     out.target = M.RarityTargetLabel(out.destination)
+    out.place = M.RarityTargetPlace(out.destination)
     out.mode = Nexus.Readout.RarityMode(out)
     return out
 end
@@ -346,19 +368,21 @@ end
 -- Returns true when it asked, false when it acted at once, nil and a reason
 -- when it refused.
 function M.UseRarityAutoPick(done)
-    local words = Nexus.Readout.RarityText
-    local function Say(colour, id, args) print(colour .. "Nexus:|r " .. words(id, args)) end
+    -- Each line whole and in one language (Readout.RarityChat).
+    local chat = Nexus.Readout.RarityChat
+    local function Say(colour, id, facts) print(colour .. "Nexus:|r " .. chat(id, facts)) end
     local function Finish() if type(done) == "function" then pcall(done) end end
     local function SavePending()
         local editor = Nexus.WishlistEditor
         return editor and type(editor.SavePendingNow) == "function" and editor.SavePendingNow() == true
     end
-    local function Selected(target, stopped)
+    local function Selected(target, place, stopped)
         local now = M.RarityAutoPickStatus()
         if now.assignment == "unassigned" then
-            Say("|cffffd200", "chat_selected", {target = target, status = now.mode.reason})
+            Say("|cffffd200", "chat_selected", {target = target, place = place,
+                state = now.mode.state, status = now.mode.reason})
         else
-            Say("|cffffd200", "chat_unconfirmed", {target = target})
+            Say("|cffffd200", "chat_unconfirmed", {target = target, place = place})
         end
         if stopped then Say("|cffffd200", "chat_auto_stopped") end
     end
@@ -369,8 +393,8 @@ function M.UseRarityAutoPick(done)
         return nil, "pending_save"
     end
     if status.assignment ~= "unassigned" and status.assignment ~= "assigned" then
-        Say("|cffff6060", "chat_unknown", {target = status.target,
-            reason = words("reason_" .. tostring(status.reason))})
+        Say("|cffff6060", "chat_unknown", {target = status.target, place = status.place,
+            reason = status.reason})
         Finish()
         return nil, status.reason or "unknown"
     end
@@ -380,7 +404,7 @@ function M.UseRarityAutoPick(done)
         return false, "deselected"
     end
     if status.assignment == "unassigned" and not status.auto then
-        if SetRarityOption(true) then Selected(status.target) else Say("|cffff6060", "chat_option_failed") end
+        if SetRarityOption(true) then Selected(status.target, status.place) else Say("|cffff6060", "chat_option_failed") end
         Finish()
         return false
     end
@@ -390,14 +414,14 @@ function M.UseRarityAutoPick(done)
         Finish()
         return nil, "consent_unavailable"
     end
-    local question = status.assignment == "assigned"
-        and (words("popup_unassign", {wishlist = M.SafeName(status.wishlist, "?"), target = status.target})
-            .. "\n" .. words("popup_keep"))
-        or words("popup_select", {target = status.target})
-    question = question .. "\n" .. words(status.auto and "popup_auto_on" or "popup_auto_off")
+    -- The question and both buttons in one language (Readout.RarityConfirmation).
+    local question, confirm, cancel = Nexus.Readout.RarityConfirmation({
+        assigned = status.assignment == "assigned", wishlist = M.SafeName(status.wishlist, "?"),
+        target = status.target, place = status.place, auto = status.auto and true or false})
     dialog.text = question:gsub("%%", "%%%%")
-    dialog.button1, dialog.button2 = words("button_confirm"), words("button_cancel")
+    dialog.button1, dialog.button2 = confirm, cancel
     local owner, bound, target, answered = OwnerKeyNow(), status.bound, status.target, false
+    local place = status.place
     StaticPopup_Show(RARITY_POPUP, nil, nil, {accept = function()
         if answered then return end
         answered = true
@@ -427,7 +451,7 @@ function M.UseRarityAutoPick(done)
                 if stopped then Say("|cffffd200", "chat_auto_stopped") end
             elseif SetRarityOption(true) then
                 pcall(M.RefreshAssociations)
-                Selected(target, stopped)
+                Selected(target, place, stopped)
             else
                 pcall(M.RefreshAssociations)
                 Say("|cffff6060", why == "already" and "chat_option_failed" or "chat_option_failed_removed")
@@ -928,7 +952,7 @@ end
 -- One row frame for either pool. A striped row (the tome rows) also gets a
 -- background whose faint shade alternates with its neighbours.
 local function NewRow(statusWidth, striped)
-    local row = Nexus.FontSupport.CreateFrame("Frame", nil, child)
+    local row = CreateFrame("Frame", nil, child)
     row:SetHeight(ROW_H)
     row:EnableMouse(true)
     if striped then
@@ -1006,7 +1030,7 @@ end
 -- The short intro keeps the full purpose and notes in its tooltip.
 local function IntroHover()
     if introHover then return introHover end
-    introHover = Nexus.FontSupport.CreateFrame("Frame", nil, child)
+    introHover = CreateFrame("Frame", nil, child)
     introHover:EnableMouse(true)
     introHover:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1025,7 +1049,7 @@ end
 -- unreadable off-Wishlist list does and does not show.
 local function CountsHover()
     if countsHover then return countsHover end
-    countsHover = Nexus.FontSupport.CreateFrame("Frame", nil, child)
+    countsHover = CreateFrame("Frame", nil, child)
     countsHover:EnableMouse(true)
     countsHover:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1044,7 +1068,7 @@ local function PageButton(kind)
         or kind == "reference" and M._pageReferenceButton
         or kind == "builds" and buildsButton or nil
     if b then return b end
-    b = Nexus.FontSupport.CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
+    b = CreateFrame("Button", nil, child, "UIPanelButtonTemplate")
     if kind == "help" then
         -- Help is the guided setup coach (Help.OpenHelp; native QA
         -- test.163008), above the Journal. Passive: it assigns, saves, sends,
@@ -1419,19 +1443,6 @@ function M.Invalidate()
 end
 
 
-local function MenuOpen(items, anchor)
-    if type(EasyMenu) ~= "function" then return end
-    M._menuFrame = M._menuFrame or Nexus.FontSupport.CreateFrame("Frame", "NexusJournalAssociationMenu", UIParent, "UIDropDownMenuTemplate")
-    -- Theme.OpenMenu: the same EasyMenu call, with the shared list opaque
-    -- while it shows this Nexus menu.
-    local theme = Nexus.Theme
-    if theme and type(theme.OpenMenu) == "function" then
-        theme.OpenMenu(items, M._menuFrame, anchor, 0, 0)
-    else
-        EasyMenu(items, M._menuFrame, anchor, 0, 0, "MENU")
-    end
-end
-
 local function FrameText(frame)
     local out = {}
     local function Walk(f, depth)
@@ -1726,10 +1737,20 @@ local function RefreshSelectorTooltip()
     end
 end
 
+-- The association strip and its Wishlist picker are built from the client's
+-- own font objects (GameFont* labels, UIPanelButtonTemplate). A Russian or
+-- Polish session draws them in the bundled face instead, once where each
+-- part is made (LayoutMetrics.ApplySessionFace: nothing is read or changed in
+-- any other language, and no client font object is set).
+local function SessionFace(root)
+    local metrics = Nexus and Nexus.LayoutMetrics
+    if metrics and metrics.ApplySessionFace then metrics.ApplySessionFace(root) end
+end
+
 local function EnsureAssociationPanel(journal)
     if not journal then return nil end
     if not associationPanel then
-        associationPanel = Nexus.FontSupport.CreateFrame("Frame", "NexusLoadoutAssociationPanel", journal)
+        associationPanel = CreateFrame("Frame", "NexusLoadoutAssociationPanel", journal)
         associationPanel:SetSize(360, 56)
         associationPanel:SetFrameStrata("DIALOG")
         associationPanel:SetFrameLevel((journal:GetFrameLevel() or 0) + 24)
@@ -1748,7 +1769,7 @@ local function EnsureAssociationPanel(journal)
 
         -- The label's holder (PlaceStripLabel): at scale 1 the label is at
         -- its original (10, -9) with its original 145 px width.
-        associationPanel.labelHolder = Nexus.FontSupport.CreateFrame("Frame", nil, associationPanel)
+        associationPanel.labelHolder = CreateFrame("Frame", nil, associationPanel)
         PlaceStripLabel(associationPanel, 1, STRIP_LABEL_W, STRIP_LABEL_MAX_H)
         associationPanel.label = associationPanel.labelHolder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         associationPanel.label:SetPoint("TOPLEFT", 0, 0)
@@ -1756,7 +1777,7 @@ local function EnsureAssociationPanel(journal)
         associationPanel.label:SetJustifyH("LEFT")
         associationPanel.label:SetTextColor(0.72, 0.72, 0.72)
 
-        associationPanel.selector = Nexus.FontSupport.CreateFrame("Button", "NexusActiveWishlistSelector", associationPanel)
+        associationPanel.selector = CreateFrame("Button", "NexusActiveWishlistSelector", associationPanel)
         associationPanel.selector:SetSize(169, 21)
         associationPanel.selector:SetPoint("TOPRIGHT", -31, -5)
         associationPanel.selector:RegisterForClicks("LeftButtonUp")
@@ -1781,7 +1802,7 @@ local function EnsureAssociationPanel(journal)
         associationPanel.selector.arrow:SetSize(16, 16)
         associationPanel.selector.arrow:SetPoint("RIGHT", -5, 0)
 
-        associationPanel.design = Nexus.FontSupport.CreateFrame("Button", "NexusAssociatedWishlistDesignButton", associationPanel)
+        associationPanel.design = CreateFrame("Button", "NexusAssociatedWishlistDesignButton", associationPanel)
         associationPanel.design:SetSize(20, 20)
         associationPanel.design:SetPoint("TOPRIGHT", -7, -6)
         associationPanel.design:RegisterForClicks("LeftButtonUp")
@@ -1794,7 +1815,7 @@ local function EnsureAssociationPanel(journal)
         associationPanel.design.glyph:SetText("...")
         associationPanel.design.glyph:SetTextColor(1, 0.82, 0.2)
         associationPanel.design:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-        associationPanel.newWishlist = Nexus.FontSupport.CreateFrame("Button", nil, associationPanel, "UIPanelButtonTemplate")
+        associationPanel.newWishlist = CreateFrame("Button", nil, associationPanel, "UIPanelButtonTemplate")
         associationPanel.newWishlist:SetSize(150, 19)
         associationPanel.newWishlist:SetPoint("BOTTOMRIGHT", -7, 5)
         associationPanel.newWishlist:SetText(T("journal.button.new_wishlist"))
@@ -1802,6 +1823,7 @@ local function EnsureAssociationPanel(journal)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(T("journal.button.new_wishlist"), 0.35, 0.8, 1)
             GameTooltip:AddLine(T("journal.tooltip.new_wishlist"), 0.82, 0.82, 0.82, true)
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.newWishlist:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1815,6 +1837,7 @@ local function EnsureAssociationPanel(journal)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned_heading"), 0.35, 0.8, 1)
                 GameTooltip:AddLine(T("journal.tooltip.edit_assigned"), 0.82, 0.82, 0.82, true)
             end
+            AddDraftBlockLine()
             GameTooltip:Show()
         end)
         associationPanel.design:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1829,8 +1852,8 @@ local function EnsureAssociationPanel(journal)
 
         associationPanel:SetScript("OnHide", function()
             HideWishlistPicker()
-            if M._menuFrame then M._menuFrame:Hide() end
         end)
+        SessionFace(associationPanel)
     end
 
     associationPanel:SetParent(journal)
@@ -1881,7 +1904,7 @@ end
 local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A, emptySlot, loadoutLabel, targetIdentity)
     loadoutLabel = loadoutLabel or tostring(loadoutName or "")
     if not wishlistPicker then
-        wishlistPicker = Nexus.FontSupport.CreateFrame("Frame", "NexusWishlistOnlyPicker", UIParent)
+        wishlistPicker = CreateFrame("Frame", "NexusWishlistOnlyPicker", UIParent)
         wishlistPicker:SetFrameStrata("TOOLTIP")
         -- Native high-level rendering put this opaque parent above Unassign.
         -- TOOLTIP supplies the overlay order; keep its child levels low.
@@ -1898,12 +1921,13 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         wishlistPicker.bg:SetTexture("Interface\\Buttons\\WHITE8X8")
         wishlistPicker.bg:SetAllPoints()
         wishlistPicker.bg:SetVertexColor(0.02, 0.025, 0.035, 0.99)
-        wishlistPicker.border = Nexus.FontSupport.CreateFrame("Frame", nil, wishlistPicker)
+        wishlistPicker.border = CreateFrame("Frame", nil, wishlistPicker)
         wishlistPicker.border:SetAllPoints()
         wishlistPicker.border:SetFrameLevel(wishlistPicker:GetFrameLevel() + 1)
         wishlistPicker.title = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         wishlistPicker.title:SetPoint("TOPLEFT", 10, -8)
         wishlistPicker.title:SetText(T("journal.title.picker_wishlists"))
+        SessionFace(wishlistPicker)
     end
     -- The title names the target this picker's clicks act on (the context
     -- captured with it), not only that these are Wishlists.
@@ -1937,6 +1961,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
         if not row then
             row = wishlistPicker:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             wishlistPicker.emptyRow = row
+            SessionFace(row)
         end
         row:ClearAllPoints(); row:SetPoint("TOPLEFT", 10, -28)
         row:SetText(T(#wishes == 0 and "journal.status.picker_none_found" or "journal.status.picker_no_others"))
@@ -1949,11 +1974,11 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
             local cKey = c.key
             local row = wishlistPickerRows[i]
             if not row or not row.nameButton then
-                row = Nexus.FontSupport.CreateFrame("Frame", nil, wishlistPicker)
+                row = CreateFrame("Frame", nil, wishlistPicker)
                 row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
                 row:EnableMouse(true)
                 row:SetSize(width-12, rowH)
-                row.nameButton = Nexus.FontSupport.CreateFrame("Button", nil, row)
+                row.nameButton = CreateFrame("Button", nil, row)
                 row.nameButton:SetFrameLevel(row:GetFrameLevel() + 1)
                 row.nameButton:RegisterForClicks("LeftButtonUp")
                 row.nameButton:EnableMouse(true)
@@ -1963,7 +1988,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 -- One line per row; a shortened name is complete in the row tooltip.
                 if Nexus.LayoutMetrics then Nexus.LayoutMetrics.OneLineLabel(row.nameButton.text, nil, rowH-2) end
                 row.nameButton:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-                row.gear = Nexus.FontSupport.CreateFrame("Button", nil, row)
+                row.gear = CreateFrame("Button", nil, row)
                 row.gear:SetFrameLevel(row:GetFrameLevel() + 2)
                 row.gear:RegisterForClicks("LeftButtonUp")
                 row.gear:EnableMouse(true)
@@ -1976,10 +2001,13 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 row.gear:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
                 row.gear:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1); GameTooltip:Show()
+                    GameTooltip:AddLine(T("journal.tooltip.picker_edit_wishlist"), .35,.8,1)
+                    AddDraftBlockLine()
+                    GameTooltip:Show()
                 end)
                 row.gear:SetScript("OnLeave", function() GameTooltip:Hide() end)
                 wishlistPickerRows[i] = row
+                SessionFace(row)
             end
             row:ClearAllPoints(); row:SetPoint("TOPLEFT", 6, -24 - (i-1)*rowH)
             local selected = IsAssignedPickerRow(linked, c)
@@ -2094,10 +2122,9 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                 if asked == nil then GuideAssign(numbered, active, false, why, cSnapshot, origin) end
             end
             local function OpenWishlistEditorOnly()
-                HideWishlistPicker()
                 local editor = Nexus and Nexus.WishlistEditor
                 if editor and type(editor.OpenForWishlist) == "function" then
-                    editor.OpenForWishlist({
+                    local opened, why = editor.OpenForWishlist({
                         slot = cSlot,
                         name = cName,
                         key = cKey,
@@ -2108,7 +2135,11 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
                         assignmentId=c.assignmentId,designTargets=c.designTargets,
                         loadoutName = loadoutName,
                     }, (tonumber(active) and tonumber(active) > 0) and active or nil)
+                    -- A refused replacement of an unsaved Plan draft keeps this
+                    -- chooser open; the gear's hover says why (AddDraftBlockLine).
+                    if opened ~= false or why ~= "Plan draft suspended" then HideWishlistPicker() end
                 else
+                    HideWishlistPicker()
                     print("|cffff6060Nexus:|r " .. T("journal.chat.editor_unavailable"))
                 end
             end
@@ -2139,7 +2170,7 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
     if linked then
         local row = wishlistPicker.clearRow
         if not row then
-            row = Nexus.FontSupport.CreateFrame("Button", nil, wishlistPicker)
+            row = CreateFrame("Button", nil, wishlistPicker)
             row:SetHeight(20)
             row.text = row:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
             -- Help quotes "Unassign Wishlist"; help_action_first finds it as
@@ -2156,12 +2187,24 @@ local function ShowWishlistPicker(anchor, wishes, linked, active, loadoutName, A
             row:SetScript("OnLeave",function()GameTooltip:Hide()end)
             row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
             wishlistPicker.clearRow = row
+            SessionFace(row)
         end
         row:SetFrameLevel(wishlistPicker:GetFrameLevel() + 2)
         row.emptySlot = emptySlot
         row:ClearAllPoints(); row:SetPoint("TOPLEFT",6,-24-count*rowH); row:SetPoint("RIGHT",-6,0)
+        -- Unassign removes the assignment this chooser showed. An assignment
+        -- action on the same destination since it opened (another Wishlist
+        -- assigned there, a restore) is the newer choice: its token differs,
+        -- nothing is removed, and the chooser closes on the current state
+        -- with the reason it already gives for a Wishlist that changed.
+        local numbered = tonumber(active) and tonumber(active) > 0
+        local destination = numbered and active or "first"
+        local shownToken = A.AssignmentActionToken(destination)
         row:SetScript("OnClick", function()
-            if tonumber(active) and tonumber(active) > 0 then A.ClearLoadoutWishlist(active)
+            if A.AssignmentActionToken(destination) ~= shownToken then
+                print("|cffff6060Nexus:|r "
+                    .. tostring(Nexus.UserText.Recognized("wishlist changed; refresh and try again")))
+            elseif numbered then A.ClearLoadoutWishlist(active)
             elseif A.ClearFirstRunWishlist then A.ClearFirstRunWishlist() end
             HideWishlistPicker(); M.RefreshAssociations()
         end)
@@ -2297,7 +2340,7 @@ end
 
 local function EnsureAssociationScanner()
     if scanFrame then return end
-    scanFrame = Nexus.FontSupport.CreateFrame("Frame", "NexusLoadoutAssociationScanner", UIParent)
+    scanFrame = CreateFrame("Frame", "NexusLoadoutAssociationScanner", UIParent)
     local elapsed = 0
     scanFrame:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + (tonumber(dt) or 0)
@@ -2424,7 +2467,7 @@ local function Install()
     theirTabCount = n
 
     -- A second Install after a partial failure reuses every frame and hook.
-    ourTab = ourTab or Nexus.FontSupport.CreateFrame("Button", "NexusJournalTab",
+    ourTab = ourTab or CreateFrame("Button", "NexusJournalTab",
         journal, "CharacterFrameTabButtonTemplate")
     ourTab:SetText(T("journal.tab.nexus_progress"))
     Attach.target, Attach.mode = nil, "none"
@@ -2505,7 +2548,7 @@ local function Install()
     -- their switcher rightly ignores our tab -- so we occlude rather
     -- than fight their state. EnableMouse blocks click-through.
     if not panel then
-        panel = Nexus.FontSupport.CreateFrame("Frame", "NexusJournalPanel", journal)
+        panel = CreateFrame("Frame", "NexusJournalPanel", journal)
         panel:SetPoint("TOPLEFT", journal, "TOPLEFT", 10, -32)
         panel:SetPoint("BOTTOMRIGHT", journal, "BOTTOMRIGHT", -8, 8)
         panel:EnableMouse(true)
@@ -2516,11 +2559,11 @@ local function Install()
     panel:SetFrameLevel(journal:GetFrameLevel() + 10)
 
     if not scroll then
-        scroll = Nexus.FontSupport.CreateFrame("ScrollFrame", "NexusJournalScroll",
+        scroll = CreateFrame("ScrollFrame", "NexusJournalScroll",
             panel, "UIPanelScrollFrameTemplate")
         scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -6)
         scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -26, 4)
-        child = Nexus.FontSupport.CreateFrame("Frame", nil, scroll)
+        child = CreateFrame("Frame", nil, scroll)
         child:SetSize(292, 100)
         scroll:SetScrollChild(child)
     end
@@ -2561,29 +2604,32 @@ local function EnsureLifecycleHooks()
     hooked = any
 end
 
+-- A clickable frame under `frame` whose name contains the Echoes menu-bar
+-- button's name, at most six levels down, or nil. Reads names only.
+local function FindEchoesButtonUnder(frame, depth)
+    if not frame or depth > 6 then return nil end
+    local name = frame.GetName and frame:GetName() or nil
+    if type(name) == "string" then
+        local lower = string.lower(name)
+        if string.find(lower, "echojournalmicrobutton", 1, true)
+            and type(frame.Click) == "function" then
+            return frame
+        end
+    end
+    local children = { frame.GetChildren and frame:GetChildren() }
+    for i = 1, #children do
+        local found = FindEchoesButtonUnder(children[i], depth + 1)
+        if found then return found end
+    end
+    return nil
+end
+
 -- The live menu-bar button that opens Character Progression -> Echoes, or nil.
 -- Read-only: it finds the button and clicks nothing.
 local function FindEchoesMicroButton()
     local button = _G["EchoJournalMicroButton"]
     if button and type(button.Click) == "function" then return button end
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-    return walk(_G["UIParent"], 0)
+    return FindEchoesButtonUnder(_G["UIParent"], 0)
 end
 
 -- Whether the Echoes page can be opened now (read-only). Callers check this
@@ -2638,25 +2684,7 @@ local function ClickCurrentEchoesMicroButton()
 
     -- Be tolerant of a renamed/reparented button while still refusing to open
     -- the obsolete standalone frame. Search only actual clickable buttons.
-    local function walk(frame, depth)
-        if not frame or depth > 6 then return nil end
-        local name = frame.GetName and frame:GetName() or nil
-        if type(name) == "string" then
-            local lower = string.lower(name)
-            if string.find(lower, "echojournalmicrobutton", 1, true)
-                and type(frame.Click) == "function" then
-                return frame
-            end
-        end
-        local children = { frame.GetChildren and frame:GetChildren() }
-        for i = 1, #children do
-            local found = walk(children[i], depth + 1)
-            if found then return found end
-        end
-        return nil
-    end
-
-    local found = walk(_G["UIParent"], 0)
+    local found = FindEchoesButtonUnder(_G["UIParent"], 0)
     if found and type(found.Click) == "function" then
         local ok = pcall(found.Click, found)
         if ok then return true end

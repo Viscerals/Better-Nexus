@@ -60,7 +60,6 @@ C.setup(okArdent==true and okVesper==true,'fixture: both Saved Builds are given 
 local function Selector()
  return V.Frame(H,function(f)
   return f.kind=='Button' and f:GetParent()==NexusEditorFrame and f._arrow~=nil
-   and f~=NexusWishlistEditorSwitchButton
  end)
 end
 local function Label()

@@ -1,6 +1,9 @@
 -- #47 session chooser and atomic new-draft handoff, real TOC/public callbacks.
 -- Synthetic catalog/host only. No native UI claim.
 local H = dofile('tests/prototype/harness.lua')
+-- The editor's Plan alternatives is a row of its Options menu (the A + B
+-- prototype): the real Options button, then the row's own click.
+local Options = dofile('tests/prototype/editor_options_support.lua')
 -- Record root-window paint calls at the synthetic host boundary. The real
 -- Theme helper must paint the chooser; a styled-button tree alone is not a
 -- window surface over the editor beneath it. A pool row's EnableMouse is
@@ -237,8 +240,8 @@ print('CONTROL synthetic popup accept-return model PASS')
 
 local editor=Nexus.WishlistEditor
 Nexus.WishlistEditor.NewWishlist()
-check(NexusFlexiblePlanEntry ~= nil, 'EXPECT reachable session chooser entry in actual editor')
-NexusFlexiblePlanEntry:Click()
+check(Options.Find('Plan alternatives') ~= nil, 'EXPECT reachable session chooser entry in actual editor')
+Options.Choose('Plan alternatives')
 check(NexusFlexiblePlanChooser and NexusFlexiblePlanChooser:IsShown(),
     'actual production entry callback opens chooser')
 local theme,chooser=Nexus.Theme,NexusFlexiblePlanChooser
@@ -261,7 +264,7 @@ check(chooser:GetFrameStrata()==NexusEditorFrame:GetFrameStrata()
     'chooser window surface is above the preserved visible editor')
 local rootTextureCount,themeTextures=RootTextures(chooser),theme.Stats().textures
 local rootBackdrop,rootShade=chooser.drawnBackdrop,chooser._nexusWindowShade
-NexusFlexiblePlanHide:Click();NexusFlexiblePlanEntry:Click()
+NexusFlexiblePlanHide:Click();Options.Choose('Plan alternatives')
 check(chooser==NexusFlexiblePlanChooser and chooser:IsShown() and NexusEditorFrame:IsShown()
     and chooser.drawnBackdrop==rootBackdrop and chooser._nexusWindowShade==rootShade,
     'Hide/reopen retains the chooser surface and the editor beneath')
@@ -424,7 +427,7 @@ do
             -- and the attempts at the public upload boundary, refused or not
             uploads=uploadCalls}
     end
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     check(owner.PendingApply()==nil and not editor.IsApplyPending() and editor.DebugPendingCount()==0
         and Popup.shown[REPLACE]==nil and Popup.shown[CREATE]==nil and Budget(0,0) and uploadCalls==0,
         'PENDING SAVE setup an empty editor and planning session with no Save waiting and no upload attempt')
@@ -462,7 +465,7 @@ do
     check(#H.actions==spacedActions and #H.sent==spacedSends and uploadCalls==2 and uploadWhy=='spacing',
         'PENDING SAVE the confirmed Save makes exactly one real upload attempt, refused by the spacing; no further upload, action or send happens during the spacing')
     local retryEchoes,savedMap=retry.echoes,owner.PendingRows()
-    NexusFlexiblePlanEntry:Click()
+    Options.Choose('Plan alternatives')
     check(NexusFlexiblePlanChooser:IsShown() and Shows(A,2,'2','Set') and Shows(B,1,'1','Set') and Budget(2,3),
         'PENDING SAVE setup the reopened chooser keeps the saved choice')
     check(Count(A,1) and Count(B,0) and Add(C) and Count(C,4),
@@ -534,7 +537,7 @@ do
     check(equal(snapshot(),after) and owner.PendingApply()==nil and not editor.IsApplyPending()
         and equal(Rendered(),CHOSEN) and NexusWishlistNameInput:GetText()=='',
         'PENDING SAVE the old confirmed Save callback cannot revive its retry, send anything or overwrite the installed draft')
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     NexusFlexiblePlanSearch:SetText('')
     check(Popup.shown[REPLACE]==nil and Popup.shown[CREATE]==nil and NexusFlexiblePlanChooser:IsShown()
         and editor.DebugPendingCount()==0 and NexusWishlistNameInput:GetText()=='' and owner.PendingApply()==nil
@@ -588,7 +591,7 @@ do
     end
     local function preserved(before) return equal(snapshot(),before) end
     local function start()
-        editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+        editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
         for i=1,13 do check(Add(ids[i]),'C1a setup exact pool member '..i) end
         check(Count(ids[1],1),'C1a setup explicitly committed one')
     end
@@ -606,7 +609,7 @@ do
         'rejected6 Open status says only that count input is pending')
     -- Restore the public view after the known a58 mis-install so later real
     -- paths still run; this is setup, not an EXPECT failure or product stub.
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives')
     check(Count(ids[1],1),'C1a explicit Set restores one after rejection')
     local restored=PoolRow(ids[1])
     expect(restored.action:GetText()=='Set' and Status()=='' and restored.count:GetText()=='1'
@@ -617,14 +620,14 @@ do
     NexusFlexiblePlanPool:GetScript('OnMouseWheel')(NexusFlexiblePlanPool,-1000)
     local rebound=VisibleRow(NexusFlexiblePlanPool,ids[13])
     check(rebound and rebound.count:GetText()=='0','C1a control recycled row binds another unchosen member')
-    NexusFlexiblePlanHide:Click();NexusFlexiblePlanEntry:Click()
+    NexusFlexiblePlanHide:Click();Options.Choose('Plan alternatives')
     expect(PoolRow(ids[1]).count:GetText()=='2' and PoolRow(ids[1]).label:GetText():find('Set: 1',1,true),
         'valid unsubmitted2 survives refresh scroll rebind hide reopen as pending')
     expect(Status()==Reason('COUNT_PENDING') and PoolRow(ids[1]).action:GetText()=='Set *',
         'valid unsubmitted2 keeps the pending status and Set * through refresh, rebind and reopen')
     opened=NexusFlexiblePlanOpen:Click()
     expect(not opened and preserved(before),'pending valid2 Open preserves complete editor and protected effects')
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives')
     check(Count(ids[1],2),'C1a explicit Set2 accepted')
     NexusFlexiblePlanOpen:Click()
     if Popup.shown[REPLACE] then Popup.Click(Popup.shown[REPLACE],1) end
@@ -632,7 +635,7 @@ do
         'only explicit accepted Set2 installs literal exact2 ordinary row')
     -- A real nonempty named editor, not a stub openDraft callback.
     NexusWishlistNameInput:SetText('C1a keep exact2')
-    NexusFlexiblePlanEntry:Click();check(Count(ids[1],1),'C1a clean explicit choice for popup')
+    Options.Choose('Plan alternatives');check(Count(ids[1],1),'C1a clean explicit choice for popup')
     NexusFlexiblePlanOpen:Click()
     local request=assert(Popup.shown[REPLACE],'C1a production replacement request exists')
     before=snapshot()
@@ -642,7 +645,7 @@ do
         and Status():find('pending',1,true),'typed-after-popup accept refuses with editor and pending counts intact')
     expect(Status()==Reason('COUNT_PENDING') and PoolRow(ids[1]).action:GetText()=='Set *',
         'typed-after-popup refusal status says count input is pending; its row shows Set *')
-    NexusFlexiblePlanEntry:Click();NexusWishlistNameInput:SetText('C1a keep exact2')
+    Options.Choose('Plan alternatives');NexusWishlistNameInput:SetText('C1a keep exact2')
     check(Count(ids[1],1),'C1a explicit restoration for rejected popup control')
     NexusFlexiblePlanOpen:Click();request=assert(Popup.shown[REPLACE])
     before=snapshot();check(not Count(ids[1],6),'C1a popup rejected6 setup')
@@ -651,7 +654,7 @@ do
         'rejected-after-popup accept refuses without implicit Set or protected effects')
     expect(Status()==Reason('COUNT_PENDING') and PoolRow(ids[1]).action:GetText()=='Set *',
         'rejected-after-popup refusal status says count input is pending; its row shows Set *')
-    NexusFlexiblePlanEntry:Click();NexusWishlistNameInput:SetText('C1a keep exact2')
+    Options.Choose('Plan alternatives');NexusWishlistNameInput:SetText('C1a keep exact2')
     check(Count(ids[1],1),'C1a clean count before edited-and-restored request')
     NexusFlexiblePlanOpen:Click();request=assert(Popup.shown[REPLACE]);before=snapshot()
     PoolRow(ids[1]).count:SetText('2');PoolRow(ids[1]).count:SetText('1')
@@ -659,13 +662,13 @@ do
     expect(preserved(before),'editing then restoring text still invalidates older popup context')
     expect(Status()==Reason('PLAN_CHANGED') and PoolRow(ids[1]).action:GetText()=='Set',
         'edited-and-restored count clears its marker; the older request reports the changed choice')
-    NexusFlexiblePlanEntry:Click();NexusWishlistNameInput:SetText('C1a keep exact2')
+    Options.Choose('Plan alternatives');NexusWishlistNameInput:SetText('C1a keep exact2')
     check(Count(ids[1],1),'C1a restore one before clean accepted popup')
     NexusFlexiblePlanOpen:Click();request=assert(Popup.shown[REPLACE])
     Popup.Click(request,1)
     expect(equal(Rendered(),{{spellId=ids[1],quality=1,stacks=1}}) and NexusWishlistNameInput:GetText()=='',
         'fresh popup after explicit Set1 installs literal exact1')
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     print('C1a completed real paths; failures='..#failures)
     assert(#failures==0,'EXPECT C1a count consistency: '..table.concat(failures,'; '))
 end
@@ -867,7 +870,7 @@ do
     local statusArea,statusAreas=HoverOver(status)
     local helpArea,helpAreas=HoverOver(help)
     local frames=#H.frames
-    NexusFlexiblePlanHide:Click();NexusFlexiblePlanEntry:Click()
+    NexusFlexiblePlanHide:Click();Options.Choose('Plan alternatives')
     check(NexusFlexiblePlanChooser==root and root:IsShown() and Status()=='',
         'FIXED TEXT setup hide/reopen shows the same chooser')
     local statusAgain,statusAgainCount=HoverOver(status)
@@ -1008,7 +1011,7 @@ do
             save=tostring(save),saveData=H.Clone(save and save.data)}
     end
     local function preserved(before) return equal(snapshot(),before) end
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     local actions0,sends0,db0=#H.actions,#H.sent,H.Clone(NexusDB)
     for i=101,180 do check(Add(ids[i]),'C1b setup exact pool member '..i) end
     check(ChooserText():find('80 / 256',1,true) and ChooserText():find('Chosen: 0 / 79',1,true),
@@ -1038,7 +1041,7 @@ do
     local savePopup=Popup.shown[CREATE]
     check(savePopup~=nil and savePopup.data~=nil and Popup.shown[REPLACE]==nil,
         'C1b setup the named exact79 draft holds an active save confirmation')
-    NexusFlexiblePlanEntry:Click()
+    Options.Choose('Plan alternatives')
     check(NexusFlexiblePlanChooser:IsShown() and ChooserText():find('80 / 256',1,true)
         and ChooserText():find('Chosen: 79 / 79',1,true) and Status()=='',
         'C1b setup reopen keeps the 80-member pool and its 79 committed choices')
@@ -1083,7 +1086,7 @@ do
         'the accepted corrected request installs literal exact79 with the 80th, without trimming or substitution')
     check(#H.actions==actions0 and #H.sent==sends0 and equal(NexusDB,db0),
         'C1b refusal, recovery and install send, act and persist nothing')
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     check(ChooserText():find('0 / 256',1,true) and ChooserText():find('Chosen: 0 / 79',1,true)
         and Status()=='' and editor.DebugPendingCount()==0 and NexusWishlistNameInput:GetText()==''
         and Popup.shown[REPLACE]==nil and Popup.shown[CREATE]==nil,
@@ -1140,7 +1143,7 @@ do
         return text:find(members..' / 256 alternatives',1,true)~=nil
             and text:find('Chosen: '..copies..' / 79',1,true)~=nil
     end
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     check(Add(A) and Add(B) and Count(A,2) and Count(B,1),'C2 setup explicit current choice through Add and Set')
     NexusFlexiblePlanOpen:Click()
     if Popup.shown[REPLACE] then Popup.Click(Popup.shown[REPLACE],1) end
@@ -1158,7 +1161,7 @@ do
         'C2 setup real current Save confirmation is shown, not accepted')
     local saveData=H.Clone(savePopup.data)
     -- 1: the editor name changes after consent while the chooser is hidden.
-    NexusFlexiblePlanEntry:Click()
+    Options.Choose('Plan alternatives')
     check(Add(C) and Count(C,3) and Count(A,1),'C2 setup next counts through real Add, edited count and Set')
     check(Shows(A,1,'1','Set') and Shows(B,1,'1','Set') and Shows(C,3,'3','Set') and Budget(3,5)
         and Status()=='','C2 setup next choice 410002x1 410003x1 410005x3 has no pending input')
@@ -1179,7 +1182,7 @@ do
         'shown chooser status is exactly the EDITOR_CHANGED reason')
     -- Reopen through the real entry only if the refusal stayed hidden, so the
     -- controls below still run; this is setup, not an EXPECT or product stub.
-    if not visible then NexusFlexiblePlanEntry:Click() end
+    if not visible then Options.Choose('Plan alternatives') end
     check(Popup.shown[REPLACE]==nil and equal(snapshot(),before),
         'C2 EDITOR_CHANGED refusal keeps later editor rows, debug maps, name, destination, Save identity/data, held, db, traffic and actions')
     check(Shows(A,1,'1','Set') and Shows(B,1,'1','Set') and Shows(C,3,'3','Set') and Budget(3,5),
@@ -1204,7 +1207,7 @@ do
         -- the visible Create unassigned and the real entry, not a stub.
         NexusWishlistNameInput:SetText('C2 later typed name');saveButton:Click()
         savePopup=Popup.shown[CREATE];saveData=H.Clone(savePopup and savePopup.data)
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         check(savePopup~=nil and savePopup.data~=nil,'C2 setup supported Save confirmation after a wrong replayed install')
     end
     -- The later typed name again, as before the replay.
@@ -1230,7 +1233,7 @@ do
     expect(visible,'hidden current request refused for pending count input shows the chooser')
     expect(said==Reason('COUNT_PENDING') and said:find('Count input is pending',1,true)~=nil,
         'shown chooser status is exactly the COUNT_PENDING reason')
-    if not visible then NexusFlexiblePlanEntry:Click() end
+    if not visible then Options.Choose('Plan alternatives') end
     check(Popup.shown[REPLACE]==nil and equal(snapshot(),before),
         'C2 COUNT_PENDING refusal keeps the complete editor, Save confirmation and effects')
     check(Shows(A,1,'1','Set') and Shows(B,1,'4','Set *') and Shows(C,3,'3','Set') and Budget(3,5),
@@ -1259,7 +1262,7 @@ do
     expect(visible,'hidden current request refused by intent.Install for catalog drift shows the chooser')
     expect(said==Reason('CATALOG_CHANGED') and said:find('catalog details changed',1,true)~=nil,
         'shown chooser status is exactly the CATALOG_CHANGED reason')
-    if not visible then NexusFlexiblePlanEntry:Click() end
+    if not visible then Options.Choose('Plan alternatives') end
     check(Popup.shown[REPLACE]==nil and equal(snapshot(),before),
         'C2 CATALOG_CHANGED refusal keeps later editor rows, debug maps, name, destination, Save identity/data, held, db, traffic and actions')
     check(Nexus.GameAdapter.Catalog().rows[A].quality==2 and Shows(A,1,'1','Set') and Shows(B,4,'4','Set')
@@ -1294,7 +1297,7 @@ do
     -- this). The later draft gets a real unaccepted Save confirmation and a
     -- newer replacement; a late older Accept or Cancel installs nothing and
     -- dismisses neither, and the newer consent still installs exactly once.
-    NexusWishlistNameInput:SetText('C2 owned older context');NexusFlexiblePlanEntry:Click()
+    NexusWishlistNameInput:SetText('C2 owned older context');Options.Choose('Plan alternatives')
     NexusFlexiblePlanOpen:Click()
     local canceled=Popup.shown[REPLACE]
     check(canceled~=nil and NexusFlexiblePlanChooser:IsShown(),'C2 setup current prompt for the healthy Cancel control')
@@ -1305,7 +1308,7 @@ do
     NexusFlexiblePlanOpen:Click()
     local older=Popup.shown[REPLACE]
     check(older~=nil and older~=canceled,'C2 setup another real older prompt for 410002x1 410003x4 410005x3')
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives')
     check(editor.DebugPendingCount()==0 and NexusWishlistNameInput:GetText()=='' and NexusFlexiblePlanChooser:IsShown(),
         'C2 setup supported New leaves an empty unnamed editor beneath the chooser')
     check(Count(A,3) and Count(C,0) and Shows(A,3,'3','Set') and Shows(B,4,'4','Set') and Shows(C,0,'0','Set')
@@ -1320,7 +1323,7 @@ do
     local laterSaveData=H.Clone(laterSave and laterSave.data)
     check(laterSave~=nil and laterSave.data~=nil and saveButton:IsVisible() and saveButton:GetText()=='Create unassigned',
         'C2 setup the later draft has a real unaccepted Save confirmation from visible Create unassigned')
-    NexusFlexiblePlanEntry:Click()
+    Options.Choose('Plan alternatives')
     check(Count(B,1) and Shows(A,3,'3','Set') and Shows(B,1,'1','Set') and Budget(3,4) and Status()=='',
         'C2 setup newer explicit choice 410002x3 410003x1 through Set')
     NexusFlexiblePlanOpen:Click()
@@ -1346,7 +1349,7 @@ do
     check(equal(snapshot(),before) and Popup.shown[REPLACE]==nil and NexusWishlistNameInput:GetText()=='C2 owned after newer',
         'C2 CONTROL replaying the used newer consent installs nothing a second time')
     StaticPopup_Hide(REPLACE);StaticPopup_Hide(CREATE)
-    editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+    editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
     check(Popup.shown[REPLACE]==nil and Popup.shown[CREATE]==nil and NexusFlexiblePlanChooser:IsShown()
         and editor.DebugPendingCount()==0 and NexusWishlistNameInput:GetText()=='' and Status()==''
         and Budget(0,0),'C2 checks leave an empty editor, no popup and an empty planning session')
@@ -1360,7 +1363,7 @@ check(ChooserText():find('100 / 256',1,true) and ChooserText():find('Chosen: 0 /
     'pool membership and selected-copy budget are separately visible')
 NexusFlexiblePlanSearch:SetText('no result')
 NexusFlexiblePlanPool:GetScript('OnMouseWheel')(NexusFlexiblePlanPool,-1000)
-NexusFlexiblePlanHide:Click();NexusFlexiblePlanEntry:Click()
+NexusFlexiblePlanHide:Click();Options.Choose('Plan alternatives')
 check(ChooserText():find('Chosen: 0 / 79',1,true),'filter/scroll/hide/reopen never choose an Echo')
 NexusFlexiblePlanOpen:Click()
 check(editor.DebugPendingCount()==0 and ChooserText():find('Choose exact',1,true),'empty UI choice refuses')
@@ -1393,7 +1396,7 @@ local savePopup=Popup.shown[CREATE]
 check(savePopup~=nil and savePopup.data~=nil and Popup.shown[REPLACE]==nil,
     'existing Save remains a separate confirmation')
 local saveData=H.Clone(savePopup.data)
-NexusFlexiblePlanEntry:Click()
+Options.Choose('Plan alternatives')
 check(ChooserText():find('Chosen: 79 / 79',1,true),'hide/reopen retains explicit whole choice')
 local oldRendered=Rendered()
 check(not Count(ids[22],6) and Popup.shown[CREATE]==savePopup and Popup.shown[REPLACE]==nil,
@@ -1449,7 +1452,7 @@ check(staleSave==nil and #H.actions==actionBaseline,'successful new draft invali
 
 -- Stale replacement callbacks preserve the later editor and changed catalog.
 -- Each refused confirmation is dismissed by its click, not left behind.
-NexusFlexiblePlanEntry:Click();NexusFlexiblePlanOpen:Click();replacement=Popup.shown[REPLACE]
+Options.Choose('Plan alternatives');NexusFlexiblePlanOpen:Click();replacement=Popup.shown[REPLACE]
 editor.NewWishlist();NexusWishlistNameInput:SetText('Later work')
 local laterState=H.Clone(editor.DebugDraftState())
 Popup.Click(replacement,1)
@@ -1476,7 +1479,7 @@ check(Popup.shown[REPLACE]==nil and NexusWishlistNameInput:GetText()=='' and edi
 live.rows[ids[22]].quality=9
 check(equal(Rendered(),exact.CanonicalEchoes(manual)),'later catalog mutation cannot change installed pending quality/count')
 live.rows[ids[22]].quality=priorQuality
-NexusFlexiblePlanEntry:Click();NexusFlexiblePlanOpen:Click();replacement=Popup.shown[REPLACE]
+Options.Choose('Plan alternatives');NexusFlexiblePlanOpen:Click();replacement=Popup.shown[REPLACE]
 check(Count(ids[22],0),'explicit zero unchooses one alternative')
 Popup.Click(replacement,1)
 check(Popup.shown[REPLACE]==nil and editor.DebugPendingCount()==79
@@ -1489,7 +1492,7 @@ local frameCount=#H.frames
 for i=101,256 do check(Add(ids[i]),'explicit bounded pool add '..i) end
 check(#H.frames==frameCount and ChooserText():find('256 / 256',1,true),'256 alternatives reuse bounded visible row frames')
 check(not Add(ids[257]) and ChooserText():find('at most 256',1,true),'257th alternative refuses without clipping pool')
-NexusFlexiblePlanHide:Click();NexusFlexiblePlanEntry:Click()
+NexusFlexiblePlanHide:Click();Options.Choose('Plan alternatives')
 check(ChooserText():find('256 / 256',1,true) and ChooserText():find('Chosen: 79 / 79',1,true),
     'reopen retains full bounded pool and explicit choice')
 check(#H.frames==frameCount,'reopen/passive view reuses all frames')

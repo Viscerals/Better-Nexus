@@ -1,6 +1,8 @@
 -- Nexus: ui/Leaderboard.lua
 -- Clean, focused DPS leaderboard for Training Dummy, Lich King, and builds
--- that have verified records in both categories.
+-- that have verified records in both categories. It is the Records view of
+-- the Explore workspace: the same header and Builds / Records switch as the
+-- Build Library, its filters as chips and its Sync in a strip at the foot.
 
 Nexus = Nexus or {}
 local Identity = assert(Nexus.Identity,
@@ -39,9 +41,6 @@ local virtualStats = {
 }
 
 local ROW_H = 38
--- Rows shown after ranking and filtering the whole board (ViewProjections
--- applies the same limit; this copy serves the no-projection fallback).
-local LEADERBOARD_DISPLAY_LIMIT = 100
 local LIST_W = 590
 local CLASS_COLOR = {
     DEATHKNIGHT={0.77,0.12,0.23}, DRUID={1.00,0.49,0.04}, HUNTER={0.67,0.83,0.45},
@@ -274,10 +273,25 @@ local function EvidenceIdentityKey(row)
         .. ":" .. TypedIdentity(relay)
 end
 
+-- Issue #21: a row's key is kept with its table. A published row is a table
+-- of its publication and is never changed in place here; the projection
+-- indexes the same tables by this key once (rowByKey), so the key stands for
+-- as long as the table does. Asked anew, every answer established the row's
+-- owner again (name, realm and owner key, validated code point by code
+-- point): twice for each visible row on every bind, so on every wheel notch,
+-- and twice more for each on a selection. A publication's keys go with its
+-- rows (weak keys).
+local recordKeys = setmetatable({}, {__mode = "k"})
+
 local function RecordKey(row)
     if type(row) ~= "table" then return "" end
-    local identity = row.fingerprint or row.buildId
-    return EvidenceIdentityKey(row) .. "|" .. TypedIdentity(identity)
+    local key = recordKeys[row]
+    if not key then
+        local identity = row.fingerprint or row.buildId
+        key = EvidenceIdentityKey(row) .. "|" .. TypedIdentity(identity)
+        recordKeys[row] = key
+    end
+    return key
 end
 
 local function ExactRecordKey(row)
@@ -286,14 +300,6 @@ local function ExactRecordKey(row)
     local player = Identity.PlayerKey(row.player)
     if not player then return nil end
     return player .. "|string:" .. row.fingerprint
-end
-
-local function CombinedRecordKey(row)
-    if type(row) ~= "table" or type(row.fingerprint) ~= "string"
-        or row.fingerprint == "" then return nil end
-    local ownerKey = Identity.VerifiedOwnerKey(row)
-    if not ownerKey then return nil end
-    return ownerKey .. "|string:" .. row.fingerprint
 end
 
 local function DeepCopy(value, seen)
@@ -313,104 +319,6 @@ local function CommonTypedIdentity(left, right)
         and tostring(left) == tostring(right) and left or nil
 end
 
-local function EvidenceRecord(row)
-    row=type(row)=="table" and row or {}
-    return {
-        player=row.player,fingerprint=row.fingerprint,
-        buildId=row.buildId,resolvedBuildId=row.resolvedBuildId,
-        ownerKey=row.ownerKey,ownerVerified=row.ownerVerified==true,
-        claimedOwnerKey=row.claimedOwnerKey,relaySender=row.relaySender,
-        buildIdentityMismatch=row.buildIdentityMismatch,
-        recordIdentityMismatch=row.recordIdentityMismatch,
-        resolvedIdentityMismatch=row.resolvedIdentityMismatch,
-    }
-end
-
-local function Board(cat)
-    local D = Nexus.DpsCapture
-    if not (D and D.GetDpsBoard) then return {} end
-    local ok, rows = pcall(D.GetDpsBoard, cat)
-    return ok and type(rows) == "table" and rows or {}
-end
-
-local CurrentCopyBuild
-
-local function CombinedRows()
-    local dummy, lk = Board("dummy"), Board("lk")
-    local out = {}
-    for _, pair in ipairs(CandidateEvidence.RealDpsPairs(dummy, lk)) do
-        local drow, lrow, avg = pair.dummy, pair.lk, pair.average
-            local ordinary = lrow.echoes or drow.echoes
-            local locked = CandidateEvidence.ResolveLocked({
-                ordinaryEchoes=ordinary,
-                allowOrdinaryOverflow=true,
-                buildId=CommonTypedIdentity(drow.resolvedBuildId,
-                    lrow.resolvedBuildId)
-                    or CommonTypedIdentity(drow.buildId,lrow.buildId),
-                fingerprint=lrow.fingerprint or drow.fingerprint,
-                dummyRecord=drow,lkRecord=lrow,
-            })
-            local ownerKey = Identity.VerifiedOwnerKey(lrow)
-            out[#out+1] = {
-                player=lrow.player,displayPlayer=lrow.displayPlayer,
-                displayName=lrow.displayName,
-                publicIdentityKey=lrow.publicIdentityKey,
-                publicIdentityVerified=lrow.publicIdentityVerified,
-                dps=pair.bestDps,bestDps=pair.bestDps,average=avg,
-                dummyDps=drow.dps,lkDps=lrow.dps,
-                dummyDuration=drow.duration, lkDuration=lrow.duration,
-                level=math.max(tonumber(drow.level) or 0, tonumber(lrow.level) or 0),
-                ts=math.min(tonumber(drow.ts) or 0, tonumber(lrow.ts) or 0),
-                category="combined", fingerprint=lrow.fingerprint or drow.fingerprint,
-                ownerKey=ownerKey,ownerVerified=true,
-                dummyEvidence=EvidenceRecord(drow),
-                lkEvidence=EvidenceRecord(lrow),
-                echoes=ordinary,
-                lockedEchoes=locked.status=="ok" and locked.lockedEchoes or nil,
-                lockedEvidenceStatus=locked.status,
-                lockedEvidenceReason=locked.reason,
-                lockedEvidenceSource=locked.source,
-                lockedFingerprint=locked.fingerprint,
-                buildId=lrow.buildId or drow.buildId,
-                build=select(1,CurrentCopyBuild({
-                    resolvedBuildId=CommonTypedIdentity(
-                        drow.resolvedBuildId,lrow.resolvedBuildId),
-                    buildId=CommonTypedIdentity(drow.buildId,lrow.buildId),
-                    fingerprint=CommonTypedIdentity(
-                        drow.fingerprint,lrow.fingerprint),
-                })) or lrow.build or drow.build,
-                protocolVersion=lrow.protocolVersion or drow.protocolVersion,
-                resolvedBuildId=lrow.resolvedBuildId==drow.resolvedBuildId
-                    and lrow.resolvedBuildId or nil,
-                resolvedFingerprintEpoch=
-                    lrow.resolvedFingerprintEpoch==drow.resolvedFingerprintEpoch
-                    and lrow.resolvedFingerprintEpoch or nil,
-                resolvedFingerprintRevision=
-                    lrow.resolvedFingerprintRevision==drow.resolvedFingerprintRevision
-                    and lrow.resolvedFingerprintRevision or nil,
-                resolvedIdentityMismatch=lrow.resolvedBuildId~=drow.resolvedBuildId
-                    and (lrow.resolvedBuildId~=nil or drow.resolvedBuildId~=nil)
-                    or lrow.resolvedFingerprintEpoch~=drow.resolvedFingerprintEpoch
-                    or lrow.resolvedFingerprintRevision~=
-                        drow.resolvedFingerprintRevision or nil,
-                buildIdentityMismatch=lrow.buildIdentityMismatch
-                    or drow.buildIdentityMismatch or nil,
-                recordIdentityMismatch=lrow.recordIdentityMismatch
-                    or drow.recordIdentityMismatch or nil,
-                lockedEvidenceMismatch=locked.status=="conflict" or nil,
-            }
-    end
-    table.sort(out,function(a,b)
-        if a.dps ~= b.dps then return a.dps > b.dps end
-        local leftPlayer, rightPlayer = tostring(a.player):lower(),
-            tostring(b.player):lower()
-        if leftPlayer ~= rightPlayer then return leftPlayer < rightPlayer end
-        return tostring(a.publicIdentityKey or "")
-            < tostring(b.publicIdentityKey or "")
-    end)
-    return out
-end
-
 local function ProjectionFilters()
     return {
         search=searchBox and searchBox:GetText() or "",
@@ -426,32 +334,16 @@ local function ProjectionCurrent()
 end
 
 local function Rows()
+    -- ViewProjections ranks, filters and cuts the board; the TOC loads it
+    -- before this file.
     local projections = Nexus and Nexus.ViewProjections
-    if projections and type(projections.Leaderboard) == "function" then
-        local reader = projections.RequestLeaderboard or projections.Leaderboard
-        local rows, summary, err = reader(
-            category, ProjectionFilters())
-        if type(rows) == "table" then return rows, summary end
-        return nil, nil, err or "Leaderboard projection failed"
+    if not (projections and type(projections.Leaderboard) == "function") then
+        return nil, nil, "Leaderboard projection failed"
     end
-    local rows = category == "combined" and CombinedRows() or Board(category)
-    local query = searchBox and tostring(searchBox:GetText() or ""):lower() or ""
-    local out = {}
-    for _, row in ipairs(rows) do
-        -- The same display limit as ViewProjections: the board is already in
-        -- rank order, so the first 100 rows that pass the filters are shown.
-        if #out >= LEADERBOARD_DISPLAY_LIMIT then break end
-        local build = row.build or {}
-        local class = type(row.resolvedClass) == "string"
-            and row.resolvedClass:upper() or nil
-        local classOk = classFilter == "ALL" or class == classFilter
-        local searchOk = query == ""
-            or tostring(row.displayPlayer or row.player or ""):lower():find(query,1,true)
-            or tostring(build.title or ""):lower():find(query,1,true)
-            or tostring(build.author or ""):lower():find(query,1,true)
-        if classOk and searchOk then out[#out+1] = row end
-    end
-    return out
+    local reader = projections.RequestLeaderboard or projections.Leaderboard
+    local rows, summary, err = reader(category, ProjectionFilters())
+    if type(rows) == "table" then return rows, summary end
+    return nil, nil, err or "Leaderboard projection failed"
 end
 
 local function ReleaseRows()
@@ -480,7 +372,7 @@ end
 local function GetRow(parent)
     local r = table.remove(rowPool)
     if r then r:SetParent(parent); r:Show(); return r end
-    r = Nexus.FontSupport.CreateFrame("Button",nil,parent); virtualStats.created=virtualStats.created+1; r:SetHeight(ROW_H); r:EnableMouse(true); SetBackdrop(r,0.80)
+    r = CreateFrame("Button",nil,parent); virtualStats.created=virtualStats.created+1; r:SetHeight(ROW_H); r:EnableMouse(true); SetBackdrop(r,0.80)
     -- Each line box is a full line (17 px) also for a taller replacement face;
     -- the upper and lower lines of a row meet without overlapping.
     r.rank=r:CreateFontString(nil,"OVERLAY","GameFontNormal"); r.rank:SetPoint("LEFT",8,0); r.rank:SetSize(30,17); r.rank:SetJustifyH("CENTER")
@@ -526,6 +418,8 @@ local function GetRow(parent)
     r:SetScript("OnHide",HideOwnTooltip)
     r:SetScript("OnClick",function(self) SelectRow(self.data) end)
     if Nexus.Theme and Nexus.Theme.StyleVirtualRow then Nexus.Theme.StyleVirtualRow(r) end
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(r) end
     return r
 end
 
@@ -562,7 +456,7 @@ local function ResolveRowLocked(row)
     return CandidateEvidence.ResolveLocked(options)
 end
 
-CurrentCopyBuild = function(row)
+local function CurrentCopyBuild(row)
     local catalog = Nexus and Nexus.BuildCatalog
     if type(row) ~= "table" or not (catalog
         and type(catalog.Get) == "function") then
@@ -961,44 +855,45 @@ local function EnsureDetail(parent)
     if detail then return end
     -- The window has a fixed size, so the detail's height is stated, not
     -- derived from a second anchor.
-    detail=Nexus.FontSupport.CreateFrame("Frame",nil,parent); detail:SetSize(335,math.max(300,(tonumber(parent:GetHeight()) or 640)-120)); detail:SetPoint("TOPRIGHT",-18,-102); SetBackdrop(detail,0.90)
+    -- Its foot stays above the Sync strip.
+    detail=CreateFrame("Frame",nil,parent); detail:SetSize(335,math.max(300,(tonumber(parent:GetHeight()) or 640)-154)); detail:SetPoint("TOPRIGHT",-18,-102); SetBackdrop(detail,0.90)
     detail.title=detail:CreateFontString(nil,"OVERLAY","GameFontNormalLarge"); detail.title:SetPoint("TOPLEFT",14,-14); detail.title:SetSize(305,22); detail.title:SetJustifyH("LEFT")
     detail.owner=detail:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); detail.owner:SetPoint("TOPLEFT",14,-39); detail.owner:SetSize(305,16); detail.owner:SetJustifyH("LEFT")
     -- One line each; a shortened title or name is read in full here.
-    detail.headerHit=Nexus.FontSupport.CreateFrame("Frame",nil,detail); detail.headerHit:SetPoint("TOPLEFT",detail.title,"TOPLEFT"); detail.headerHit:SetPoint("BOTTOMRIGHT",detail.owner,"BOTTOMRIGHT"); detail.headerHit:EnableMouse(true)
+    detail.headerHit=CreateFrame("Frame",nil,detail); detail.headerHit:SetPoint("TOPLEFT",detail.title,"TOPLEFT"); detail.headerHit:SetPoint("BOTTOMRIGHT",detail.owner,"BOTTOMRIGHT"); detail.headerHit:EnableMouse(true)
     detail.headerHit:SetScript("OnEnter",function(self)
         local metrics=Nexus.LayoutMetrics
         if not (metrics and (metrics.Shortened(detail.title) or metrics.Shortened(detail.owner))) then return end
         GameTooltip:SetOwner(self,"ANCHOR_BOTTOMLEFT"); GameTooltip:AddLine(tostring(detail.title:GetText() or ""),1,0.82,0,true); GameTooltip:AddLine(tostring(detail.owner:GetText() or ""),0.8,0.8,0.8,true); GameTooltip:Show()
     end)
     detail.headerHit:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    detail.bodyScroll=Nexus.FontSupport.CreateFrame("ScrollFrame","NexusLeaderboardDetailScroll",detail,"UIPanelScrollFrameTemplate"); detail.bodyScroll.scrollBarHideable=1
-    local body=Nexus.FontSupport.CreateFrame("Frame",nil,detail.bodyScroll); body:SetSize(287,1); detail.bodyScroll:SetScrollChild(body); detail.body=body
+    detail.bodyScroll=CreateFrame("ScrollFrame","NexusLeaderboardDetailScroll",detail,"UIPanelScrollFrameTemplate"); detail.bodyScroll.scrollBarHideable=1
+    local body=CreateFrame("Frame",nil,detail.bodyScroll); body:SetSize(287,1); detail.bodyScroll:SetScrollChild(body); detail.body=body
     detail.record=body:CreateFontString(nil,"OVERLAY","GameFontNormal"); detail.record:SetSize(305,42); detail.record:SetJustifyH("LEFT"); detail.record:SetJustifyV("TOP")
     detail.desc=body:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); detail.desc:SetSize(305,48); detail.desc:SetJustifyH("LEFT"); detail.desc:SetJustifyV("TOP")
     detail.lockedTitle=body:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); detail.lockedTitle:SetText(T("leaderboard.heading.locked_echoes"))
     detail.lockedIcons={}
     for i=1,6 do
-        local b=Nexus.FontSupport.CreateFrame("Button",nil,body); b:SetSize(32,32); b.icon=b:CreateTexture(nil,"OVERLAY"); b.icon:SetAllPoints(b)
+        local b=CreateFrame("Button",nil,body); b:SetSize(32,32); b.icon=b:CreateTexture(nil,"OVERLAY"); b.icon:SetAllPoints(b)
         b:SetScript("OnEnter",function(self) if self.tip then GameTooltip:SetOwner(self,"ANCHOR_TOP"); GameTooltip:SetHyperlink("spell:"..tostring(self.tip)); GameTooltip:Show() end end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end); b:Hide(); detail.lockedIcons[i]=b
     end
     detail.echoTitle=body:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); detail.echoTitle:SetText(T("leaderboard.heading.exact_loadout"))
     detail.icons={}
     for i=1,80 do
-        local b=Nexus.FontSupport.CreateFrame("Button",nil,body); b:SetSize(22,22)
+        local b=CreateFrame("Button",nil,body); b:SetSize(22,22)
         b.icon=b:CreateTexture(nil,"ARTWORK"); b.icon:SetAllPoints(b); b.count=b:CreateFontString(nil,"OVERLAY","NumberFontNormalSmall"); b.count:SetPoint("BOTTOMRIGHT",1,-1)
         b:SetScript("OnEnter",function(self) if self.tip then GameTooltip:SetOwner(self,"ANCHOR_TOP"); GameTooltip:SetHyperlink("spell:"..tostring(self.tip)); GameTooltip:Show() end end)
         b:SetScript("OnLeave",function() GameTooltip:Hide() end); b:Hide(); detail.icons[i]=b
     end
     detail.more=detail:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); detail.more:SetSize(305,18); detail.more:SetJustifyH("LEFT"); detail.more:SetJustifyV("TOP")
-    detail.moreHit=Nexus.FontSupport.CreateFrame("Frame",nil,detail); detail.moreHit:SetAllPoints(detail.more); detail.moreHit:EnableMouse(true)
+    detail.moreHit=CreateFrame("Frame",nil,detail); detail.moreHit:SetAllPoints(detail.more); detail.moreHit:EnableMouse(true)
     detail.moreHit:SetScript("OnEnter",function(self)
         if not (self.capped and detail.more:IsShown()) then return end
         GameTooltip:SetOwner(self,"ANCHOR_TOP"); GameTooltip:AddLine(tostring(detail.more:GetText() or ""),1,1,1,true); GameTooltip:Show()
     end)
     detail.moreHit:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    detail.copy=Nexus.FontSupport.CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.copy:SetSize(138,24); detail.copy:SetPoint("BOTTOMLEFT",14,14); detail.copy:SetText(T("leaderboard.button.copy_into_editor"))
+    detail.copy=CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.copy:SetSize(138,24); detail.copy:SetPoint("BOTTOMLEFT",14,14); detail.copy:SetText(T("leaderboard.button.copy_into_editor"))
     -- Keep ordinary and permanently locked evidence in separate immutable
     -- pools.  Neither ordering nor a shared spell ID may redefine its role.
     detail.copy:SetScript("OnClick",function()
@@ -1023,10 +918,12 @@ local function EnsureDetail(parent)
             SetDetailStatus(UnavailableText("copy",detail.copyReason))
             return
         end
-        local opened=Nexus.WishlistEditor.OpenForCandidate(validated)
-        if opened~=false then M.Hide() end
+        local opened,why=Nexus.WishlistEditor.OpenForCandidate(validated)
+        if opened~=false then M.Hide()
+        -- The editor keeps an unsaved Plan draft: say so here, not only in chat.
+        elseif why=="Plan draft suspended" then SetDetailStatus(T("editor.chat.plan_draft_suspended")) end
     end)
-    detail.open=Nexus.FontSupport.CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.open:SetSize(138,24); detail.open:SetPoint("LEFT",detail.copy,"RIGHT",8,0); detail.open:SetText(T("leaderboard.button.open_build"))
+    detail.open=CreateFrame("Button",nil,detail,"UIPanelButtonTemplate"); detail.open:SetSize(138,24); detail.open:SetPoint("LEFT",detail.copy,"RIGHT",8,0); detail.open:SetText(T("leaderboard.button.open_build"))
     detail.open:SetScript("OnClick",function()
         local id,reason=ResolveOpenBuildId(detail.row)
         if not id or not (Nexus.CommunityBuilds
@@ -1069,6 +966,8 @@ local function EnsureDetail(parent)
         end
     end
     parent._leaderboardDetail=detail
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(detail) end
 end
 
 RenderDetail = function(row)
@@ -1316,12 +1215,68 @@ applySelection = function(row)
     RenderDetail(row)
 end
 
+-- The Records view's filters as chips: the class and the search, each only
+-- while in force, in one row that ends in the "+" menu (the class list). A
+-- click on a chip takes that one filter off. Returns the labels of the
+-- filters in force.
+local function RefreshFilterChips()
+    local metrics = Nexus.LayoutMetrics
+    local query = searchBox:GetText() or ""
+    local shownQuery = metrics and metrics.Truncate(query, 24) or query
+    local chips = {
+        {frame._chipClass, classFilter ~= "ALL", ClassText(classFilter) or classFilter},
+        -- The player's own search words, as typed: a "|" is shown, never
+        -- read as the start of a colour code.
+        {frame._chipSearch, query ~= "", '"' .. shownQuery:gsub("|", "||") .. '"'},
+    }
+    local previous, labels = nil, {}
+    local function After(button)
+        button:ClearAllPoints()
+        if previous then button:SetPoint("LEFT", previous, "RIGHT", 6, 0)
+        else button:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -82) end
+        previous = button
+    end
+    for _, chip in ipairs(chips) do
+        local button, inForce, label = chip[1], chip[2], chip[3]
+        if inForce then
+            button:SetText(label .. "  |cffff8080x|r")
+            if metrics then metrics.FitButtonWidth(button, 60, 300) end
+            After(button)
+            button:Show()
+            labels[#labels+1] = label
+        else
+            button:Hide()
+        end
+    end
+    After(classBtn)
+    return labels
+end
+
+-- The empty list says why in the list itself. With filters in force it
+-- names them (`filters`: their labels; their chips stand above the list);
+-- with none, and no answer awaited, it offers the strip's Sync Now.
+local function RefreshListState(filters)
+    local state, action = frame._listState, frame._listAction
+    if #currentRows > 0 then state:Hide(); action:Hide(); return end
+    local text = T(category=="combined" and "leaderboard.body.no_both_records"
+        or (category=="lk" and "leaderboard.body.no_lk_records" or "leaderboard.body.no_dummy_records"))
+    if #filters > 0 then
+        text = text .. "\n\n|cffffd200" .. table.concat(filters, "\n") .. "|r"
+    end
+    state:SetText(text); state:Show()
+    if #filters == 0 and not (Nexus.Sync and Nexus.Sync.IsReceiving and Nexus.Sync.IsReceiving()) then
+        action:Show()
+    else
+        action:Hide()
+    end
+end
+
 local function MakeNavButton(parent,text,w)
-    local b=Nexus.FontSupport.CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(w,22); b:SetText(text); return b
+    local b=CreateFrame("Button",nil,parent,"UIPanelButtonTemplate"); b:SetSize(w,22); b:SetText(text); return b
 end
 
 local function MakeTab(parent,text,w)
-    local b=Nexus.FontSupport.CreateFrame("Button",nil,parent); b:SetSize(w,24); SetBackdrop(b,0.88)
+    local b=CreateFrame("Button",nil,parent); b:SetSize(w,24); SetBackdrop(b,0.88)
     b.text=b:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); b.text:SetPoint("CENTER"); b.text:SetText(text)
     b.active=b:CreateTexture(nil,"BACKGROUND"); b.active:SetPoint("BOTTOMLEFT",4,3); b.active:SetPoint("BOTTOMRIGHT",-4,3); b.active:SetHeight(2); b.active:SetTexture(1,0.82,0,0.9); b.active:Hide()
     return b
@@ -1329,7 +1284,7 @@ end
 
 local function EnsureFrame()
     if frame then return frame end
-    frame=Nexus.FontSupport.CreateFrame("Frame","NexusLeaderboardFrame",UIParent); frame:SetClampedToScreen(true); if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"NexusLeaderboardFrame") end
+    frame=CreateFrame("Frame","NexusLeaderboardFrame",UIParent); frame:SetClampedToScreen(true); if type(UISpecialFrames)=="table" then table.insert(UISpecialFrames,"NexusLeaderboardFrame") end
     -- The workspaces' common width (Plan and Explore are 1040 too), so the
     -- shared header stands at the same place in each.
     frame:SetSize(Nexus.LayoutMetrics and Nexus.LayoutMetrics.WORKSPACE_WIDTH or 1040,640); frame:SetPoint("CENTER"); frame:SetFrameStrata("DIALOG"); frame:SetFrameLevel(55); frame:EnableMouse(true); frame:SetMovable(true); frame:RegisterForDrag("LeftButton")
@@ -1339,10 +1294,13 @@ local function EnsureFrame()
     -- The workspace's own name, as its tab says (Records); the window used to
     -- carry the older "Explore / Leaderboard" heading.
     local title=frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge"); title:SetPoint("TOP",0,-14); title:SetText(T("leaderboard.title.records")); frame._title=title
-    local close=Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelCloseButton"); close:SetPoint("TOPRIGHT",-6,-6)
-    local builds=MakeNavButton(frame,T("leaderboard.button.nav_builds"),88); builds:SetPoint("TOPLEFT",18,-12); builds:SetScript("OnClick",function() M.Hide(); if Nexus.CommunityBuilds then Nexus.CommunityBuilds.Show() end end)
-    local board=MakeNavButton(frame,T("leaderboard.button.nav_leaderboard"),102); board:SetPoint("LEFT",builds,"RIGHT",4,0); board:SetText("|cffffd200"..T("leaderboard.button.nav_leaderboard").."|r"); board:Disable()
-    local wish=MakeNavButton(frame,T("leaderboard.button.nav_wishlists"),92); wish:SetPoint("LEFT",board,"RIGHT",4,0); wish:SetScript("OnClick",function() M.Hide(); if Nexus.WishlistEditor then Nexus.WishlistEditor.Show() end end)
+    local close=CreateFrame("Button",nil,frame,"UIPanelCloseButton"); close:SetPoint("TOPRIGHT",-6,-6)
+    -- The Explore tab is this workspace's own; its two views, Builds (the
+    -- Build Library) and Records (this window), switch under it.
+    local explore=MakeNavButton(frame,T("leaderboard.button.nav_builds"),88); explore:SetPoint("TOPLEFT",18,-12); explore:Disable()
+    local wish=MakeNavButton(frame,T("leaderboard.button.nav_wishlists"),92); wish:SetPoint("LEFT",explore,"RIGHT",4,0); wish:SetScript("OnClick",function() M.Hide(); if Nexus.WishlistEditor then Nexus.WishlistEditor.Show() end end)
+    local builds=MakeNavButton(frame,T("leaderboard.button.nav_builds"),96); builds:SetPoint("TOPLEFT",18,-50); builds:SetScript("OnClick",function() M.Hide(); if Nexus.CommunityBuilds then Nexus.CommunityBuilds.Show() end end)
+    local board=MakeNavButton(frame,T("leaderboard.button.nav_leaderboard"),96); board:SetPoint("LEFT",builds,"RIGHT",4,0); board:SetText("|cffffd200"..T("leaderboard.button.nav_leaderboard").."|r"); board:Disable()
     -- Help is the guided setup coach (Help.OpenHelp; native QA test.163008);
     -- Reference, at the top right clear of the centred title, is the manual's
     -- Sharing page, which covers the Leaderboard. Like the other navigation
@@ -1351,33 +1309,46 @@ local function EnsureFrame()
     frame._helpNav=MakeNavButton(frame,T("leaderboard.button.nav_help"),56); frame._helpNav:SetPoint("LEFT",wish,"RIGHT",4,0); frame._helpNav:SetScript("OnClick",function() if Nexus.Help and Nexus.Help.OpenHelp then Nexus.Help.OpenHelp("sharing",M.Hide) end end)
     frame._referenceNav=MakeNavButton(frame,T("leaderboard.button.nav_reference"),84); frame._referenceNav:SetPoint("TOPRIGHT",-40,-12); frame._referenceNav:SetScript("OnClick",function() if Nexus.Help and Nexus.Help.OpenReference then Nexus.Help.OpenReference("sharing",M.Hide) end end)
     if Nexus.FullUIWorkspaces then
+        local function CloseClassMenu() if classMenu then classMenu:Hide() end end
         Nexus.FullUIWorkspaces.BindTabs(frame, "records", {
-            plan = wish, builds = builds, records = board,
-        }, function() if classMenu then classMenu:Hide() end end)
+            plan = wish, builds = explore,
+        }, CloseClassMenu)
+        Nexus.FullUIWorkspaces.BindViews(frame, "records", {
+            builds = builds, records = board,
+        }, CloseClassMenu)
         Nexus.FullUIWorkspaces.ApplyHeader(frame, frame, {
             title=title, help=frame._helpNav, reference=frame._referenceNav,
+            views=frame._workspaceViews,
         })
     end
 
-    searchBox=Nexus.FontSupport.CreateFrame("EditBox","NexusLeaderboardSearch",frame,"InputBoxTemplate"); searchBox:SetSize(265,22); searchBox:SetPoint("TOPLEFT",18,-50); searchBox:SetAutoFocus(false); searchBox:SetScript("OnTextChanged",RefreshInteractive)
+    searchBox=CreateFrame("EditBox","NexusLeaderboardSearch",frame,"InputBoxTemplate"); searchBox:SetSize(265,22); searchBox:SetPoint("TOPLEFT",230,-50); searchBox:SetAutoFocus(false); searchBox:SetScript("OnTextChanged",RefreshInteractive)
     local ph=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); ph:SetPoint("LEFT",searchBox,"LEFT",6,0); ph:SetText(T("leaderboard.placeholder.search"))
     searchBox:SetScript("OnEditFocusGained",function() ph:Hide() end); searchBox:SetScript("OnEditFocusLost",function(self) if self:GetText()=="" then ph:Show() end end)
 
-    classBtn=Nexus.FontSupport.CreateFrame("Button",nil,frame); classBtn:SetSize(150,22); classBtn:SetPoint("LEFT",searchBox,"RIGHT",10,0); SetBackdrop(classBtn,0.94)
-    classBtn.text=classBtn:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); classBtn.text:SetPoint("LEFT",10,0); classBtn.text:SetSize(118,14); classBtn.text:SetJustifyH("LEFT")
-    classBtn.arrow=classBtn:CreateTexture(nil,"ARTWORK"); classBtn.arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow"); classBtn.arrow:SetSize(12,12); classBtn.arrow:SetPoint("RIGHT",-8,0)
-    classMenu=Nexus.FontSupport.CreateFrame("Frame",nil,UIParent); classMenu:SetFrameStrata("TOOLTIP"); classMenu:SetSize(170,#CLASS_ORDER*22+8); classMenu:EnableMouse(true); classMenu:Hide(); SetBackdrop(classMenu,0.99,0.32)
+    -- The filter row under the switch: a chip for each filter in force, then
+    -- "+", which opens the class list (RefreshFilterChips places them).
+    frame._chipClass=MakeNavButton(frame,"",120); frame._chipClass:Hide()
+    frame._chipClass:SetScript("OnClick",function() classMenu:Hide(); classFilter="ALL"; selectedKey=nil; RefreshInteractive() end)
+    -- Emptying the box files the change itself (OnTextChanged).
+    frame._chipSearch=MakeNavButton(frame,"",120); frame._chipSearch:Hide()
+    frame._chipSearch:SetScript("OnClick",function() classMenu:Hide(); searchBox:SetText(""); ph:Show() end)
+    classBtn=MakeNavButton(frame,"+",28); classBtn:SetPoint("TOPLEFT",18,-82); frame._addFilterBtn=classBtn
+    classMenu=CreateFrame("Frame",nil,UIParent); classMenu:SetFrameStrata("TOOLTIP"); classMenu:SetSize(170,#CLASS_ORDER*22+8); classMenu:EnableMouse(true); classMenu:Hide(); SetBackdrop(classMenu,0.99,0.32)
     for i,k in ipairs(CLASS_ORDER) do
-        local rb=Nexus.FontSupport.CreateFrame("Button",nil,classMenu); rb:SetSize(160,22); rb:SetPoint("TOPLEFT",5,-4-(i-1)*22)
+        local rb=CreateFrame("Button",nil,classMenu); rb:SetSize(160,22); rb:SetPoint("TOPLEFT",5,-4-(i-1)*22)
         rb.bg=rb:CreateTexture(nil,"BACKGROUND"); rb.bg:SetAllPoints(rb); rb.bg:SetTexture(0.12,0.12,0.17,0); local t=rb:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); t:SetPoint("LEFT",9,0)
         local c=CLASS_COLOR[k] or {1,0.82,0}; t:SetText(k=="ALL" and T("leaderboard.label.all_classes") or ClassText(k)); t:SetTextColor(c[1],c[2],c[3])
         rb:SetScript("OnEnter",function(self) self.bg:SetTexture(0.14,0.18,0.25,0.9) end); rb:SetScript("OnLeave",function(self) self.bg:SetTexture(0.12,0.12,0.17,0) end)
         rb:SetScript("OnClick",function() classFilter=k; classMenu:Hide(); selectedKey=nil; RefreshInteractive() end)
     end
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace: nothing in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(classMenu) end
     classBtn:SetScript("OnClick",function(self) if classMenu:IsShown() then classMenu:Hide() else classMenu:ClearAllPoints(); classMenu:SetPoint("TOPLEFT",self,"BOTTOMLEFT",0,-2); classMenu:Show() end end)
 
-    syncBtn=MakeNavButton(frame,T("leaderboard.button.sync_now"),90); syncBtn:SetPoint("TOPRIGHT",-18,-50)
-    syncBtn:SetScript("OnClick",function()
+    -- The Sync strip at the window's foot: the Sync state at the left, Sync
+    -- Now at the right. The same request as before, one per click.
+    local function RequestSyncNow()
         classMenu:Hide()
         local S=Nexus.Sync
         if not (S and type(S.RequestSync)=="function") then return end
@@ -1387,7 +1358,9 @@ local function EnsureFrame()
         elseif ok then print("|cff7fd5ffNexus:|r "..(reason and ReasonText(reason) or T("leaderboard.chat.asking_for_builds")))
         else print("|cffff6060Nexus:|r "..(reason and ReasonText(reason) or T("leaderboard.chat.sync_unavailable"))) end
         M.RefreshStatus()
-    end)
+    end
+    syncBtn=MakeNavButton(frame,T("leaderboard.button.sync_now"),90); syncBtn:SetPoint("BOTTOMRIGHT",-18,16)
+    syncBtn:SetScript("OnClick",RequestSyncNow)
     -- The same Sync words as the Build Library's Sync Now and Help. Reading
     -- the saved mode writes nothing; Off and Manual are SyncModePolicy's text.
     syncBtn:SetScript("OnEnter",function(self)
@@ -1407,7 +1380,8 @@ local function EnsureFrame()
         GameTooltip:Show()
     end)
     syncBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    dummyBtn=MakeTab(frame,T("leaderboard.tab.training_dummy"),118); dummyBtn:SetPoint("TOPLEFT",18,-82); dummyBtn:SetScript("OnClick",function() category="dummy"; selectedKey=nil; classMenu:Hide(); RefreshInteractive() end)
+    -- The three record categories stand at the right of the switch's row.
+    dummyBtn=MakeTab(frame,T("leaderboard.tab.training_dummy"),118); dummyBtn:SetPoint("TOPRIGHT",-240,-49); dummyBtn:SetScript("OnClick",function() category="dummy"; selectedKey=nil; classMenu:Hide(); RefreshInteractive() end)
     lkBtn=MakeTab(frame,T("leaderboard.tab.lich_king"),100); lkBtn:SetPoint("LEFT",dummyBtn,"RIGHT",5,0); lkBtn:SetScript("OnClick",function() category="lk"; selectedKey=nil; classMenu:Hide(); RefreshInteractive() end)
     combinedBtn=MakeTab(frame,T("leaderboard.tab.both_records"),112); combinedBtn:SetPoint("LEFT",lkBtn,"RIGHT",5,0); combinedBtn:SetScript("OnClick",function() category="combined"; selectedKey=nil; classMenu:Hide(); RefreshInteractive() end)
     combinedBtn:SetScript("OnEnter",function(self)
@@ -1417,16 +1391,17 @@ local function EnsureFrame()
         GameTooltip:Show()
     end)
     combinedBtn:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    statusText=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); statusText:SetPoint("LEFT",combinedBtn,"RIGHT",12,0); statusText:SetSize(250,14); statusText:SetJustifyH("LEFT")
+    statusText=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); statusText:SetPoint("BOTTOMLEFT",18,20); statusText:SetSize(700,14); statusText:SetJustifyH("LEFT"); frame._syncStatusText=statusText
     countText=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); countText:SetPoint("TOPLEFT",18,-113); countText:SetSize(LIST_W,14); countText:SetJustifyH("LEFT")
 
-    local head=Nexus.FontSupport.CreateFrame("Frame",nil,frame); head:SetSize(LIST_W,22); head:SetPoint("TOPLEFT",18,-133); SetBackdrop(head,0.74)
+    local head=CreateFrame("Frame",nil,frame); head:SetSize(LIST_W,22); head:SetPoint("TOPLEFT",18,-133); SetBackdrop(head,0.74)
     local labels={{T("leaderboard.column.rank"),8,30,"CENTER"},{T("leaderboard.column.character_loadout"),80,300,"LEFT"},{T("leaderboard.column.result"),430,145,"RIGHT"}}
     for _,x in ipairs(labels) do local t=head:CreateFontString(nil,"OVERLAY","GameFontDisableSmall"); t:SetPoint("LEFT",x[2],0); t:SetSize(x[3],14); t:SetJustifyH(x[4]); t:SetText(x[1]) end
-    -- 440 units (eleven whole 40-unit rows at 640 high) above a line for the
-    -- overflow cue, so the list does not end in a half-cut row.
-    local clip=Nexus.FontSupport.CreateFrame("Frame",nil,frame); clip:SetPoint("TOPLEFT",18,-158); clip:SetPoint("BOTTOMLEFT",18,42); clip:SetWidth(LIST_W); pcall(function() clip:SetClipsChildren(true) end)
-    listScroll=Nexus.FontSupport.CreateFrame("ScrollFrame",nil,clip); listScroll:SetAllPoints(clip); listScroll:EnableMouseWheel(true); listChild=Nexus.FontSupport.CreateFrame("Frame",nil,listScroll); listChild:SetWidth(LIST_W); listChild:SetHeight(1); listScroll:SetScrollChild(listChild)
+    -- 400 units (ten whole 40-unit rows at 640 high) above a line for the
+    -- overflow cue and the Sync strip, so the list does not end in a
+    -- half-cut row.
+    local clip=CreateFrame("Frame",nil,frame); clip:SetPoint("TOPLEFT",18,-158); clip:SetPoint("BOTTOMLEFT",18,82); clip:SetWidth(LIST_W); pcall(function() clip:SetClipsChildren(true) end)
+    listScroll=CreateFrame("ScrollFrame",nil,clip); listScroll:SetAllPoints(clip); listScroll:EnableMouseWheel(true); listChild=CreateFrame("Frame",nil,listScroll); listChild:SetWidth(LIST_W); listChild:SetHeight(1); listScroll:SetScrollChild(listChild)
     setScrollValue=function(value,reason)
         value=tonumber(value)
         if value==math.huge then value=scrollMax end
@@ -1454,6 +1429,12 @@ local function EnsureFrame()
     end)
     frame._virtualListScrollFrame=listScroll
     listScroll:SetScript("OnMouseDown",function() classMenu:Hide() end)
+    -- The empty list's own words and its one way out (RefreshListState).
+    frame._listState=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall"); frame._listState:SetPoint("TOP",clip,"TOP",0,-24); frame._listState:SetSize(LIST_W-60,110); frame._listState:SetJustifyH("CENTER"); frame._listState:SetJustifyV("TOP"); frame._listState:Hide()
+    frame._listAction=MakeNavButton(frame,T("leaderboard.button.sync_now"),170); frame._listAction:SetPoint("TOP",frame._listState,"BOTTOM",0,-8); frame._listAction:Hide()
+    frame._listAction:SetScript("OnClick",RequestSyncNow)
+    frame._listAction:SetScript("OnEnter",syncBtn:GetScript("OnEnter"))
+    frame._listAction:SetScript("OnLeave",syncBtn:GetScript("OnLeave"))
     EnsureDetail(frame)
     frame:SetScript("OnMouseDown",function(self) if classMenu:IsShown() then classMenu:Hide() end end)
     local pumpTicker = 0
@@ -1543,6 +1524,10 @@ local function EnsureFrame()
         failBackoffUntil = 0
         if classMenu then classMenu:Hide() end
         if detail then detail:SetScript("OnUpdate", nil) end
+        local projections = Nexus and Nexus.ViewProjections
+        if projections and projections.ReleaseLeaderboardSource then
+            projections.ReleaseLeaderboardSource()
+        end
     end
     local function ResumeFrameUpdates()
         frame:SetScript("OnUpdate", OnFrameUpdate)
@@ -1556,6 +1541,11 @@ local function EnsureFrame()
     -- and clears this window's update scripts for full dormancy.
     frame:HookScript("OnHide", PauseFrameUpdates)
     frame:HookScript("OnShow", ResumeFrameUpdates)
+    -- This window is drawn in the client's own font objects: a Russian session
+    -- draws it in the bundled face (LayoutMetrics.ApplySessionFace: nothing is
+    -- read or changed in any other language). Rows and the detail take it where
+    -- they are made.
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -1601,7 +1591,7 @@ function M.RefreshData()
     end
     local tabs={{dummyBtn,"dummy"},{lkBtn,"lk"},{combinedBtn,"combined"}}
     for _,v in ipairs(tabs) do if category==v[2] then v[1].active:Show() else v[1].active:Hide() end; v[1].text:SetTextColor(category==v[2] and 1 or 0.82, category==v[2] and 0.82 or 0.82, category==v[2] and 0 or 0.82) end
-    classBtn.text:SetText(classFilter=="ALL" and T("leaderboard.label.all_classes") or ClassText(classFilter) or classFilter)
+    local filters = RefreshFilterChips()
     local nextRows, nextSummary, rowsError = Rows()
     if type(nextRows) ~= "table" then
         refreshDirty = true
@@ -1655,6 +1645,7 @@ function M.RefreshData()
         M.RefreshStatus()
         return false, lastDataError
     end
+    RefreshListState(filters)
     if #currentRows==0 then
         RenderDetail(nil)
         detail.empty:SetText(category=="combined"

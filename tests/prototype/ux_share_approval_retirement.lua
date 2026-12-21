@@ -54,8 +54,8 @@ F.fileHooks={['core\\CommunityController.lua']=function()
  end
 end}
 local H=F.Boot(F.Database(),function(h)
- h.perks.serverBuildSlots={[1]={name=NAME1,verified=true,echoes={E(200001,2),E(200002,1)}},
-  [2]={name=NAME2,verified=true,echoes={E(200004,1),E(200005,1)}}}
+ h.perks.serverBuildSlots={[1]={name=NAME1,verified=true,echoes={E(200001,30),E(200002,1)}},
+  [2]={name=NAME2,verified=true,echoes={E(200004,30),E(200005,1)}}}
  h.perks.serverActiveSlot=1
 end)
 F.fileHooks=nil

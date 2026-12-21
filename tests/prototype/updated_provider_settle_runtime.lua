@@ -1,7 +1,7 @@
 -- Ordinary rolling on the updated provider, through the real runtime: the
 -- later-frame settle rule (GameAdapter ChoiceActionable) delays an action; it
 -- never ends one. Standards review of 2f79a852 (N-1):
---   a. the optional leveling pick (Random Roll) on a choice that is still
+--   a. the optional leveling pick (Auto-pick by rarity) on a choice that is still
 --      settling waits, then picks once on a later frame;
 --   b. a Wishlist Take whose cards the game republishes (same cards, a new
 --      choice table) between the decision and the send is refused with the
@@ -27,7 +27,7 @@ local function Takes(H,id)
 end
 local function Lifecycle() return Nexus.RecomputeStats().lastActionLifecycle or {} end
 
--- a. Random Roll on the updated provider: settling, then one leveling Take.
+-- a. Auto-pick by rarity on the updated provider: settling, then one leveling Take.
 do
  local H=Boot(2)
  SlashCmdList.NEXUS('leveling on')
@@ -48,7 +48,7 @@ do
  Nexus.GameAdapter.Take=take
 end
 
--- a2. Random Roll on a specialization draw (restored 2026-11-18, as in
+-- a2. Auto-pick by rarity on a specialization draw (restored 2026-11-18, as in
 -- 9095): the initial draw and a draw of the chosen specialization are
 -- picked like any draw, once.
 for _,draw in ipairs({{chosen=0},{chosen=2}}) do

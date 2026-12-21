@@ -4,25 +4,19 @@ Nexus = Nexus or {}
 local M = {}
 Nexus.Changelog = M
 
-local VERSION = "1.20.0-beta.1"
 -- Full UI localization (issues #143-#148): every visible word of this note
 -- comes from Nexus.Localization, looked up when the note is built. The
 -- colour codes, bullets and line breaks stay here, around the text, so a
--- translation never holds markup. The English bytes are unchanged.
+-- translation never holds markup.
 local function T(key) return (Nexus.Localization.Text(key)) end
 -- The release note in display order: a heading, its bullet lines, and the
 -- closing statements. Code owns "|cffffd200", "- " and every line break.
 local NOTE_SECTIONS = {
     {heading = "release_note.heading.assigned_wishlist_help", lines = {
         "release_note.body.orb_same_wishlist",
-        "release_note.body.start_once_approves",
-        "release_note.body.targets_protected",
+        "guide.body.finish_lessons_orbs_lines_2",
+        "help.body.topic_orbs_1",
         "release_note.body.help_seven_topics",
-    }},
-    {heading = "release_note.heading.optional_orb_refinement", lines = {
-        "release_note.body.target_change_pauses",
-        "release_note.body.close_keeps_run",
-        "release_note.body.unproven_completion_paused",
     }},
 }
 local NOTE_CLOSING = {
@@ -97,7 +91,7 @@ end
 
 local function Create()
     if frame then return frame end
-    frame = Nexus.FontSupport.CreateFrame("Frame", "NexusChangelogPopup", UIParent)
+    frame = CreateFrame("Frame", "NexusChangelogPopup", UIParent)
     frame:SetSize(520, 330)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 90)
     frame:SetFrameStrata("DIALOG")
@@ -131,7 +125,7 @@ local function Create()
         frame:SetHeight(math.max(330, 52 + height + 54))
     end
 
-    local close = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    local close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     close:SetSize(92, 24)
     close:SetPoint("BOTTOM", 0, 14)
     close:SetText(T("release_note.button.acknowledge"))
@@ -160,16 +154,20 @@ function M.ShowIfNeeded()
     -- Mark it seen when displayed, not only when the button is clicked. This
     -- prevents reloads, disconnects, or another popup covering it from causing
     -- the same release note to appear on every login.
-    shownThisSession = true
-    MarkReleaseSeen()
     local popup = Create()
     if Nexus.Panel and Nexus.Panel.AttachMenuFrame then Nexus.Panel.AttachMenuFrame(popup) end
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(popup, 0.96) end
     if Nexus.Panel and Nexus.Panel.CloseOtherWindows then Nexus.Panel.CloseOtherWindows("NexusChangelogPopup") end
+    -- Drawn in the client's own font objects: a Russian session draws it in
+    -- the bundled face instead (LayoutMetrics.ApplySessionFace: nothing is read
+    -- or changed in any other language).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(popup) end
     popup:Show()
+    shownThisSession = true
+    MarkReleaseSeen()
 end
 
-local ev = Nexus.FontSupport.CreateFrame("Frame")
+local ev = CreateFrame("Frame")
 local elapsed, armed, attempts = 0, false, 0
 local MAX_ATTEMPTS = 10 -- bounded: about 20 seconds, then it stops for good
 ev:RegisterEvent("PLAYER_ENTERING_WORLD")

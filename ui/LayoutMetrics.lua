@@ -54,7 +54,46 @@ local FONT_SIZES = {small=10,normal=12,large=14,secondary=11,title=15}
 -- has to exist or be shown; only the owned objects are ever set, never a
 -- game font or a UI scale.
 local FONT_REFERENCE = "GameFontHighlightSmall"
-local fontReference, fontPath
+local fontReference, fontFace
+
+-- The face of a session whose Nexus language the client's own face is not
+-- known to cover. The owned fonts are one file each (SetFont), so on a client
+-- whose STANDARD_TEXT_FONT is a Latin face a Russian session showed "?" for
+-- every Cyrillic letter in them (the HUD's Options button). A Russian session
+-- therefore draws them in the bundled PT Sans (third_party/PTSans, SIL OFL
+-- 1.1), whose Latin and Russian coverage is checked offline. A Polish session
+-- does the same: its pack needs the Polish letters of Latin Extended-A
+-- (U+0104-U+017C), which the client's Latin face is not known to hold and
+-- the bundled face does (checked offline). Every other language uses only
+-- letters and marks the English text already uses, and keeps the client's
+-- face exactly as before; no game font object and no client global is ever
+-- set.
+local BUNDLED_FACE = "Interface\\AddOns\\Nexus\\third_party\\PTSans\\PT_Sans-Web-Regular.ttf"
+local SESSION_FACES = {
+    ruRU = BUNDLED_FACE,
+    plPL = BUNDLED_FACE,
+}
+-- The languages whose own name (the autonym shown in every session) needs the
+-- bundled face: the Russian name is Cyrillic; "Polski" is plain ASCII.
+local NAME_FACES = {
+    ruRU = BUNDLED_FACE,
+}
+
+-- The bundled face of this session's active language, or nil (the client's
+-- own face stands).
+function M.SessionFace()
+    local localization = Nexus.Localization
+    if type(localization) == "table" and type(localization.ActiveLanguage) == "function" then
+        return SESSION_FACES[localization.ActiveLanguage()]
+    end
+    return nil
+end
+
+-- The bundled face a language's own name needs (its row of the Language
+-- settings, shown in every session), or nil.
+function M.LanguageFace(language)
+    return NAME_FACES[language]
+end
 
 local function Clamp(value, low, high)
     value = tonumber(value) or low
@@ -119,15 +158,17 @@ end
 -- Builds the owned fonts once, and again only when the reference's height
 -- has changed since (a client that sets its fonts after this file first
 -- ran). The runtime font scale below then differs, which advances the
--- runtime revision every layout cache is keyed by.
+-- runtime revision every layout cache is keyed by. They are also built again
+-- when the session's face has changed since (M.SessionFace: the active
+-- language is set once per session, possibly after this first ran).
 function M.EnsureFonts()
-    local reference = ReferenceScale()
-    local path = type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
-        or "Fonts\\FRIZQT__.TTF"
-    if Nexus.FontSupport then path = Nexus.FontSupport.Path(path) end
-    if fontsReady and reference == fontReference and path == fontPath then return FONT_NAMES end
-    fontsReady, fontReference, fontPath = true, reference, path
+    local reference, face = ReferenceScale(), M.SessionFace()
+    if fontsReady and reference == fontReference and face == fontFace then return FONT_NAMES end
+    fontsReady, fontReference, fontFace = true, reference, face
+    if face then M.EnsureTooltipFace() end
     if type(CreateFont) ~= "function" then return FONT_NAMES end
+    local path = face or (type(STANDARD_TEXT_FONT) == "string" and STANDARD_TEXT_FONT
+        or "Fonts\\FRIZQT__.TTF")
     for kind, name in pairs(FONT_NAMES) do
         local font = _G[name]
         if not font then
@@ -176,7 +217,356 @@ function M.ApplyFontTree(root, kind)
     end
     Walk(root)
     stats.fontApplications = stats.fontApplications + applied
+    -- The pass above sets a template button's label, but the button still
+    -- holds the client's font objects for its states and shows them again on
+    -- hover, press, disable and enable. A Russian session gives those the
+    -- bundled face too (M.ApplySessionFace; nothing in any other language).
+    M.ApplySessionFace(root)
     return applied
+end
+
+-- The session's face (M.SessionFace) for a window drawn in the client's own
+-- font objects (the Wishlist editor). Without such a face, in every language
+-- but Russian, nothing is read or changed and 0 is returned. With one, each
+-- FontString under `root` keeps its size and flags and takes the face on
+-- itself, and each button takes, per state, a Nexus-owned copy of the font
+-- object it had (same colour, shadow and size, the session's face). The
+-- client's font objects are read, never set. One pass where a window or a
+-- row is built, not a render loop; a repeated pass changes nothing more.
+local BUTTON_STATES = {"Normal", "Highlight", "Disabled"}
+local function SessionCopy(object, face)
+    local name = type(object.GetName) == "function" and object:GetName() or nil
+    if type(name) ~= "string" or name:find("^Nexus") then return nil end
+    local copy = _G["NexusFace" .. name]
+    if not copy then
+        copy = CreateFont("NexusFace" .. name)
+        copy:SetFontObject(object)
+        local _, size, flags = object:GetFont()
+        copy:SetFont(face, size, flags or "")
+    end
+    return copy
+end
+
+function M.ApplySessionFace(root)
+    local face = M.SessionFace()
+    if not (face and root) then return 0 end
+    M.EnsureTooltipFace()
+    local seen, applied = {}, 0
+    local function Walk(widget)
+        if not widget or seen[widget] then return end
+        seen[widget] = true
+        if type(widget.GetObjectType) == "function" and widget:GetObjectType() == "FontString" then
+            local file, size, flags = widget:GetFont()
+            if size then
+                -- One already drawn in the face (an owned font, an earlier
+                -- pass) keeps the font object it follows.
+                if file ~= face then widget:SetFont(face, size, flags or "") end
+                applied = applied + 1
+            end
+        elseif type(widget.GetNormalFontObject) == "function" then
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = widget["Get" .. state .. "FontObject"](widget)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    widget["Set" .. state .. "FontObject"](widget, copy)
+                    applied = applied + 1
+                end
+            end
+        end
+        if type(widget.GetRegions) == "function" then
+            for _, region in ipairs({widget:GetRegions()}) do Walk(region) end
+        end
+        if type(widget.GetChildren) == "function" then
+            for _, child in ipairs({widget:GetChildren()}) do Walk(child) end
+        end
+    end
+    Walk(root)
+    return applied
+end
+
+-- Gives a font string the font object (or font) it had before it took a face
+-- here. Setting a font object on a font string also gives it that object's
+-- colour and alignment, so the colour and alignment the string shows now (a
+-- Theme colour, a left-aligned row label) are read first and set again: only
+-- the face changes back.
+-- The font the string had is set on it first, also when it had a font
+-- object. On the 3.3.5 client a string with a font set on it still holds its
+-- font object, and setting the object it holds changes nothing (reported
+-- from a live client, 2026-12-11: tooltip rows kept the bundled face in
+-- every later tooltip). There the string keeps the exact file, size and
+-- flags it had; where setting the object does take effect, it follows its
+-- object again as before.
+local function HandBack(region, held)
+    local r, g, b, a, horizontal, vertical
+    if type(region.GetTextColor) == "function" then r, g, b, a = region:GetTextColor() end
+    if type(region.GetJustifyH) == "function" then horizontal = region:GetJustifyH() end
+    if type(region.GetJustifyV) == "function" then vertical = region:GetJustifyV() end
+    region:SetFont(held.file, held.size, held.flags or "")
+    if held.object then region:SetFontObject(held.object) end
+    if type(r) == "number" and type(g) == "number" and type(b) == "number" then
+        region:SetTextColor(r, g, b, type(a) == "number" and a or 1)
+    end
+    if type(horizontal) == "string" then region:SetJustifyH(horizontal) end
+    if type(vertical) == "string" then region:SetJustifyV(vertical) end
+end
+
+-- One label in another face than its session's: the Russian row of the
+-- Language settings names the language in Cyrillic in every session. With a
+-- face the label keeps its size and flags and takes the face on itself;
+-- without one a label that took a face here gets back the font object (or
+-- font) it had. In a session that has its own face (M.SessionFace) the label
+-- already has it and nothing is done. Returns whether the label changed.
+function M.SetLabelFace(label, face)
+    if not label or M.SessionFace() then return false end
+    local held = label._nexusLabelFace
+    if face then
+        if held and held.face == face then return false end
+        local file, size, flags = label:GetFont()
+        if not size then return false end
+        if not held then
+            held = {object = type(label.GetFontObject) == "function" and label:GetFontObject() or nil,
+                file = file, size = size, flags = flags}
+            label._nexusLabelFace = held
+        end
+        held.face = face
+        label:SetFont(face, size, flags or "")
+        M.EnsureTooltipFace()
+        return true
+    end
+    if not held then return false end
+    label._nexusLabelFace = nil
+    HandBack(label, held)
+    return true
+end
+
+-- Tooltips. Nexus shows its hover texts in the client's shared GameTooltip,
+-- whose lines are drawn in the client's own font objects (GameTooltipHeaderText
+-- and GameTooltipText), so a Russian session showed "?" there on a client
+-- whose face has no Cyrillic. While the tooltip's owner is a Nexus frame (it
+-- or an ancestor is named Nexus...: every Nexus window, the HUD and the
+-- minimap button), each of its lines keeps its size and flags and takes the
+-- face on itself: the session's (M.SessionFace), or the one an owner asks for
+-- in _nexusFace (the Russian row of the Language settings in another
+-- session). The font object or font each line had is recorded and given back
+-- when the tooltip hides or takes another owner, so every other tooltip (the
+-- game's, another addon's) is drawn as before; the client's font objects are
+-- read, never set. Hooked once, and only in a session that needs a face.
+local tooltipHooked, tooltipBusy = false, false
+local tooltipLines = {}
+
+local function TooltipFaceFor(tip)
+    if type(tip.GetOwner) ~= "function" then return nil end
+    local ok, node = pcall(tip.GetOwner, tip)
+    if not ok then return nil end
+    local asked, owned, depth = nil, false, 0
+    while type(node) == "table" and depth < 24 do
+        if asked == nil and type(node._nexusFace) == "string" then asked = node._nexusFace end
+        local name = type(node.GetName) == "function" and node:GetName() or nil
+        if type(name) == "string" and name:find("^Nexus") then owned = true; break end
+        -- A row of a shared menu list that shows a Nexus menu now (its hover hint).
+        local theme = Nexus.Theme
+        if type(theme) == "table" and type(theme.ShowsNexusMenu) == "function"
+            and theme.ShowsNexusMenu(node) then owned = true; break end
+        if type(node.GetParent) ~= "function" then break end
+        node = node:GetParent()
+        depth = depth + 1
+    end
+    if not owned then return nil end
+    return asked or M.SessionFace()
+end
+
+local function RestoreTooltip()
+    for line, held in pairs(tooltipLines) do
+        HandBack(line, held)
+        tooltipLines[line] = nil
+    end
+end
+
+local function SyncTooltipFace(tip)
+    if tooltipBusy then return end
+    local face = TooltipFaceFor(tip)
+    if not face then RestoreTooltip(); return end
+    local name = type(tip.GetName) == "function" and tip:GetName() or nil
+    local count = type(tip.NumLines) == "function" and tonumber(tip:NumLines()) or 0
+    if type(name) ~= "string" then return end
+    local changed = false
+    for index = 1, count do
+        for _, side in ipairs({"TextLeft", "TextRight"}) do
+            local line = _G[name .. side .. index]
+            if line and type(line.GetFont) == "function" then
+                local file, size, flags = line:GetFont()
+                if size and file ~= face and not tooltipLines[line] then
+                    tooltipLines[line] = {file = file, size = size, flags = flags,
+                        object = type(line.GetFontObject) == "function" and line:GetFontObject() or nil}
+                    line:SetFont(face, size, flags or "")
+                    changed = true
+                end
+            end
+        end
+    end
+    -- The tooltip sized itself for the former face: one more Show sizes it
+    -- for the lines as they are now.
+    if changed then
+        tooltipBusy = true
+        pcall(tip.Show, tip)
+        tooltipBusy = false
+    end
+end
+
+-- Rows Nexus adds to a tooltip another frame owns: the badge and rank rows
+-- ui/Nameplate.lua appends to another player's unit tooltip. That tooltip is
+-- not Nexus's, so the rule above leaves its lines alone, and those rows were
+-- drawn in the client's own font object ("?" for Cyrillic on a client whose
+-- face has none). Each added row (the left string of line `first` and below)
+-- keeps its size and flags and takes the session's face on itself. What it
+-- had is recorded and given back when the tooltip's lines are cleared
+-- (OnTooltipCleared, a ClearLines call, a new owner, a hide) and at the next
+-- unit the tooltip is filled with: before that unit's rows take the face, or,
+-- called without `first`, once the row is no longer among the lines or no
+-- longer shows what Nexus wrote. A later Show does not give it back. No
+-- other row is read or changed, nor any row of another tooltip, and nothing
+-- in a session without a face.
+local addedRows = {}
+
+-- With `shown`, the tooltip's line count, a row that is still among the
+-- lines and still shows what Nexus wrote keeps the face.
+local function RestoreAddedRows(shown)
+    for line, held in pairs(addedRows) do
+        if not (shown and held.index <= shown and line:GetText() == held.text) then
+            addedRows[line] = nil
+            HandBack(line, held)
+        end
+    end
+end
+
+function M.FaceAddedTooltipRows(tip, first)
+    local face = M.SessionFace()
+    if not face or tip ~= GameTooltip or not M.EnsureTooltipFace() then return end
+    local shown = tonumber(tip:NumLines()) or 0
+    -- A fill no hook saw may have left the rows of the last one faced.
+    if not first then return RestoreAddedRows(shown) end
+    RestoreAddedRows()
+    for index = first, shown do
+        local line = _G["GameTooltipTextLeft" .. index]
+        local file, size, flags
+        if line then file, size, flags = line:GetFont() end
+        if size and file ~= face then
+            addedRows[line] = {file = file, size = size, flags = flags, object = line:GetFontObject(),
+                index = index, text = line:GetText()}
+            line:SetFont(face, size, flags or "")
+        end
+    end
+end
+
+-- Menus. A Nexus menu (Options and its submenus, the hubs, Appearance) is
+-- shown by the client in its shared DropDownList<n> frames, whose rows hold
+-- the client's own font objects, so a Russian session showed "?" for their
+-- labels, and every session for the Russian row of the Language submenu.
+-- While a shared list shows a Nexus menu (Theme tells: `owned`), each shown
+-- row whose label needs a face takes, per state, a Nexus-owned copy of the
+-- font object it had (same colour, shadow, alignment and size; the bundled
+-- face): every row in a session with its own face, else only a row whose
+-- label holds Cyrillic letters. A row that is then drawn wider than the
+-- widest one was widens the list and its rows by that difference; the client
+-- sizes the list anew for the next menu it shows. When the list hides, shows
+-- another owner's menu or no longer shows the row, each row gets back the
+-- very font objects it had, unless the client has set others since. The
+-- client's font objects are read, never set; no other menu is touched.
+local menuRows = {}
+
+-- The face a text needs here: the session's, else the Russian one for a text
+-- that holds Cyrillic letters (U+0400-U+047F: lead bytes 208 and 209).
+function M.TextFace(text)
+    local face = M.SessionFace()
+    if face then return face end
+    if type(text) == "string" and text:find("[\208\209][\128-\191]") then return BUNDLED_FACE end
+    return nil
+end
+
+local function RestoreMenuRow(row)
+    local held = menuRows[row]
+    if not held then return end
+    menuRows[row] = nil
+    for _, state in ipairs(BUTTON_STATES) do
+        local swap = held[state]
+        if swap and row["Get" .. state .. "FontObject"](row) == swap.copy then
+            row["Set" .. state .. "FontObject"](row, swap.object)
+        end
+    end
+end
+
+local function RowWidth(row)
+    local label = type(row.GetFontString) == "function" and row:GetFontString() or nil
+    local width = label and type(label.GetStringWidth) == "function" and tonumber(label:GetStringWidth()) or nil
+    return width or 0
+end
+
+function M.SyncMenuFace(list, owned)
+    local name = list and type(list.GetName) == "function" and list:GetName() or nil
+    if type(name) ~= "string" then return 0 end
+    local faced, widestBefore, widestNow, shown = 0, 0, 0, {}
+    local index = 1
+    local row = _G[name .. "Button" .. index]
+    while row do
+        local face = owned and row:IsShown() and M.TextFace(row:GetText()) or nil
+        if not face then
+            RestoreMenuRow(row)
+            if owned and row:IsShown() then
+                local width = RowWidth(row)
+                widestBefore, widestNow = math.max(widestBefore, width), math.max(widestNow, width)
+                shown[#shown + 1] = row
+            end
+        else
+            local before = RowWidth(row)
+            local held = menuRows[row]
+            for _, state in ipairs(BUTTON_STATES) do
+                local object = row["Get" .. state .. "FontObject"](row)
+                local copy = object and SessionCopy(object, face)
+                if copy then
+                    held = held or {}
+                    held[state] = {object = object, copy = copy}
+                    row["Set" .. state .. "FontObject"](row, copy)
+                    faced = faced + 1
+                end
+            end
+            menuRows[row] = held
+            widestBefore, widestNow = math.max(widestBefore, before), math.max(widestNow, RowWidth(row))
+            shown[#shown + 1] = row
+        end
+        index = index + 1
+        row = _G[name .. "Button" .. index]
+    end
+    local grow = widestNow - widestBefore
+    if faced > 0 and grow > 0.5 and grow < 400 then
+        for _, each in ipairs(shown) do each:SetWidth((tonumber(each:GetWidth()) or 0) + grow) end
+        list:SetWidth((tonumber(list:GetWidth()) or 0) + grow)
+        if type(list.maxWidth) == "number" then list.maxWidth = list.maxWidth + grow end
+    end
+    return faced
+end
+
+function M.EnsureTooltipFace()
+    if tooltipHooked then return true end
+    local tip = GameTooltip
+    if not (type(tip) == "table" and type(tip.HookScript) == "function"
+        and type(hooksecurefunc) == "function") then return false end
+    tooltipHooked = true
+    local function Sync(self) pcall(SyncTooltipFace, self) end
+    local function Cleared() pcall(RestoreAddedRows) end
+    local function Released() pcall(RestoreTooltip); Cleared() end
+    -- Post-hooks: a new owner first gives every line its own font back (the
+    -- lines are then filled anew); each Show faces the lines of a Nexus owner.
+    hooksecurefunc(tip, "SetOwner", Released)
+    hooksecurefunc(tip, "Show", Sync)
+    tip:HookScript("OnShow", Sync)
+    tip:HookScript("OnHide", Released)
+    -- The rows of M.FaceAddedTooltipRows go back when the lines are cleared.
+    -- The client's tooltip template declares OnTooltipCleared; no client was
+    -- run here, so the hook is under pcall: a refusal of that script must not
+    -- fail the caller, which sets up the session's fonts.
+    hooksecurefunc(tip, "ClearLines", Cleared)
+    pcall(tip.HookScript, tip, "OnTooltipCleared", Cleared)
+    return true
 end
 
 local function RuntimeFontScale()
@@ -377,7 +767,7 @@ end
 -- shortened a value itself stores the complete text in _nexusFullText, which
 -- the tooltip then shows even when the shortened text fits.
 function M.FullTextTooltip(fontString, parent, anchor)
-    local hit = Nexus.FontSupport.CreateFrame("Frame", nil, parent)
+    local hit = CreateFrame("Frame", nil, parent)
     hit:SetAllPoints(fontString)
     hit:EnableMouse(true)
     hit._nexusText = fontString
@@ -425,32 +815,13 @@ function M.FitToScreen(frame, margin, ceiling)
     return scale
 end
 
--- Measure on an unconstrained copy of the label, so an existing narrow
--- button cannot report the width of its already shortened text.
-function M.ButtonLabelWidth(button)
+-- Button width for its current label: the client's text width when it
+-- reports one, otherwise the conservative character model, plus end caps.
+function M.FitButtonWidth(button, minimum, maximum)
     local text = tostring(button:GetText() or "")
         :gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     local width
-    local label = button.GetFontString and button:GetFontString()
-    if label and label.GetFont and UIParent and type(CreateFrame) == "function" then
-        local path, size, flags = label:GetFont()
-        if path and size then
-            if not M._buttonMeasure then
-                local create = Nexus.FontSupport and Nexus.FontSupport.CreateFrame or CreateFrame
-                M._buttonMeasure = create("Frame", nil, UIParent)
-                M._buttonMeasure:Hide()
-                M._buttonMeasure.text = M._buttonMeasure:CreateFontString(nil, "OVERLAY")
-            end
-            local probe = M._buttonMeasure.text
-            probe:SetFont(path, size, flags or "")
-            probe:SetWidth(0); probe:SetHeight(0)
-            if probe.SetWordWrap then probe:SetWordWrap(false) end
-            probe:SetText(text)
-            width = tonumber(probe:GetStringWidth())
-            if not width or width ~= width or width <= 0 or width == math.huge then width = nil end
-        end
-    end
-    if not width and type(button.GetTextWidth) == "function" then
+    if type(button.GetTextWidth) == "function" then
         local ok, value = pcall(button.GetTextWidth, button)
         value = ok and tonumber(value) or nil
         if value and value > 0 and value < math.huge then width = value end
@@ -459,12 +830,7 @@ function M.ButtonLabelWidth(button)
         local char = M.ConservativeText(RuntimeFontScale())
         width = #(text:gsub("[\128-\191]", "")) * char
     end
-    return width
-end
-
--- Leave room for the native button's end caps on both sides.
-function M.FitButtonWidth(button, minimum, maximum)
-    local width = math.max(tonumber(minimum) or 1, math.ceil(M.ButtonLabelWidth(button) + 24))
+    width = math.max(tonumber(minimum) or 1, math.ceil(width + 24))
     if maximum then width = math.min(maximum, width) end
     button:SetWidth(width)
     return width
@@ -533,12 +899,13 @@ local function PanelKey(spec)
         math.ceil(tonumber(spec.headerTitleH) or 0),
         math.ceil(Measured(spec.lineSmallH)),math.ceil(Measured(spec.planDetailsW)),
         math.ceil(Measured(spec.setupTitleH)),math.ceil(Measured(spec.setupHintH)),
-        math.ceil(Measured(spec.setupButtonW)),
         math.ceil(Measured(spec.completeTitleH)),math.ceil(Measured(spec.completeTextH)),
         math.ceil(Measured(spec.listHeadingH)),
         math.ceil(Measured(spec.headerControlsH)),math.ceil(Measured(spec.planDetailsH)),
         math.ceil(Measured(spec.progressLabelH)),
         math.ceil(Measured(spec.setupHintW)),
+        spec.headerAuto and 1 or 0,math.ceil(Measured(spec.headerAutoH)),
+        spec.setupGuide and 1 or 0,
     }, "|")
 end
 
@@ -862,6 +1229,15 @@ function M.Panel(spec)
     local buildY, buildH = Block(20, spec.headerBuildH)
     Gap(2)
     local wishlistY, wishlistH = Block(20, spec.headerWishlistH)
+    -- The Auto row (the A + B prototype), for a caller that names it
+    -- (spec.headerAuto): the session's Auto state and its Start / Stop
+    -- control, 2 under the Wishlist row and 22 like a header control, or
+    -- what its words or its control's label need where one wraps
+    -- (spec.headerAutoH).
+    if spec.headerAuto then
+        Gap(2)
+        layout.headerAutoY, layout.headerAutoH = Block(22, spec.headerAutoH)
+    end
     Gap(5)
     layout.headerLine, layout.headerTitleH = compact.headerRowH, titleH
     layout.headerBuildY, layout.headerBuildH = buildY, buildH
@@ -1141,9 +1517,15 @@ function M.Panel(spec)
         end)
     end
     if spec.noBuild then
-        -- The hint already explains the next action; omit the duplicate
-        -- large heading and its reserved space in both languages.
-        local top, height
+        -- The setup view's title and hint are as tall as their wrapped text
+        -- measures at the width each has here (spec.setupTitleH,
+        -- spec.setupHintH: Panel.MeasuredLayout; the title's is this row's,
+        -- the hint's is given below), never under the modelled rows they had
+        -- (one large line; two small lines), and the buttons and what
+        -- follows move down by what the text needs.
+        local top, height = Block(0, math.max(large, math.ceil(Measured(spec.setupTitleH))))
+        Add(layout,"setupTitle",inset,top,full,height)
+        Gap(5)
         -- The hint is a block of its own in the panel's middle, not a line
         -- from edge to edge. Its room is the panel less 24 design pixels at
         -- each side (layout.setupHintRoom). Inside that room it is as wide
@@ -1161,7 +1543,14 @@ function M.Panel(spec)
         top, height = Block(0, math.max(small * 2, math.ceil(Measured(spec.setupHintH))))
         Add(layout,"setupHint",(width-hintW)/2,top,hintW,height)
         Gap(5)
-        local buttonWidth = math.min(full, math.max(146, math.ceil(Measured(spec.setupButtonW))))
+        local buttonWidth = math.min(146, full)
+        -- The guided setup's own button (the A + B prototype), first, for a
+        -- caller that names it (spec.setupGuide).
+        if spec.setupGuide then
+            top, height = Block(0, math.max(24, normal + 8))
+            Add(layout,"setupGuide",(width-buttonWidth)/2,top,buttonWidth,height)
+            Gap(5)
+        end
         top, height = Block(0, math.max(24, normal + 8))
         Add(layout,"setupAssign",(width-buttonWidth)/2,top,buttonWidth,height)
         Gap(5)
@@ -1365,11 +1754,16 @@ function M.Panel(spec)
     return Remember(panelCache,panelOrder,key,layout)
 end
 
-local CONTROL_ORDER = {"search","scope","mine","class","qualified","sort"}
-local ACTION_ORDER = {"sync","mode","share"}
+-- The Builds view of Explore: the search and sort beside the Builds /
+-- Records switch, one row of filter chips (only the filters in force, each
+-- removable) ending in the "+" menu of the filters not in force, and the
+-- Sync strip under the list (its text, Show details, Sync Now, the Actions
+-- menu).
+local CONTROL_ORDER = {"search","sort"}
+local STRIP_ORDER = {"details","sync","options"}
+local MENU_BUTTON = {sort=true,options=true}
 local CONTROL_BASE = {
-    search=165,scope=84,mine=84,class=128,qualified=112,sort=126,
-    sync=88,mode=96,share=110,
+    search=165,sort=126,addFilter=28,details=96,sync=88,options=88,
 }
 -- The Build Library status region: rows of its composed text (count, the
 -- latest Share and the current Sync mode) under the conservative text model,
@@ -1409,10 +1803,11 @@ function M.CommunityStatusHeight(rows, scale)
     return math.max(28, rows * StatusLine(scale) + gap)
 end
 
-local function LabelKey(labels)
+local function LabelKey(labels, chips)
     local out = {}
     for _, name in ipairs(CONTROL_ORDER) do out[#out+1] = KeyText(labels[name]) end
-    for _, name in ipairs(ACTION_ORDER) do out[#out+1] = KeyText(labels[name]) end
+    for _, name in ipairs(STRIP_ORDER) do out[#out+1] = KeyText(labels[name]) end
+    for _, label in ipairs(chips) do out[#out+1] = KeyText(label) end
     return table.concat(out,"|")
 end
 
@@ -1421,7 +1816,8 @@ local function CommunityKey(spec)
     return table.concat({Round(spec.width or 1040,1),
         Round(spec.height or 640,1),Round(spec.fontScale or 1,3),
         Round(spec.uiScale or 1,3),tonumber(spec.revision) or 0,
-        LabelKey(labels),"s" .. tostring(tonumber(spec.statusRows) or 0),
+        LabelKey(labels, type(spec.chips) == "table" and spec.chips or {}),
+        "s" .. tostring(tonumber(spec.statusRows) or 0),
         "v" .. tostring(Round(spec.viewportWidth or 0,1)) .. "x"
             .. tostring(Round(spec.viewportHeight or 0,1))},"|")
 end
@@ -1430,28 +1826,43 @@ local function ControlWidth(name, label, scale, available)
     local base = CONTROL_BASE[name] or 80
     local estimated = #tostring(label or "") * 6 * scale + 22
     local maximum = name == "search" and 320 or 240
-    if name == "qualified" then
-        -- A 22 px check box and a gap before its label, sized for the wider
-        -- (7 px per character) text model so the fixed label always fits.
-        estimated = 26 + #tostring(label or "") * 7 * scale
-        maximum = 380
+    if name == "chip" then
+        -- A chip holds its filter's whole label and the remove mark after
+        -- it (two spaces and "x"), under the wider (7 px per character)
+        -- text model, with 10 px before and after.
+        base, maximum = 60, 460
+        estimated = 20 + (#tostring(label or "") + 3) * 7 * scale
+    elseif MENU_BUTTON[name] then
+        -- A menu button keeps 9 px before its label and 22 px for the arrow
+        -- after it (StyleSelectorButton). Under the 6 px model with 22 px of
+        -- padding "Sort: Highest DPS" ended under the arrow; the wider text
+        -- model holds it.
+        estimated = 31 + #tostring(label or "") * 7 * scale
+        if name == "options" then
+            -- Actions is an all-capitals heading, and capitals are wider than
+            -- the 7 px model: 10 px for each character (not byte) of it.
+            local characters = #(tostring(label or ""):gsub("[\128-\191]", ""))
+            estimated = math.max(estimated, 31 + characters * 10 * scale)
+        end
     end
     return math.min(available, math.max(base, math.min(maximum,estimated)))
 end
 
-local function Flow(layout, names, labels, startY, scale, available,
-        prefix, required)
+-- One row of controls from startX (the left margin when absent), wrapped to
+-- the left margin when a control would pass the right one. A name is a
+-- control, or {box name, control kind, label} for a filter chip.
+local function Flow(layout, names, labels, startY, scale, available, startX)
     local left, right, gap = 20, layout.width - 20, math.ceil(6 * scale)
     local height = math.max(22, math.ceil(14 * scale) + 8)
-    local x, y = left, startY
+    local x, y = startX or left, startY
     for _, name in ipairs(names) do
-        local width = ControlWidth(name, labels[name], scale, available)
+        local boxName, kind, label = name, name, labels[name]
+        if type(name) == "table" then boxName, kind, label = name[1], name[2], name[3] end
+        local width = ControlWidth(kind, label, scale, available)
         if x > left and x + width > right then
             x, y = left, y + height + gap
         end
-        local boxName = prefix and (prefix .. name) or name
-        local box = Add(layout,boxName,x,y,width,height,required)
-        if required ~= false then layout.hitboxes[boxName] = box end
+        layout.hitboxes[boxName] = Add(layout,boxName,x,y,width,height)
         x = x + width + gap
     end
     return y + height
@@ -1478,7 +1889,7 @@ function M.Community(spec)
         scale=scale,key=key,pageSize=20,small=small,normal=normal,gap=gap,
     }
     -- The shared workspace header: the title and the tab row are one row at
-    -- the same anchors as Plan's and Records' (M.WorkspaceHeader).
+    -- the same anchors as Plan's (M.WorkspaceHeader).
     local header = M.WorkspaceHeader(width)
     local tb, nb = header.boxes.title, header.boxes.tabs
     Add(layout,"title",tb.x,tb.y,tb.w,tb.h)
@@ -1487,15 +1898,24 @@ function M.Community(spec)
     -- The body below the header (every box from here down) is what scrolls;
     -- the header stays on the window. scrollTop is where the body begins.
     layout.scrollTop = header.bottom + gap
-    local cursor = header.bottom + gap * 2
-    Add(layout,"browseLabel",20,cursor,width-40,small)
-    cursor = cursor + small + math.max(3,math.floor(gap/2))
-    cursor = Flow(layout,CONTROL_ORDER,labels,cursor,scale,width-40,nil,true)
-        + gap
-    Add(layout,"actionLabel",20,cursor,width-40,small)
-    cursor = cursor + small + math.max(3,math.floor(gap/2))
-    cursor = Flow(layout,ACTION_ORDER,labels,cursor,scale,width-40,nil,true)
-        + gap
+    -- The Builds / Records switch stands where the Records view has it; the
+    -- search and the sort follow it on its row.
+    local viewBuilds, viewRecords = header.boxes.viewBuilds, header.boxes.viewRecords
+    layout.hitboxes.viewBuilds = Add(layout,"viewBuilds",
+        viewBuilds.x,viewBuilds.y,viewBuilds.w,viewBuilds.h)
+    layout.hitboxes.viewRecords = Add(layout,"viewRecords",
+        viewRecords.x,viewRecords.y,viewRecords.w,viewRecords.h)
+    local cursor = Flow(layout,CONTROL_ORDER,labels,viewBuilds.y,scale,width-40,
+        viewRecords.x + viewRecords.w + gap * 2) + gap
+    -- The filters in force, each a chip, then the "+" menu of the others.
+    local chips = type(spec.chips) == "table" and spec.chips or {}
+    local filterRow = {}
+    for index, label in ipairs(chips) do
+        filterRow[index] = {"chip" .. index, "chip", label}
+    end
+    filterRow[#filterRow+1] = "addFilter"
+    local controlHeight = math.max(22, math.ceil(14 * scale) + 8)
+    cursor = Flow(layout,filterRow,labels,cursor,scale,width-40) + gap
     layout.controlsBottom = cursor
 
     local metaHeight = math.max(20,normal+6)
@@ -1518,8 +1938,30 @@ function M.Community(spec)
     -- The detail keeps its heading, a two-row action footer and at least
     -- three lines of its scrolled body; the list needs less.
     local minimumBody = math.max(150,math.ceil(133 * scale))
-    -- Without a measured row count the original two-row reserve stands; with
-    -- one, the status holds every measured row (up to STATUS_MAX_ROWS).
+    -- The Sync strip under the body: its buttons at the right, its text in
+    -- the rest; where that rest is under half the strip, the text takes the
+    -- whole width and the buttons the row under it. Without a measured row
+    -- count the original two-row reserve stands; with one, the text holds
+    -- every measured row (up to STATUS_MAX_ROWS).
+    local stripWidths, stripButtons = {}, 0
+    for _, name in ipairs(STRIP_ORDER) do
+        stripWidths[name] = ControlWidth(name, labels[name], scale, width-40)
+        stripButtons = stripButtons + stripWidths[name] + gap
+    end
+    local statusWidth = width - 40 - stripButtons
+    local stripStacked = statusWidth < (width - 40) / 2
+    -- Stacked, the buttons flow from the left margin and wrap like the
+    -- control rows (Flow); stripRows is how many rows that takes.
+    local stripRows, stripX = 1, 0
+    if stripStacked then
+        statusWidth = width - 40
+        for _, name in ipairs(STRIP_ORDER) do
+            if stripX > 0 and stripX + stripWidths[name] > width - 40 then
+                stripRows, stripX = stripRows + 1, 0
+            end
+            stripX = stripX + stripWidths[name] + gap
+        end
+    end
     local statusHeight = math.max(28, small * 2 + gap)
     local measuredRows = tonumber(spec.statusRows)
     if measuredRows then
@@ -1527,12 +1969,14 @@ function M.Community(spec)
     end
     layout.statusRows = measuredRows or nil
     layout.statusLine = StatusLine(scale)
-    Add(layout,"status",20,cursor,width-40,statusHeight)
-    cursor = cursor + statusHeight + gap
+    local stripHeight = stripStacked
+        and statusHeight + stripRows * (gap + controlHeight)
+        or math.max(statusHeight, controlHeight)
 
     local bodyTop = cursor
-    local height = math.max(requestedHeight, bodyTop + minimumBody + 20)
-    local bodyHeight = height - bodyTop - 20
+    local height = math.max(requestedHeight,
+        bodyTop + minimumBody + gap + stripHeight + 20)
+    local bodyHeight = height - bodyTop - gap - stripHeight - 20
     local bodyGap = math.max(16,math.ceil(20 * scale))
     local bodyWidth = width - 40
     local listWidth = math.floor((bodyWidth-bodyGap)*0.48)
@@ -1544,8 +1988,29 @@ function M.Community(spec)
     end
     Add(layout,"list",20,bodyTop,listWidth,bodyHeight)
     Add(layout,"detail",20+listWidth+bodyGap,bodyTop,detailWidth,bodyHeight)
-    Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,
-        math.min(bodyHeight-gap*2,small*5),false)
+    -- Eight lines: the empty list that names the DPS-records requirement
+    -- says that requirement's own explanation too (CommunityRenderer's empty
+    -- state). The empty library's way out (Sync Now) is under the text.
+    local emptyHeight = math.max(small,
+        math.min(bodyHeight - gap * 3 - controlHeight, small * 8))
+    Add(layout,"emptyState",30,bodyTop+gap,listWidth-20,emptyHeight,false)
+    local actionWidth = math.min(listWidth-20, math.max(120, math.ceil(170 * scale)))
+    Add(layout,"emptyAction",30 + math.floor((listWidth-20-actionWidth)/2),
+        bodyTop+gap+emptyHeight+gap,actionWidth,controlHeight,false)
+    local stripY = bodyTop + bodyHeight + gap
+    Add(layout,"status",20,stripY,statusWidth,statusHeight)
+    if stripStacked then
+        Flow(layout,STRIP_ORDER,labels,stripY + statusHeight + gap,scale,width-40)
+    else
+        stripX = width - 20
+        for index = #STRIP_ORDER, 1, -1 do
+            local name = STRIP_ORDER[index]
+            stripX = stripX - stripWidths[name]
+            layout.hitboxes[name] = Add(layout,name,stripX,stripY,
+                stripWidths[name],controlHeight)
+            stripX = stripX - gap
+        end
+    end
     layout.height = height
     -- The window shown on screen (see COMMUNITY_VIEWPORT_MARGIN): the whole
     -- layout while it fits the UI height less the margin, otherwise that
@@ -1583,20 +2048,21 @@ function M.Community(spec)
     return Remember(communityCache,communityOrder,key,layout)
 end
 
--- The header Plan, Explore and Records share (FullUIWorkspaces.ApplyHeader):
--- the three workspace tabs, Plan / Explore / Records, then Help, in one row
--- from the window's top-left; the title after Help; Reference at the top
--- right, left of the close button. Every place is measured from the top-left
--- corner (Reference from the top-right), never centred in the window, so the
--- tabs and the title keep one place in each workspace at any window width,
--- and the window's top-left is what navigation carries across. The buttons
--- keep their template height; a title longer than its room stays one line.
+-- The header Plan and Explore share (FullUIWorkspaces.ApplyHeader): the two
+-- workspace tabs, Plan / Explore, then Help, in one row from the window's
+-- top-left; the title after Help; Reference at the top right, left of the
+-- close button. Explore's two views, Builds and Records, have one switch
+-- under the tabs (viewBuilds, viewRecords: FullUIWorkspaces.BindViews).
+-- Every place is measured from the top-left corner (Reference from the
+-- top-right), never centred in the window, so the tabs, the switch and the
+-- title keep one place in each window at any window width, and the window's
+-- top-left is what navigation carries across. The buttons keep their
+-- template height; a title longer than its room stays one line.
 M.WORKSPACE_WIDTH = 1040
-local WORKSPACE_TABS = {"plan","builds","records"}
-function M.WorkspaceHeader(width, helpWidth)
+local WORKSPACE_TABS = {"plan","builds"}
+function M.WorkspaceHeader(width)
     width = math.max(640, math.floor(tonumber(width) or M.WORKSPACE_WIDTH))
     local top, left, height, gap, tabW, helpW, referenceW = 12, 18, 22, 4, 96, 56, 84
-    helpW = math.max(helpW, math.ceil(tonumber(helpWidth) or 0))
     local boxes, x = {}, left
     for _, key in ipairs(WORKSPACE_TABS) do
         boxes[key] = Box(x, top, tabW, height)
@@ -1605,6 +2071,9 @@ function M.WorkspaceHeader(width, helpWidth)
     boxes.help = Box(x, top, helpW, height)
     x = x + helpW
     boxes.tabs = Box(left, top, x - left, height)
+    local viewTop = top + height + 16
+    boxes.viewBuilds = Box(left, viewTop, tabW, height)
+    boxes.viewRecords = Box(left + tabW + gap, viewTop, tabW, height)
     boxes.reference = Box(width - 40 - referenceW, top, referenceW, height)
     local titleX = x + 16
     boxes.title = Box(titleX, top + 2, math.max(1, boxes.reference.x - 12 - titleX), 18)

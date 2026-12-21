@@ -53,12 +53,6 @@ local function DeepCopy(value, seen)
     return out
 end
 
-local function Count(source)
-    local n = 0
-    for _ in pairs(type(source) == "table" and source or {}) do n = n + 1 end
-    return n
-end
-
 local function Part(value)
     local kind = type(value)
     local text = tostring(value == nil and "" or value)
@@ -123,9 +117,42 @@ local function NormalizeBuildFilters(filters)
         search=search, classFilter=classFilter, scope=scope,
         sortMode=sortMode, player=player, ownerKey=ownerKey,
         currentClassOnly=currentClassOnly,currentClass=currentClass,
-        qualifiedOnly=filters.qualifiedOnly ~= false,
+        qualifiedOnly=filters.qualifiedOnly == true,
+        -- The recent list is a choice of the caller (the Library window asks
+        -- for it); every other reader keeps the whole list. Mine and a search
+        -- always read the whole list: own builds are all shown, and a search
+        -- reaches the older builds too.
+        recentOnly=filters.recentOnly == true and scope == "all"
+            and search == "",
         page=page,pageSize=20,
     }
+end
+
+-- The recent list (display only; nothing is stored, removed or sent): the
+-- player's own builds, the builds shared or updated within RECENT_WINDOW, and
+-- for each class the OLDER_RANKED_PER_CLASS best ranked older builds, each
+-- row once. "Updated" is the author's own stamp of the build (lastModified,
+-- else postedAt), the value the "recent" order already reads; a stamp more
+-- than RECENT_FUTURE after this client's clock is not evidence of a recent
+-- share and counts as older. "Ranked" is the list's own DPS value above
+-- zero (the records this client has for the build, as the DPS sort reads
+-- them), in that sort's order.
+local RECENT_WINDOW = 30 * 86400
+local RECENT_FUTURE = 86400
+local OLDER_RANKED_PER_CLASS = 10
+local RANKED_ORDER = {sortMode="dps"}
+-- A published recent list is current until its first row changes age: then
+-- the epoch moves once, the cache key with it, and the next reader projects
+-- again. Only a reader asks, so nothing here runs while no view is open.
+local recentEpoch, recentAgeDue = 0, nil
+local function Clock()
+    return type(time) == "function" and tonumber(time()) or 0
+end
+local function RecentEpoch()
+    if recentAgeDue and Clock() >= recentAgeDue then
+        recentEpoch, recentAgeDue = recentEpoch + 1, nil
+    end
+    return recentEpoch
 end
 
 local function NormalizeLeaderboardFilters(category, filters)
@@ -153,6 +180,7 @@ local function BuildKey(filters)
         filters.player, filters.ownerKey,
         filters.currentClassOnly,filters.currentClass,filters.qualifiedOnly,
         savedRelationGeneration,
+        filters.recentOnly and RecentEpoch() or "all",
     })
 end
 
@@ -373,14 +401,6 @@ local function RecordKey(row)
         .. "|" .. TypedIdentity(row and (row.fingerprint or row.buildId))
 end
 
-local function CombinedRecordKey(row)
-    if type(row) ~= "table" or type(row.fingerprint) ~= "string"
-        or row.fingerprint == "" then return nil end
-    local ownerKey = Identity.VerifiedOwnerKey(row)
-    if not ownerKey then return nil end
-    return ownerKey .. "|" .. TypedIdentity(row.fingerprint)
-end
-
 local function CommonTypedIdentity(left, right)
     return left ~= nil and right ~= nil and type(left) == type(right)
         and tostring(left) == tostring(right) and left or nil
@@ -581,22 +601,6 @@ local function LeaderboardBefore(left, right, combined, countComparison)
         < tostring(right.publicIdentityKey or "")
 end
 
-local function InsertOrdered(rows, row, before, limit, countComparison)
-    local position = #rows + 1
-    for index = 1, #rows do
-        if before(row, rows[index], countComparison) then
-            position = index
-            break
-        end
-    end
-    if limit and position > limit then return false end
-    local last = limit and math.min(#rows + 1, limit) or (#rows + 1)
-    for index = last, position + 1, -1 do rows[index] = rows[index - 1] end
-    rows[position] = row
-    if limit and #rows > limit then rows[#rows] = nil end
-    return true
-end
-
 -- The job consumes BuildCatalog rows through the generation-bound summary
 -- cursor. An older injected/test catalog facade without that cursor is read
 -- once through its bounded Summaries/All reader and then consumed row by row
@@ -637,6 +641,8 @@ local function NewBuildJob(filters, key)
         key=key,filters=filters,state="catalog",eligibility={},
         rows={},summary=summary,
         presentation=Identity.NewPublicPresentation("author"),
+        recent=filters.recentOnly
+            and {now=Clock(),matched=0,kept={},ranked={}} or nil,
     }
     if dps and type(dps.BeginCommunityEligibilityCursor) == "function"
         and type(dps.CommunityEligibilityCursorNext) == "function"
@@ -672,7 +678,42 @@ local function NewBuildJob(filters, key)
     return job
 end
 
+-- Filter and search reuse (measured 2026-12-05 against the same job restarted
+-- from acquisition on every class pick and typed character: 811,252 calls and
+-- 22 frames against 21,167 and 8 at 100 records, offline). The ranked, unprepared source of the shown
+-- category, the rows of the last publication from it (the shown rows, which
+-- the window holds anyway) and, per source row, the few values the class
+-- filter and the search read, kept only while the
+-- Leaderboard window is open and the represented data and the viewer are
+-- unchanged. A class or search change then reads and orders nothing again
+-- and prepares only the rows it shows that are not already shown.
+local leaderboardSource = {}
+local function LeaderboardSourceKey(filters)
+    local revisions = Nexus and Nexus.Revisions or {}
+    return CacheKey({
+        Revision(revisions.BUILD_LIBRARY_CHANGED),
+        Revision(revisions.DPS_CHANGED),
+        filters.category, filters.player, filters.ownerKey,
+        filters.currentClass,
+    })
+end
+local function KeepLeaderboardSource(job)
+    leaderboardSource = {key=LeaderboardSourceKey(job.filters),
+        source=job.source, prepared={}, facts={}}
+    job.shown, job.prepared = leaderboardSource.prepared, {}
+    job.facts = leaderboardSource.facts
+end
+
 local function NewLeaderboardJob(filters, key)
+    if leaderboardSource.key == LeaderboardSourceKey(filters) then
+        return {
+            key=key,filters=filters,state="rank",
+            source=leaderboardSource.source,sourceIndex=1,
+            shown=leaderboardSource.prepared,prepared={},
+            facts=leaderboardSource.facts,rows={},rowByKey={},
+        }
+    end
+    leaderboardSource = {}
     local dps = Nexus and Nexus.DpsCapture
     if not (dps and type(dps.BeginDpsBoardCursor) == "function"
         and type(dps.DpsBoardCursorNext) == "function"
@@ -700,6 +741,7 @@ end
 local function Publish(kind, job, summary)
     caches[kind].key = job.key
     if kind == "builds" then
+        recentAgeDue = job.recent and job.recent.ageDue or nil
         caches[kind].allRows = job.rows
         caches[kind].rows = nil
         -- A retained job publishes outside any reader call. The publication is
@@ -715,6 +757,63 @@ local function Publish(kind, job, summary)
     workStats.publications = workStats.publications + 1
     counters[kind].rebuilds = counters[kind].rebuilds + 1
     return true
+end
+
+local function KeepBuildRow(job, build, unit)
+    job.rows[#job.rows + 1] = build
+    workStats.copies = workStats.copies + 1
+    unit.copies = (unit.copies or 0) + 1
+end
+
+-- One matched row of the recent list: kept now (own or recent), or offered to
+-- its class's ranked older rows, which hold at most OLDER_RANKED_PER_CLASS in
+-- the DPS order (at most that many comparisons a row). An own older row is
+-- kept and still takes its ranked place, so the union shows it once.
+local function OfferRecentRow(job, build, own, unit, countComparison)
+    local recent = job.recent
+    recent.matched = recent.matched + 1
+    local stamp = tonumber(build.lastModified) or tonumber(build.postedAt) or 0
+    local age = recent.now - stamp
+    if age < -RECENT_FUTURE then
+        recent.ageDue = math.min(recent.ageDue or math.huge,
+            stamp - RECENT_FUTURE)
+    elseif age <= RECENT_WINDOW then
+        recent.ageDue = math.min(recent.ageDue or math.huge,
+            stamp + RECENT_WINDOW + 1)
+        return KeepBuildRow(job, build, unit)
+    end
+    if own then
+        recent.kept[build] = true
+        KeepBuildRow(job, build, unit)
+    end
+    if build._nexusDps.best <= 0 then return end
+    local class = NormalizeClass(build.class) or "UNKNOWN"
+    local ranked = recent.ranked[class]
+    if not ranked then
+        ranked = {}
+        recent.ranked[class] = ranked
+    end
+    local place = #ranked + 1
+    while place > 1
+        and BuildBefore(build, ranked[place - 1], RANKED_ORDER, countComparison) do
+        place = place - 1
+    end
+    if place > OLDER_RANKED_PER_CLASS then return end
+    table.insert(ranked, place, build)
+    ranked[OLDER_RANKED_PER_CLASS + 1] = nil
+end
+
+-- The ranked older rows join the kept ones (at most ten rows for each of the
+-- ten classes and the unknown one), and the summary says how many matched
+-- rows the recent list leaves out.
+local function CloseRecentRows(job, unit)
+    local recent = job.recent
+    for _, ranked in pairs(recent.ranked) do
+        for _, build in ipairs(ranked) do
+            if not recent.kept[build] then KeepBuildRow(job, build, unit) end
+        end
+    end
+    job.summary.olderHiddenCount = recent.matched - #job.rows
 end
 
 local function PumpBuildJob(job, unit)
@@ -756,6 +855,7 @@ local function PumpBuildJob(job, unit)
             sourceRows = sourceRows + 1
             if err then return nil, err end
             if done then
+                if job.recent then CloseRecentRows(job, unit) end
                 job.summary.filtered = #job.rows
                 job.summary.qualifyingCount = job.summary.qualifying
                 job.summary.resultCount = #job.rows
@@ -826,7 +926,11 @@ local function PumpBuildJob(job, unit)
                     summary.filterMatchedCount = summary.filterMatchedCount + 1
                     if eligible then summary.qualifying = summary.qualifying + 1 end
                 end
-                if matched and (eligible or not filters.qualifiedOnly) then
+                -- Mine lists the player's own Saved Builds and listings whatever
+                -- the DPS-records requirement says: that requirement narrows
+                -- other players' builds, and with it Mine was empty until both
+                -- records existed (the box is not shown under Mine).
+                if matched and (eligible or not filters.qualifiedOnly or filters.scope == "mine") then
                     build._nexusDps = {
                         dummy=dummy,lk=lk,best=math.max(dummy,lk),
                         average=dpsCount > 0 and (dummy+lk)/dpsCount or 0,
@@ -837,9 +941,11 @@ local function PumpBuildJob(job, unit)
                         or dummy <= 0 and lk <= 0 and "missing both"
                         or dummy <= 0 and "missing Dummy" or "missing Lich King"
                     build._nexusBestDps = build._nexusDps.best
-                    job.rows[#job.rows + 1] = build
-                    workStats.copies = workStats.copies + 1
-                    unit.copies = (unit.copies or 0) + 1
+                    if job.recent then
+                        OfferRecentRow(job, build, own, unit, CountComparison)
+                    else
+                        KeepBuildRow(job, build, unit)
+                    end
                 end
             elseif type(build) == "table" then
                 job.summary.pending = job.summary.pending + 1
@@ -1225,6 +1331,7 @@ end
 local function BeginLeaderboardOrder(job, source)
     if #source <= 1 then
         job.state, job.source, job.sourceIndex = "rank", source, 1
+        KeepLeaderboardSource(job)
         return
     end
     job.state, job.sortWidth, job.sortLeft = "order", 1, 1
@@ -1288,6 +1395,7 @@ local function PumpLeaderboardJob(job, unit)
                         job.state, job.source, job.sourceIndex =
                             "rank", job.sortSource, 1
                         job.sortSource, job.sortTarget = nil, nil
+                        KeepLeaderboardSource(job)
                         break
                     end
                 else
@@ -1331,33 +1439,57 @@ local function PumpLeaderboardJob(job, unit)
         -- The source is in rank order: the first rows that pass the filters
         -- are the displayed ones, so preparation stops at the display limit.
         local combined = job.filters.category == "combined"
-        while sourceRows < MAX_SOURCE_PER_PUMP
-            and job.sourceIndex <= #job.source
-            and #job.rows < LEADERBOARD_DISPLAY_LIMIT do
-            local raw = job.source[job.sourceIndex]
-            job.sourceIndex = job.sourceIndex + 1
-            sourceRows = sourceRows + 1
+        local function Prepared(raw)
             local row = raw
             if combined then
                 row = CombinedRow(raw.dummy, raw.lk)
                 workStats.joins = workStats.joins + 1
                 unit.joins = (unit.joins or 0) + 1
             end
-            if row then
-                local copied = PrepareLeaderboardRow(row, job.filters)
-                workStats.copies = workStats.copies + 1
-                unit.copies = (unit.copies or 0) + 1
-                if copied.ordinaryComplete == true
-                    and LeaderboardRowMatches(copied, job.filters) then
-                    job.rows[#job.rows + 1] = copied
-                    job.rowByKey[RecordKey(copied)] = copied
+            workStats.copies = workStats.copies + 1
+            unit.copies = (unit.copies or 0) + 1
+            return PrepareLeaderboardRow(row, job.filters)
+        end
+        while sourceRows < MAX_SOURCE_PER_PUMP
+            and job.sourceIndex <= #job.source
+            and #job.rows < LEADERBOARD_DISPLAY_LIMIT do
+            local raw = job.source[job.sourceIndex]
+            job.sourceIndex = job.sourceIndex + 1
+            sourceRows = sourceRows + 1
+            local copied = job.shown and job.shown[raw]
+            -- What LeaderboardRowMatches reads of a prepared row: completeness,
+            -- class, player, and the build's title and author. Kept in step with
+            -- that function (leaderboard_filter_reuse R4 searches by each).
+            local fact = copied or job.facts and job.facts[raw]
+            if not fact then
+                copied = Prepared(raw)
+                fact = copied
+                if job.facts then
+                    local build = type(copied.build) == "table"
+                        and copied.build or {}
+                    job.facts[raw] = {
+                        ordinaryComplete=copied.ordinaryComplete,
+                        resolvedClass=copied.resolvedClass,
+                        player=copied.player,
+                        build={title=build.title,author=build.author},
+                    }
                 end
+            end
+            if fact.ordinaryComplete == true
+                and LeaderboardRowMatches(fact, job.filters) then
+                copied = copied or Prepared(raw)
+                job.rows[#job.rows + 1] = copied
+                job.rowByKey[RecordKey(copied)] = copied
+                if job.prepared then job.prepared[raw] = copied end
             end
         end
         if job.sourceIndex > #job.source
             or #job.rows >= LEADERBOARD_DISPLAY_LIMIT then
             unit.sourceRows, unit.comparisons, unit.sortMoves =
                 sourceRows, comparisons, sortMoves
+            if job.prepared and leaderboardSource.source == job.source then
+                leaderboardSource.prepared = job.prepared
+            end
             return Publish("leaderboard", job,
                 {filtered=#job.rows,category=job.filters.category,
                     rowByKey=job.rowByKey})
@@ -1528,7 +1660,7 @@ function Projections.ExplainBuild(id, filters)
             return "current class filter"
         end
     end
-    if normalized.qualifiedOnly then
+    if normalized.qualifiedOnly and normalized.scope ~= "mine" then
         local dpsOwner = Nexus and Nexus.DpsCapture
         local ok, dps = false, nil
         local lookupId = relation and relation.buildId or build.id
@@ -1581,6 +1713,16 @@ function Projections.ExplainBuild(id, filters)
                 return "included on current page"
             end
         end
+        if normalized.recentOnly then
+            -- A selected-build lookup over the published rows: a row on
+            -- another page is told from one the recent list leaves out.
+            for _, row in ipairs(caches.builds.allRows) do
+                if TypedIdentity(row.id) == TypedIdentity(id) then
+                    return "outside current page"
+                end
+            end
+            return "older build: not in the recent list"
+        end
         return "outside current page"
     end
     return "projection pending"
@@ -1628,7 +1770,20 @@ function Projections.LeaderboardCurrent(category, filters)
         and caches.leaderboard.key == LeaderboardKey(normalized)
 end
 
+-- The Leaderboard window calls this as it hides: nothing kept for filter and
+-- search changes outlives the open window. A pending job goes with it, in
+-- whatever stage: only the open window pumps it, so a job left reading,
+-- pairing or ordering would hold the rows it had read (up to 11.5 MB at 400
+-- worst-case records, measured) until the next open. The next request starts
+-- again from acquisition and publishes the same rows.
+function Projections.ReleaseLeaderboardSource()
+    CancelJob("leaderboard")
+    leaderboardSource = {}
+end
+
 function Projections.Reset()
+    leaderboardSource = {}
+    recentAgeDue = nil
     caches = {builds={}, leaderboard={}}
     jobs = {builds=nil,leaderboard=nil}
     workStats = {

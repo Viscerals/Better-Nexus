@@ -15,7 +15,7 @@ local function Delete(sender,stamp)
 end
 local function Intact(why)
  local row=C.Get(id)
- assert(row and row.lastModified==revision and row.description==source.description and row.echoes[1].stacks==3,why)
+ assert(row and row.lastModified==revision and row.description==source.description and row.echoes[1].stacks==31,why)
  assert(C.TombstoneState(id).state=='NONE',why..' (no reservation)')
 end
 local malformed,storage=B.e.Nexus.Sync.Stats().malformedRejected,B.e.Nexus.Sync.Stats().storageRejected

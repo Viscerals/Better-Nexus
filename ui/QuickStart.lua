@@ -1,6 +1,7 @@
 -- Nexus: ui/QuickStart.lua
--- First-launch setup. Presents the three real entry paths without trapping
--- new users in a large tutorial window.
+-- First-launch setup (design A): one action, Set up Nexus (the guided
+-- setup), and Close. The other windows are not listed here; they stay on the
+-- Nexus panel's menus and in Help.
 
 Nexus = Nexus or {}
 local M = {}
@@ -48,7 +49,7 @@ local function NormalTitle() return T("setup.title.welcome", "Welcome to Nexus")
 local function NormalHint()
     return T("setup.note.reopen_help", "Reopen Help any time with /nexus help. Automation and Orb spending require separate explicit controls.")
 end
-local function SetupTitle() return T("setup.title.information_only", "Nexus setup (information only)") end
+local function SetupTitle() return T("setup.title.information_only", "Nexus setup") end
 local function SetupHint()
     return T("setup.note.information_only", "Information only: this guide saves nothing and never turns Auto ON.")
 end
@@ -70,33 +71,32 @@ local function SyncNote(f)
         or mode and type(display) == "function" and display(mode) or nil
     f.sync:SetText(text and TF("setup.body.sync_reference", function() return {sync = tostring(text)} end,
         text .. " Reference: Sharing lists what is sent.") or "")
-    if M.LayoutWelcome then M.LayoutWelcome(f) end
     return f
 end
 
--- Help on the setup surfaces is the guided setup coach at its current step
--- (design/current "Nexus Setup Alternative": Help and Setup open the coach,
--- Reference on request), through Help's own guarded route as the Options
--- menu and /nexus help take it. While an Auto warning waits for its answer
--- the coach does not open and Help.OpenGuide says why; nothing else opens
--- (Reference stays the player's own separate choice), and the reason is
--- returned so the caller can keep it in view for a retry. Returns true only
--- when the coach opened, else false and the reason. Opening it assigns,
--- saves, sends, spends and changes Auto nothing.
-local function OpenHelpCoach()
-    local help = Nexus.Help
-    if type(help) == "table" and type(help.OpenGuide) == "function" then
-        local opened, why = help.OpenGuide()
-        if opened == true then return true end
-        return false, why
-    end
+-- Set up Nexus: the guided setup coach on its setup route
+-- (GuidedSetupUI.ShowSetup, as the panel's Set up Nexus). While an Auto
+-- warning waits for its answer the coach does not open and says why; nothing
+-- else opens. A coach on no route yet, or on the look-around route, shows
+-- its Welcome with the setup route chosen; a setup already under way resumes
+-- at its step. Continue stays the player's click.
+-- The guide keeps that route as its place (its own saved record, as a click
+-- on the route at Welcome does); nothing is marked done, assigned, sent or
+-- spent, and Auto is not changed. A coach that does not open says why in
+-- Help's words. Returns true only when it opened.
+local function OpenSetupCoach()
     local ui = Nexus.GuidedSetupUI
-    if not (type(ui) == "table" and type(ui.Show) == "function") then return false end
-    local opened, why = ui.Show()
+    if not (type(ui) == "table" and type(ui.ShowSetup) == "function") then
+        print("|cffffd200Nexus:|r " .. T("help.error.guide_unavailable", "Guided setup is not available."))
+        return false
+    end
+    local opened, why = ui.ShowSetup()
     if opened == true then return true end
-    return false, why
+    print("|cffffd200Nexus:|r " .. (why == "warning-open"
+        and T("help.error.guide_warning_open", "Guided setup did not open. Answer the open warning, then open Guided setup again.")
+        or T("help.error.guide_unavailable_now", "Guided setup is not available right now.")))
+    return false
 end
-M.OpenHelpCoach = OpenHelpCoach
 
 -- The optional long manual (ui/Help.lua pages, also /nexus reference), from
 -- its first page. Read only; its own buttons only navigate.
@@ -148,30 +148,6 @@ function M.Settled()
     return recordAttempts >= MAX_RECORD_ATTEMPTS
 end
 
--- The informational replay's routes wait for local start-up as Help's own
--- routes do (ui/Help.lua H.OpenAssignment/H.OpenEditor): the same rule and
--- the same words, said before any window is closed. Returns false after
--- saying why; the replay then stays open.
-local function ReplayRouteReady(kind)
-    local ready = false
-    if type(Nexus.StartupStatus) == "function" then
-        local ok, s = pcall(Nexus.StartupStatus)
-        ready = ok and type(s) == "table" and s.coreReady == true
-    end
-    if not ready then
-        print("|cffffd200Nexus:|r " .. (kind == "assign"
-            and T("help.error.assign_after_startup", "Assign Wishlist opens after start-up finishes (see the loading panel). Nothing was opened or assigned.")
-            or T("help.error.editor_after_startup", "The Wishlist Editor opens after start-up finishes (see the loading panel). Nothing was opened.")))
-        return false
-    end
-    local journal = Nexus.JournalTab
-    if kind == "assign" and journal and type(journal.CanOpenBuilds) == "function" and not journal.CanOpenBuilds() then
-        print("|cffffd200Nexus:|r " .. T("help.error.progression_button_missing", "The game's Character Progression button was not found. Nothing was opened or assigned."))
-        return false
-    end
-    return true
-end
-
 local function CloseOtherSetupWindows()
     local names = { "NexusCommunityBuildsFrame", "NexusLeaderboardFrame", "NexusEditorFrame", "NexusLogViewer", "NexusChangelogPopup" }
     for i = 1, #names do
@@ -183,7 +159,7 @@ end
 local retryFrame
 local function StartRecordRetry()
     if M.Settled() or retryFrame then return end
-    retryFrame = Nexus.FontSupport.CreateFrame("Frame")
+    retryFrame = CreateFrame("Frame")
     local elapsed = 0
     retryFrame:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + (tonumber(dt) or 0)
@@ -197,8 +173,8 @@ local function StartRecordRetry()
     end)
 end
 
--- The first-use dismissal: the first-time Welcome's Close, Escape or entry
--- buttons, or the first-use guided setup coach's Close or Escape (see
+-- The first-use dismissal: the first-time Welcome's Close, Escape or Set up
+-- Nexus, or the first-use guided setup coach's Close or Escape (see
 -- ShowFirstUseCoach below). One durable policy for both: recorded only through
 -- CanRecordSeen, otherwise retried within its bound and said once. Truthful
 -- about a dismissal that is not saved (yet): nothing is claimed complete, and
@@ -225,7 +201,7 @@ end
 
 local function Finish()
     -- The informational replay is not the first-time window: closing it or
-    -- following one of its buttons records nothing and dismisses nothing.
+    -- following Set up Nexus records nothing and dismisses nothing.
     if frame and frame._informational then
         frame._informational = nil
         frame:Hide()
@@ -245,9 +221,8 @@ end
 -- scale as LayoutMetrics' status line (26 px at scale 2). Close is never
 -- below the original 74x24. The window stays 420 px unless a wider Close
 -- needs room to keep its original 8 px gap from the 290 px hint
--- (x 24..314). Hint, Sync, body and other buttons keep their sizes. The controls on
--- the right (Import, Leaderboard, Orbs and Close) are anchored to the right
--- edge, directly or through Import, so they follow a widened right edge; the
+-- (x 24..314). Hint, Sync, body and Set up Nexus keep their sizes. Close is
+-- anchored to the right edge, so it follows a widened right edge; the
 -- centred title and subtitle stay centred. This is an
 -- offline model only; native NOT_RUN.
 local CLOSE_W, CLOSE_H, WELCOME_W, HINT_RIGHT, CLOSE_GAP, CLOSE_EDGE = 74, 24, 420, 314, 8, 24
@@ -284,68 +259,48 @@ local function FitClose(f)
     f:SetWidth(math.max(WELCOME_W, HINT_RIGHT + CLOSE_GAP + width + CLOSE_EDGE))
 end
 
--- The welcome/replay window shares one measured layout in every language.
--- Keep the English window width; longer action labels wrap inside buttons.
-function M.LayoutWelcome(f)
-    local metrics = Nexus.LayoutMetrics
-    if not (f and f.actionRows and f.guide and f.close and metrics
-        and metrics.FitButtonWidth and metrics.WrapHeight) then return end
-    local gap, edge = 22, 24
-    local closeW = metrics.FitButtonWidth(f.close, CLOSE_W)
-    local width = WELCOME_W
-    local full = width - 2 * edge
-    local column = (full - gap) / 2
-    f:SetWidth(width)
-    f:SetClampedToScreen(true)
-    local y = 16
-    local function TextBlock(label, minimum, after)
-        label:ClearAllPoints()
-        label:SetPoint("TOPLEFT", f, "TOPLEFT", edge, -y)
-        label:SetJustifyV("TOP")
-        local height = metrics.WrapHeight(label, full, minimum)
-        y = y + height + after
+-- A translated session: each text takes the height its words need in the
+-- session's language and font (LayoutMetrics.WrapHeight: the client's
+-- wrapped height at a fixed width), never less than the English design, and
+-- what lies below follows: the body under the subtitle, Set up Nexus under
+-- the body, the Sync line under it, and the window's height. At a 16 px
+-- replacement font English needs 1 subtitle, 6 body, 4 Sync and 3 hint
+-- lines, which the design holds; a translation needs up to 2, 8, 6 and 4.
+-- Growth stops at the tallest window the smallest UI (768 px high) shows at
+-- this window's offset; a text that needs more keeps the box it reached.
+-- Measured again on every presentation, after its texts are set. An English
+-- session, and one without LayoutMetrics, keeps the design as it is
+-- (tests/prototype/quickstart_layout_fit.lua pins it at every text model).
+-- An offline model only; native NOT_RUN.
+local TEXT_W, HINT_W, SUBTITLE_TOP, WELCOME_H, MAX_H = 372, 290, 37, 368, 658
+local function FitTexts(f)
+    local metrics, seam = Nexus.LayoutMetrics, Nexus.Localization
+    if not (type(metrics) == "table" and type(metrics.WrapHeight) == "function"
+        and type(seam) == "table" and type(seam.ActiveLanguage) == "function"
+        and (seam.ActiveLanguage()) ~= "enUS") then
+        return f
     end
-    local function ButtonHeight(button, w, minimum)
-        button:SetWidth(w)
-        local label = button:GetFontString()
-        label:ClearAllPoints()
-        label:SetPoint("CENTER", button, "CENTER", 0, 0)
-        label:SetJustifyH("CENTER")
-        label:SetJustifyV("MIDDLE")
-        if label.SetWordWrap then label:SetWordWrap(true) end
-        if label.SetNonSpaceWrap then label:SetNonSpaceWrap(true) end
-        return math.max(minimum, metrics.WrapHeight(label, w - 24, 1) + 12)
+    local spare = MAX_H - WELCOME_H
+    -- The height `text` needs at `width`, at least `design`. Its box is that
+    -- height; with `own` the box is the text's own height, so a centred line
+    -- keeps its place.
+    local function Height(text, width, design, own)
+        local height = math.max(design, (metrics.WrapHeight(text, width, own and 1 or design, design + spare)))
+        spare = spare - (height - design)
+        return height
     end
-    f.title:SetJustifyH("CENTER")
-    f.subtitle:SetJustifyH("CENTER")
-    TextBlock(f.title, 18, 4)
-    TextBlock(f.subtitle, 12, 8)
-    TextBlock(f.body, 112, 8)
-    for _, row in ipairs(f.actionRows) do
-        local buttonH = 26
-        for _, button in ipairs(row) do
-            buttonH = math.max(buttonH, ButtonHeight(button, column, 26))
-        end
-        for index, button in ipairs(row) do
-            button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", f, "TOPLEFT", edge + (index - 1) * (column + gap), -y)
-            button:SetSize(column, buttonH)
-        end
-        y = y + buttonH + 10
+    local function Place(region, y)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", 24, -y)
     end
-    f.guide:ClearAllPoints()
-    f.guide:SetPoint("TOPLEFT", f, "TOPLEFT", edge, -y)
-    local guideH = ButtonHeight(f.guide, full, 26)
-    f.guide:SetSize(full, guideH)
-    y = y + guideH + 8
-    TextBlock(f.sync, 72, 12)
-    local hintW = math.max(80, full - closeW - 12)
-    local hintH = metrics.WrapHeight(f.hint, hintW, 54)
-    f.hint:ClearAllPoints()
-    f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", edge, 22)
-    f.close:SetHeight(ButtonHeight(f.close, closeW, CLOSE_H))
-    f:SetHeight(math.max(476, y + math.max(hintH, f.close:GetHeight()) + 22))
-    if metrics.FitToScreen then metrics.FitToScreen(f) end
+    local y = SUBTITLE_TOP + Height(f.subtitle, TEXT_W, 17, true) + 2
+    Place(f.body, y)
+    y = y + Height(f.body, TEXT_W, 112) + 8
+    Place(f.setup, y)
+    y = y + 26 + 8
+    Place(f.sync, y)
+    f:SetHeight(y + Height(f.sync, TEXT_W, 72) + 10 + Height(f.hint, HINT_W, 54) + 22)
+    return f
 end
 
 -- Normal (first-time or deliberate) presentation: the exact first-time texts.
@@ -354,20 +309,21 @@ local function NormalTexts(f)
     if f.title then f.title:SetText(NormalTitle()) end
     if f.hint then f.hint:SetText(NormalHint()) end
     FitClose(f)
-    return SyncNote(f)
+    return FitTexts(SyncNote(f))
 end
 
 local function EnsureFrame()
     if frame then return frame end
 
-    frame = Nexus.FontSupport.CreateFrame("Frame", "NexusQuickStart", UIParent)
+    frame = CreateFrame("Frame", "NexusQuickStart", UIParent)
     -- Height fits the body and hint at a 16 px replacement font such as the
     -- ElvUI font measured natively (6 body lines, 3 hint lines); the default
     -- font needs 5 and 2. tests/prototype/quickstart_layout_fit.lua models both.
     -- The Sync line below the buttons (4 lines at that font, 3 at the
     -- default) adds 80 px; tests/prototype/ux_sync_disclosure.lua models it.
-    -- 36 px above the earlier 440 for the Guided setup row.
-    frame:SetSize(420, 476)
+    -- One button row: Set up Nexus. These are the English sizes; FitTexts
+    -- gives a translation the lines it needs.
+    frame:SetSize(420, 368)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 55)
     frame:SetFrameStrata("DIALOG")
     frame:EnableMouse(true)
@@ -412,81 +368,35 @@ local function EnsureFrame()
         T("setup.body.welcome_starting_fresh", "Starting fresh? Import a Wishlist code or copy a Community build into an editable draft.")
     )
 
-    local current = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    current:SetSize(174, 26)
-    current:SetPoint("TOPLEFT", 24, -176)
-    current:SetText(T("setup.button.set_up_current_build", "Set up current build"))
-    current:SetScript("OnClick", function()
-        if frame and frame._informational and not ReplayRouteReady("assign") then return end
+    -- The window's one action: Set up Nexus, the guided setup coach on its
+    -- setup route (OpenSetupCoach). It only navigates: it records no setup
+    -- fact, grants no consent and never turns Auto ON. The coach is asked
+    -- first: only once it opened does it take this window's place (and the
+    -- other setup windows close). A refused coach has said why in chat; this
+    -- window, and any other open window with its draft, then stay for a
+    -- retry, and nothing else opens.
+    local setup = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    setup:SetSize(372, 26)
+    setup:SetPoint("TOPLEFT", 24, -176)
+    setup:SetText(T("guide.title.welcome_paths_new_title", "Set up Nexus"))
+    setup:SetScript("OnClick", function()
+        if not OpenSetupCoach() then return end
         Finish()
         CloseOtherSetupWindows()
-        -- The Echo Journal with its Wishlist chooser opened for the Saved
-        -- Build it targets; nothing is assigned until a Wishlist is chosen.
-        if Nexus.JournalTab and Nexus.JournalTab.OpenBuilds then Nexus.JournalTab.OpenBuilds(true) end
     end)
+    setup:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(tostring(self:GetText() or ""), 1, 1, 1, true)
+        GameTooltip:AddLine(T("guide.body.welcome_paths_new_desc", "Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes."),
+            0.9, 0.9, 0.9, true)
+        GameTooltip:Show()
+    end)
+    setup:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.setup = setup
 
-    local import = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    import:SetSize(174, 26)
-    import:SetPoint("TOPRIGHT", -24, -176)
-    import:SetText(T("setup.button.import_create_wishlist", "Import / Create Wishlist"))
-    import:SetScript("OnClick", function()
-        if frame and frame._informational and not ReplayRouteReady("editor") then return end
-        Finish()
-        CloseOtherSetupWindows()
-        if Nexus.WishlistEditor then Nexus.WishlistEditor.Show() end
-    end)
-
-    local builds = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    builds:SetSize(174, 26)
-    builds:SetPoint("TOPLEFT", current, "BOTTOMLEFT", 0, -10)
-    builds:SetText(T("setup.button.browse_community_builds", "Browse Community builds"))
-    builds:SetScript("OnClick", function()
-        Finish()
-        CloseOtherSetupWindows()
-        if Nexus.CommunityBuilds then Nexus.CommunityBuilds.Show() end
-    end)
-
-    local leaderboard = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    leaderboard:SetSize(174, 26)
-    leaderboard:SetPoint("TOPRIGHT", import, "BOTTOMRIGHT", 0, -10)
-    leaderboard:SetText(T("setup.button.open_leaderboard", "Open Leaderboard"))
-    leaderboard:SetScript("OnClick", function()
-        Finish()
-        CloseOtherSetupWindows()
-        if Nexus.Leaderboard then Nexus.Leaderboard.Show() end
-    end)
-
-    -- The optional long manual under its own name, Reference (the design's
-    -- separately named view); Help itself is the coach row below.
-    local reference = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    reference:SetSize(174,26);reference:SetPoint("TOPLEFT",24,-250);reference:SetText(T("setup.button.reference", "Reference"))
-    reference:SetScript("OnClick",function() Finish();OpenReference() end)
-    frame.reference = reference
-    local orbs = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    orbs:SetSize(174,26);orbs:SetPoint("TOPRIGHT",-24,-250);orbs:SetText(T("setup.button.orbs_lost_memories", "Orbs / Lost Memories"))
-    orbs:SetScript("OnClick",function() Finish();if Nexus.OrbPanel then Nexus.OrbPanel.Show() end end)
-    frame.actionRows = {{current, import}, {builds, leaderboard}, {reference, orbs}}
-    -- Help: the step-by-step coach (ui/GuidedSetup.lua), the prominent full
-    -- row, through the guarded route above (OpenHelpCoach). Like the other
-    -- entry buttons it only navigates: it records no setup fact, grants no
-    -- consent and never turns Auto ON. The coach is asked first: only once it
-    -- opened does it take this window's place (and the other setup windows
-    -- close). A refused coach has said why in chat; this window, and any
-    -- other open window with its draft, then stay for a retry, and nothing
-    -- else opens. The Sync line moves down.
-    local guide = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    guide:SetSize(372, 26)
-    guide:SetPoint("TOPLEFT", 24, -284)
-    guide:SetText(T("setup.button.help_guided_setup", "Help: Guided setup"))
-    guide:SetScript("OnClick", function()
-        if not OpenHelpCoach() then return end
-        Finish()
-        CloseOtherSetupWindows()
-    end)
-    frame.guide = guide
     local sync = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.sync = sync
-    sync:SetPoint("TOPLEFT", 24, -318)
+    sync:SetPoint("TOPLEFT", 24, -210)
     sync:SetSize(372, 72)
     sync:SetJustifyH("LEFT")
     sync:SetJustifyV("TOP")
@@ -497,7 +407,7 @@ local function EnsureFrame()
     hint:SetJustifyH("LEFT")
     hint:SetText(NormalHint())
 
-    local close = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    local close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     close:SetSize(74, 24)
     close:SetPoint("BOTTOMRIGHT", -24, 20)
     close:SetText(T("setup.button.close", "Close"))
@@ -515,6 +425,7 @@ local function EnsureFrame()
             theme.StyleLabel(sync, "text")
             theme.StyleLabel(hint, "muted")
         end
+        if theme.SetPrimary then theme.SetPrimary(setup, true) end
     end
 
     -- UX-18: Escape closes the Welcome exactly as Close does (Finish: the
@@ -531,16 +442,22 @@ local function EnsureFrame()
     -- ancestor (the UI hidden, a cinematic) makes it not visible, so neither
     -- records nor closes anything; no stale entry is left to take a later
     -- Escape. (Review36 M7R-01; offline model only, native NOT_RUN.)
-    local escape = Nexus.FontSupport.CreateFrame("Frame", "NexusQuickStartEscape", frame)
+    local escape = CreateFrame("Frame", "NexusQuickStartEscape", frame)
     escape:SetScript("OnHide", function()
         if frame and frame:IsVisible() then Finish() end
     end)
-    frame:HookScript("OnShow", function() escape:Show(); M.LayoutWelcome(frame) end)
+    frame:HookScript("OnShow", function() escape:Show() end)
     frame:HookScript("OnHide", function() escape:Hide() end)
     escape:Hide()
     UISpecialFrames = UISpecialFrames or {}
     UISpecialFrames[#UISpecialFrames + 1] = "NexusQuickStartEscape"
 
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -555,7 +472,8 @@ end
 -- the warning's consent: it opens after the warning was answered Yes or No,
 -- after the first-time window was seen, and while saved data is read-only or
 -- loading. It records no acknowledgement, writes no saved data, enables
--- nothing and asks the warning nothing; its buttons only open their views.
+-- nothing and asks the warning nothing; its buttons only open their views
+-- (Set up Nexus has the guide keep the route it chose, OpenSetupCoach).
 -- While a warning is open and waiting for its answer it does not open over
 -- it. Returns true when shown, else false and why.
 function M.ShowSetup()
@@ -586,7 +504,7 @@ function M.ShowSetup()
     if note and note.IsShown and note:IsShown() then pcall(note.Hide, note) end
     -- The rest of the setup family gives way too (M.SetupFamilyGiveWay).
     M.SetupFamilyGiveWay("info")
-    SyncNote(f):Show()
+    FitTexts(SyncNote(f)):Show()
     return true
 end
 
@@ -684,7 +602,7 @@ M.RefreshChecklist = RefreshChecklist
 
 local function EnsureChecklist()
     if checklist then return checklist end
-    local f = Nexus.FontSupport.CreateFrame("Frame", "NexusSetupChecklist", UIParent)
+    local f = CreateFrame("Frame", "NexusSetupChecklist", UIParent)
     checklist = f
     f:SetSize(CHECK_W, CHECK_H)
     f:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
@@ -728,7 +646,7 @@ local function EnsureChecklist()
         end
     end
     local function button(x, w, label, fn)
-        local b = Nexus.FontSupport.CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+        local b = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         b:SetSize(w, 24)
         b:SetPoint("BOTTOMLEFT", x, 20)
         b:SetText(label)
@@ -756,8 +674,8 @@ local function EnsureChecklist()
     f.editor = button(160, 120, T("setup.button.wishlist_editor", "Wishlist Editor"), function()
         route("OpenEditor", T("setup.error.editor_unavailable", "The Wishlist Editor is not available. Nothing was opened."))
     end)
-    -- Help is the guided setup coach at its current step (Help.OpenGuide, as
-    -- OpenHelpCoach above), which takes this window's place. When it cannot
+    -- Help is the guided setup coach at its current step (Help.OpenGuide),
+    -- which takes this window's place. When it cannot
     -- open (an Auto warning waits for its answer) the reason is shown here,
     -- this window stays for a retry and nothing else opens: Reference, below,
     -- is the player's own separate choice.
@@ -767,7 +685,7 @@ local function EnsureChecklist()
     f.close = button(362, 74, T("setup.button.close", "Close"), function() f:Hide() end)
     -- Reference, the optional long manual, on its own row above Help and
     -- Close. It opens above this window (Help's own layer); this window stays.
-    f.reference = Nexus.FontSupport.CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.reference = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     f.reference:SetSize(CHECK_REFERENCE_W, 24)
     f.reference:SetPoint("BOTTOMRIGHT", -24, CHECK_REFERENCE_Y)
     f.reference:SetText(T("setup.button.reference", "Reference"))
@@ -788,6 +706,12 @@ local function EnsureChecklist()
     end
     UISpecialFrames = UISpecialFrames or {}
     UISpecialFrames[#UISpecialFrames + 1] = "NexusSetupChecklist"
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(f) end
     return f
 end
 

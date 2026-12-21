@@ -68,7 +68,7 @@ local function OneOf(v,list) for _,x in ipairs(list) do if v==x then return true
 local SPEND_GUARD='Assignment or source protection changed before submission. Resume only after reviewing the current assignment.'
 local SELECT_GUARD='The assigned target changed before selection. The original pending operation must be resolved.'
 local CONTEXT='The character, loadout, or game service changed. Orb mode is paused.'
-local BALANCE_LOADING="Waiting for the server's Orb balance. Use Recheck once it is available."
+local BALANCE_LOADING="Waiting for the server's Orb balance. The game has not reported it yet."
 local SOURCE_CHANGED='The approved source or balance changed before spending.'
 local TRUST_WAIT='Waiting for current rolled and locked Echo data from the server.'
 local OFFER_CHANGED='The Orb offer changed or another action is pending.'

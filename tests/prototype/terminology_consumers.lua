@@ -1496,7 +1496,7 @@ do
   if f._autoBtn:IsShown() then
    local control,label=f._autoBtn,f._autoBtn:GetFontString()
    local widest=0
-   for _,key in ipairs({'panel.button.auto_on','panel.button.auto_off','panel.button.auto_unknown'})do
+   for _,key in ipairs({'orb.button.stop','orb.button.start','panel.button.auto_unknown'})do
     widest=math.max(widest,math.ceil(G.Length(G.Visible((Nexus.Localization.Text(key))))*model.char))
    end
    local room=control:GetWidth()-12
@@ -1509,7 +1509,9 @@ do
     check(control:GetHeight()==high,tag..': the Auto control\'s labels fit its room ('..widest..' in '..room..') and it keeps the draft\'s 22 pixels ('
      ..tostring(control:GetHeight())..' of '..high..')')
    end
-  else
+  end
+  -- The A + B prototype: the state words have their own row and show beside the control too.
+  do
    local state=f._contextAutoState
    local words=G.Visible(state:GetText() or '')
    if G.Length(words)*model.char>state:GetWidth() then

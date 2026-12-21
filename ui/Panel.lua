@@ -14,7 +14,7 @@ local menuTransition = false
 local attachedMenuFrames = {}
 local missingNamesCache, shedNamesCache, unknownTomesCache, toLockNamesCache = {}, {}, {}, {}
 
-local buildHeaderText, switchBtn, wishlistMenu
+local buildHeaderText, switchBtn
 local rollArea, statusText, cardTexts, recText, rollDivider = nil, nil, {}, nil, nil
 local progressLabel, progressValue, needLabel, needText, needHit
 local tomesLabel, tomesValue, tomesHit
@@ -846,7 +846,7 @@ do
             error("Nexus.Panel.CreateDestinationRow: options must be a table", 2)
         end
         local layout = DestLayout()
-        local row = Nexus.FontSupport.CreateFrame("Frame", nil, parent)
+        local row = CreateFrame("Frame", nil, parent)
         local cells, hits = {}, {}
         for index = 1, 4 do
             local cell = index == 1 and firstText or nil
@@ -994,10 +994,8 @@ do
     -- and is at least 24 x 24 units; Close is the design's 24 pixels wide;
     -- Options is as wide as the label it shows and the Auto control as wide
     -- as the widest of its three labels (M.AutoControlWidth), each with the
-    -- design's room around the words. Options may use two fifths of the
-    -- panel; Auto uses at most three tenths and leaves the whole brand name
-    -- beside the grip. A passive Auto status needs only its own words.
-    -- The three are the design's 6 apart,
+    -- design's room around the words and each held to three tenths of the
+    -- panel so the title keeps a slot; the three are the design's 6 apart,
     -- in the middle of the row. `line` and `lineTop` give the row itself.
     -- A label wider than the room such a held control leaves it is not
     -- shortened: `optionsWraps` and `autoWraps` say that its own line is
@@ -1008,7 +1006,7 @@ do
     -- changed is followed, and nothing is measured again for words and a
     -- face already measured (M.PrimaryWidth).
     local COMPACT = {}
-    local function CompactSlots(c, showAuto, autoState)
+    local function CompactSlots(c)
         local s = COMPACT
         local panelW = tonumber(M._panelWidth)
         local limit = panelW and math.floor(panelW * 0.3) or math.huge
@@ -1023,38 +1021,25 @@ do
         s.gripTop = c.headerTop - math.floor((c.grip - c.line1H) / 2)
         s.titleLeft = c.inset + c.grip + c.controlGap
         s.options = s.edge + s.closeWidth + s.gap
-        s.optionsWidth = math.min(panelW and math.floor(panelW * 0.4) or math.huge,
-            (optionsText or c.controlH * 2) + math.max(c.optionsPad, 24))
+        s.optionsWidth = math.min(limit, (optionsText or c.controlH * 2) + c.optionsPad)
         s.optionsWraps = optionsText ~= nil and optionsText > s.optionsWidth - s.caps
-        s.auto = s.options + s.optionsWidth + s.gap
+        -- The A + B prototype: the Auto control stands in the Auto row under
+        -- the Wishlist row (M.UpdateContextHeader), beside the session's
+        -- Auto state, so line 1 keeps no slot for it and the title has that
+        -- room. Its width is still its own labels'.
         local autoNeed, autoWords, autoClear = M.AutoControlWidth(c)
-        if showAuto == nil then
-            showAuto = not (frame and frame._autoBtn) or frame._autoBtn:IsShown()
-        end
-        if not showAuto then
-            local state = frame and frame._contextAutoState
-            local words = autoState or (state and state:GetText())
-            local measured = state and words and M.PrimaryWidth(state, words)
-            if measured then
-                autoNeed, autoWords, autoClear = measured + s.gap, measured, 0
-            end
-        end
-        local title = frame and frame._contextTitle
-        local titleNeed = (title and M.PrimaryWidth(title, "Nexus") or c.controlH * 2) + s.gap
-        local autoBudget = panelW and math.max(1, panelW - s.titleLeft - s.auto - s.gap - titleNeed)
-            or math.huge
-        s.autoWidth = math.min(limit, autoBudget, autoNeed or (c.controlH * 2 + c.autoPad))
+        s.autoWidth = math.min(limit, autoNeed or (c.controlH * 2 + c.autoPad))
         s.autoRoom = math.max(1, s.autoWidth - (autoClear or 0))
         s.autoWraps = autoWords ~= nil and autoWords > s.autoRoom
-        s.reserved = s.auto + s.autoWidth + s.gap
+        s.reserved = s.options + s.optionsWidth + s.gap
         return s
     end
 
     -- The line-1 slots (read only): the compact header's while the layout
     -- engine gives its metrics (M.Compact), else the former fixed ones.
-    function M.HeaderSlots(showAuto, autoState)
+    function M.HeaderSlots()
         local c = M.Compact()
-        if c then return CompactSlots(c, showAuto, autoState) end
+        if c then return CompactSlots(c) end
         return SLOTS
     end
 
@@ -1065,8 +1050,8 @@ do
     -- tall as the wrapped label needs (M.FitControlLabel); header line 1
     -- grows for it (M.HeaderControlsNeed). Without the compact metrics the
     -- label keeps its one line. Returns the slots.
-    function M.PlaceOptionsButton(showAuto, autoState)
-        local slots = M.HeaderSlots(showAuto, autoState)
+    function M.PlaceOptionsButton()
+        local slots = M.HeaderSlots()
         local menu = frame and frame._menuBtn
         if not menu then return slots end
         local height = M.FitControlLabel(menu, slots.optionsWidth - slots.caps, slots.height, slots.compact,
@@ -1115,19 +1100,17 @@ end
 -- for the label it shows.
 M.CONTROL_ROLE = "secondary"
 
--- The widest of the given words on one line in the visible button's font
--- (M.CONTROL_ROLE is the fallback before its label exists), in whole units:
--- measured on a hidden text of `owner` (or its parent for a FontString),
--- made once, and measured again only for other words or
+-- The widest of the given words on one line in the control labels' font
+-- (M.CONTROL_ROLE, the header controls' and buttons' own; the name is from
+-- when their labels were primary text), in whole units: measured on a hidden
+-- text of `owner`, made once, and measured again only for other words or
 -- another face (its nominal font and size, or a new GetFont reader, as the
 -- header rows are keyed). nil while it cannot be measured: no words, no
 -- owned font, an owner that makes no text.
 function M.PrimaryWidth(owner, ...)
     local metrics = Nexus.LayoutMetrics
-    if not (owner and metrics and type(metrics.FontObject) == "function") then return nil end
-    local parent = type(owner.CreateFontString) == "function" and owner
-        or (type(owner.GetParent) == "function" and owner:GetParent())
-    if not (parent and type(parent.CreateFontString) == "function") then return nil end
+    if not (owner and metrics and type(metrics.FontObject) == "function"
+        and type(owner.CreateFontString) == "function") then return nil end
     local words = {}
     for index = 1, select("#", ...) do
         local text = select(index, ...)
@@ -1136,32 +1119,22 @@ function M.PrimaryWidth(owner, ...)
     if #words == 0 then return nil end
     local probe = owner._nexusWidthProbe
     if not probe then
-        local text = parent:CreateFontString(nil, "OVERLAY", metrics.FontObject(M.CONTROL_ROLE))
+        local text = owner:CreateFontString(nil, "OVERLAY", metrics.FontObject(M.CONTROL_ROLE))
         if not text then return nil end
         text:Hide()
         probe = {text = text}
         owner._nexusWidthProbe = probe
     end
-    -- A native button can retain its FontString's local font attributes
-    -- after SetNormalFontObject. Measure that actual face and size instead
-    -- of assuming that the shared secondary font reached the visible label.
-    local label = type(owner.GetFontString) == "function" and owner:GetFontString()
-        or (type(owner.GetFont) == "function" and owner or nil)
-    if label and type(label.GetFont) == "function" and type(probe.text.SetFont) == "function" then
-        local okFont, path, size, flags = pcall(label.GetFont, label)
-        if okFont and path and size then
-            local sourceFont = tostring(path) .. "\031" .. tostring(size) .. "\031" .. tostring(flags or "")
-            if probe.sourceFont ~= sourceFont then
-                probe.text:SetFont(path, size, flags or "")
-                probe.sourceFont = sourceFont
-            end
-        end
-    end
     local reader = probe.text.GetFont
-    local ok, path, size, flags = pcall(reader, probe.text)
-    local key = table.concat(words, "\031") .. "\031"
-        .. (ok and (tostring(path) .. "\031" .. tostring(size) .. "\031" .. tostring(flags)) or "?")
-        .. "\031" .. tostring(frame and frame._nexusShownRevision or 0)
+    local ok, path, size = pcall(reader, probe.text)
+    -- A width read before the panel was first shown is not kept past that
+    -- Show: some clients report a text narrower until it has been drawn
+    -- (the reason for M.AfterFirstShow), and a kept early width left Options
+    -- and My Builds a little too narrow for their own labels, which the
+    -- client then cut ("Optio...", "My Buil..."). The key holds the state, so
+    -- the words are read once more after the first Show and then kept.
+    local key = table.concat(words, "\031") .. "\031" .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if probe.key ~= key or not rawequal(probe.reader, reader) then
         local widest = 0
         for _, text in ipairs(words) do widest = math.max(widest, M.LineWidth(probe.text, text)) end
@@ -1181,8 +1154,7 @@ function M.LineButtonWidth(c, panelWidth)
     if not words then return nil end
     -- (Also the wider label's own width: a label wider than its room in the
     -- held column wraps in its button, M.UpdateContextHeader.)
-    return math.max(1, math.min(words + math.max(c.buttonPad, 24),
-        math.floor((tonumber(panelWidth) or math.huge) * 0.4))), words
+    return math.max(1, math.min(words + c.buttonPad, math.floor((tonumber(panelWidth) or math.huge) * 0.4))), words
 end
 
 -- The compact four-cell destination row remains an internal formatter and
@@ -1196,7 +1168,7 @@ function M.CreateContextHeader(parent)
         label:SetJustifyH("LEFT")
         label:SetSize(280, 20)
         label:SetWordWrap(false)
-        local hit = Nexus.FontSupport.CreateFrame("Frame", nil, parent)
+        local hit = CreateFrame("Frame", nil, parent)
         hit:SetPoint("TOPLEFT", label, "TOPLEFT", 0, 0)
         hit:SetPoint("BOTTOMRIGHT", label, "BOTTOMRIGHT", 0, 0)
         hit:EnableMouse(true)
@@ -1226,11 +1198,31 @@ function M.CreateContextHeader(parent)
         parent[field] = caption
     end
     parent._contextAutoState = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    -- The Auto control's slot, used while that control is hidden.
-    parent._contextAutoState:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -slots.auto, -(slots.top + 2))
-    parent._contextAutoState:SetSize(slots.autoWidth, 18)
-    parent._contextAutoState:SetJustifyH("RIGHT")
-    parent._contextChange = Nexus.FontSupport.CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    -- Without the compact metrics: the Auto control's slot, used while that
+    -- control is hidden. The compact header places the words in the Auto row
+    -- (M.UpdateContextHeader).
+    if slots.auto then
+        parent._contextAutoState:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -slots.auto, -(slots.top + 2))
+        parent._contextAutoState:SetSize(slots.autoWidth, 18)
+        parent._contextAutoState:SetJustifyH("RIGHT")
+    end
+    -- The words had no hover, so a hidden Auto control looked like a dead
+    -- label: this one says the state and why no control is offered.
+    local autoHit = CreateFrame("Frame", nil, parent)
+    autoHit:SetAllPoints(parent._contextAutoState)
+    autoHit:EnableMouse(true)
+    autoHit:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(LT("panel.tooltip.auto_title"), 1, 1, 1)
+        for _, line in ipairs(M.AutoStateLines(M._lastModel)) do
+            GameTooltip:AddLine(line, 0.9, 0.9, 0.9, true)
+        end
+        GameTooltip:Show()
+    end)
+    autoHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    autoHit:Hide()
+    parent._contextAutoStateHit = autoHit
+    parent._contextChange = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
     parent._contextChange:SetText(LT("panel.button.change_wishlist"))
     parent._contextChange:SetScript("OnClick", function(self)
         M.ShowHub("plan", self)
@@ -1290,8 +1282,12 @@ function M.WrappedLabelHeight(owner, label, room, shown, ...)
     end
     local reader = label.GetFont
     local ok, path, size = pcall(reader, label)
+    -- As in M.PrimaryWidth: a reading taken before the first Show is taken
+    -- once more after it (a control held at its width cap keeps the same
+    -- room, so the key would not change by itself).
     local key = table.concat(words, "\031") .. "\031" .. room .. "\031"
         .. (ok and (tostring(path) .. "\031" .. tostring(size)) or "?")
+        .. "\031" .. ((frame and frame._nexusFirstShown) and "shown" or "early")
     if owner._nexusWrapKey ~= key or not rawequal(owner._nexusWrapFace, reader) then
         local wraps, tallest = false, 0
         for _, text in ipairs(words) do
@@ -1347,13 +1343,43 @@ function M.FitControlLabel(button, room, height, c, wraps, kept, ...)
     return height
 end
 
--- The Auto state words that stand in the Auto control's slot while that
--- control is hidden ("Auto ON", "Auto OFF", "Auto unknown").
+-- The session's Auto state in words ("Auto ON", "Auto OFF", "Auto unknown"):
+-- the plain text at the left of the compact header's Auto row, which is never
+-- a control (the Start / Stop control stands beside it), and the state row of
+-- the Options flyout. Without the compact metrics they stand in the Auto
+-- control's slot while that control is hidden.
 function M.AutoStateWords(model)
     local auto
     if type(model) == "table" then auto = model.auto end
     return auto == nil and LT("panel.label.auto_state_unknown")
         or (auto and LT("panel.label.auto_state_on") or LT("panel.label.auto_state_off"))
+end
+
+-- The hover of those words: the state, then why the panel offers no Auto
+-- control. Without an assigned Wishlist Nexus only recommends (over an empty
+-- Saved Build the adapter's own note says what assigning waits for), and the
+-- last line is where everything Auto may do is explained. It reads the last
+-- committed model only and changes nothing.
+function M.AutoStateLines(model)
+    local auto, assignment
+    if type(model) == "table" then auto, assignment = model.auto, model.assignment end
+    local lines = {}
+    if auto == nil then
+        lines[1] = LT("panel.tooltip.auto_unknown_state")
+        lines[2] = LT("panel.tooltip.auto_unknown_action")
+        return lines
+    end
+    lines[1] = LT(auto and "panel.tooltip.auto_on_state" or "panel.tooltip.auto_off_state")
+    if type(assignment) == "table" and assignment.state == "unassigned" then
+        lines[#lines + 1] = LT("reason.no_wishlist_advisor")
+        local note = assignment.emptySlot == true and type(assignment.note) == "string" and assignment.note or nil
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        lines[#lines + 1] = note or LT("reason.assign_wishlist_targets")
+    end
+    lines[#lines + 1] = LT("panel.tooltip.auto_full_details")
+    return lines
 end
 
 -- Those words in the slot (`width`): when their own line is wider than the
@@ -1368,27 +1394,45 @@ function M.AutoStateHeight(state, words, width)
     return tonumber((metrics.WrapHeight(state, width, 1)))
 end
 
--- What header line 1 must be tall for its controls, or nil while each has
--- the design's height: Options, and the Auto control (`showAuto`) or the
--- Auto state words in its slot, the tallest of them where its label wraps,
--- with the room the design leaves above and below a control in the line.
--- For the layout (LayoutMetrics.Panel: spec.headerControlsH); the controls
--- are fitted here exactly as they are then placed.
-function M.HeaderControlsNeed(showAuto, model)
+-- What header line 1 must be tall for Options, or nil while it has the
+-- design's height: its height where its label wraps, with the room the
+-- design leaves above and below a control in the line. For the layout
+-- (LayoutMetrics.Panel: spec.headerControlsH); the control is fitted here
+-- exactly as it is then placed.
+function M.HeaderControlsNeed()
     local c = M.Compact()
     local menu = frame and frame._menuBtn
     if not (c and menu) then return nil end
-    local slots = M.HeaderSlots(showAuto, M.AutoStateWords(model))
+    local slots = M.HeaderSlots()
     local tallest = M.FitControlLabel(menu, slots.optionsWidth - slots.caps, slots.height, c,
         slots.optionsWraps, true, menu:GetText())
-    if showAuto then
-        tallest = math.max(tallest, M.AutoControlHeight(slots))
-    else
-        tallest = math.max(tallest, M.AutoStateHeight(frame._contextAutoState, M.AutoStateWords(model),
-            slots.autoWidth) or 0)
-    end
     if tallest <= slots.height then return nil end
     return tallest + 2 * (slots.top - slots.lineTop)
+end
+
+-- What the compact header's Auto row must be tall: a header control's own
+-- height, or more for the state words where they wrap at the width the
+-- header gave them (none before its first pass) and for the Auto control
+-- (`showAuto`) where its label wraps. For the layout (LayoutMetrics.Panel:
+-- spec.headerAutoH).
+function M.AutoRowNeed(showAuto, model)
+    local state = frame and frame._contextAutoState
+    if not (M.Compact() and state) then return nil end
+    local slots = M.HeaderSlots()
+    local width = tonumber(state:GetWidth()) or 0
+    local need = math.max(slots.height, width > 0 and M.AutoStateHeight(state, M.AutoStateShown(model), width) or 0)
+    return showAuto and math.max(need, M.AutoControlHeight(slots)) or need
+end
+
+-- Those words as the Auto row shows them: ON in the green and OFF in the
+-- neutral light grey the control's own label had. The words carry the state;
+-- the colour only adds to them.
+function M.AutoStateShown(model)
+    local words = M.AutoStateWords(model)
+    local auto = type(model) == "table" and model.auto
+    if auto == true then return "|cff2ee62e" .. words .. "|r" end
+    if auto == false then return "|cffd9d9d9" .. words .. "|r" end
+    return words
 end
 
 -- `renderWidth` (optional) is given only by the measurement that precedes a
@@ -1421,9 +1465,7 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     local labelWidth = c and math.max(1, width - side - edge - buttonW - c.captionGap)
         or math.max(100, width - 134)
     -- The title runs from after the grip to the Auto slot (M.HeaderSlots).
-    local autoShown = frame._autoBtn:IsShown() and true or false
-    local autoState = not autoShown and M.AutoStateWords(model) or nil
-    local slots = M.HeaderSlots(autoShown, autoState)
+    local slots = M.HeaderSlots()
     local titleWidth = c and math.max(1, width - slots.reserved - slots.titleLeft)
         or math.max(100, width - slots.reserved - slots.titleLeft)
     -- Put high-priority state before names: truncation at 420px must not
@@ -1468,7 +1510,11 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     -- left edge. The rarity-mode line is said whole (it has no "Wishlist:"
     -- before it), and so is a line whose label and name cannot be told apart.
     local buildLine = LF("panel.label.context_build", {build = SafeText(build)})
-    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode", {state = mode.short})
+    -- The state, its reason and the rule in the session's language where its
+    -- pack has them (Readout), else the English RarityMode answers.
+    local readout = Nexus.Readout
+    local wishlistLine = mode and LF("panel.value.wishlist_rarity_mode",
+            {state = readout.RarityShortShown(mode.state, mode.short)})
         or LF("panel.label.context_wishlist", {wishlist = SafeText(wishlist)})
     local buildCaption, buildName = M.SplitContextLine("panel.label.context_build", "build", buildLine)
     local wishlistCaption, wishlistName
@@ -1485,13 +1531,16 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         {frame._contextWishlist, frame._contextWishlistHit, wishlistName or wishlistLine, nil,
             frame._contextWishlistCaption, wishlistCaption, wishlistLine},
     }
-    if mode then
-        lines[3][4] = lines[3][7] .. "\n" .. mode.reason .. "\n" .. mode.rule .. "\n" .. tostring(tooltip[3])
-    end
     -- C-03 (as M.UpdateDestinationRow): on a settled render (no layout pass)
     -- whose header words, hovers, widths and Auto state are the ones already
     -- applied, nothing is re-anchored, refitted or set again. A layout pass
     -- always applies the header: it places the My Builds button itself.
+    local autoShown = frame._autoBtn:IsShown() and true or false
+    -- The compact header always says the session's Auto state, in the Auto
+    -- row; the former header only while the Auto control is hidden.
+    local autoState = c and M.AutoStateShown(model) or (not autoShown and M.AutoStateWords(model) or nil)
+    -- The Auto control's column in that row (M.AutoColumnWidth).
+    local autoW = c and M.AutoColumnWidth(c, slots, width) or nil
     -- The captions and their face are part of the key: their measured width
     -- places the names. A face with other metrics under the same nominal
     -- font and size comes with a new GetFont reader, compared by identity
@@ -1509,7 +1558,7 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         -- The compact header's own geometry: the button column, the slots
         -- the controls' words give line 1 and the text scale's lengths.
         c and (tostring(buttonW) .. ":" .. tostring(slots.reserved) .. ":" .. tostring(slots.titleLeft)
-            .. ":" .. tostring(c.scale)) or "-",
+            .. ":" .. tostring(c.scale) .. ":" .. tostring(autoW) .. ":" .. tostring(autoShown)) or "-",
         -- A wrapped Options label's own words: its control is held to one
         -- width whatever they are, and its height follows them.
         c and slots.optionsWraps and tostring(frame._menuBtn and frame._menuBtn:GetText()) or "-"}, "\031")
@@ -1548,10 +1597,23 @@ function M.UpdateContextHeader(model, settled, renderWidth)
         buildTop = laid and tonumber(laid.headerBuildY) or (c.headerTop + titleH + c.headerRowGap)
         wishlistTop = laid and tonumber(laid.headerWishlistY) or (buildTop + buildH + c.headerRowGap)
     end
+    -- The Auto row, under the Wishlist row: the layout's own row
+    -- (LayoutMetrics.Panel: headerAutoY, headerAutoH), or the design's row
+    -- there before a layout holds one.
+    local autoTop = c and (type(held) == "table" and tonumber(held.headerAutoY)
+        or (wishlistTop + wishlistH + c.headerRowGap)) or nil
     local rows = lineH .. ":" .. buildH .. ":" .. wishlistH .. ":" .. titleH .. ":" .. buildTop .. ":" .. wishlistTop
+        .. ":" .. tostring(autoTop)
     if settled and frame._nexusHeaderKey == key and frame._nexusHeaderLine == rows
         and rawequal(frame._nexusHeaderFace, faceReader) then return true end
     frame._nexusHeaderKey = nil
+    -- The rarity-mode line's hover: the line whole, the reason, the rule and
+    -- the assignment fact. Built only here, where the header is applied: a
+    -- settled render has returned above and reads none of it.
+    if mode then
+        lines[3][4] = lines[3][7] .. "\n" .. readout.RarityReasonShown(mode.state, mode.reason)
+            .. "\n" .. readout.RarityRuleShown() .. "\n" .. tostring(tooltip[3])
+    end
     frame._contextTitle:ClearAllPoints()
     frame._contextTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", slots.titleLeft, -(c and slots.lineTop or 8))
     M.EnsureHeaderGrip()
@@ -1637,31 +1699,33 @@ function M.UpdateContextHeader(model, settled, renderWidth)
     M.EnsureHeaderClose()
     local state = frame._contextAutoState
     if c then
-        -- Options and the Auto control stand in the slots this apply read:
-        -- a label that changed without a layout pass (the "!" of a trusted
-        -- update notice) moves them with the title's room. The same slots
-        -- as the footer pass gives them (LayoutFooter).
-        M.PlaceOptionsButton(autoShown, autoState)
-        if autoShown then
-            frame._autoBtn:ClearAllPoints()
-            frame._autoBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -slots.auto, -slots.top)
-            -- (As tall as a label that wraps in it needs: M.AutoControlHeight.)
-            frame._autoBtn:SetSize(slots.autoWidth, M.AutoControlHeight(slots))
-        end
-        -- A passive Auto status reserves its own words, without the button's
-        -- end caps or the other states' longer labels. If the remaining room
-        -- beside the brand is narrower, the status wraps at its measured
-        -- height (M.AutoStateHeight), and line 1 grows for it.
+        -- Options stands in the slot this apply read: a label that changed
+        -- without a layout pass (the "!" of a trusted update notice) moves
+        -- it with the title's room. The same slot as the footer pass gives
+        -- it (LayoutFooter).
+        M.PlaceOptionsButton()
+        -- The Auto row (the A + B prototype): the session's Auto state as
+        -- plain words at the row's left, never a control, and the Start /
+        -- Stop control at the panel's right inset in the row buttons' column
+        -- (M.PlaceAutoControl, as the footer pass places it). The words keep
+        -- the rest of the row whether or not the control shows, so they do
+        -- not move with it; words wider than that wrap there, whole, at
+        -- their measured height (M.AutoStateHeight), and the row grows for
+        -- them (M.AutoRowNeed).
+        if autoShown then M.PlaceAutoControl(c, slots, autoW, autoTop) end
+        local stateW = math.max(1, width - side - edge - autoW - c.captionGap)
         state:ClearAllPoints()
-        state:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -slots.auto, -slots.top)
-        state:SetSize(slots.autoWidth, math.max(slots.height,
-            autoState and M.AutoStateHeight(state, autoState, slots.autoWidth) or 0))
+        state:SetPoint("TOPLEFT", frame, "TOPLEFT", side, -autoTop)
+        state:SetJustifyH("LEFT")
+        state:SetSize(stateW, math.max(slots.height, M.AutoStateHeight(state, autoState, stateW) or 0))
     end
-    if autoShown then
+    if autoShown and not c then
         state:Hide()
+        frame._contextAutoStateHit:Hide()
     else
         state:SetText(autoState)
         state:Show()
+        frame._contextAutoStateHit:Show()
     end
     frame._nexusHeaderKey = key
     frame._nexusHeaderLine = rows
@@ -1759,13 +1823,18 @@ function M.MeasureContextHeader(model)
             end
             rows.build = math.max(rows.build, Tall(frame._switchBtn))
             rows.wishlist = math.max(rows.wishlist, Tall(frame._contextChange))
-            rows.controls = M.HeaderControlsNeed(frame._autoBtn:IsShown() and true or false, model)
+            rows.controls = M.HeaderControlsNeed()
+            -- And the Auto row as tall as its words or its control need
+            -- (M.AutoRowNeed, for the control as the header shows it now).
+            rows.auto = M.AutoRowNeed(frame._autoBtn:IsShown() and true or false, model)
         end
         frame._nexusHeaderRows = rows
     end
-    -- (The controls' need is named only while a control's label wraps.)
+    -- (The controls' need is named only while a control's label wraps, and
+    -- the Auto row's only while it is taller than a header row.)
     return rows.build .. ":" .. rows.wishlist .. ":" .. rows.title
         .. (rows.controls and (":" .. rows.controls) or "")
+        .. (rows.auto and (":auto" .. rows.auto) or "")
 end
 
 -- M4 (UX-04): the destination this panel's run belongs to, as lines, from the
@@ -1813,13 +1882,29 @@ function M.DestinationFacts(model)
     local unavailableFirstRun = "First-run wishlist data is temporarily unavailable"
     local firstRun = note == "First-run wishlist target"
         or note:sub(1, #unavailableFirstRun) == unavailableFirstRun
+    -- An untouched install: the adapter says positively that no Saved Build
+    -- is in use and nothing is assigned yet (knownUnassigned with its
+    -- first-run prompt). That is the first-run target with no Wishlist, not
+    -- "no destination". The note is tested too, because knownUnassigned is
+    -- also set for a populated Saved Build with no Wishlist.
+    if state == "unassigned" and assignment.knownUnassigned == true
+        and note == "Choose or create a wishlist to begin your first run." then
+        firstRun = true
+    end
     if state == "loading" then
         d.kind = "unknown"
     elseif assignment.emptySlot == true then
         -- The selected numbered Saved Build holds no Echoes (named when the
         -- verified active row is known).
         d.kind, d.empty = "savedBuild", true
-        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName end
+        if slot > 0 then d.slot, d.name = slot, pr.activeSlotName
+        elseif tonumber(assignment.emptySlotNumber) then
+            -- The adapter's own statement of which Saved Build is empty: an
+            -- empty one is no verified active row, so the progress has none.
+            d.slot = tonumber(assignment.emptySlotNumber)
+            d.name = type(assignment.emptySlotName) == "string" and assignment.emptySlotName ~= ""
+                and assignment.emptySlotName or nil
+        end
     elseif slot > 0 then
         d.kind, d.slot, d.name, d.active = "savedBuild", slot, pr.activeSlotName, true
     elseif firstRun then
@@ -1864,6 +1949,18 @@ local function OrbFacts(runtime)
     if type(runtime.ReasonView) ~= "function" then return nil end
     local ok, view = pcall(runtime.ReasonView)
     if not ok or type(view) ~= "table" then return nil end
+    -- A Start/Stop run of this session (OrbAuto.SurfaceView: memory only, the
+    -- same shape) is the run to describe: always while it is ON, and after it
+    -- ended unless the earlier owner holds a record of its own, whose words
+    -- (an unresolved earlier action) are kept.
+    local auto = Nexus.OrbAuto
+    if type(auto) == "table" and type(auto.SurfaceView) == "function" then
+        local okLive, live = pcall(auto.SurfaceView)
+        if okLive and type(live) == "table"
+            and (live.running == true or (view.observed == true and view.run == false)) then
+            view = live
+        end
+    end
     if view.observed == false then return nil, false end
     if view.observed ~= true then return nil end
     if view.run == false then return false, true end
@@ -2321,7 +2418,9 @@ end
 -- AUTO_LABEL.keys in data/LocalizationEnglish.lua); what is shown and
 -- measured is each key's text in the active language (AutoLabel, Fit).
 local AUTO_LABEL = { on = "Auto ON", off = "Auto OFF", unknown = "Auto --",
-    keys = { on = "panel.button.auto_on", off = "panel.button.auto_off", unknown = "panel.button.auto_unknown" },
+    keys = { on = "panel.button.auto_on", off = "panel.button.auto_off", unknown = "panel.button.auto_unknown",
+        -- The compact header (the A + B prototype): what a click does.
+        stop = "orb.button.stop", start = "orb.button.start" },
     -- minSize: the panel's readable floor (11 units); a label is never
     -- fitted below it.
     inset = 6, minSize = 11, font = "NexusAutoButtonFont" }
@@ -2381,14 +2480,28 @@ function M.KeepAutoSelection(candidate)
     return true
 end
 
--- The words carry the state (ON / OFF / --); colour only adds to them. OFF
--- is a neutral, readable light grey (design/current "Nexus Main Panel -
--- Compact Redesign": Auto OFF is the ordinary, recommendations-only state,
--- not an alarm), ON keeps its green.
+-- The control's three labels (ON, OFF, unknown) in the active language. In
+-- the compact header (the A + B prototype) it is labelled with what a click
+-- does, Stop while Auto is ON and Start while it is OFF: the session's state
+-- is said beside it in plain words that are never a control
+-- (M.AutoStateShown), so the state and the action are two things. Without
+-- the compact metrics the control stands alone and keeps saying the state.
+function M.AutoLabels()
+    local keys = AUTO_LABEL.keys
+    if M.Compact() then return LT(keys.stop), LT(keys.start), LT(keys.unknown) end
+    return LT(keys.on), LT(keys.off), LT(keys.unknown)
+end
+
+-- The shown label. Where it says the state, the words carry it (ON / OFF /
+-- --) and colour only adds to them: OFF is a neutral, readable light grey
+-- (design/current "Nexus Main Panel - Compact Redesign": Auto OFF is the
+-- ordinary, recommendations-only state, not an alarm), ON keeps its green.
+-- The click itself is the same toggle, with its warning before Auto turns ON.
 local function AutoLabel(auto)
-    if auto == nil then return LT("panel.button.auto_unknown") end
-    if auto then return "|cff2ee62e" .. LT("panel.button.auto_on") .. "|r" end
-    return "|cffd9d9d9" .. LT("panel.button.auto_off") .. "|r"
+    local on, off, unknown = M.AutoLabels()
+    if auto == nil then return unknown end
+    if M.Compact() then return auto and on or off end
+    return auto and ("|cff2ee62e" .. on .. "|r") or ("|cffd9d9d9" .. off .. "|r")
 end
 
 -- A record's DPS as shown. A record measured as 0 is a record ("0"); only a
@@ -2402,7 +2515,7 @@ local function FmtDps(dps)
 end
 
 local function HitFrame(parent, fs)
-    local hit = Nexus.FontSupport.CreateFrame("Frame", nil, parent)
+    local hit = CreateFrame("Frame", nil, parent)
     hit:SetAllPoints(fs)
     hit:EnableMouse(true)
     return hit
@@ -2516,7 +2629,7 @@ function AUTO_LABEL.Fit(force)
         if ok then path, size, flags = p, tonumber(s), f end
     end
     local width = tonumber(autoBtn:GetWidth()) or 72
-    local labels = { LT(AUTO_LABEL.keys.on), LT(AUTO_LABEL.keys.off), LT(AUTO_LABEL.keys.unknown) }
+    local labels = { M.AutoLabels() }
     local key = tostring(path) .. "|" .. tostring(size) .. "|" .. tostring(width)
         .. "|" .. table.concat(labels, "|")
     if not force and autoBtn._nexusFit and autoBtn._nexusFitKey == key then
@@ -2582,8 +2695,7 @@ end
 -- clear at the control's two ends together (M.HeaderSlots: the labels' room
 -- in a control the panel holds narrower than that).
 function M.AutoControlWidth(c)
-    local words = autoBtn and M.PrimaryWidth(autoBtn, LT(AUTO_LABEL.keys.on), LT(AUTO_LABEL.keys.off),
-        LT(AUTO_LABEL.keys.unknown)) or nil
+    local words = autoBtn and M.PrimaryWidth(autoBtn, M.AutoLabels()) or nil
     if not words then return nil end
     return words + math.max(c.autoPad, 2 * AUTO_LABEL.inset), words, 2 * AUTO_LABEL.inset
 end
@@ -2598,7 +2710,22 @@ end
 function M.AutoControlHeight(slots)
     if not (autoBtn and slots.compact) then return slots.height end
     return M.FitControlLabel(autoBtn, slots.autoRoom, slots.height, slots.compact, slots.autoWraps, false,
-        LT(AUTO_LABEL.keys.on), LT(AUTO_LABEL.keys.off), LT(AUTO_LABEL.keys.unknown))
+        M.AutoLabels())
+end
+
+-- The Auto control's width in that row at panel width `width`: one column
+-- with the row buttons over it (M.LineButtonWidth; their modelled column
+-- while the labels cannot be measured), or its own labels' where they need
+-- more.
+function M.AutoColumnWidth(c, slots, width)
+    return math.max(slots.autoWidth, M.LineButtonWidth(c, width) or math.min(106, math.floor(width * 0.4)))
+end
+
+-- Places the control there: at the panel's right inset, `top` units down.
+function M.PlaceAutoControl(c, slots, width, top)
+    autoBtn:ClearAllPoints()
+    autoBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -c.inset, -top)
+    autoBtn:SetSize(width, M.AutoControlHeight(slots))
 end
 
 -- Only the new compact navigation label needs to share the existing Orb row.
@@ -2895,7 +3022,7 @@ function M.ApplyOwnedFonts()
         -- (M.EnsurePlayWidgets).
         for _, widget in ipairs({
             switchBtn,setupGetStartedBtn,setupImportBtn,autoBtn,planBtn,
-            exploreBtn,menuBtn,frame._orbsHubBtn,frame._contextChange,
+            exploreBtn,menuBtn,frame._orbsHubBtn,frame._contextChange,frame._setupGuideBtn,
         }) do SetOwnedButtonFont(widget, control) end
         SetOwnedButtonFont(frame._orbsBtn, small)
         SetOwnedButtonFont(frame._orbMiniBtn, small)
@@ -3310,12 +3437,10 @@ end
 function M.BeginPanelDrag(origin, button)
     if M._panelDrag or not frame or (button ~= nil and button ~= "LeftButton") then return false end
     if not frame:IsShown() then return false end
-    if not (frame._dragGrip and origin == frame._dragGrip) then
-        local shiftQuery = IsShiftKeyDown
-        if type(shiftQuery) ~= "function" then return false end
-        local okShift, shift = pcall(shiftQuery)
-        if not okShift or not (shift == 1 or shift == true) then return false end
-    end
+    local shiftQuery = IsShiftKeyDown
+    if type(shiftQuery) ~= "function" then return false end
+    local okShift, shift = pcall(shiftQuery)
+    if not okShift or not (shift == 1 or shift == true) then return false end
     local x, y = M.PanelCenterOffset()
     -- While this move is active, and only then, the root's OnUpdate also
     -- watches Shift: any answer but 1 or true, a failing query or a missing
@@ -3323,13 +3448,12 @@ function M.BeginPanelDrag(origin, button)
     -- called each frame and is put back when the move ends, unless another
     -- owner has replaced the watch since; a watch left in another owner's
     -- chain only forwards to that earlier callback.
-    local drag = {origin = origin or frame, x = x, y = y,
-        requiresShift = not (frame._dragGrip and origin == frame._dragGrip)}
+    local drag = {origin = origin or frame, x = x, y = y}
     local okPrevious, previous = pcall(frame.GetScript, frame, "OnUpdate")
     if not okPrevious then return false end
     drag.previous = previous
     drag.watch = function(self, elapsed)
-        if M._panelDrag == drag and drag.requiresShift then
+        if M._panelDrag == drag then
             local query, okHeld, held = IsShiftKeyDown, false, nil
             if type(query) == "function" then okHeld, held = pcall(query) end
             if not okHeld or not (held == 1 or held == true) then M.FinishPanelDrag() end
@@ -3527,7 +3651,7 @@ end
 local function EnsureFrame()
     if frame then return frame end
 
-    frame = Nexus.FontSupport.CreateFrame("Frame", "NexusPanel", UIParent)
+    frame = CreateFrame("Frame", "NexusPanel", UIParent)
     -- (Its width is the render's own from the start: M.TargetPanelWidth.)
     frame:SetSize(M.TargetPanelWidth(), 210)
     frame:SetClampedToScreen(true)
@@ -3556,7 +3680,7 @@ local function EnsureFrame()
     frame._destinationRow:Hide()
     buildHeaderText:Hide() -- first cell belongs to frame, unlike the row's other cells
 
-    switchBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    switchBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame._switchBtn = switchBtn
     switchBtn:SetSize(90, 19)
     switchBtn:SetPoint("TOPLEFT", 10, -26)
@@ -3593,7 +3717,7 @@ local function EnsureFrame()
     -- Ash HUD. In-progress builds use a slim header treatment. Completed builds
     -- expand this into the primary status card so the familiar server metrics
     -- remain the most visible information.
-    worldStatusBox = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    worldStatusBox = CreateFrame("Frame", nil, frame)
     -- Protected card: no style or colour choice repaints it (Theme.Exempt).
     worldStatusBox._nexusThemeExempt = true
     worldStatusBox:SetFrameLevel(frame:GetFrameLevel() + 3)
@@ -3623,7 +3747,7 @@ local function EnsureFrame()
     -- Live server Intensity meter. Keep these widgets attached to the status
     -- box instead of adding more module upvalues; WoW 3.3.5 Lua has a strict
     -- 60-upvalue compiler limit for functions.
-    worldStatusBox.intensityBar = Nexus.FontSupport.CreateFrame("StatusBar", nil, worldStatusBox)
+    worldStatusBox.intensityBar = CreateFrame("StatusBar", nil, worldStatusBox)
     worldStatusBox.intensityBar:SetMinMaxValues(0, 500)
     worldStatusBox.intensityBar:SetValue(0)
     worldStatusBox.intensityBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
@@ -3674,7 +3798,7 @@ local function EnsureFrame()
     worldStatusBox.PositionIntensityTicks = PositionIntensityTicks
     worldStatusBox.intensityBar:SetScript("OnSizeChanged", PositionIntensityTicks)
 
-    worldStatusHit = Nexus.FontSupport.CreateFrame("Button", nil, worldStatusBox)
+    worldStatusHit = CreateFrame("Button", nil, worldStatusBox)
     worldStatusHit:SetAllPoints(worldStatusBox)
     worldStatusHit:SetFrameLevel(worldStatusBox:GetFrameLevel() + 5)
     worldStatusHit:RegisterForClicks("LeftButtonUp")
@@ -3717,7 +3841,7 @@ local function EnsureFrame()
     worldStatusHit:SetScript("OnLeave", function() GameTooltip:Hide() end)
     worldStatusBox:Hide()
 
-    rollArea = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    rollArea = CreateFrame("Frame", nil, frame)
     frame._rollArea = rollArea
     rollArea:SetPoint("TOPLEFT", 10, -98)
     rollArea:SetSize(280, 104)
@@ -3738,7 +3862,7 @@ local function EnsureFrame()
     -- Its legend on hover (Readout.ChargesLegend): what B/R/F, "?" and "~"
     -- mean. Shown and hidden with the line; reading it changes nothing.
     -- A frame field, not a local (EnsureFrame is near the Lua limits).
-    frame._chargesHover = Nexus.FontSupport.CreateFrame("Frame", nil, rollArea)
+    frame._chargesHover = CreateFrame("Frame", nil, rollArea)
     frame._chargesHover:SetPoint("TOPLEFT", frame._chargesText, "TOPLEFT", 0, 0)
     frame._chargesHover:SetPoint("BOTTOMRIGHT", frame._chargesText, "BOTTOMRIGHT", 0, 0)
     frame._chargesHover:EnableMouse(true)
@@ -3765,7 +3889,7 @@ local function EnsureFrame()
 
     -- Passive navigation only: it opens the Orb window, which reads and
     -- shows state. It starts, resumes, approves and spends nothing.
-    local orbsBtn = Nexus.FontSupport.CreateFrame("Button", nil, rollArea, "UIPanelButtonTemplate")
+    local orbsBtn = CreateFrame("Button", nil, rollArea, "UIPanelButtonTemplate")
     -- The responsive layout gives it its own row (ApplyPanelLayout); this is
     -- only the initial placement.
     orbsBtn:SetSize(104, 17)
@@ -3788,7 +3912,7 @@ local function EnsureFrame()
     orbsBtn:Hide()
     frame._orbsBtn = orbsBtn
 
-    local orbMiniBtn = Nexus.FontSupport.CreateFrame("Button", nil, rollArea, "UIPanelButtonTemplate")
+    local orbMiniBtn = CreateFrame("Button", nil, rollArea, "UIPanelButtonTemplate")
     orbMiniBtn:SetSize(118, 17)
     orbMiniBtn:SetPoint("RIGHT", orbsBtn, "LEFT", -6, 0)
     orbMiniBtn:SetText((Nexus.Localization.Text("panel.button.orb_mini")))
@@ -3849,7 +3973,7 @@ local function EnsureFrame()
     tomesValue = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     tomesValue:SetJustifyH("RIGHT")
     tomesValue:SetTextColor(1, 0.4, 0.4)
-    tomesHit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    tomesHit = CreateFrame("Frame", nil, frame)
     tomesHit:EnableMouse(true)
     tomesHit:SetScript("OnEnter", function(self)
         if #unknownTomesCache == 0 then return end
@@ -4002,9 +4126,9 @@ local function EnsureFrame()
     lkGlobalValue = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     lkGlobalValue:SetJustifyH("RIGHT")
 
-    dummyHit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    dummyHit = CreateFrame("Frame", nil, frame)
     dummyHit:EnableMouse(true)
-    lkHit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    lkHit = CreateFrame("Frame", nil, frame)
     lkHit:EnableMouse(true)
 
     completeBadge = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -4016,24 +4140,26 @@ local function EnsureFrame()
 
     setupText = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     setupText:SetJustifyH("CENTER")
-    setupText:SetWordWrap(true)
     setupText:SetTextColor(0.45, 0.84, 1)
     setupHint = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     setupHint:SetSize(272, 34)
     setupHint:SetJustifyH("CENTER")
     setupHint:SetJustifyV("TOP")
-    setupHint:SetWordWrap(true)
 
     -- First-run primary action. Assignment used to be hidden behind the
     -- top-right Swap button while "Choose Build" opened an unrelated browser.
     -- Use the same server-backed assignment flow as Swap so the next required
     -- step is explicit and immediately reachable from onboarding.
-    setupGetStartedBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame._setupAssignBtn = setupGetStartedBtn
+    setupGetStartedBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     setupGetStartedBtn:SetSize(126, 24)
     setupGetStartedBtn:SetText((Nexus.Localization.Text("panel.button.assign_wishlist")))
     -- The assignment route (M.OpenAssignment), also offered by the Plan hub.
-    setupGetStartedBtn:SetScript("OnClick", function() M.OpenAssignment() end)
+    -- Over an empty Saved Build, which refuses an assignment, the button is
+    -- the game's My Builds page instead (the setup view sets _nexusMyBuilds):
+    -- saving Echoes into that Saved Build there is what makes assigning work.
+    setupGetStartedBtn:SetScript("OnClick", function(self)
+        if self._nexusMyBuilds then M.OpenMyBuilds() else M.OpenAssignment() end
+    end)
     setupGetStartedBtn:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         -- Issue #143: the complete label first while it is shortened (see My Builds).
@@ -4041,14 +4167,18 @@ local function EnsureFrame()
         if metrics and metrics.Shortened and metrics.Shortened(self:GetFontString()) then
             GameTooltip:AddLine(tostring(self:GetText() or ""), 1, 1, 1, true)
         end
-        GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_heading"), 1, 1, 1)
-        GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_chooser"), 0.9, 0.9, 0.9, true)
+        if self._nexusMyBuilds then
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.open_my_builds"), 1, 1, 1)
+            GameTooltip:AddLine(Nexus.Localization.Text("guide.body.target_c_empty_save"), 0.9, 0.9, 0.9, true)
+        else
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_heading"), 1, 1, 1)
+            GameTooltip:AddLine(Nexus.Localization.Text("panel.tooltip.assignment_chooser"), 0.9, 0.9, 0.9, true)
+        end
         GameTooltip:Show()
     end)
     setupGetStartedBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    setupImportBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    frame._setupCreateBtn = setupImportBtn
+    setupImportBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     setupImportBtn:SetSize(126, 24)
     setupImportBtn:SetText((Nexus.Localization.Text("panel.button.create_wishlist")))
     setupImportBtn:SetScript("OnClick", function()
@@ -4070,8 +4200,9 @@ local function EnsureFrame()
         GameTooltip:Show()
     end)
     setupImportBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    M.CreateSetupGuideButton(frame)
 
-    autoBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    autoBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     frame._autoBtn = autoBtn
     autoBtn:SetSize(72, 22)
     autoBtn:SetPoint("BOTTOMLEFT", 8, 7)
@@ -4096,7 +4227,7 @@ local function EnsureFrame()
     -- Orbs opens the Orb window, as the Options menu item does. A hub only opens
     -- windows: it assigns, saves, shares, spends and enables nothing. Their
     -- scripts reach this file through M, not new upvalues (see menuBtn).
-    planBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    planBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     planBtn:SetSize(54, 22)
     planBtn:SetText(M.HubLabel("plan"))
     planBtn:SetScript("OnClick", function(self) M.ShowHub("plan", self) end)
@@ -4107,7 +4238,7 @@ local function EnsureFrame()
     -- loads (LoadingStatus), as the Build Library button's was. The OnEnter
     -- set below replaces the binding's hover hook; the hub hover carries the
     -- loading explanation itself (M.ExploreLoadingLines, C-04).
-    exploreBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    exploreBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     exploreBtn:SetSize(62, 22)
     exploreBtn:SetText(M.HubLabel("explore"))
     if Nexus.LoadingStatus then Nexus.LoadingStatus.BindSharedButton(exploreBtn,M.HubLabel("explore")) end
@@ -4115,7 +4246,7 @@ local function EnsureFrame()
     exploreBtn:SetScript("OnEnter", function(self) M.ShowHubTooltip("explore", self) end)
     exploreBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    local orbsHub = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    local orbsHub = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     orbsHub:SetSize(52, 22)
     orbsHub:SetText(M.HubLabel("orbs"))
     orbsHub:SetScript("OnClick", function(self) M.ShowHub("orbs", self) end)
@@ -4126,7 +4257,7 @@ local function EnsureFrame()
     -- Options (issue #165): the menu of direct choices, named in words on
     -- header line 1 beside Close (M.PlaceOptionsButton). Navigation stays
     -- visible in the footer while infrequent tools live behind this button.
-    menuBtn = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    menuBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     menuBtn:SetText(M.OptionsText(false))
     frame._menuBtn = menuBtn
     M.PlaceOptionsButton()
@@ -4140,7 +4271,7 @@ local function EnsureFrame()
         if type(CloseDropDownMenus) == "function" then CloseDropDownMenus() end
         if shown then return end
         NexusDB = NexusDB or {}
-        M._moreMenu = M._moreMenu or Nexus.FontSupport.CreateFrame("Frame", "NexusPanelMoreMenu", UIParent, "UIDropDownMenuTemplate")
+        M._moreMenu = M._moreMenu or CreateFrame("Frame", "NexusPanelMoreMenu", UIParent, "UIDropDownMenuTemplate")
         M.OpenMenu(M.MoreMenuItems(self), M._moreMenu, self)
     end)
     menuBtn:SetScript("OnEnter", function(self)
@@ -4454,6 +4585,10 @@ function M.SharedDataLine()
     if status.state == "failed" then
         return Say("unavailable", LF("panel.status.shared_data_failed", {command = "/nexus status"}))
     end
+    -- Community Builds on request: kept in the saved data, not loaded.
+    if status.state == "deferred" then
+        return Say("stored", LT("loading.status.community_not_loaded"))
+    end
     return Say("loading", LT(status.coreReady == true
         and "panel.status.shared_data_local_ready" or "panel.status.shared_data_local_wait"))
 end
@@ -4471,7 +4606,8 @@ function M.ExploreLoadingLines()
     if type(Nexus.StartupStatus) == "function" then ok, status = pcall(Nexus.StartupStatus) end
     if not ok or type(status) ~= "table" or status.state == "ready" then return {} end
     return {
-        {LF(status.state == "failed" and "loading.tooltip.view_unavailable" or "loading.tooltip.view_loading",
+        {status.state == "deferred" and M.HubLabel("explore")
+            or LF(status.state == "failed" and "loading.tooltip.view_unavailable" or "loading.tooltip.view_loading",
             {view = M.HubLabel("explore")}), .65, .65, .68},
         {loading.PhaseText(status), .9, .9, .9, true},
         {LT(status.coreReady and "loading.tooltip.local_tools_available"
@@ -4495,7 +4631,11 @@ function M.OrbHubLine()
         return Say("unknown", LT(observed == false and "panel.status.orb_not_read_session"
             or "panel.status.orb_unreadable"))
     end
-    if orb == false then return LT("panel.status.orb_none_approved") end
+    if orb == false then
+        -- Start/Stop: nothing is approved before a run; it is not started.
+        if not Nexus.OrbAuto then return LT("panel.status.orb_none_approved") end
+        orb = {state = "IDLE"}
+    end
     local history = Nexus.OrbHistory
     local states = history and type(history.RUN_STATES) == "table" and history.RUN_STATES or {}
     -- The state's meaning through its key (OrbHistory.RUN_STATE_KEYS); the
@@ -4589,7 +4729,7 @@ function M.EnsureHeaderClose()
     if not frame then return nil end
     local close = frame._closeBtn
     if not close then
-        close = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        close = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
         close:SetText("X")
         close:SetFrameLevel(frame:GetFrameLevel() + 8)
         close:SetScript("OnClick", function() M.HideByPlayer() end)
@@ -4617,17 +4757,19 @@ end
 -- drag handle"): six dots in the header's left corner with a hover highlight
 -- and a "Drag to move" tooltip, on a 24 x 24 UI-unit target (M.HeaderSlots
 -- gripWidth x gripHeight: the maintainer's 2026-11-08 choice of at least
--- 24 x 24 UI units, centred on the 22 px row). A plain left drag on the
--- handle moves the panel through M.BeginPanelDrag. The background and other
--- passive surfaces still require Shift. Releasing the mouse ends and saves
--- the handle's move. A plain click does nothing. Built lazily
+-- 24 x 24 UI units, centred on the 22 px row). A left drag with Shift held
+-- moves the panel through its one drag owner (issue #168: M.BeginPanelDrag,
+-- clamped to the screen; panelX / panelY saved as before), like the
+-- background and every passive label; releasing Shift ends the move
+-- (M.FinishPanelDrag, through the root's OnUpdate watch), as does the
+-- drag's release. A plain click or an unmodified drag does nothing. Built lazily
 -- (EnsureFrame is at the upvalue ceiling). Its dots are fixed colours, never
 -- from the palette. Native pointer capture while dragging is NOT RUN.
 function M.EnsureHeaderGrip()
     if not frame then return nil end
     local grip = frame._dragGrip
     if not grip then
-        grip = Nexus.FontSupport.CreateFrame("Button", nil, frame)
+        grip = CreateFrame("Button", nil, frame)
         grip._nexusThemeExempt = true
         grip:SetFrameLevel(frame:GetFrameLevel() + 8)
         grip:EnableMouse(true)
@@ -4757,10 +4899,18 @@ end
 -- (build 12340, UIDropDownMenu.lua L1-5 and L178-229). Whether the whole
 -- top level fits the screen at a given UI scale is a native check, not
 -- established here.
-function M.MoreMenuItems(anchor)
+--
+-- The A + B prototype's short menu: the top level holds only the rows marked
+-- everyday below (help, Automation, Language and the Settings window, the
+-- update row, the session pause and the panel's own rows; the HUD choice
+-- while a game HUD is detected). The rows left off it each have a page of
+-- the Settings window (Appearance, Display, Notices), one click into
+-- Open Settings... With `all` the list is every row under its section title,
+-- as it was: that is what that window reads (ui/SettingsWindow.lua).
+function M.MoreMenuItems(anchor, all)
     local items = {}
-    local function Add(item) items[#items + 1] = item end
-    Add(MenuTitle(LT("panel.menu.section_help"), "help"))
+    local function Add(item, everyday) if all or everyday then items[#items + 1] = item end end
+    Add(MenuTitle(LT("panel.menu.section_help"), "help"), true)
     -- Short answers (M.ShowFaq). Since the footer "?" left, this row is the
     -- one control that opens the FAQ, and its hover is three reviewed texts,
     -- each whole, a blank line between them: the row's own explanation, as
@@ -4773,7 +4923,7 @@ function M.MoreMenuItems(anchor)
         tooltipTitle = LT("panel.tooltip.faq_title"),
         tooltipText = LT("panel.tooltip.faq_reading") .. "\n\n" .. LT("panel.tooltip.faq_opening")
             .. "\n\n" .. LT("panel.tooltip.numbers_hint"),
-        func = MenuAction(function() M.ShowFaq() end) })
+        func = MenuAction(function() M.ShowFaq() end) }, true)
     -- Setup / Welcome is the guided setup coach itself, as /nexus help and
     -- Help's own Setup / Welcome (the original guided design: "Reopen: Nexus
     -- menu > Setup / Welcome"). It resumes at the step it left, with its
@@ -4784,28 +4934,19 @@ function M.MoreMenuItems(anchor)
     Add({ text = LT("panel.menu.setup_welcome"), notCheckable = true,
         tooltipTitle = LT("panel.tooltip.setup_welcome_title"),
         tooltipText = LF("panel.tooltip.setup_welcome_explained", {command = "/nexus help"}),
-        func = MenuAction(function()
-            local ui = Nexus.GuidedSetupUI
-            local shown, why
-            if ui and ui.Show then shown, why = ui.Show() end
-            if not shown then
-                print("|cffffd200Nexus:|r " .. LT(why == "warning-open"
-                    and "panel.chat.setup_welcome_warning_open"
-                    or "panel.chat.setup_welcome_unavailable"))
-            end
-        end) })
+        func = MenuAction(function() M.OpenSetupGuide() end) }, true)
     -- Issue #169: the complete Auto explanation (every permission with its
     -- current value, the hold and each consequence). Reading it changes nothing.
     Add({ text = LT("panel.menu.auto_explained"), notCheckable = true,
         tooltipTitle = LT("panel.tooltip.auto_explained_title"),
         tooltipText = LT("panel.tooltip.auto_explained_body"),
-        func = MenuAction(function() if Nexus.Help then Nexus.Help.Show("rolling") end end) })
+        func = MenuAction(function() if Nexus.Help then Nexus.Help.ShowDetails("rolling") end end) }, true)
     Add({ text = LT("panel.menu.more_windows"), notCheckable = true, hasArrow = true,
         tooltipTitle = LT("panel.tooltip.more_windows_title"),
         tooltipText = LT("panel.tooltip.more_windows_body"),
-        menuList = M.MoreWindowsItems() })
+        menuList = M.MoreWindowsItems() }, true)
 
-    Add(MenuTitle(LT("panel.menu.section_settings"), "settings"))
+    Add(MenuTitle(LT("panel.menu.section_settings"), "settings"), true)
     -- design/current "Nexus Main Panel - Compact Redesign": Options opens
     -- Appearance directly. Its list is the shared Theme choice
     -- (Theme.MenuItems: the same saved style and colour the Orb windows use),
@@ -4822,23 +4963,17 @@ function M.MoreMenuItems(anchor)
         appearance.disabled = true
     end
     Add(appearance)
-    Add({ text = LT("panel.menu.open_settings"), notCheckable = true,
-        tooltipTitle = LT("panel.tooltip.settings_title"),
-        tooltipText = LT("panel.tooltip.settings_body"),
-        func = MenuAction(function()
-            if Nexus.SettingsWindow and Nexus.SettingsWindow.Show then
-                Nexus.SettingsWindow.Show()
-            end
-        end) })
-    -- What Auto may do, with each permission's current value; only the
-    -- existing setters change one (M.AutomationMenuItems).
+    Add(M.OpenSettingsMenuItem(), true)
+    -- The session's Auto state and the saved permissions that have a switch;
+    -- only the existing setters change one (M.AutomationMenuItems).
     Add({ text = LT("panel.menu.automation_settings"), notCheckable = true, hasArrow = true,
-        menuList = M.AutomationMenuItems(MenuAction) })
+        menuList = M.AutomationMenuItems(MenuAction, true) }, true)
     -- Issue #123: the Nexus-only language chooser (M.LanguageMenuItems).
     -- Building and showing it reads only; a row click is the one place a
     -- choice is submitted, through the lifecycle callback.
+    -- (It stays a direct Options choice: native QA test.163008.)
     Add({ text = M.LanguageMenuLabel(), notCheckable = true, hasArrow = true,
-        menuList = M.LanguageMenuItems(MenuAction) })
+        menuList = M.LanguageMenuItems(MenuAction) }, true)
     Add({ text = LT(showPerformance and "panel.menu.dps_records_hide" or "panel.menu.dps_records_show"),
         notCheckable = true, nexusId = "dps_records",
         tooltipTitle = LT("panel.tooltip.dps_records_title"),
@@ -4848,22 +4983,27 @@ function M.MoreMenuItems(anchor)
             M.SavedLayoutRoot().uiShowPerformance = showPerformance
             if M.Refresh then M.Refresh() end
         end) })
-    Add(M.HudModeMenuItem())
+    -- The HUD choice stays on the short menu while it is one (a detected
+    -- game HUD): the Hardcore notice sends the player to it "in the Nexus
+    -- menu".
+    local hud = M.HudModeMenuItem()
+    Add(hud, hud.func ~= nil)
 
-    Add(MenuTitle(LT("panel.menu.section_notices"), "notices"))
+    Add(MenuTitle(LT("panel.menu.section_notices"), "notices"), true)
     -- Never disabled: the Releases page and the installed build are
-    -- available with no report, no peer and no Community catalog.
+    -- available with no report, no peer and no Community catalog. It stays
+    -- on the short menu: the "!" on the Options button points here.
     Add({ text = (Nexus.Updates and Nexus.Updates.Status)
             and Nexus.Updates.Status().menu or LT("panel.menu.open_releases"),
         notCheckable = true,
-        func = MenuAction(function() M.ShowUpdateStatus() end) })
+        func = MenuAction(function() M.ShowUpdateStatus() end) }, true)
     Add(M.UpdateNoticesMenuItem())
 
-    Add(MenuTitle(LT("panel.menu.section_session"), "session"))
-    for _, item in ipairs(M.SessionMenuItems()) do Add(item) end
+    Add(MenuTitle(LT("panel.menu.section_session"), "session"), true)
+    for _, item in ipairs(M.SessionMenuItems()) do Add(item, true) end
 
-    Add(MenuTitle(LT("panel.menu.section_panel"), "panel"))
-    Add(M.PanelSizeMenuItem())
+    Add(MenuTitle(LT("panel.menu.section_panel"), "panel"), true)
+    Add(M.PanelSizeMenuItem(), true)
     Add({ text = LT("panel.menu.reset_position"), notCheckable = true,
         func = MenuAction(function()
             local saved = M.SavedLayoutRoot()
@@ -4872,12 +5012,64 @@ function M.MoreMenuItems(anchor)
             frame:ClearAllPoints()
             frame:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
             M.PlacePauseBanner()
-        end) })
+        end) }, true)
     -- Hiding is not pausing: it says how the panel comes back.
     Add({ text = LT("panel.menu.hide_panel"), notCheckable = true,
         tooltipTitle = LT("panel.tooltip.hide_panel_title"), tooltipText = HideTooltip(),
-        func = MenuAction(function() M.HideByPlayer() end) })
+        func = MenuAction(function() M.HideByPlayer() end) }, true)
     return items
+end
+
+-- Opens the guided setup coach where it was left (Setup / Welcome), or, for
+-- the setup view's Set up Nexus (`setup`), on a setup route
+-- (GuidedSetupUI.ShowSetup). A coach that does not open says why in chat;
+-- nothing is queued.
+function M.OpenSetupGuide(setup)
+    local ui = Nexus.GuidedSetupUI
+    local show = ui and (setup and ui.ShowSetup or ui.Show)
+    local shown, why
+    if show then shown, why = show() end
+    if not shown then
+        print("|cffffd200Nexus:|r " .. LT(why == "warning-open"
+            and "panel.chat.setup_welcome_warning_open"
+            or "panel.chat.setup_welcome_unavailable"))
+    end
+end
+
+-- The setup view's way into the guided setup (the A + B prototype): Set up
+-- Nexus, the name the guide's own setup route has, so a player who looked
+-- around or closed the guide finds the way back on the panel. It only opens
+-- the coach (M.OpenSetupGuide); the setup view marks it the primary action
+-- (ApplyModel). Made once, from EnsureFrame.
+function M.CreateSetupGuideButton(parent)
+    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    button:SetSize(126, 24)
+    button:SetText(LT("guide.title.welcome_paths_new_title"))
+    button:SetScript("OnClick", function() M.OpenSetupGuide(true) end)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(tostring(self:GetText() or ""), 1, 1, 1, true)
+        GameTooltip:AddLine(LT("guide.body.welcome_paths_new_desc"), 0.9, 0.9, 0.9, true)
+        GameTooltip:AddLine(LF("panel.tooltip.setup_welcome_explained", {command = "/nexus help"}),
+            0.75, 0.75, 0.75, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button:Hide()
+    parent._setupGuideBtn = button
+end
+
+-- Open Settings..., on the page given (the window's own first page without
+-- one). Opening the window only reads.
+function M.OpenSettingsMenuItem(category)
+    return { text = LT("panel.menu.open_settings"), notCheckable = true,
+        tooltipTitle = LT("panel.tooltip.settings_title"),
+        tooltipText = LT("panel.tooltip.settings_body"),
+        func = MenuAction(function()
+            if Nexus.SettingsWindow and Nexus.SettingsWindow.Show then
+                Nexus.SettingsWindow.Show(category)
+            end
+        end) }
 end
 
 -- Options > More help and windows: the optional windows, each its existing
@@ -4927,6 +5119,10 @@ function M.MoreWindowsItems()
     -- The viewer /nexus log opens; opening it changes nothing.
     Add({ text = LT("panel.menu.log_viewer"), notCheckable = true,
         func = MenuAction(function() if Nexus.LogViewer and Nexus.LogViewer.Show then Nexus.LogViewer.Show() end end) })
+    -- The records window the Builds hub's Records tab shows, one click away.
+    Add({ text = LT("workspace.tab.records"), notCheckable = true,
+        tooltipTitle = LT("panel.tooltip.leaderboard_title"), tooltipText = LT("panel.tooltip.leaderboard_body"),
+        func = MenuAction(OpenLeaderboard) })
     -- The same windows as the footer's Orbs and Plan, under their old labels.
     Add({ text = LT("panel.menu.orbs"), notCheckable = true,
         tooltipTitle = LT("panel.tooltip.orbs_heading"), tooltipText = LT("panel.tooltip.orbs_also_footer"),
@@ -5129,7 +5325,7 @@ function M.ShowHub(kind, anchor)
     end
     if type(EasyMenu) ~= "function" then return false end
     if type(CloseDropDownMenus) == "function" then CloseDropDownMenus() end
-    M._hubMenu = M._hubMenu or Nexus.FontSupport.CreateFrame("Frame", "NexusPanelHubMenu", UIParent, "UIDropDownMenuTemplate")
+    M._hubMenu = M._hubMenu or CreateFrame("Frame", "NexusPanelHubMenu", UIParent, "UIDropDownMenuTemplate")
     M.OpenMenu(M.HubMenuItems(kind), M._hubMenu, anchor or "cursor")
     return true
 end
@@ -5164,7 +5360,7 @@ local function EnsureMinimapButton()
     local saved = M.SavedLayoutRoot()
     saved.minimapAngle = saved.minimapAngle or 220
 
-    local btn = Nexus.FontSupport.CreateFrame("Button", "NexusMinimapButton", Minimap)
+    local btn = CreateFrame("Button", "NexusMinimapButton", Minimap)
     btn:SetSize(31, 31)
     btn:SetFrameStrata("MEDIUM")
     btn:SetFrameLevel(8)
@@ -5616,7 +5812,7 @@ function M.SyncExtraListLink()
         return false
     end
     if not link then
-        link = Nexus.FontSupport.CreateFrame("Button", nil, frame)
+        link = CreateFrame("Button", nil, frame)
         link:SetFrameLevel(frame:GetFrameLevel() + 6)
         link:RegisterForClicks("LeftButtonUp")
         local hover = link:CreateTexture(nil, "HIGHLIGHT")
@@ -5652,7 +5848,7 @@ function M.EnsureExtraList()
     local list = M._extraList
     if list then return list end
     local L = M.EXTRA_LIST
-    list = Nexus.FontSupport.CreateFrame("Frame", "NexusExtraCopiesList", UIParent)
+    list = CreateFrame("Frame", "NexusExtraCopiesList", UIParent)
     list:SetFrameStrata("DIALOG")
     list:SetSize(L.width, L.minHeight)
     list:SetClampedToScreen(true)
@@ -5673,12 +5869,12 @@ function M.EnsureExtraList()
     -- from before a failed panel update), its warning. Never scrolled away.
     list.title = Text(list, "GameFontNormal")
     list.status = Text(list, "GameFontNormalSmall", 1, 0.45, 0.35)
-    list.closeX = Nexus.FontSupport.CreateFrame("Button", nil, list, "UIPanelCloseButton")
+    list.closeX = CreateFrame("Button", nil, list, "UIPanelCloseButton")
     list.closeX:SetPoint("TOPRIGHT", list, "TOPRIGHT", -2, -2)
     list.closeX:SetSize(32, 32)
     -- Scrolled together: the explanation, then every name.
-    list.scroll = Nexus.FontSupport.CreateFrame("ScrollFrame", "NexusExtraCopiesListScroll", list, "UIPanelScrollFrameTemplate")
-    list.child = Nexus.FontSupport.CreateFrame("Frame", nil, list.scroll)
+    list.scroll = CreateFrame("ScrollFrame", "NexusExtraCopiesListScroll", list, "UIPanelScrollFrameTemplate")
+    list.child = CreateFrame("Frame", nil, list.scroll)
     list.child:SetSize(L.width - L.inset - L.scrollBarRoom, 1)
     list.scroll:SetScrollChild(list.child)
     list.note = Text(list.child, "GameFontHighlightSmall")
@@ -5688,7 +5884,7 @@ function M.EnsureExtraList()
     list.probe = Text(list, "GameFontHighlightSmall")
     list.probe:SetText("Ag")
     list.probe:Hide()
-    list.close = Nexus.FontSupport.CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
+    list.close = CreateFrame("Button", nil, list, "UIPanelButtonTemplate")
     list.close:SetText(LT("panel.button.close_extra_list"))
     list.close:SetSize(90, 22)
     list.close:SetPoint("BOTTOM", list, "BOTTOM", 0, L.closeBottom)
@@ -6097,7 +6293,7 @@ function M.EnsureOfferCards()
     local primary = metrics and metrics.FontObject and metrics.FontObject("normal") or "GameFontHighlight"
     local cards = {}
     for index = 1, 3 do
-        local card = Nexus.FontSupport.CreateFrame("Frame", nil, area)
+        local card = CreateFrame("Frame", nil, area)
         -- The row carries no theme-exempt mark. Theme.lua keeps that mark
         -- for a frame that "keeps its own look" and that styling never
         -- paints; a row's tag, its quality and its outline now take their
@@ -6542,7 +6738,7 @@ function M.OfferMarks()
     if not area then return nil end
     local layer = frame._offerMarks
     if not layer then
-        layer = Nexus.FontSupport.CreateFrame("Frame", nil, area)
+        layer = CreateFrame("Frame", nil, area)
         layer:SetAllPoints(area)
         if type(layer.SetFrameLevel) == "function" and type(area.GetFrameLevel) == "function" then
             layer:SetFrameLevel((tonumber(area:GetFrameLevel()) or 0) + 2)
@@ -7062,18 +7258,13 @@ function M.MeasuredLayout(layout)
     -- side) it is as wide as its lines are even (M.BalancedWidth), and its
     -- height is measured at that very width, the one the layout then gives
     -- its box (spec.setupHintW) and the panel draws it at.
-    if boxes.setupHint then
-        spec.setupTitleH = nil
+    if boxes.setupTitle and boxes.setupHint then
+        spec.setupTitleH = Needed(setupText, boxes.setupTitle.w, 1)
         local hintRoom = tonumber(layout.setupHintRoom) or boxes.setupHint.w
         spec.setupHintW = M.BalancedWidth(setupHint, hintRoom)
         spec.setupHintH = Needed(setupHint, spec.setupHintW or hintRoom, 1)
-        if metrics.ButtonLabelWidth and frame._setupAssignBtn and frame._setupCreateBtn then
-            spec.setupButtonW = math.max(metrics.ButtonLabelWidth(frame._setupAssignBtn),
-                metrics.ButtonLabelWidth(frame._setupCreateBtn)) + 24
-        end
     else
         spec.setupTitleH, spec.setupHintH, spec.setupHintW = nil, nil, nil
-        spec.setupButtonW = nil
     end
     if boxes.completeTitle and boxes.completeText then
         spec.completeTitleH = Needed(completeBadge, boxes.completeTitle.w, 1)
@@ -7185,7 +7376,7 @@ function M.EnsurePlayWidgets()
         return text
     end
     local function Hover(text, onEnter, onMouseUp)
-        local hit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+        local hit = CreateFrame("Frame", nil, frame)
         hit:EnableMouse(true)
         PlayCover(hit, text)
         hit:SetScript("OnEnter", onEnter)
@@ -7206,7 +7397,7 @@ function M.EnsurePlayWidgets()
 
     -- Show / Hide details: shows or collapses the detail section (the four
     -- counts and the Echo names behind them).
-    p.details = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    p.details = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     -- Its label is the controls' one role (M.CONTROL_ROLE), as Options' is:
     -- an owned font, where it had the template's own. Its width is measured
     -- from the label it then shows (M.DetailsWidth).
@@ -7246,7 +7437,7 @@ function M.EnsurePlayWidgets()
     end, OpenEditor)
     -- Difficulty and Soul Ash on one line, with the card's hover and click.
     p.server = Line()
-    p.serverHit = Nexus.FontSupport.CreateFrame("Button", nil, frame)
+    p.serverHit = CreateFrame("Button", nil, frame)
     p.serverHit:EnableMouse(true)
     PlayCover(p.serverHit, p.server)
     p.serverHit:SetScript("OnClick", function()
@@ -7302,7 +7493,7 @@ function M.EnsurePlayWidgets()
     p.orbDetail = Line()
     p.orbDetail:SetJustifyV("TOP")
     M.Role(p.orbDetail, "text")
-    p.orbOpen = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    p.orbOpen = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     p.orbOpen:SetText(LT("panel.button.orb_open"))
     p.orbOpen:SetScript("OnClick", function()
         if Nexus.OrbPanel and Nexus.OrbPanel.Show then Nexus.OrbPanel.Show() end
@@ -7528,6 +7719,9 @@ function M.BestKnownAbsence()
         local fallback = LT("panel.status.shared_data_short")
         return PLAY.wait .. (readout and readout.StatusText and readout.StatusText("unavailable", fallback)
             or fallback) .. "|r"
+    end
+    if state == "deferred" then
+        return PLAY.muted .. LT("loading.status.community_not_loaded") .. "|r"
     end
     local loading = LT("panel.value.shared_data_loading")
     return PLAY.wait .. ((readout and readout.StatusParts)
@@ -7866,7 +8060,7 @@ end
 function M.EnsureAutoInfoToggle()
     local toggle = frame and frame._autoInfoBtn
     if frame and not toggle then
-        toggle = Nexus.FontSupport.CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        toggle = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
         toggle:SetScript("OnClick", function() M.ToggleAutoInfo() end)
         toggle:SetScript("OnEnter", function(self)
             if not GameTooltip then return end
@@ -7970,7 +8164,7 @@ local function EnsureCallboardWidgets()
     label:SetText(LT("panel.heading.callboard"))
     label:SetJustifyH("LEFT")
     frame._callboardLabel = label
-    local icon = Nexus.FontSupport.CreateFrame("Button", nil, frame)
+    local icon = CreateFrame("Button", nil, frame)
     icon:SetSize(22, 22)
     icon:EnableMouse(true)
     local tex = icon:CreateTexture(nil, "ARTWORK")
@@ -7995,7 +8189,7 @@ local function EnsureCallboardWidgets()
     title:SetWordWrap(false)
     title:SetTextColor(1, 0.82, 0)
     frame._callboardTitle = title
-    local titleHit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    local titleHit = CreateFrame("Frame", nil, frame)
     titleHit:EnableMouse(true)
     frame._callboardTitleHit = titleHit
     local line = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -8018,7 +8212,7 @@ local function EnsureCallboardWidgets()
     M.Role(label, "muted")
     M.Role(title, "text")
     M.Role(line, "text")
-    local lineHit = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    local lineHit = CreateFrame("Frame", nil, frame)
     lineHit:EnableMouse(true)
     frame._callboardLineHit = lineHit
     -- The detail row shows the first objective line and +N more. Its hover
@@ -8267,12 +8461,6 @@ local function PlaceCallboardBox(box, layout)
     title:SetJustifyV(titleRow > lineH and "TOP" or "MIDDLE")
     -- No rule under the Callboard: the section gap separates it.
     if frame._callboardDivider then frame._callboardDivider:Hide() end
-end
-
-local function RenderCallboard(summary, top)
-    if FillCallboard(summary) then
-        PlaceCallboardManual(top)
-    end
 end
 
 -- The DPS RECORDS section's words, visibility and hover facts for this
@@ -8698,16 +8886,26 @@ end
 -- Auto keeps its existing consentful click handler, now in the header. The
 -- footer contains navigation only; moving between hubs never toggles Auto.
 local function LayoutFooter(showAuto, layout)
-    -- Header line 1 (M.HeaderSlots): Options beside Close, Auto beside Options.
-    local slots = M.PlaceOptionsButton(showAuto)
+    -- Header line 1 (M.HeaderSlots): Options beside Close. The Auto control
+    -- stands in the compact header's Auto row (beside Options without the
+    -- compact metrics).
+    local slots = M.PlaceOptionsButton()
 
     local orbsHub = frame._orbsHubBtn
     autoBtn:ClearAllPoints()
 
     if showAuto then
         autoBtn:Show()
-        autoBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -slots.auto, -slots.top)
-        autoBtn:SetSize(slots.autoWidth, M.AutoControlHeight(slots))
+        local c = slots.compact
+        if not c then
+            autoBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -slots.auto, -slots.top)
+            autoBtn:SetSize(slots.autoWidth, M.AutoControlHeight(slots))
+        elseif layout and layout.headerAutoY then
+            -- The compact header's Auto row. (Without a layout that holds
+            -- the row, this pass's header apply places the control:
+            -- M.UpdateContextHeader.)
+            M.PlaceAutoControl(c, slots, M.AutoColumnWidth(c, slots, layout.width), layout.headerAutoY)
+        end
         AUTO_LABEL.Fit()
     else autoBtn:Hide() end
     M.PlaceFooterHubs(layout)
@@ -8862,8 +9060,9 @@ local function ApplyPanelLayout(layout, completed)
         end
     end
 
-    setupText:Hide()
+    PlacePanelBox(setupText, boxes.setupTitle)
     PlacePanelBox(setupHint, boxes.setupHint)
+    PlacePanelBox(frame._setupGuideBtn, boxes.setupGuide)
     PlacePanelBox(setupGetStartedBtn, boxes.setupAssign)
     PlacePanelBox(setupImportBtn, boxes.setupCreate)
     PlacePanelBox(completeBadge, boxes.completeTitle)
@@ -9061,7 +9260,12 @@ local function ApplyModel(model, signatures, roll)
     -- Keep the master Auto control visible for every active offering,
     -- including level 80 and completed-target boards. Toggling Auto off must
     -- never make the control used to turn it back on disappear.
-    local showAutoControl = not noBuild and (rollBlock or (not complete and playerLevel < 80))
+    -- A selected Auto keeps its control wherever it is ON (level 80, a
+    -- complete destination, no offer shown): it still acts on the next
+    -- offer, and this button is the panel's way to turn it OFF. With Auto
+    -- OFF the rule above is unchanged.
+    local showAutoControl = not noBuild
+        and (rollBlock or model.auto == true or (not complete and playerLevel < 80))
     -- With no Wishlist (no Wishlist name) the button is Random Roll's control
     -- (M.RandomRollAutoControl). A named Wishlist without targets keeps the line above.
     if not name then showAutoControl = M.RandomRollAutoControl(model.auto, playerLevel) end
@@ -9106,7 +9310,7 @@ local function ApplyModel(model, signatures, roll)
             local layoutOk, candidate = pcall(M.PanelLayout,{
                 width=panelW,fontScale=fontScale,uiScale=uiScale,
                 revision=revision,activeRoll=rollBlock,
-                statusVisible=statusVisible,noBuild=noBuild,
+                statusVisible=statusVisible,noBuild=noBuild,setupGuide=noBuild,
                 statusTierH=statusTierH,statusBar=M.StatusBarShown(ss) and true or false,
                 -- The Build and Wishlist lines at their measured heights.
                 headerBuildH=frame._nexusHeaderRows and frame._nexusHeaderRows.build or nil,
@@ -9115,7 +9319,11 @@ local function ApplyModel(model, signatures, roll)
                 headerTitleH=frame._nexusHeaderRows and frame._nexusHeaderRows.title or nil,
                 -- What line 1 needs for a control whose label wraps in it,
                 -- with the Auto control as this render shows or hides it.
-                headerControlsH=M.HeaderControlsNeed(showAutoControl and true or false, model),
+                headerControlsH=M.HeaderControlsNeed(),
+                -- The Auto row under the Wishlist row, and what it must be
+                -- tall with the Auto control as this render shows or hides it.
+                headerAuto=true,
+                headerAutoH=M.AutoRowNeed(showAutoControl and true or false, model),
                 complete=complete,showPerformance=showPerformance,
                 performanceH=performanceH,
                 -- One line of secondary text at its measured height, for
@@ -9393,8 +9601,10 @@ local function ApplyModel(model, signatures, roll)
     unknownTomesCache = type(pr.unknownTomes) == "table" and pr.unknownTomes or {}
     toLockNamesCache = type(pr.toLock) == "table" and pr.toLock or {}
 
-    setupText:Hide(); SetVisible(setupHint, noBuild)
+    SetVisible(setupText, noBuild); SetVisible(setupHint, noBuild)
     SetVisible(setupGetStartedBtn, noBuild); SetVisible(setupImportBtn, noBuild)
+    -- (Set up Nexus has a place only in a layout: LayoutMetrics.Panel, setupGuide.)
+    SetVisible(frame._setupGuideBtn, noBuild and responsiveLayout ~= nil)
     SetVisible(completeBadge, complete and not noBuild); SetVisible(completeSubtext, complete and not noBuild)
     ShowCoreProgress(not noBuild and not complete)
 
@@ -9426,13 +9636,34 @@ local function ApplyModel(model, signatures, roll)
         SetPoint(setupText, "TOP", frame, "TOP", 0, contentTop - 18)
         local assignment=model.assignment or {}
         local restoring=assignment.state=="restoring" or assignment.state=="loading"
+        -- An empty Saved Build is named as one: "Assign a wishlist" there
+        -- led to a chooser that could only refuse.
+        local emptySlot=assignment.emptySlot==true
         setupText:SetText(LT(restoring and "panel.status.setup_restoring"
-            or (assignment.state=="unavailable" and "panel.status.setup_unavailable" or "panel.status.setup_assign")))
+            or (assignment.state=="unavailable" and "panel.status.setup_unavailable")
+            or (emptySlot and "journal.label.empty_saved_build") or "panel.status.setup_assign"))
+        setupGetStartedBtn._nexusMyBuilds=emptySlot
+        setupGetStartedBtn:SetText(LT(emptySlot and "panel.button.my_builds" or "panel.button.assign_wishlist"))
         SetPoint(setupHint, "TOP", frame, "TOP", 0, contentTop - 48)
-        setupHint:SetText((restoring or assignment.state=="unavailable") and (assignment.note or LT("panel.body.setup_waiting"))
-            or (assignment.emptySlot and assignment.note)
+        -- The adapter's raw note (restoring, loading, unavailable, or an
+        -- empty Saved Build), said through its key when a phrase source
+        -- knows it; the note itself is never rewritten.
+        local note = assignment.note
+        if note and Nexus.UserText and type(Nexus.UserText.Recognized) == "function" then
+            note = Nexus.UserText.Recognized(note) or note
+        end
+        setupHint:SetText((restoring or assignment.state=="unavailable") and (note or LT("panel.body.setup_waiting"))
+            or (emptySlot and note)
             or LT("panel.body.setup_assign_or_create"))
-        if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide()end
+        if restoring then setupGetStartedBtn:Hide();setupImportBtn:Hide();frame._setupGuideBtn:Hide()end
+        -- The setup view's one prominent next action (Theme.SetPrimary):
+        -- over an empty Saved Build it is My Builds, since saving Echoes
+        -- into that Saved Build is what makes assigning work; otherwise it
+        -- is the guided setup. The others stay ordinary buttons.
+        if Nexus.Theme and type(Nexus.Theme.SetPrimary) == "function" then
+            Nexus.Theme.SetPrimary(frame._setupGuideBtn, not emptySlot)
+            Nexus.Theme.SetPrimary(setupGetStartedBtn, emptySlot)
+        end
         setupGetStartedBtn:ClearAllPoints()
         setupGetStartedBtn:SetPoint("TOP", frame, "TOP", 0, contentTop - 96)
         setupImportBtn:ClearAllPoints()
@@ -9616,12 +9847,14 @@ local function ApplyModel(model, signatures, roll)
     -- their size, anchors, font and text.
     local metrics = Nexus.LayoutMetrics
     if metrics and type(metrics.OneLineLabel) == "function" then
-        for index = 1, 3 do
+        for index = 1, 4 do
             local button = setupImportBtn
             if index == 1 then
                 button = frame._switchBtn
             elseif index == 2 then
                 button = setupGetStartedBtn
+            elseif index == 4 then
+                button = frame._setupGuideBtn
             end
             local label = button and button:GetFontString()
             -- (Not a label that wraps in its button in the compact header:
@@ -9963,7 +10196,7 @@ function M.EnsurePauseBanner()
     if not frame then return nil end
     local banner = frame._pauseBanner
     if banner then return banner end
-    banner = Nexus.FontSupport.CreateFrame("Frame", nil, frame)
+    banner = CreateFrame("Frame", nil, frame)
     banner._nexusThemeExempt = true
     banner:SetFrameLevel(frame:GetFrameLevel() + 10)
     banner:EnableMouse(true)
@@ -10002,7 +10235,7 @@ function M.EnsurePauseBanner()
         GameTooltip:Show()
     end)
     banner:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    local resume = Nexus.FontSupport.CreateFrame("Button", nil, banner, "UIPanelButtonTemplate")
+    local resume = CreateFrame("Button", nil, banner, "UIPanelButtonTemplate")
     resume:SetText(LT("panel.button.resume"))
     resume:SetSize(76, 22)
     resume:SetPoint("RIGHT", banner, "RIGHT", -6, 0)
@@ -10162,11 +10395,21 @@ end
 local AUTO_NOW_STATES = {off = "panel.value.auto_now_off", paused = "panel.value.auto_now_paused",
     ready = "panel.value.auto_now_ready", waiting = "panel.value.auto_now_waiting",
     rechecking = "panel.value.auto_now_rechecking"}
-local function AutoNowLine(model, limit)
+-- `short`: the hover's line. Its reason is worded as the hold line above it
+-- is (Readout.AutoHoldText, which says a settleable pick wait in one short
+-- sentence), and it is left out when that line already says the same words.
+local function AutoNowLine(model, limit, short)
     local effective = type(model) == "table" and model.effective
     if not (type(effective) == "table" and type(effective.state) == "string") then return nil end
     local reason = type(effective.reason) == "string" and effective.reason or nil
-    if reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
+    local readout = Nexus.Readout
+    local words = reason and short and readout and readout.AutoHoldText and readout.AutoHoldText(reason) or nil
+    if words and words ~= readout.AutoHoldText(reason, true) then
+        -- The settleable pick wait, said short: once, on the hold line when
+        -- that line gives it, else here. Every other reason is worded as before.
+        local _, held = AutoFacts()
+        if held and readout.AutoHoldText(held) == words then reason = nil else reason = words end
+    elseif reason and Nexus.UserText then reason = Nexus.UserText.Message(reason) end
     if reason then reason = Bounded(reason, limit) end
     -- The runtime's state code is said in words when it is a known one; any
     -- other code is shown as it is (as before).
@@ -10284,7 +10527,7 @@ function M.ShowAutoTooltip(owner)
     local pause = M.PauseStatus()
     local now = pause.paused and LT("panel.tooltip.auto_now_session_paused")
         or pause.unknown and LT("panel.tooltip.auto_now_pause_unknown")
-        or AutoNowLine(M._lastModel, 120)
+        or AutoNowLine(M._lastModel, 120, true)
     if now then GameTooltip:AddLine(now, 1, 0.82, 0, true) end
     GameTooltip:Show()
 end
@@ -10362,7 +10605,13 @@ end
 -- own control is its setter; the last row opens the Reference page on Auto.
 -- `action` wraps a click
 -- (the menu's MenuAction: it closes the menu first).
-function M.AutomationMenuItems(action)
+--
+-- `short` is the Options flyout (the A + B prototype): the session's Auto
+-- state as one plain row under Session, then only the saved permissions that
+-- have a switch, each a checkbox, then Open Settings... on the Automation
+-- page, which keeps the whole list above. A tick changes that one permission
+-- through the same setter; none of them selects Auto.
+function M.AutomationMenuItems(action, short)
     local readout = Nexus.Readout
     if not (readout and type(readout.AutomationSettingsRows) == "function") then
         return {{text = LT("panel.menu.automation_unavailable"), notCheckable = true, disabled = true}}
@@ -10379,9 +10628,17 @@ function M.AutomationMenuItems(action)
         settings = okSettings and settings or nil,
         readOnly = okRead and readOnly ~= nil and readOnly ~= false})
     local items = {}
+    if short then
+        items[1] = MenuTitle(LT("panel.menu.section_session"))
+        items[2] = MenuNote(M.AutoStateWords(M._lastModel))
+    end
     for _, row in ipairs(rows) do
         local item = {text = row.text}
-        if row.kind == "title" then
+        -- The flyout shows a long toggle under its short label, whole on its hover.
+        if short and row.short then item.text, item.tooltipTitle, item.tooltipText = row.short, row.short, row.text end
+        if short and not (row.kind == "title" or row.kind == "toggle" or row.key == "readOnly") then
+            item = nil
+        elseif row.kind == "title" then
             item.isTitle, item.notCheckable = true, true
         elseif row.kind == "toggle" then
             item.checked = row.checked == true
@@ -10402,18 +10659,22 @@ function M.AutomationMenuItems(action)
             end
         elseif row.kind == "editor" then
             item.notCheckable = true
+            -- Nexus Options draws this row as its state and a named button
+            -- (SettingsWindow); the menus show it as one row, as before.
+            item.nexusRoute = "wishlistEditor"
             item.func = action(function()
                 local help = Nexus.Help
                 if help and type(help.OpenEditor) == "function" then help.OpenEditor() end
             end)
         elseif row.kind == "help" then
             item.notCheckable = true
-            item.func = action(function() if Nexus.Help then Nexus.Help.Show("rolling") end end)
+            item.func = action(function() if Nexus.Help then Nexus.Help.ShowDetails("rolling") end end)
         else
             item.notCheckable, item.disabled = true, true
         end
         items[#items + 1] = item
     end
+    if short then items[#items + 1] = M.OpenSettingsMenuItem("automation") end
     return items
 end
 
@@ -10535,7 +10796,7 @@ function M.LanguageMenuItems(action)
             label = LF("panel.menu.language_saved_after_reload", {language = label})
         end
         items[#items + 1] = {text = label, checked = status.automatic == true,
-            disabled = refusal ~= nil,
+            disabled = refusal ~= nil, nexusLanguage = status.automaticLanguage,
             func = refusal == nil and action(function() M.ChooseLanguage(automatic) end) or nil}
     end
     for _, row in ipairs(type(status.languages) == "table" and status.languages or {}) do
@@ -10547,7 +10808,7 @@ function M.LanguageMenuItems(action)
                 label = LF("panel.menu.language_saved_after_reload", {language = label})
             end
             items[#items + 1] = {text = label, checked = status.automatic ~= true and id == status.saved,
-                disabled = refusal ~= nil,
+                disabled = refusal ~= nil, nexusLanguage = id,
                 func = action(function() M.ChooseLanguage(id) end)}
         end
     end

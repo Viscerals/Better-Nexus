@@ -112,13 +112,9 @@ LB.SetClassFilter('ALL');LB.Hide()
 -- Release note: the composed note equals the former literal byte for byte.
 local NOTE='|cffffd200Assigned Wishlist and visible Help|r\n'
  ..'- Orb mode uses the same assigned Wishlist as the main panel.\n'
- ..'- Enter a maximum and Start once to approve safe surplus copies and recycling.\n'
- ..'- Required rolled copies and future permanent targets remain protected.\n'
+ ..'- Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.\n'
+ ..'- Start refines rolled Echoes toward the assigned Wishlist, one Orb per replacement, until the goal is met, you press Stop, or no Orb can be used safely.\n'
  ..'- Help retains seven topics with corrected text and navigation layering.\n\n'
- ..'|cffffd200Optional Orb refinement|r\n'
- ..'- Target changes pause the run. Resume retains its used and pending budget.\n'
- ..'- Close keeps an approved run active; main-panel Pause/Stop remain available.\n'
- ..'- Same-ID, same-quality results remain paused when completion cannot be proved.\n\n'
  ..'Experimental: native gameplay is not verified by offline tests.\n'
  ..'Real-resource Orb testing requires a separate user decision.'
 check(Nexus.Changelog.NoteText()==NOTE,'EN the release note body is byte-identical')
@@ -293,7 +289,7 @@ for _,cat in ipairs({'dummy','combined'}) do
 end
 check(Texts(frame)[plain(Nexus.Localization.Format('leaderboard.status.ranked_both_records',{count='1'}))],'the Both records count line is translated')
 -- Empty and loading states: a class with no records, in two categories.
-local classBtn=Find(function(f) return f.kind=='Button' and type(f.text)=='table' and f:GetParent()==frame and type(f.arrow)=='table' end)
+local classBtn=frame._addFilterBtn
 classBtn:Click()
 local menu=Find(function(f) return f.kind=='Frame' and f:IsShown() and f:GetParent()==UIParent and f.children[1] and f.children[1].regions and f.children[1].regions[2]
  and f.children[1].regions[2].GetText and f.children[1].regions[2]:GetText()==T('leaderboard.label.all_classes') end)
@@ -315,7 +311,7 @@ LB.SetClassFilter('ALL');for _=1,40 do H.Advance(.05,.05) end
 -- Sync status states (read-only stub of the status getter).
 local sync=Nexus.Sync
 local realStatus,realStats=sync.GetLeaderboardSyncStatus,sync.Stats
-local statusText=FindRegion(frame,function(f) return f.kind=='FontString' and f:GetParent()==frame and f.width==250 end)
+local statusText=frame._syncStatusText
 for _,case in ipairs({{'throttled',12},{'syncing',0,{receiving=3}},{'syncing',0,{}},{'cleaning'},{'sending'},{'syncing',0,{},true}}) do
  sync.GetLeaderboardSyncStatus=function() return case[1],case[2],0,case[3] end
  sync.Stats=function() return {preparingRequest=case[4]==true} end

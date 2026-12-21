@@ -32,8 +32,8 @@ function Lifecycle.New(options)
         "MainLifecycle requires automation binding")
     local Print = assert(options.print, "MainLifecycle requires print")
     -- Full-UI localization, chat family: options.printText(text, source)
-    -- shows a translated (candidate) line without the English-only
-    -- UserText rewrite and English exactly as Print does; without it, Print.
+    -- shows a line the seam worded (candidate or base) as it is, without
+    -- the UserText rewrite of raw English; without it, Print.
     local PrintText = type(options.printText) == "function" and options.printText
         or function(text) return Print(text) end
     -- The seam's text and source for a reviewed key, looked up at call time
@@ -71,6 +71,14 @@ function Lifecycle.New(options)
     local communityMutationTicket
     local communityReady = false
     local sharedWorldEntryPending = false
+    -- Community Builds on request (the saved choice read by the Store
+    -- coordinator, core/Store.lua SavedFormat.CommunityOnDemand). Deferred:
+    -- the catalog serves the player's own and the shipped builds, every other
+    -- saved row is held unread, and no shared service has started. Loading:
+    -- the player asked for them (LoadCommunityBuilds below) and the ordinary
+    -- community start-up is running. Session-only; never saved, so the next
+    -- login or reload starts deferred again while the choice is saved.
+    local communityDeferred, communityLoading = false, false
     -- B-03: the adapter call that raised an error during the latest world
     -- entry, {owner=, error=} (bounded one-line text), or nil. Reported by
     -- StartupStatus; session-only, never saved, never used as readiness.
@@ -141,7 +149,8 @@ function Lifecycle.New(options)
                 return "store-finish"
             elseif store=="STORE_READY" then return "local-setup"
             elseif store~="STORE_AUTHORITY_PENDING" then return "store-validation" end
-        elseif communityReady then return "complete" end
+        elseif communityReady then return "complete"
+        elseif communityDeferred then return "deferred" end
         local okPrep,prep=false,nil
         if catalog and type(catalog.ManualPreparationStatus)=="function" then
             okPrep,prep=pcall(catalog.ManualPreparationStatus)
@@ -236,8 +245,20 @@ function Lifecycle.New(options)
             or (bootstrapTerminal and bootstrapTerminal.state=="failed"
                 and (bootstrapTerminal.detail or bootstrapTerminal.reason or "STORE_INVALID"))
         local step,stepDone,stepTotal=CurrentStep()
+        -- "deferred": local start-up is complete and Community Builds wait
+        -- for the player's request. Not ready, not failed and not loading.
+        local held
+        if communityDeferred and not failure then
+            local catalog=Nexus.BuildCatalog
+            if catalog and type(catalog.AdmissionScopeV1)=="function" then
+                local okScope,_,_,count=pcall(catalog.AdmissionScopeV1)
+                held=okScope and tonumber(count) or nil
+            end
+        end
         return {coreReady=initialized, state=failure and "failed"
-            or communityReady and "ready" or "pending",
+            or communityReady and "ready"
+            or communityDeferred and "deferred" or "pending",
+            communityHeld=held,
             phase=not initialized and "store-validation"
                 or startupTiming.communityPhase or "community",
             reason=failure, syncReady=syncInitialized, dpsReady=dpsInitialized,
@@ -271,6 +292,7 @@ function Lifecycle.New(options)
         ["Sync.OnUpdate"]={active=false,message=nil},
         ["Sync.Housekeep"]={active=false,message=nil},
         ["Sync.PumpPreparedShare"]={active=false,message=nil},
+        ["Sync.PumpExplicitShare"]={active=false,message=nil},
         ["Sync.UpdatePendingRequestStatus"]={active=false,message=nil},
         ["CommunityBuilds.PumpPendingShare"]={active=false,message=nil},
         ["DpsCapture.Init"]={active=false,message=nil},
@@ -640,6 +662,16 @@ function Lifecycle.New(options)
         if type(initialize) ~= "function" then return end
         local ok, err = pcall(initialize, start)
         if not ok then RecordError("Localization.InitializeActiveLanguage", err) end
+        -- A session whose language has a bundled face (Russian) draws its
+        -- hover texts in it from the first one on, before any window or
+        -- owned font is built (LayoutMetrics.EnsureTooltipFace). Every other
+        -- session does nothing here.
+        local metrics = Nexus.LayoutMetrics
+        if type(metrics) == "table" and type(metrics.SessionFace) == "function"
+            and type(metrics.EnsureTooltipFace) == "function" then
+            local faced, face = pcall(metrics.SessionFace)
+            if faced and face then pcall(metrics.EnsureTooltipFace) end
+        end
     end
 
     -- Why a durable language choice cannot be made right now, or nil. Reads
@@ -798,6 +830,8 @@ function Lifecycle.New(options)
         if initFailure then return false end
         -- B-12: the authority factory already failed: terminal as well.
         if factoryFailure then return false end
+        -- The shared catalog already gave its final refusal: terminal too.
+        if startupTiming.rootRefused then return false end
         dependencies = BindDependencies()
         if not dependencies then return false end
 
@@ -830,6 +864,10 @@ function Lifecycle.New(options)
             -- against the same refused root), the failure and its reason stay
             -- reported, and nothing is written, evicted or migrated.
             if not CAPACITY_REFUSALS[startupTiming.coreFailure] then
+                -- Any other refusal is a verdict on the saved data too, and
+                -- asking again cannot change it. Only a root that is still
+                -- being admitted is asked again on a later frame.
+                startupTiming.rootRefused=not tostring(root.state):find("_PENDING$")
                 return false
             end
         end
@@ -872,7 +910,7 @@ function Lifecycle.New(options)
                     -- without rewriting, quarantining or removing it.
                     persist=not CAPACITY_REFUSALS[startupTiming.coreFailure],
                     -- Updates words the notice through the seam and passes
-                    -- its source, so a translation skips the English rewrite.
+                    -- its source, so the notice is shown as worded.
                     notify=function(version, _, message, source)
                         if type(message) == "string" then
                             PrintText(message, source)
@@ -1339,13 +1377,107 @@ function Lifecycle.New(options)
         end
     end
 
+    -- True while the catalog is asked for the player's own builds only.
+    local function CommunityOnRequest()
+        local catalog=Nexus.BuildCatalog
+        if not (catalog and type(catalog.AdmissionScopeV1)=="function") then return false end
+        local ok,requested=pcall(catalog.AdmissionScopeV1)
+        return ok and requested=="own"
+    end
+
+    -- The one request that loads Community Builds in a deferred session. It
+    -- asks the catalog for a complete admission (one ordinary rebind request,
+    -- served by the scheduler turn) and hands the rest to the unchanged
+    -- community start-up above. It starts nothing itself, and it is refused
+    -- in every state but deferred, so no second request can restart a load.
+    Nexus.MainInternals.LoadCommunityBuildsV1 = function()
+        if not (initialized and communityDeferred) then return false end
+        local catalog=Nexus.BuildCatalog
+        if not (catalog and type(catalog.SetAdmissionScopeV1)=="function") then return false end
+        local ok,err=pcall(catalog.SetAdmissionScopeV1,"full")
+        if not ok then
+            RecordError("BuildCatalog.SetAdmissionScopeV1",err)
+            return false
+        end
+        communityDeferred,communityLoading=false,true
+        startupTiming.communityState="loading"
+        startupTiming.communityPhase=nil
+        startupTiming.communityRecordsSeen=nil
+        return true
+    end
+
+    -- An explicit Share of the player's own build in a deferred session needs
+    -- the transport (its queue and the channel) for its announcement. This
+    -- starts Sync alone, once, and is called only by the Share send seam
+    -- after the local save committed (CommunityController
+    -- StartOwnShareTransport): never when the saved Sync mode is Off, never
+    -- while the session is paused, and never inbound work (see
+    -- CommunityInboundHeldV1). Returns whether it is started.
+    Nexus.MainInternals.PrepareOwnShareV1 = function()
+        if not (initialized and communityDeferred) then return syncInitialized end
+        if syncInitialized then return true end
+        if not (Nexus.Sync and Nexus.Codec and type(Nexus.Sync.Init)=="function") then
+            return false
+        end
+        if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return false end
+        local policy=Nexus.SyncModePolicy
+        if policy and type(policy.Mode)=="function" and policy.Mode()=="off" then return false end
+        syncInitialized=RunIsolatedOwner("Sync.Init",Nexus.Sync.Init,Nexus.Codec,
+            dependencies.Adapter)
+        return syncInitialized
+    end
+
+    -- Inbound shared traffic is admitted only once community start-up is
+    -- complete. Sync is normally started after that point, so this changes
+    -- nothing for a complete start-up; it holds inbound work while Sync was
+    -- started early for an own Share.
+    Nexus.MainInternals.CommunityInboundHeldV1 = function()
+        return not communityReady
+    end
+
+    -- The player's own DPS records are captured and saved in a deferred
+    -- session too: the same owner, started once, at the settled state or the
+    -- first unpaused update after it. It reads the player's own builds only;
+    -- its announcements wait for the request (DpsCapture, CommunityController).
+    local function StartOwnDpsCapture()
+        if dpsInitialized or not communityDeferred then return end
+        if not (Nexus.DpsCapture and type(Nexus.DpsCapture.Init)=="function") then return end
+        if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return end
+        dpsInitialized=RunIsolatedOwner("DpsCapture.Init",Nexus.DpsCapture.Init,
+            dependencies.Adapter,Nexus.Sync)
+    end
+
+    -- One update of a deferred session: the player's own pending catalog
+    -- write, an approved own Share waiting for it, and the transport turn of
+    -- already admitted Share summaries. The same owners, order and allowance
+    -- as the complete update below; nothing else of it runs.
+    local function PumpDeferredCommunity(elapsed,preparationStarted,preparationPumps)
+        if Nexus.SessionPause and Nexus.SessionPause.IsPaused() then return end
+        StartOwnDpsCapture()
+        if dpsInitialized and Nexus.DpsCapture and dependencies.Adapter.Ready() then
+            RunIsolatedOwner("DpsCapture.OnUpdate",Nexus.DpsCapture.OnUpdate,elapsed)
+        end
+        local finished=StartupClock()
+        local preparationElapsed=preparationStarted and finished
+            and finished>=preparationStarted and finished-preparationStarted or nil
+        PumpCatalogAdmissionBatch(preparationElapsed,preparationPumps)
+        local community=Nexus.CommunityBuilds
+        if community and type(community.PumpPendingShare)=="function" then
+            RunIsolatedOwner("CommunityBuilds.PumpPendingShare",community.PumpPendingShare)
+        end
+        if syncInitialized and Nexus.Sync and dependencies.Adapter.Ready()
+            and type(Nexus.Sync.PumpExplicitShare)=="function" then
+            RunIsolatedOwner("Sync.PumpExplicitShare",Nexus.Sync.PumpExplicitShare,elapsed)
+        end
+    end
+
     -- Community preparation is optional for local Wishlist/Echo use, but is
     -- still required before shared services can mutate, send, or publish.
     -- Automatic maintenance stays deferred until this job completes, retaining
     -- its cursor's stable-source assumptions. Reads never drive initialization.
-    local function PumpCommunityStartup(updateStarted)
+    local function PumpCommunityStartup(updateStarted,preparationPumps)
         if communityReady then CompleteSharedWorldEntry();return true end
-        if communityFailure then return false end
+        if communityFailure or communityDeferred then return false end
         local community=Nexus.CommunityBuilds
         if not (community and type(community.Init)=="function") then
             communityReady=true
@@ -1357,7 +1489,17 @@ function Lifecycle.New(options)
         local previous=started
         local ticket=communityMutationTicket
         local sliceCount=0
-        for slice=1,(ticket and STARTUP_SLICES or 1) do
+        -- A requested load re-admits the catalog in the same timed batch the
+        -- first admission used: the same slice cap and soft deadline, and one
+        -- slice per update without a usable clock. That one slice may already
+        -- be the rebind turn's, earlier in this update.
+        local allowance=(ticket or communityLoading) and STARTUP_SLICES or 1
+        if communityLoading and not started then
+            local catalog=Nexus.BuildCatalog
+            if catalog and type(catalog.PreparationPumpCount)=="function"
+                and catalog.PreparationPumpCount()~=preparationPumps then allowance=0 end
+        end
+        for slice=1,allowance do
             if ticket and ticket.state~="pending" then break end
             local before=StartupClock()
             if started and before and before>=started
@@ -1406,8 +1548,18 @@ function Lifecycle.New(options)
             return false
         end
         if type(result)=="table" and result.state=="pending" then return false end
-        communityReady=true
         communityMutationTicket=nil
+        if CommunityOnRequest() then
+            -- The player's own builds are prepared. Everything that needs the
+            -- other players' saved rows (shared world entry, Sync, repair,
+            -- retention, maintenance and hashes) waits for the request.
+            communityDeferred=true
+            StartOwnDpsCapture()
+            startupTiming.communityState="deferred"
+            startupTiming.communityProgressDone,startupTiming.communityProgressTotal=nil,nil
+            return false
+        end
+        communityReady,communityLoading=true,false
         startupTiming.communityState="ready"
         startupTiming.communityReadyAt=GetTime()
         CompleteSharedWorldEntry()
@@ -1576,7 +1728,8 @@ function Lifecycle.New(options)
                             startupTiming.readySeconds = startupTiming.readyAt
                                 - startupTiming.worldEnteredAt
                         end
-                    elseif failed or initFailure or factoryFailure then
+                    elseif failed or initFailure or factoryFailure
+                        or startupTiming.rootRefused then
                         -- Terminal authority failure, a required
                         -- initialization owner failed, or (B-12) the authority
                         -- factory raised an error. The attributed reason was
@@ -1609,10 +1762,15 @@ function Lifecycle.New(options)
         if not communityReady then
             -- Early return before the catalog, hash and adapter gate: those
             -- three were not evaluated in this update.
-            syncGate.reason, syncGate.owner = "community-startup", "none"
+            syncGate.reason, syncGate.owner = communityDeferred
+                and "community-not-loaded" or "community-startup", "none"
             syncGate.adapterReady, syncGate.catalogReady, syncGate.hashesReady = nil, nil, nil
             phaseStarted = PhaseBegin("lifecycle.phase.community")
-            PumpCommunityStartup(updateStarted)
+            if communityDeferred then
+                PumpDeferredCommunity(elapsed,preparationStarted,preparationPumps)
+            else
+                PumpCommunityStartup(updateStarted,preparationPumps)
+            end
             PhaseFinish("lifecycle.phase.community", phaseStarted)
             local adapter=dependencies.Adapter
             if adapter.Ready() then

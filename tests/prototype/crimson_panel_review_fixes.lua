@@ -333,8 +333,8 @@ end
 local function Details()
  local row=Row('Auto explained')
  row.func(row)
- -- The whole shown Auto page (all of Help's parts, V.HelpShown), with the
- -- "Auto right now" details appended at its end.
+ -- The row opens the Auto page with its complete text shown (no Show details
+ -- click; V.HelpShown only reads), the "Auto right now" details at its end.
  local body=V.HelpShown(NexusHelpWindow)
  Nexus.Help.Hide()
  return body

@@ -96,8 +96,9 @@ local function AutoTooltip()
   if item.text=='Auto explained (full details)' and type(item.func)=='function' then
    item.func(item)
    if _G.NexusHelpWindow and NexusHelpWindow:IsShown() then
-    -- The whole shown Auto page (all of Help's parts, V.HelpShown), with the
-    -- "Auto right now" lines appended at its end, not only its first part.
+    -- The row opens the Auto page with its complete text shown (no Show
+    -- details click; V.HelpShown only reads), the "Auto right now" lines at
+    -- its end.
     lines[#lines+1]=V.HelpShown(NexusHelpWindow)
     Nexus.Help.Hide()
    end
@@ -392,15 +393,17 @@ local function JournalCoach(path)
  -- The game's button toggles the page: here it was open and closes again.
  micro:SetScript('OnClick',function() journal:Hide() end)
  Nexus.Help.Show('start')
- local assign=ChildButton(NexusHelpWindow,'Assign Wishlist...')
- C.setup(assign~=nil,'P8: fixture: Help offers Assign Wishlist...'..tag)
+ -- Help's assignment route (Help.OpenAssignment): the Reference window has
+ -- no button for it since its topic list; the Journal workspace calls it.
+ C.setup(NexusHelpWindow:IsShown() and ChildButton(NexusHelpWindow,'Assign Wishlist...')==nil
+  and type(Nexus.Help.OpenAssignment)=='function','P8: fixture: Help is open with its assignment route'..tag)
  local idle=CurrentSettleDriver()
  C.setup(not (idle and idle:IsShown()),'P8: fixture: no Journal settle of this boot is queued before the click'..tag)
  local before,settings=Counters(),Settings()
  local timer=path=='timer' and RecordingTimer() or nil
  rawset(_G,'C_Timer',timer and timer.api or nil)
  local ok,err=pcall(function()
-  local clicked=Said(function() if assign then assign:Click() end end)
+  local clicked=Said(function() Nexus.Help.OpenAssignment() end)
   C.guard(not clicked:find(OPEN_CLAIM,1,true),'P8: the click alone claims no open page'..tag,clicked)
   C.guard(Same(Counters(),before),'P8: the route acts, requests and sends nothing'..tag,Show(Counters()))
   local settled,observed,again='','',nil
@@ -456,7 +459,10 @@ C.scenario('P8 M2 N3: the Journal coach claims an open Echoes page only when Nex
  JournalCoach('timer')
 end)
 
-C.scenario('P9 M2 N4: the replay\'s routes wait for start-up as Help\'s do; the replay stays open',function()
+-- Design A: the replay has no route of its own to the chooser or the editor
+-- (Set up Nexus and Close only). Help's routes, the way there from an open
+-- replay, still wait for start-up and leave the replay open.
+C.scenario('P9 M2 N4: with the replay open, Help\'s routes wait for start-up; the replay stays open',function()
  Reset()
  H=dofile('tests/prototype/harness.lua')
  local T=dofile('tests/prototype/startup_support.lua');T.Load()
@@ -464,14 +470,16 @@ C.scenario('P9 M2 N4: the replay\'s routes wait for start-up as Help\'s do; the 
  C.setup(type(Nexus.StartupStatus)~='function' or not Nexus.StartupStatus().coreReady,'P9: fixture: start-up is not ready')
  local shown=Nexus.QuickStart and Nexus.QuickStart.ShowSetup and Nexus.QuickStart.ShowSetup()
  C.setup(shown and NexusQuickStart and NexusQuickStart:IsShown(),'P9: fixture: the informational replay is open')
- local said,ok=Said(function() local b=ChildButton(NexusQuickStart,'Set up current build');if b then b:Click() end end)
+ C.expect(ChildButton(NexusQuickStart,'Set up current build')==nil and ChildButton(NexusQuickStart,'Import / Create Wishlist')==nil,
+  'P9: the replay offers neither route as a button')
+ local said,ok=Said(function() Nexus.Help.OpenAssignment() end)
  print('OBSERVED','P9 assign said='..said)
  C.expect(ok and NexusQuickStart:IsShown() and said:find('after start-up finishes',1,true)~=nil,
-  'P9: Set up current build says it waits for start-up and keeps the replay open',said)
- said,ok=Said(function() local b=ChildButton(NexusQuickStart,'Import / Create Wishlist');if b then b:Click() end end)
+  'P9: Help\'s Assign Wishlist says it waits for start-up and keeps the replay open',said)
+ said,ok=Said(function() Nexus.Help.OpenEditor() end)
  print('OBSERVED','P9 editor said='..said)
  C.expect(ok and NexusQuickStart:IsShown() and not (NexusEditorFrame and NexusEditorFrame:IsShown())
-  and said:find('after start-up finishes',1,true)~=nil,'P9: Import / Create Wishlist waits too; no editor opens',said)
+  and said:find('after start-up finishes',1,true)~=nil,'P9: Help\'s Wishlist Editor waits too; no editor opens',said)
  C.guard(#H.sent==sent and #H.actions==actions,'P9: nothing is performed or sent')
 end)
 
@@ -495,7 +503,7 @@ C.scenario('P10 M2 N5: secondary Welcome does not dismiss the primary first-use 
  -- records no first use and keeps the coach's first-use callback. Nothing
  -- re-shows the coach on its own; the player reopens it by a real route.
  local shown=Nexus.QuickStart.ShowSetup()
- C.expect(shown and NexusQuickStart:IsShown() and Title()=='Nexus setup (information only)'
+ C.expect(shown and NexusQuickStart:IsShown() and Title()=='Nexus setup'
   and not coach:IsShown() and rawget(NexusDB,'hasSeenQuickStart')==nil,
   'P10: secondary Setup / Welcome takes the coach\'s place without dismissing first use',Title())
  local dismiss=WelcomeDismissal('P10: the informational Welcome')
@@ -546,6 +554,16 @@ local function MenuItem(items,prefix)
  end
  return nil
 end
+-- Whether a shown frame, or a shown frame in it, shows `text`.
+local function Shows(frame,text)
+ for _,region in ipairs({frame:GetRegions()}) do
+  if region.GetText and V.Plain(region:GetText() or ''):find(text,1,true) then return true end
+ end
+ for _,child in ipairs({frame:GetChildren()}) do
+  if child:IsShown() and ((child.GetText and V.Plain(child:GetText() or ''):find(text,1,true)) or Shows(child,text)) then return true end
+ end
+ return false
+end
 local function MenuTexts(items)
  local t={}
  for _,item in ipairs(items or {}) do t[#t+1]=tostring(item.text) end
@@ -555,16 +573,29 @@ local function Body() return V.Plain(NexusPanel and NexusPanel._rollRec and Nexu
 local function Head() return V.Plain(NexusPanel and NexusPanel._rollStatus and NexusPanel._rollStatus:GetText() or '') end
 local function RollShown() return NexusPanel~=nil and NexusPanel._rollArea:IsShown() end
 
-C.scenario('P12 UX-10 the Automation settings submenu shows every permission; only the existing setters change one',function()
+-- The A + B prototype: the Options flyout is short (the session's Auto state
+-- as a plain row, then only the permissions that have a switch, then Open
+-- Settings...); the whole list is the Settings window's Automation page,
+-- which reads the same builder without `short`.
+C.scenario('P12 UX-10 the Automation page shows every permission, the flyout the ones with a switch; only the existing setters change one',function()
  BootPlan()
  local before,settings=Counters(),Settings()
  local items=OpenMoreMenu()
  local sub=MenuItem(items,'Automation settings')
  C.expect(sub~=nil and sub.hasArrow==true and type(sub.menuList)=='table',
   'P12: the ... menu has an Automation settings submenu',MenuTexts(items))
- local list=sub and sub.menuList or {}
+ local short=sub and sub.menuList or {}
+ local shortText=MenuTexts(short)
+ print('OBSERVED','P12 flyout='..shortText:gsub('\n',' / '))
+ local state,open=MenuItem(short,'Auto OFF'),MenuItem(short,'Open Settings...')
+ C.expect(#short<=9 and state~=nil and state.disabled==true and state.func==nil and state.checked==nil
+  and MenuItem(short,'Take needed Echoes')==nil and MenuItem(short,'Activate a Saved Build')==nil
+  and MenuItem(short,'Orb runs')==nil and not shortText:find('Auto: OFF',1,true)
+  and open~=nil and type(open.func)=='function',
+  'P12: the flyout is short: the Auto state as a plain row that is no control, only permissions with a switch, and Open Settings...',shortText)
+ local list=Nexus.Panel.AutomationMenuItems(function(fn) return fn end)
  local text=MenuTexts(list)
- print('OBSERVED','P12 submenu='..text:gsub('\n',' / '))
+ print('OBSERVED','P12 page='..text:gsub('\n',' / '))
  C.expect(text:find('Auto: OFF',1,true)~=nil and text:find('Allow Reroll (autoReroll): on',1,true)~=nil
   and text:find('Allow Freeze (autoFreeze): on',1,true)~=nil and text:find('Take needed Echoes (autoPick): on',1,true)~=nil
   and text:find('Banish (autoBanish): on',1,true)~=nil and text:find('Auto-manage Tome Echoes',1,true)~=nil
@@ -572,7 +603,7 @@ C.scenario('P12 UX-10 the Automation settings submenu shows every permission; on
   and text:find('Activate a Saved Build: never',1,true)~=nil and text:find('autoActivate value is not used',1,true)~=nil
   and text:find('Orb runs: never by Auto',1,true)~=nil,
   'P12: it lists each permission with its saved value, the separate locked-Echo option, autoActivate as unused and Orb runs',text)
- local reroll,freeze=MenuItem(list,'Allow Reroll'),MenuItem(list,'Allow Freeze')
+ local reroll,freeze=MenuItem(short,'Allow Reroll'),MenuItem(short,'Allow Freeze')
  local take,activate=MenuItem(list,'Take needed Echoes'),MenuItem(list,'Activate a Saved Build')
  C.expect(reroll and reroll.checked==true and type(reroll.func)=='function' and freeze and freeze.checked==true
   and type(freeze.func)=='function' and take and take.disabled==true and take.func==nil
@@ -611,8 +642,8 @@ C.scenario('P12 UX-10 the Automation settings submenu shows every permission; on
    'P12: re-enabling Tome automation leaves master Auto and action counters unchanged')
  end
  -- The locked-Echo option is set in the editor: its row opens it, changing nothing.
- local sub2=MenuItem(OpenMoreMenu(),'Automation settings')
- local lock=sub2 and MenuItem(sub2.menuList,'Lock Wishlist Echoes')
+ local sub2={menuList=list}
+ local lock=MenuItem(list,'Lock Wishlist Echoes')
  local mid=Settings()
  if lock and type(lock.func)=='function' then lock.func() end
  C.expect(lock~=nil and NexusEditorFrame~=nil and NexusEditorFrame:IsShown() and Settings()==mid,
@@ -625,6 +656,14 @@ C.scenario('P12 UX-10 the Automation settings submenu shows every permission; on
   'P12: the Help row opens the Auto page')
  if NexusHelpWindow then NexusHelpWindow:Hide() end
  C.guard(Same(Counters(),before) and not Auto(),'P12: the editor and Help rows act, request and send nothing',Show(Counters()))
+ -- The flyout's last row opens the Settings window on its Automation page.
+ Nexus.SettingsWindow.Show('notices');Nexus.SettingsWindow.Hide()
+ if open and type(open.func)=='function' then open.func() end
+ local first=(Nexus.SettingsWindow.Rows('automation')[1] or {}).text
+ C.expect(Nexus.SettingsWindow.IsShown() and first~=nil and Shows(NexusSettingsWindow,first)
+  and not Auto() and Same(Counters(),before),
+  'P12: Open Settings... shows the Automation page and changes nothing',tostring(first))
+ Nexus.SettingsWindow.Hide()
 end)
 
 C.scenario('P13 UX-09 a selected but held Auto says why in the roll block, with what helps',function()
@@ -718,10 +757,10 @@ end)
 C.scenario('P16 UX-10 Help lists the Automation scope and the tome paragraph; the editor actions are named as shown',function()
  BootPlan()
  local before,settings=Counters(),Settings()
- -- Each page is its whole shown document (all of Help's parts, V.HelpShown).
- Nexus.Help.Show('rolling');local rolling=V.HelpShown(NexusHelpWindow)
- Nexus.Help.Show('start');local start=V.HelpShown(NexusHelpWindow)
- Nexus.Help.Show('wishlists');local lists=V.HelpShown(NexusHelpWindow)
+ -- Each page is its whole shown document (its complete text after Show details, V.HelpShown).
+ Nexus.Help.Show('rolling');local rolling=V.HelpShown(V.HelpExpand(NexusHelpWindow))
+ Nexus.Help.Show('start');local start=V.HelpShown(V.HelpExpand(NexusHelpWindow))
+ Nexus.Help.Show('wishlists');local lists=V.HelpShown(V.HelpExpand(NexusHelpWindow))
  Nexus.Help.Hide()
  local R=Nexus.Readout
  C.expect(rolling:find('What Auto may do:',1,true)~=nil and rolling:find('(autoLockEchoes) is off by default',1,true)~=nil

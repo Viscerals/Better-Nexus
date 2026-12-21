@@ -66,7 +66,7 @@ local C=V.Checker('ux_sync_disclosure')
 local AUTOMATIC="Sync is Automatic: may send without a click (login requests, answers to other users, eligible character-best DPS with Echoes and player info)."
 local SYNC_NOW='Asks other Nexus users for shared builds and DPS records.'
 local WORDS='Sent means it left this client, not that anyone stored it. Received means it arrived here; stored means this client kept it.'
-local DPS_PAGE="With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery."
+local DPS_PAGE="With Automatic, an eligible new character best for Training Dummy or Lich King may send a DPS record with Echoes, any locked Echoes and player info without a request. A first best on a loadout you have not shared before waits until both bests are on the exact same loadout or you share it. Every loadout needs at least 31 ordinary Echo copies to be sent; locked copies do not count. The Record Loadout summary is separate; even if it is refused, the DPS record may let receivers create that page. Each send needs this client's admission. Sending is not delivery."
 -- The former categorical line (2e34bce8, c34fa248): no longer in either tooltip.
 local CATEGORICAL_DPS_PAGE='With Automatic, a new personal DPS best also shares its Record Loadout build page: a summary first, the Echo list only to players who ask.'
 -- The Store facade as the preimage exports it (the architecture text counts
@@ -170,7 +170,8 @@ local function ModeButtons(root)
  local function Walk(f)
   for _,c in ipairs(f.children or {}) do
    if c.kind=='Button' then
-    local label=V.Plain(c:GetText() or '')
+    -- A menu row states its words in its own label.
+    local label=V.Plain(c._label and c._label:GetText() or c:GetText() or '')
     if label=='Automatic' or label=='Manual' or label=='Off' or label:lower():find('sync mode',1,true) then found[#found+1]=label end
    end
    Walk(c)
@@ -204,9 +205,18 @@ local function Run(tag,database,mode,line)
  local lbBtn=LeaderboardSync()
  local lbTip=lbBtn and lbBtn:GetScript('OnEnter') and V.TooltipLines(lbBtn:GetScript('OnEnter'),lbBtn) or {}
  Nexus.Help.Show('sharing')
- -- The whole shown Sharing page (all of Help's parts, V.HelpShown).
- local help=NexusHelpWindow and V.HelpShown(NexusHelpWindow):gsub('%s+',' ') or ''
- local modeButtons,libraryModeButtons={},ModeButtons(lib)
+ -- The whole shown Sharing page (its complete text after Show details, V.HelpShown).
+ local help=NexusHelpWindow and V.HelpShown(V.HelpExpand(NexusHelpWindow)):gsub('%s+',' ') or ''
+ -- The Build Library's Sync mode control is a row of the menu its Sync
+ -- strip opens.
+ local libraryModeButtons=ModeButtons(lib)
+ if lib and lib._optionsBtn then
+  lib._optionsBtn:Click()
+  local opened=lib._optionsPanel:IsShown()
+  for _,label in ipairs(ModeButtons(lib._optionsPanel)) do if opened then libraryModeButtons[#libraryModeButtons+1]=label end end
+  lib._optionsBtn:Click()
+ end
+ local modeButtons={}
  for _,root in ipairs({qs,NexusLeaderboardFrame,NexusHelpWindow}) do
   for _,label in ipairs(ModeButtons(root)) do modeButtons[#modeButtons+1]=label end
  end
@@ -225,7 +235,7 @@ local function Run(tag,database,mode,line)
   Text(before)..' -> '..Text(after))
  C.guard(#modeButtons==0,tag..': the Welcome, Leaderboard and Help offer no Sync mode control',table.concat(modeButtons,', '))
  C.expect(#libraryModeButtons==1 and libraryModeButtons[1]=='Sync mode...',
-  tag..': the Build Library offers exactly one Sync mode control, "Sync mode...", beside Sync Now',table.concat(libraryModeButtons,', '))
+  tag..': the Build Library offers exactly one Sync mode control, "Sync mode...", in the menu beside Sync Now',table.concat(libraryModeButtons,', '))
  C.guard(not dialogOpened and Snapshot().choice==before.choice and before.choice==nil,
   tag..': viewing neither opens the choice nor writes one')
 
@@ -280,11 +290,10 @@ local function Run(tag,database,mode,line)
   local r=G.Rect(qs.sync,root)
   local okRect=r[1]>=11 and r[3]<=W-12 and r[2]>=12 and r[4]<=Ht-11
   local clear,seen=true,0
-  local BUTTONS={['Set up current build']=true,['Import / Create Wishlist']=true,['Browse Community builds']=true,
-   ['Open Leaderboard']=true,['Reference']=true,['Orbs / Lost Memories']=true,['Close']=true}
+  local BUTTONS={['Set up Nexus']=true,['Close']=true}
   -- The exact "Close" caption of the dismiss control is an EXPECT. Only
   -- after it fails may the real legacy "Later" control stand in for it in
-  -- this count and overlap check (the seen==9 SETUP is unchanged); the failed
+  -- this count and overlap check (the seen==4 SETUP is unchanged); the failed
   -- EXPECT stays in the final failure set.
   local exactClose=false
   for _,c in ipairs(qs.children) do
@@ -298,7 +307,7 @@ local function Run(tag,database,mode,line)
     if not G.Apart(r,G.Rect(c,root)) then clear=false end
    end
   end
-  C.setup(seen==9,tag..': fixture: the seven Welcome buttons, the body and the hint were found',seen)
+  C.setup(seen==4,tag..': fixture: the two Welcome buttons, the body and the hint were found',seen)
   C.expect(okRect,tag..': the Welcome Sync line lies inside the window border',G.Text(r)..' in '..W..'x'..Ht)
   C.expect(clear,tag..': and overlaps no button, the body or the hint',G.Text(r))
   for _,m in ipairs(MODELS) do
@@ -318,7 +327,7 @@ local function Run(tag,database,mode,line)
  if not helpChecked then
   helpChecked=true
   print('OBSERVED','Help sharing page='..help)
-  for _,needle in ipairs({'What Sync sends','your saved Sync mode decides','click Sync mode... beside Sync Now',
+  for _,needle in ipairs({'What Sync sends','your saved Sync mode decides','click ACTIONS beside Sync Now in the Build Library, then Sync mode...',
    'Apply saves only your choice for this account and sends nothing by itself','your own choice replaces that',
    'Your own Share actions need your click',
    'an eligible new character best for Training Dummy or Lich King may send without a click',
@@ -332,6 +341,10 @@ local function Run(tag,database,mode,line)
    'Training Dummy result lasting at least 30 seconds','Lich King result lasting at least 20 seconds',
    "when it becomes this character's best for that encounter",
    'A personal best for another Echo set below that encounter best stays local',
+   'A first best on a loadout you have not shared before waits until both bests are on that loadout or you share it.',
+   'On a loadout you have not shared before, a first best waits until both encounter bests are on the exact same loadout or you share that loadout.',
+   'A loadout is sent only with at least 31 ordinary Echo copies; locked copies do not count.',
+   'Records and pages already sent are not affected.',
    'character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time',
    'character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID',
    'It can leave without a request, independently of its separate Record Loadout summary',

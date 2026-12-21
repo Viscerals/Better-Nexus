@@ -1,6 +1,6 @@
 -- Nexus: ui/CallboardStatus.lua
 -- Read-only mirror of the accepted Callboard objective and its difficulty
--- rewards. Sources: EbonAPI.Ebonhold.Objectives and the objectiveData of the
+-- rewards. Sources: the native objectives service and the objectiveData of the
 -- tracker reward bag. EbonholdQuestTracker text (the PE tracker shown in
 -- fstack) never names an objective: it only selects or adds progress to one
 -- those sources established. Two different known positive quest IDs are two
@@ -1035,7 +1035,6 @@ end
 local COIN_GOLD = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t"
 local COIN_SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t"
 local COIN_COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t"
-local ASH_ICON = "|TInterface\\Icons\\Spell_Frost_Stun:12:12:2:0|t"
 
 local function FormatCopper(copper)
     copper = tonumber(copper) or 0
@@ -1369,7 +1368,7 @@ end
 function M.Init()
     if scanner then return end
     EnsureEbonholdHooks()
-    scanner = Nexus.FontSupport.CreateFrame("Frame", "NexusCallboardStatusScanner", UIParent)
+    scanner = CreateFrame("Frame", "NexusCallboardStatusScanner", UIParent)
     scanner:RegisterEvent("PLAYER_ENTERING_WORLD")
     scanner:RegisterEvent("QUEST_LOG_UPDATE")
     scanner:RegisterEvent("UNIT_QUEST_LOG_CHANGED")
@@ -1430,11 +1429,6 @@ function M.GetSummary()
         end
     end
     return cachedSummary
-end
-
-function M.IsObserved()
-    local summary = M.GetSummary()
-    return summary and summary.observed == true
 end
 
 function M.IconTexture()

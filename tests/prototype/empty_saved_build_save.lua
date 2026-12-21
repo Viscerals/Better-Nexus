@@ -242,18 +242,73 @@ do
 end
 
 -- 6. A NEW Wishlist whose editor was bound to the empty Saved Build (Show on an empty
--- active slot). It used to upload and then fail to assign; now nothing is uploaded.
+-- active slot). It used to upload and then fail to assign; then its one primary
+-- button, "Create & assign", could only refuse. The editor now offers "Create
+-- unassigned" alone there: it asks, uploads once and assigns nowhere. A save that
+-- asks to assign to the empty Saved Build is still refused with nothing uploaded.
+-- The A + B prototype (EXPECT; fails at 3382a5a5, which numbered nothing and
+-- said what the save needed only on the button's hover): a new plan shows
+-- its three steps (1. the name, 2. the Echo list, 3. the save row), and the
+-- line under the save row says why it is saved unassigned here, with how to
+-- change that on its hover; while the controller blocks the save, that line
+-- gives the reason the button's hover gives instead.
 reopen({echoes={}})
 do
  local before=snapshot()
  Nexus.WishlistEditor.Show()
+ local E=_G.NexusEditorFrame
+ local function plain(text) return (tostring(text or ''):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')) end
+ local function stepLine() local line=E._saveGuideText;return line:IsShown() and plain(line:GetText()) or nil end
+ local named=false
+ for _,region in ipairs(E.regions) do
+  if region.kind=='FontString' and plain(region:GetText())=='1. Wishlist name:' then named=true end
+ end
+ check(named and plain(E._listHeader:GetText()):sub(1,3)=='2. ' and E._saveStepMark:IsShown() and E._saveStepMark:GetText()=='3.',
+  'a new plan numbers its three steps: the name, the Echo list and the save row')
  catalog(201172):Click()
  _G.NexusWishlistNameInput:SetText('W15-NEW')
- button('Create Wishlist'):Click()
- check(H.popup==nil,'no confirmation for a new Wishlist bound to an empty Saved Build')
- check(#H.actions==0,'nothing is uploaded for it')
+ H.Advance(1)
+ local EMPTY='Saved Build 2 is empty: it holds no Echoes, so it cannot follow a Wishlist yet.'
+ check(stepLine()==EMPTY
+  and tostring(E._saveGuideText._nexusFullText):find('open My Builds, select this slot and save your current Echoes into it',1,true)~=nil,
+  'the step line says why the plan is saved unassigned, with the way out on its hover: '..tostring(stepLine()))
+ local offered={}
+ for _,f in ipairs(H.frames) do
+  if f.kind=='Button' and f:IsVisible() and f:GetParent()==_G.NexusEditorFrame then
+   local t=tostring(f:GetText() or '')
+   if t=='Create & assign' or t=='Create unassigned' then offered[#offered+1]=t end
+  end
+ end
+ check(#offered==1 and offered[1]=='Create unassigned','only Create unassigned is offered for an empty Saved Build: '..table.concat(offered,','))
+ -- The refusal itself is unchanged for a save that asks to assign there.
+ local controller
+ for i=1,255 do local n,v=debug.getupvalue(Nexus.WishlistEditor.Show,i);if not n then break end
+  if n=='wishlistController' then controller=v end end
+ check(controller~=nil,'the editor controller is found')
+ -- While the controller blocks the save, the step line gives that reason.
+ local reason=controller.ApplyBlockReason
+ controller.ApplyBlockReason=function() return 'record evidence changed' end
+ Nexus.WishlistEditor.Refresh()
+ local blockedLine,blockedRaw=stepLine(),E._saveGuideText:GetText()
+ controller.ApplyBlockReason=reason
+ Nexus.WishlistEditor.Refresh()
+ check(blockedLine~=nil and blockedLine:find('^Unavailable: .') and blockedRaw:find('|cffffd200',1,true) and not blockedLine:find('is empty',1,true),
+  'a blocked save says why on the step line: '..tostring(blockedLine))
+ check(stepLine()==EMPTY,'and the note on the empty Saved Build returns with the save: '..tostring(stepLine()))
+ local data,why=controller.PrepareApply('W15-NEW',controller.INTENT.SAVE_AND_ASSIGN)
+ check(data==nil and why=='destination_empty','a save that asks to assign to the empty Saved Build is refused: '..tostring(why))
+ check(H.popup==nil and #H.actions==0,'that refusal opens no confirmation and uploads nothing')
  check(T.Equal(before,snapshot()),'and nothing is assigned or cleared')
  check(said('Saved Build 2 is empty'),'the refusal says which Saved Build is empty')
+ -- The offered action: unassigned, after its confirmation.
+ button('Create Wishlist'):Click()
+ local p=H.popup
+ check(p~=nil and p.which=='WISHLISTREALIZER_CREATE_WISHLIST' and p.data and p.data.intent=='saveChanges','Create unassigned asks for confirmation')
+ H.popup=nil;StaticPopupDialogs[p.which].OnAccept(p.frame,p.data)
+ local uploads=0
+ for _,a in ipairs(H.actions) do if a[1]=='upload' then uploads=uploads+1 end end
+ check(uploads==1 and #H.actions==1,'it uploads the Wishlist once and does nothing else')
+ check(T.Equal(before,snapshot()),'and assigns nothing: no Saved Build, no first-run target')
 end
 
 -- 7. The delayed-retry path (upload spacing) re-checks the destination too.

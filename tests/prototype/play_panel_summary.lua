@@ -118,7 +118,8 @@ end
 -- words the row shows after its star while the whole tag (the code-owned
 -- mark and the words) stays the row's own for its hover.
 local function AutoSays(on)
- local chip,head,cell=NexusPanel._autoBtn,NexusPanel._rollStatus,NexusPanel._offerSlot
+ -- The A + B prototype: the header's state words say the Auto state (the control beside them names its click).
+ local chip,head,cell=NexusPanel._contextAutoState,NexusPanel._rollStatus,NexusPanel._offerSlot
  local card=NexusPanel._offerCards and NexusPanel._offerCards[1]
  if not (chip and head and card) then return false end
  local heading=V.Plain(head:GetText() or '')
@@ -846,8 +847,8 @@ C.scenario('S11 level 80 block and Auto OFF; Details grows downward from a held 
   C.expect(open and open:IsShown() and G.Inside(G.Rect(open,NexusPanel),roll,0.5) and open._nexusPrimary==true,
    'S11: Open Orbs... is inline in the block and is the primary action',open and tostring(open._nexusPrimary))
  end
- local auto=NexusPanel._autoBtn
- if C.setup(auto and auto:IsShown(),'S11: fixture: the Auto control is shown') then
+ local auto=NexusPanel._contextAutoState
+ if C.setup(auto and auto:IsShown() and NexusPanel._autoBtn:IsShown(),'S11: fixture: the Auto control is shown') then
   local text=auto:GetText() or ''
   C.expect(V.Plain(text)=='Auto OFF' and text:find('|cffd9d9d9',1,true)~=nil and not text:find('|cffe63c3c',1,true),
    'S11: Auto OFF is said in words, in a neutral light grey',text)
@@ -1142,21 +1143,21 @@ end)
 
 -- Approved panel cleanup ("Actual Auto changes must update both chip and
 -- offer heading/instruction. Selecting a recommendation mode does not imply
--- Auto started; stale Random Roll data must not claim resumed picking"). The
+-- Auto started; stale Auto-pick by rarity data must not claim resumed picking"). The
 -- panel's own notice of a changed Auto selection (Panel.SetAuto, called by
 -- the Auto button after the real toggle) draws the chip, the offer heading
 -- and the marked card's tag from that one selection, in both directions. A
--- Random Roll "running" fact the runtime gave for an earlier selection is not
+-- Auto-pick by rarity "running" fact the runtime gave for an earlier selection is not
 -- carried into the new one: after OFF and ON again the Wishlist line says the
 -- mode waits, never "(ON)", until the runtime says so again. SetAuto only
 -- presents: it toggles, sends, saves and spends nothing. EXPECT fails before
 -- the change by design (only the chip changed; the heading stayed).
-C.scenario('S14 an Auto change updates the chip, the offer heading and the tag together; stale Random Roll data claims nothing',function()
+C.scenario('S14 an Auto change updates the chip, the offer heading and the tag together; stale Auto-pick by rarity data claims nothing',function()
  local m=Model({cards={{text='Frostwake Sigil (Rare)',highlight=true},{text='Hollow Bell (Rare)'},{text='Ashen Tithe (Uncommon)'}},
   recommendation='Take Frostwake Sigil.'})
  m.progress.activeSlot=2
  C.setup(P.Render(m)==true,'S14: fixture: an offer with Auto OFF renders')
- local chip,head=NexusPanel._autoBtn,NexusPanel._rollStatus
+ local chip,head=NexusPanel._contextAutoState,NexusPanel._rollStatus
  local tag=NexusPanel._offerCards and NexusPanel._offerCards[1] and NexusPanel._offerCards[1].tag
  -- The approved compact panel (AutoSays above): with Auto OFF the heading
  -- is the player's "Your offers" (the Auto state is the chip's own word)
@@ -1176,7 +1177,7 @@ C.scenario('S14 an Auto change updates the chip, the offer heading and the tag t
   'S14: Auto OFF shows on the chip, the heading is the player\'s "Your offers" again and the tag follows',
   V.Plain(chip:GetText())..' / '..Plain(head)..' / '..Plain(tag))
  C.guard(Effects()==before,'S14: presenting the selection makes no game action, send, saved-data or Auto change',Effects())
- -- Random Roll: with no Wishlist, the option on and the runtime's own
+ -- Auto-pick by rarity: with no Wishlist, the option on and the runtime's own
  -- "running" fact. The settings read is a boundary double for this check.
  local settings=Nexus.Store.Settings
  Nexus.Store.Settings=function()
@@ -1186,7 +1187,7 @@ C.scenario('S14 an Auto change updates the chip, the offer heading and the tag t
  local ok,err=pcall(function()
   local rolling={status='ready',level=40,auto=true,randomRoll=true,cards={},recommendation='',
    progress={total=0,missing={},shed={},toLock={},unknownTomes={}},assignment={state='unassigned',knownUnassigned=true}}
-  C.setup(P.Render(rolling)==true,'S14: fixture: Random Roll running with no Wishlist renders')
+  C.setup(P.Render(rolling)==true,'S14: fixture: Auto-pick by rarity running with no Wishlist renders')
   local line=NexusPanel._contextWishlist
   if not C.setup(Plain(line):find('(ON)',1,true)~=nil,'S14: fixture: the Wishlist line says the mode is ON from the runtime\'s fact',Plain(line)) then return end
   P.SetAuto(false)
@@ -1196,7 +1197,7 @@ C.scenario('S14 an Auto change updates the chip, the offer heading and the tag t
    'S14: Auto ON again says the mode waits, never ON from the earlier fact',V.Plain(chip:GetText())..' / '..Plain(line))
  end)
  Nexus.Store.Settings=settings
- C.setup(ok,'S14: fixture: the Random Roll check ran',err)
+ C.setup(ok,'S14: fixture: the Auto-pick by rarity check ran',err)
  P.SetAuto(false)
 end)
 
@@ -1702,12 +1703,13 @@ end
 -- on: no record at all means no section, heading, "-" placeholder or reserved
 -- block; a record of yours alone shows only its row; a record measured as 0
 -- shows as 0; a best known record alone is shown under its target's name;
--- every shown text is whole. The toggle is the real Options row; it is put
+-- every shown text is whole. The toggle is the real row (of the whole list
+-- the Settings window reads; the short Options menu leaves it there); it is put
 -- back afterwards. EXPECT fails before the change by design (a fixed block
 -- with a dash for every missing record).
 C.scenario('S20 the opt-in DPS RECORDS section shows only records that exist; none means no section',function()
  local function Toggle()
-  for _,item in ipairs(P.MoreMenuItems()) do if item.nexusId=='dps_records' then item.func();return true end end
+  for _,item in ipairs(P.MoreMenuItems(nil,true)) do if item.nexusId=='dps_records' then item.func();return true end end
  end
  local function Shown(perf,o)
   o=o or {}
@@ -1718,7 +1720,7 @@ C.scenario('S20 the opt-in DPS RECORDS section shows only records that exist; no
  local ok,err=pcall(function()
   G.UseFont(G.MODELS.default)
   local _,_,offH=Shown(nil)
-  if not C.setup(Toggle()==true and P.SavedLayoutRoot().uiShowPerformance==true,'S20: fixture: Options > Show DPS records turned the section on') then return end
+  if not C.setup(Toggle()==true and P.SavedLayoutRoot().uiShowPerformance==true,'S20: fixture: Show DPS records turned the section on') then return end
   local text,box,h=Shown(nil)
   C.expect(box==nil and h==offH and not text:find('DPS RECORDS',1,true) and not text:find('—',1,true),
    'S20: without any record there is no section, heading, placeholder or reserved block',tostring(h)..' / '..offH..' '..text)
@@ -2808,11 +2810,11 @@ C.scenario('S32 the banish, reroll and freeze charges are counts: no row, hover 
 end)
 
 -- Approved panel cleanup ("actual Auto changes must update both chip and
--- offer heading/instruction; stale Random Roll data must not claim resumed
+-- offer heading/instruction; stale Auto-pick by rarity data must not claim resumed
 -- picking"). The runtime does not render for a toggle, so the panel draws the
 -- new selection itself (S14). The host's display refresh then renders its own
 -- last input again, which is from before the toggle: the chip, heading, tag
--- and Random Roll line went back to the superseded selection until the next
+-- and Auto-pick by rarity line went back to the superseded selection until the next
 -- runtime step. A refresh render keeps the selection the panel was last told
 -- (Panel.SetAuto) while the runtime's own counter agrees with it. EXPECT
 -- fails before the correction; GUARD: a direct render is drawn as given, and
@@ -2837,7 +2839,7 @@ C.scenario('S28 a display refresh from before an Auto change keeps the actual se
   local s={};for k,v in pairs(stats()) do s[k]=v end
   s.autoEnabled=actual;return s
  end
- local chip,head=NexusPanel._autoBtn,NexusPanel._rollStatus
+ local chip,head=NexusPanel._contextAutoState,NexusPanel._rollStatus
  local function Shown()
   local tag=NexusPanel._offerCards[1].tag
   return V.Plain(chip:GetText())..' / '..Plain(head)..' / '..Plain(tag)
@@ -2878,7 +2880,7 @@ C.scenario('S28 a display refresh from before an Auto change keeps the actual se
   actual=false
   P.Refresh()
   C.guard(Says(false),'S28: a refresh is not changed by a notice the runtime\'s own counter contradicts',Shown())
-  -- Random Roll, no Wishlist: the host's "running" input after Auto OFF.
+  -- Auto-pick by rarity, no Wishlist: the host's "running" input after Auto OFF.
   local settings=Nexus.Store.Settings
   Nexus.Store.Settings=function()
    local s={};for k,v in pairs(settings()) do s[k]=v end
@@ -2891,16 +2893,16 @@ C.scenario('S28 a display refresh from before an Auto change keeps the actual se
     progress={total=0,missing={},shed={},toLock={},unknownTomes={}},assignment={state='unassigned',knownUnassigned=true}}
    local line=NexusPanel._contextWishlist
    if not C.setup(P.Render(host)==true and Plain(line):find('(ON)',1,true)~=nil,
-    'S28: fixture: Random Roll running with no Wishlist renders',Plain(line)) then return end
+    'S28: fixture: Auto-pick by rarity running with no Wishlist renders',Plain(line)) then return end
    actual=false
    P.SetAuto(false)
    C.setup(not Plain(line):find('(ON)',1,true),'S28: fixture: Auto OFF ends the running words at once',Plain(line))
    P.Refresh()
    C.expect(not Plain(line):find('(ON)',1,true) and Plain(line):find('Auto OFF',1,true)~=nil,
-    'S28: after the refresh the Wishlist line still does not claim Random Roll is running',Plain(line))
+    'S28: after the refresh the Wishlist line still does not claim Auto-pick by rarity is running',Plain(line))
   end)
   Nexus.Store.Settings=settings
-  C.setup(rolled,'S28: fixture: the Random Roll check ran',why)
+  C.setup(rolled,'S28: fixture: the Auto-pick by rarity check ran',why)
   C.guard(Effects()==before,'S28: refreshing makes no game action, send, saved-data or Auto change',Effects())
  end)
  Nexus.RecomputeStats=stats

@@ -127,7 +127,7 @@ local function Quiet(tag,before)
  C.guard(#H.actions==before.actions and #H.sent==before.sent and Auto()==before.auto,
   tag..': no game action, no send, Auto unchanged','actions='..#H.actions..' sent='..#H.sent..' auto='..tostring(Auto()))
 end
-local function Informational() return Shown() and Title():find('information only',1,true)~=nil end
+local function Informational() return Shown() and (Title()=='Nexus setup' and Hint():find('Information only',1,true)==1) end
 -- The Welcome's button captions, the detail of a failed caption check.
 local function Captions()
  local w,out=Welcome(),{}
@@ -229,7 +229,7 @@ C.scenario('S1 No after reading: the informational Welcome opens at once; Setup 
  shown,why=Replay()
  print('OBSERVED','S1 replay',tostring(shown),tostring(why),'title='..Title())
  C.expect(shown==true and Shown(),'S1: after No, Setup / Welcome opens the setup window',why)
- C.expect(Title():find('information only',1,true)~=nil and Hint():find('never turns Auto ON',1,true)~=nil,
+ C.expect(Title()=='Nexus setup' and Hint():find('Information only',1,true)==1 and Hint():find('never turns Auto ON',1,true)~=nil,
   'S1: the replay says it is information only and never turns Auto ON',Title()..' | '..Hint())
  C.guard(not Auto() and Nexus.OverwriteWarning.EnsureOnboarding()=='declined','S1: opening it changes neither Auto nor the warning answer')
  if Shown() then
@@ -237,21 +237,28 @@ C.scenario('S1 No after reading: the informational Welcome opens at once; Setup 
   C.expect(not Shown() and Seen()==nil and Saved()==savedBefore,'S1: closing the replay records nothing and writes nothing')
   shown=Replay()
   C.expect(shown==true and Shown(),'S1: it can be replayed again in the same session')
-  -- design/current "Nexus Setup Alternative": the replay's Reference opens
-  -- the long manual; its Help opens the guided setup coach, not the manual.
-  local reference=WelcomeButton('Reference')
-  C.expect(reference~=nil,'S1: the replay offers the long manual under its own name, Reference',Captions())
-  if reference then reference:Click() end
-  C.expect(not Shown() and NexusHelpWindow and NexusHelpWindow:IsShown() and Seen()==nil and Saved()==savedBefore,
-   'S1: an entry button of the replay opens its view and records nothing')
-  if NexusHelpWindow then NexusHelpWindow:Hide() end
+  -- The A + B prototype, design A: the replay offers Set up Nexus and Close
+  -- only, with no Reference and no list of other windows. Those stay on the
+  -- panel's ... menu (S2), which still opens them while the replay is open.
+  C.expect(WelcomeButton('Reference')==nil and WelcomeButton('More help and windows')==nil
+   and Nexus.QuickStart.MoreItems==nil and _G.NexusQuickStartMoreButton==nil,
+   'S1: the replay offers no Reference and no menu of other windows',Captions())
+  local function PanelRow(list,text)
+   for _,row in ipairs(list) do if V.Plain(row.text or '')==text then return row end end
+  end
+  local orbs=PanelRow(Nexus.Panel.MoreWindowsItems(),'Orbs / Lost Memories')
+  C.expect(orbs~=nil,'S1: the Orb window stays on the panel, under More help and windows')
+  if orbs then orbs.func() end
+  C.expect(NexusOrbPanel and NexusOrbPanel:IsShown() and Seen()==nil and Saved()==savedBefore,
+   'S1: the panel\'s entry opens its view and records nothing')
+  if NexusOrbPanel then NexusOrbPanel:Hide() end
   shown=Replay()
-  local help=Shown() and WelcomeButton('Help: Guided setup') or nil
-  C.expect(shown==true and help~=nil,'S1: the replay offers Help as the guided setup coach',Captions())
-  if help then help:Click() end
+  local help=PanelRow(Nexus.Panel.MoreMenuItems(),'Setup / Welcome')
+  C.expect(shown==true and Shown() and help~=nil,'S1: the guided setup coach stays on the panel, as Setup / Welcome')
+  if help then help.func() end
   C.expect(not Shown() and NexusGuidedSetup and NexusGuidedSetup:IsShown()
    and not (NexusHelpWindow and NexusHelpWindow:IsShown()) and Seen()==nil and Saved()==savedBefore and not Auto(),
-   'S1: the replay\'s Help opens the coach, not the Reference manual, and records nothing')
+   'S1: Setup / Welcome opens the coach in the replay\'s place, not the Reference manual, and records nothing')
   CloseCoach()
  end
  -- Auto keeps its own warning after No and the replay, and no Auto answer
@@ -363,7 +370,7 @@ C.scenario('S2 Close (X) during the delay opens the informational Welcome; the P
  end
  if info then
   info.func()
-  C.expect(Shown() and Title():find('information only',1,true)~=nil,'S2: the secondary entry opens the informational setup',Title())
+  C.expect(Shown() and (Title()=='Nexus setup' and Hint():find('Information only',1,true)==1),'S2: the secondary entry opens the informational setup',Title())
   if Shown() then Dismiss('S2: the menu replay') end
   C.expect(Seen()==nil and Saved()==savedBefore,'S2: and records nothing')
  end
@@ -414,7 +421,7 @@ C.scenario('S3 Yes after reading: the first-time Welcome, then the replay and no
  C.expect(Seen()==true and not (coach and coach:IsShown()) and not Shown(),'S3: the coach Close records the first-time acknowledgement through the durable owner')
  local savedBefore=Saved()
  local shown=Replay()
- C.expect(shown==true and Shown() and Title():find('information only',1,true)~=nil,'S3: the seen Welcome can still be replayed',Title())
+ C.expect(shown==true and Shown() and (Title()=='Nexus setup' and Hint():find('Information only',1,true)==1),'S3: the seen Welcome can still be replayed',Title())
  if Shown() then Dismiss('S3: the replay') end
  C.expect(shown==true and Seen()==true and Saved()==savedBefore,'S3: the replay leaves the saved data exactly as it was')
  Nexus.QuickStart.Show()

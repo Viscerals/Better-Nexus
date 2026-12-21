@@ -13,7 +13,8 @@ local v=M.ContinueView()
 check(v.reason=='spend_unconfirmed' and not v.eligible and v.explanation,'unobserved spend explains refusal')
 check(v.text:find('does not prove that the server spent nothing',1,true),'no invented no-spend conclusion')
 check(v.text:find('no retained observation',1,true) and not v.text:find('never observed',1,true),'missing saved history is not proof the client never observed it')
-check(v.text:find('Start, Resume and reload cannot reconstruct',1,true),'repeat actions cannot reconstruct history')
+check(v.text:find('Start and reload cannot reconstruct the missing history.',1,true) and not v.text:find('Recheck',1,true),
+ 'repeat actions cannot reconstruct history, and the hidden Recheck is not named')
 Nexus.OrbPanel.Show();Nexus.OrbPanel.Refresh()
 -- Start/Stop rework (2026-11-19): no recovery UI or buttons on the run page.
 check(not NexusOrbPanel.cont:IsShown(),'no Continue opener for the record')

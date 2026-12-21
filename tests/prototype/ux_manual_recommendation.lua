@@ -101,7 +101,8 @@ local function View()
  end
  local charges=f._chargesText
  local slot=f._offerSlot
- local auto=f._autoBtn and f._autoBtn:IsShown() and f._autoBtn or f._contextAutoState
+ -- The A + B prototype: the header's state words say the Auto state; the control names its click.
+ local auto=f._contextAutoState
  return {head=Plain(f._rollStatus:GetText() or ''),body=Plain(f._rollRec:GetText() or ''),cards=cards,marks=marks,
   facts=facts,freezes=freezes,charges=charges and charges:IsShown() and Plain(charges:GetText() or '') or nil,roll=f._rollArea:IsShown(),
   slot=slot and slot:IsVisible() and Plain(slot:GetText() or '') or '',

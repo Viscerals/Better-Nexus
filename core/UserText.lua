@@ -823,7 +823,22 @@ function T.DestinationFields(d)
     -- never unassigned); only a stated assigned Wishlist keeps its
     -- display-safe name, which is never cut or sanitized again here.
     local wishlist, wishlistCompact, wishlistMinimum
-    if noAssignment then
+    if noAssignment and not p.wishlist and not captured
+        and (d.wishlistState == nil or d.wishlistState == "unassigned") then
+        -- The panel's own view of an empty Saved Build with nothing assigned:
+        -- no assignment was asked for, so none was refused. It is said as
+        -- what it is, none assigned; the line under it says the Saved Build
+        -- is empty and when a Wishlist can be assigned. A named Wishlist
+        -- beside an empty Saved Build, a stated state other than unassigned
+        -- (unavailable, restoring: an unknown is never said as none) and an
+        -- editor's captured destination keep the refusal words below. The
+        -- main panel passes neither a name nor a state for an empty Saved
+        -- Build (Panel.DestinationFacts), so in the product the refusal
+        -- words are reached through the Wishlist Editor's captured destination.
+        wishlist = WishlistWords(nil, "unassigned", true)
+        wishlistCompact = WishlistCompact(nil, "unassigned")
+        wishlistMinimum = WISHLIST_MINIMUM.unassigned
+    elseif noAssignment then
         wishlist = p.wishlist and SayF("usertext.value.wishlist_refused_named", {name = p.wishlist},
                 p.wishlist .. " - no valid assignment (the Saved Build holds no Echoes)")
             or Say("usertext.value.wishlist_refused", "No valid assignment (the Saved Build holds no Echoes)")
@@ -1313,7 +1328,7 @@ T.Guide = {
     kicker = 'Step %d of %d',
     kickerOptional = ' - OPTIONAL',
     labels = {welcome = 'Welcome', wishlist = 'Choose a Wishlist', target = 'Pick the Saved Build',
-        assign = 'Assign & confirm', manual = 'Read a recommendation', auto = 'Auto (optional)', language = 'Language', summary = 'Finish'},
+        assign = 'Assign & confirm', manual = 'Read a recommendation', auto = 'Auto (optional)', summary = 'Finish'},
     -- One word-plus-glyph status language (never colour alone).
     status = {
         ['not'] = {glyph = 'o', word = 'Not started'}, waiting = {glyph = '*', word = 'Needs you'},
@@ -1359,20 +1374,18 @@ T.Guide = {
         wishlist = 'A Wishlist is the Echoes you want. Recommendations and Orb runs work from it.',
         target = 'A Saved Build is the build slot the game loads. Choose which Saved Build should use your Wishlist.',
         assign = 'Once they are linked, recommendations follow your Wishlist for the build you play.',
-        manual = 'This is what Nexus points at while you roll.',
+        manual = 'Nexus marks the Echo your Wishlist wants. You still choose.',
         auto = 'Auto can act for you. It is optional.',
-        language = 'Choose the language Nexus uses for its own windows.',
         summary = 'See what is done and what is still open.'},
     -- A result the guide read or the player made is WHAT HAPPENED (plain
     -- words for the design's OBSERVED); before it, WHAT YOU WILL SEE.
     outcome = {expectLabel = 'WHAT YOU WILL SEE', observedLabel = 'WHAT HAPPENED', summaryLabel = 'SUMMARY',
-        expect = {welcome = 'Eight short steps. Moving between steps never assigns, spends Orbs, sends data, or changes Auto.',
+        expect = {welcome = 'Moving between steps never assigns, spends Orbs, sends data, or changes Auto.',
             wishlist = 'One Wishlist lights up and the footer shows the same name.',
             target = 'One Saved Build lights up. Nexus does not edit it.',
             assign = 'After you confirm, Nexus reads the result back. Only a confirmed result counts as done.',
             manual = 'A sample recommendation appears below. Try one pick.',
             auto = 'Auto stays as it is unless you change it yourself.',
-            language = 'Only the interface language changes. Your builds and Auto settings stay as they are.',
             summary = 'Only steps Nexus confirmed are marked done. Skipped, unknown and declined steps stay open.'},
         extra = {skipped = 'Nothing was changed; this step stays open.',
             rejected = 'Nothing was changed; this step stays open.',
@@ -1397,8 +1410,8 @@ T.Guide = {
                 'Without Auto, Nexus only recommends: you choose every offer yourself.',
                 'Auto is a separate switch on the Nexus panel, with its own warning. This guide never turns it on or off.'}},
             {page = 'orbs', title = 'Orbs / Lost Memories', paras = {
-                'Orb runs are optional and separate from setup. Opening the Orbs window, reading it or using Max spends nothing.',
-                'A run spends Orbs only after you press Start, within the maximum you approve. Closing the window does not stop a run: use Pause or Stop.'}},
+                'Orb runs are optional and separate from setup. Opening the Orbs window or reading it spends nothing.',
+                'A run spends Orbs only after you press Start. It rolls until your Wishlist goal is met, you press Stop, or no Orb can be used safely. Closing the window does not stop a run: press Stop to end it.'}},
             {page = 'sharing', title = 'Shared builds and DPS', paras = {
                 'Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled.',
                 'What Sync sends depends on your saved Sync mode; with Sync Off, Nexus sends nothing. This guide never sends anything.'}},
@@ -1406,12 +1419,14 @@ T.Guide = {
                 'Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.',
                 'A prepared report file stays on this computer. Send it privately, never in public.'}}}},
     welcome = {title = 'Welcome to Nexus', titleReplay = 'Welcome back',
-        body = 'This guide links one Wishlist to one Saved Build, then shows you a sample recommendation.',
+        body = 'A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.',
         bodyReplay = 'Running the guide again resets nothing. It checks again what is set now, and you can change anything.',
         paths = {
-            {id = 'new', title = 'New to Nexus', desc = 'Start a Wishlist and give it a build slot. About 3 minutes.'},
-            {id = 'existing', title = 'I already have a Saved Build', desc = 'Point one of your Saved Builds at a Wishlist. You will see what gets replaced first.'},
-            {id = 'explore', title = 'Just look around', desc = 'See how recommendations and Auto work. Nothing is set up or changed.'}}},
+            -- One setup route (independent first-use review, rank 2): "New to
+            -- Nexus" and "I already have a Saved Build" chose the same seven
+            -- steps. A place kept as 'existing' resumes as this row.
+            {id = 'new', title = 'Set up Nexus', desc = 'Link a Wishlist to a Saved Build. Review any changes before you confirm. About 3 minutes.'},
+            {id = 'explore', title = 'Just look around', desc = '4 steps. Try recommendations and see how Auto works without changing anything.'}}},
     wishlist = {title = 'Choose a Wishlist',
         conceptWish = 'Wishlist - what you want', conceptWishBody = 'The Echoes you are aiming for.',
         conceptBuild = 'Saved Build - what you play', conceptBuildBody = 'A build slot the game loads. Each one follows one Wishlist.',
@@ -1455,7 +1470,6 @@ T.Guide = {
         partial = 'The plan was uploaded, but the save did not finish. See the result in the Wishlist Editor.',
         uncertain = 'The game reported an error while sending it; it may or may not exist now. Check the Wishlist list before saving again.',
         notSaved = 'The Wishlist Editor did not save it. Your edits are kept there.',
-        more = 'More Wishlists are listed in the Wishlist Editor.',
         none = 'No Wishlist is listed yet. Paste a code or start an empty one.',
         notLoaded = 'Your Wishlists could not be read yet. Try again in a moment.'},
     target = {title = 'Which Saved Build should follow it?',
@@ -1510,7 +1524,7 @@ T.Guide = {
             outdated = 'This result belongs to another character or session. Assign again to confirm it here.',
             partial = '%s follows your Wishlist, but its locked targets are still unconfirmed.'}},
     sim = {title = 'Reading a recommendation',
-        body = 'When the game offers Echoes, Nexus marks the one your Wishlist wants. You still choose. Try it below.',
+        body = 'Click an Echo to practice. Nothing is picked in game.',
         banner = 'SIMULATED PREVIEW - NOTHING IS CHOSEN IN GAME',
         cards = {{name = 'Sample Ember', desc = 'Rare - on the sample Wishlist, 2 copies missing'},
             {name = 'Sample Frost', desc = 'Common - not on the sample Wishlist'},
@@ -1520,12 +1534,6 @@ T.Guide = {
         picked = 'Preview only: you picked %s. Nothing was chosen in game.',
         match = ' That matches the recommendation.', differ = ' Nexus marked Sample Ember, but your pick always wins.',
         autoOn = ' Auto is ON for this character, so in game Nexus may act without asking. More on the next step.'},
-    language = {title = 'Interface language',
-        intro = 'English and Russian are available. The other translations are not ready yet.',
-        reload = 'Your choice applies after /reload or the next login.',
-        current = 'Current language:', next = 'After reload:',
-        selected = 'Selected', available = 'Available', apply = 'Apply (/reload)',
-        combat = 'Reload is available after combat.'},
     auto = {title = 'Auto is up to you',
         modeOn = 'Auto is ON right now', modeOff = 'Auto is OFF right now', modeUnknown = 'Auto mode unknown',
         subRead = 'Read from Nexus just now.', subUnknown = 'Nexus did not report it. The guide will leave it alone.',
@@ -1540,7 +1548,7 @@ T.Guide = {
         subTrue = 'Nexus read back that the assignment was already in place. This guide changed nothing.',
         subOpen = "You can close now. Your place is kept, but setup won't be marked complete. Skipped steps stay skipped.",
         subOpenSession = "You can close now. Your place is kept until you reload or log out, but setup won't be marked complete. Skipped steps stay skipped.",
-        subExplore = 'Nothing was set up or changed. Run the guide again to set up for real.',
+        subExplore = 'Nothing was set up or changed.',
         explore = 'Not part of a look-around',
         rows = {wishlist = 'Choose a Wishlist', target = 'Pick the Saved Build', assign = 'Assign & confirm',
             manual = 'Read a recommendation', auto = 'Auto (optional)'},
@@ -1564,7 +1572,7 @@ T.Guide = {
         lessons = {
             {id = 'orbs', title = 'Orbs & Lost Memories', open = 'Open Orbs / Lost Memories',
                 lines = {"Orb runs can refine a build after you've played it. They're optional and separate from setup.",
-                    'Reading this spends nothing. Every Orb run asks you first.'}},
+                    'Reading this spends nothing. Press Start to begin. Press Stop to end the run. Closing the window does not stop the run.'}},
             {id = 'sharing', title = 'Sharing & Sync', open = 'Open Reference: Sharing',
                 lines = {'Sync can send shared builds and DPS records; Reference - Sharing lists exactly what goes out and when.',
                     'This guide never sends anything.'}}}},

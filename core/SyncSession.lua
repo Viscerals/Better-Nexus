@@ -108,7 +108,10 @@ function Session.New(options)
     -- the active manual convergence, which ends at its existing fixed
     -- absolute lifetime (never restarted by pending work).
     local function ManualGrant()
+        -- A convergence left receive-only by a session pause sends nothing
+        -- more under its old grant (UpdatePendingRequestStatus).
         if autoConverge.active == true and autoConverge.mode == "manual"
+            and not autoConverge.receiveOnly
             and now() < Number(autoConverge.absoluteUntil) then
             return autoConverge.manualGrant
         end
@@ -755,6 +758,10 @@ function Session.New(options)
             return true
         end
         if kind == "send_dropped" then
+            -- Only the request's own packet (it names itself as its
+            -- transfer) ends the convergence. A follow-up loadout request
+            -- carries the same request id; its drop is that follow-up's own.
+            if metadata.transferId ~= requestId then return false end
             pendingRequest = nil
             receiveWindowUntil, receiveAbsoluteUntil = 0, 0
             autoConverge.active = false
@@ -937,6 +944,7 @@ function Session.New(options)
             autoConverge.superseded = Number(autoConverge.superseded) + 1
             log("SYNC", "manual convergence superseded automatic request")
         end
+        local loginSyncArmed = autoSyncPending
         autoSyncPending = false
         manualPreparationOwner = {}
         autoConverge.active = true
@@ -951,9 +959,13 @@ function Session.New(options)
         autoConverge.peerProgress = false
         autoConverge.peerEquivalent = false
         autoConverge.absoluteUntil = current + maxConvergenceAge
-        local ok, why = BeginConvergencePass("manual", supersedingAutomatic)
+        local ok, why, refusal = BeginConvergencePass("manual", supersedingAutomatic)
         if ok == false then
             autoConverge.active = false
+            -- A refused explicit Sync started nothing: the login Sync it
+            -- would have replaced stays armed (not for the same over-long
+            -- request, which UpdateAutoSync does not retry either).
+            if refusal ~= "oversize" then autoSyncPending = loginSyncArmed end
             return false, why
         end
         return ok, why

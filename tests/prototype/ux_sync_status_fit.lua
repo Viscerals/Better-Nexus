@@ -163,9 +163,17 @@ local function Render()
  for _=1,6 do H.Advance(.05,.05) end
  Nexus.CommunityBuilds.Refresh()
 end
+-- The Sync strip states its counters once its Details control is opened (the
+-- strip otherwise keeps the mode and Share lines): every check here reads the
+-- opened strip, the tallest it gets.
+local function ShowLibrary()
+ Nexus.CommunityBuilds.Show()
+ local f=Frame()
+ if f and f._detailsBtn and not f._syncDetailsShown then f._detailsBtn:Click() end
+end
 local function Controls(f)
  local out={}
- for _,name in ipairs({'_syncBtn','_modeBtn','_postBtn','_resultText','_prevPageBtn','_pageText','_nextPageBtn','_listClip'}) do
+ for _,name in ipairs({'_syncBtn','_detailsBtn','_optionsBtn','_resultText','_prevPageBtn','_pageText','_nextPageBtn','_listClip'}) do
   if f[name] then out[#out+1]={name,f[name]} end
  end
  if f._detailPanel and f._detailPanel:IsShown() then out[#out+1]={'_detailPanel',f._detailPanel} end
@@ -191,8 +199,7 @@ local function Reachables(f)
  if not f._contentScroll then
   for _,name in ipairs(HEADER) do if f[name] then out[#out+1]={name,f[name]} end end
  end
- for _,name in ipairs({'_syncStatusText','_browseLabel','_searchBox','_scopeBtn','_myBuildsBtn',
-  '_classDropBtn','_qualifiedBox','_sortToggle','_actionLabel'}) do
+ for _,name in ipairs({'_syncStatusText','_viewBuilds','_viewRecords','_searchBox','_sortToggle','_addFilterBtn'}) do
   if f[name] then out[#out+1]={name,f[name]} end
  end
  for _,c in ipairs(Controls(f)) do out[#out+1]=c end
@@ -410,7 +417,7 @@ local function Run(tag,db,modeWords,models)
   G.UseFont(model)
   for _,v in ipairs(VIEWPORTS) do
    UIParent:SetSize(v.w,v.h)
-   Nexus.CommunityBuilds.Show()
+   ShowLibrary()
    for _,state in ipairs(STATES) do
     local restore=state.apply and state.apply(S) or nil
     local ok,err=pcall(Render)
@@ -445,7 +452,7 @@ end)
 C.scenario('R re-layout only when the rows change',function()
  Boot(F.Database({version=2}))
  G.UseFont(G.MODELS.default);UIParent:SetSize(800,600)
- Nexus.CommunityBuilds.Show();Render()
+ ShowLibrary();Render()
  local f=Frame()
  local LM=Nexus.LayoutMetrics
  -- Count the renderer's actual Community layout requests (not the HUD's).
@@ -478,8 +485,9 @@ C.scenario('R re-layout only when the rows change',function()
  local hits=LM.Stats().hits
  local again=LM.Community(With(3))
  C.expect(again==three and LM.Stats().hits==hits+1,'R: an equal spec is served from the cache')
- C.expect(three.boxes.mode~=nil and not LM.Overlap(three.boxes.mode,three.boxes.sync)
-  and not LM.Overlap(three.boxes.mode,three.boxes.share),'R: the Sync mode control has its own place beside Sync Now')
+ C.expect(three.boxes.options~=nil and not LM.Overlap(three.boxes.options,three.boxes.sync)
+  and not LM.Overlap(three.boxes.options,three.boxes.details) and not LM.Overlap(three.boxes.options,three.boxes.status),
+  'R: the menu that holds Sync mode has its own place beside Sync Now')
  -- M5 queue item 2: the UI size is part of the geometry. At font scale 2.0 a
  -- taller UI with the same available window size (1366x768 -> 1366x900: the
  -- requested window is still 1040x640) re-lays once; the window grows and
@@ -515,7 +523,7 @@ end)
 C.scenario('S the window\'s scroll route while it is open',function()
  Boot(F.Database({version=2}))
  G.UseFont(G.MODELS.double);UIParent:SetSize(800,600)
- Nexus.CommunityBuilds.Show()
+ ShowLibrary()
  share=LONG_SHARE;Render()
  local f=Frame()
  local ui={0,0,800,600}
@@ -544,7 +552,7 @@ C.scenario('S the window\'s scroll route while it is open',function()
   printable(scroll:GetVerticalScroll())..' / '..printable(bar:GetValue())..' after '..notches..' notch(es)')
  wheel(scroll,-1)
  C.expect(scroll:GetVerticalScroll()==range,'S: and goes no further',printable(scroll:GetVerticalScroll()))
- C.expect(OnScreen(f,f._listClip,ui),'S: at the end the bottom of the list is on screen',G.Text(G.Rect(f._listClip,UIParent)))
+ C.expect(OnScreen(f,f._syncBtn,ui),'S: at the end the buttons of the Sync strip, the last row of the layout, are on screen',G.Text(G.Rect(f._syncBtn,UIParent)))
  UIParent:SetSize(1366,768);Render()
  local wideRange=tonumber(f._responsiveLayout and f._responsiveLayout.scrollRange) or -1
  C.expect(wideRange>=0 and wideRange<range and scroll:GetVerticalScroll()<=wideRange

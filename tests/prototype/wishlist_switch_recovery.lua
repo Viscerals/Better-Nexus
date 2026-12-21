@@ -16,6 +16,9 @@
 -- rather than a loadout. A plan stored under such an index is still the
 -- player's plan; what it must never be is an assignment target.
 local F=dofile('tests/prototype/format5_support.lua')
+-- The A + B prototype: Manage is a row of the editor's Options menu (its own
+-- button is gone): the real Options button, then the row's own click.
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local checks=0;local function check(v,m)assert(v,m);checks=checks+1 end
 local H,A
 
@@ -211,16 +214,17 @@ check(type(support.reason)=='string' and #support.reason>0,
  'and the reason is stated: '..tostring(support.reason))
 check(#H.actions==0,'inspecting capability submits nothing')
 
--- 8. Every candidate is reachable. The menu shows ten rows; with more than
--- ten saved plans the last row pages, so plan eleven can actually be opened.
+-- 8. Every candidate is reachable. The editor's Wishlist list shows as many
+-- rows as fit it; with more saved plans its last place pages, so the last
+-- plan can actually be opened.
 do
  Boot(function(db)
   local row=db.chars[F.NAME]
   local map={}
-  for index=1,14 do
+  for index=1,24 do
    local rows=Echoes(false)
-   -- Each plan differs in one exact copy, so all fourteen are distinct
-   -- identities rather than one plan counted fourteen times.
+   -- Each plan differs in one exact copy, so all twenty-four are distinct
+   -- identities rather than one plan counted twenty-four times.
    rows[#rows+1]={spellId=318000+index,quality=2,stacks=1,locked=false}
    map[index<=5 and index or (index+200)]={slot=100+index,name=NAME..' '..index,
     echoes=rows,assignmentId='assigned:'..index,designTargets={}}
@@ -228,16 +232,13 @@ do
   row.loadoutWishlists=map
  end)
  local retained=A.RetainedWishlistPlans()
- check(#retained==14,'fourteen plans are retained: '..#retained)
+ check(#retained==24,'twenty-four plans are retained: '..#retained)
  local candidates=A.GetWishlistCandidates()
- check(#candidates>=14,'and all of them are candidates: '..#candidates)
- -- The real editor, the real button, the real menu.
+ check(#candidates>=24,'and all of them are candidates: '..#candidates)
+ -- The real editor and its real list, which needs no click to show.
  Nexus.WishlistEditor.Show()
- local switch=NexusWishlistEditorSwitchButton
- check(switch~=nil,'the switch control exists on the editor')
- switch:Click()
- local menu=NexusWishlistEditorSwitchMenu
- check(menu~=nil and menu:IsShown(),'the menu opens')
+ local menu=NexusWishlistEditorRail
+ check(menu~=nil and menu:IsVisible(),'the Wishlist list shows with the editor')
  local function VisibleLabels()
   local out={}
   for _,row in ipairs(menu.rows or {}) do
@@ -245,38 +246,36 @@ do
   end
   return out
  end
+ -- Thirteen places at the harness's text size (14-unit lines): the new
+ -- draft's row has the first, and the last is the pager.
  local page1=VisibleLabels()
- check(#page1==10,'ten rows are shown: '..#page1)
- local pager=page1[#page1]
- check(pager:find('More wishlists',1,true)~=nil,'the last row pages: '..tostring(pager))
- check(pager:find('of 14',1,true)~=nil,'and states the total: '..tostring(pager))
+ check(menu.draftRow:IsShown() and #page1==11,'eleven rows are shown under the draft: '..#page1)
+ local pagerRow=menu.pager
+ local pager=pagerRow._label:GetText()
+ check(pagerRow:IsShown() and pager:find('More wishlists',1,true)~=nil,'the last place pages: '..tostring(pager))
+ check(pager:find('1-11 of '..#candidates,1,true)~=nil,'and states what is shown of the total: '..tostring(pager))
+ check((pagerRow._sub:GetText() or ''):find('click for the next 11',1,true)~=nil,
+  'and what its click shows: '..tostring(pagerRow._sub:GetText()))
  -- Page forward until every plan has been listed at least once.
  local seen={}
  for _,label in ipairs(page1) do seen[label]=true end
  local guard=0
  while guard<10 do
   guard=guard+1
-  local pagerRow
-  for _,row in ipairs(menu.rows or {}) do
-   if row:IsShown() and row._label and (row._label:GetText() or ''):find('More wishlists',1,true) then
-    pagerRow=row
-   end
-  end
-  if not pagerRow then break end
   pagerRow:Click()
   for _,label in ipairs(VisibleLabels()) do seen[label]=true end
-  local labels=VisibleLabels()
-  if (labels[#labels] or ''):find('1-9 of 14',1,true) then break end
+  if (pagerRow._label:GetText() or ''):find('(1-11 of',1,true) then break end
  end
+ check(guard>=2 and guard<10,'the pager comes round to the first rows again: '..guard)
  local named=0
- for index=1,14 do
+ for index=1,24 do
   for label in pairs(seen) do
-   if label:find(NAME..' '..index,1,true) then named=named+1;break end
+   if label==NAME..' '..index then named=named+1;break end
   end
  end
- check(named==14,'every one of the fourteen plans can be reached by paging: '..named)
- check(#(menu.rows or {})<=10,
-  'and the menu never builds more rows than it shows: '..#(menu.rows or {}))
+ check(named==24,'every one of the twenty-four plans can be reached by paging: '..named)
+ check(#(menu.rows or {})<=11,
+  'and the list never builds more rows than it shows: '..#(menu.rows or {}))
  check(#H.actions==0,'paging takes no gameplay action')
 end
 
@@ -329,9 +328,8 @@ end
 do
  Boot(WithBothPlans)
  Nexus.WishlistEditor.Show()
- local manage=NexusWishlistEditorManageButton
- check(manage~=nil,'the management control exists on the editor')
- manage:Click()
+ check(Options.Find('Manage')~=nil,'the management control exists in the editor\'s Options menu')
+ Options.Choose('Manage')
  local menu=NexusWishlistManageMenu
  check(menu~=nil and menu:IsShown(),'the management list opens')
  local header=menu.header:GetText() or ''
@@ -381,7 +379,7 @@ do
  check(after[1].associationIndex==1,'and it was the confirmed one')
  check(#H.actions==0,'no gameplay, upload or server action followed')
  -- The undo is offered in the same list, and names what would come back.
- manage:Click()
+ Options.Choose('Manage')
  local undoRow
  for _,row in ipairs(menu.rows or {}) do
   if row:IsShown() and (row._label:GetText() or ''):find('Undo:',1,true) then
@@ -504,20 +502,19 @@ do
  check(#H.actions==0,'no gameplay or server action was taken')
 end
 
--- 14. The switch list says the same thing the management list does about an
+-- 14. The Wishlist list says the same thing the management list does about an
 -- index that names no Saved Build, so the fact is not only visible to a
 -- player who opens the manager.
 do
  Boot(WithBothPlans)
  Nexus.WishlistEditor.Show()
- NexusWishlistEditorSwitchButton:Click()
  local labelled=0
- for _,row in ipairs(NexusWishlistEditorSwitchMenu.rows or {}) do
-  if row:IsShown() and (row._label:GetText() or ''):find('is not a Saved Build',1,true) then
+ for _,row in ipairs(NexusWishlistEditorRail.rows or {}) do
+  if row:IsShown() and (row._sub:GetText() or ''):find('is not a Saved Build',1,true) then
    labelled=labelled+1
   end
  end
- check(labelled==1,'exactly the out-of-range plan is labelled in the switch list: '..labelled)
+ check(labelled==1,'exactly the out-of-range plan is labelled in the Wishlist list: '..labelled)
 end
 
 -- 15. The refusal the report quoted. "Wishlist uploaded and targets saved,
@@ -609,7 +606,7 @@ do
   'but no server Wishlist holds this plan, and it is not reported as one')
  -- What the player is asked, in that middle state.
  Nexus.WishlistEditor.Show()
- NexusWishlistEditorManageButton:Click()
+ Options.Choose('Manage')
  local row
  for _,candidate in ipairs(NexusWishlistManageMenu.rows or {}) do
   if candidate:IsShown() and (candidate._label:GetText() or ''):find(NAME,1,true) then
@@ -696,14 +693,13 @@ do
  check(found.associationUsable==false,
   'and is still marked as naming no Saved Build')
  Nexus.WishlistEditor.Show()
- NexusWishlistEditorSwitchButton:Click()
  local labelled=0
- for _,row in ipairs(NexusWishlistEditorSwitchMenu.rows or {}) do
-  if row:IsShown() and (row._label:GetText() or ''):find('is not a Saved Build',1,true) then
+ for _,row in ipairs(NexusWishlistEditorRail.rows or {}) do
+  if row:IsShown() and (row._sub:GetText() or ''):find('is not a Saved Build',1,true) then
    labelled=labelled+1
   end
  end
- check(labelled==1,'so the switch list still labels it: '..labelled)
+ check(labelled==1,'so the Wishlist list still labels it: '..labelled)
 end
 
 -- 19. A profile written by a build that kept only one removal. Its record is

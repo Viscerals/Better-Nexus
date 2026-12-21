@@ -4,8 +4,8 @@
 --    RECOVERY (what it blocks, what the player can do now, the details) under
 --    its own "Paused - ..." label. It stays PAUSED; its history, receipt,
 --    Continue, limit, authorization and spend gates are unchanged.
---  * Where Continue is offered, the headline says the result blocks until it
---    settles or the player continues past it.
+--  * Where a new run can keep the record as history, the headline says what
+--    can wait until it settles or until that run, started with Start.
 --  * A restored receipt without its approved maximum keeps the configured
 --    fallback as its gate, but no surface names that fallback as approved.
 --  * The current run's history pairs its live usage with the state recorded at
@@ -23,9 +23,9 @@
 local V=dofile('tests/prototype/view_regression_support.lua')
 local C=V.Checker('orb_recovery_vocabulary')
 local R=dofile('tests/prototype/orb_recovery_support.lua')
-local HEADLINE='Previous result is unresolved: no new Orb run or ordinary roll until it settles.'
-local HEADLINE_CONTINUE='Previous result is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.'
-local PAUSED_CONTINUE='Paused - a result restored after a reload is unresolved: no new Orb run or ordinary roll until it settles or you continue past it.'
+local HEADLINE='Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles.'
+local HEADLINE_CONTINUE='Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.'
+local PAUSED_CONTINUE='Paused - a result restored after a reload is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles or a new run started with Start keeps it as history.'
 local function Lines(text) local out={};for l in (text..'\n'):gmatch('(.-)\n') do out[#out+1]=l end;return out end
 local function Has(text,needle) return tostring(text or ''):find(needle,1,true)~=nil end
 local function Fresh()
@@ -48,8 +48,8 @@ C.scenario('W1 a restored record kept PAUSED reads in layers under its own label
  s=M.Status()
  local text=f.status:GetText() or '';local lines=Lines(text)
  print('OBSERVED','W1 status='..text)
- C.expect(lines[1]==PAUSED_CONTINUE,'W1: the headline says Paused, what is blocked and that Continue is a way on',lines[1])
- C.expect(lines[2]=='What you can do: Continue... below checks the game, then asks you to confirm.','W1: what the player can do comes second',lines[2])
+ C.expect(lines[1]==PAUSED_CONTINUE,'W1: the headline says Paused, what can wait and that a run started with Start is a way on',lines[1])
+ C.expect(lines[2]=='What you can do: start a new run with Start when it is available. The new run keeps this record as history.','W1: what the player can do comes second',lines[2])
  C.expect(text==lines[1]..'\n'..lines[2]..'\nDetails: '..s.reason,'W1: the runtime reason follows whole as the details',text)
  C.guard(not Has(text,'Resume would use') and not Has(text,'Resume uses'),'W1: no Resume target is guessed',text)
  C.guard(M.Status().state=='PAUSED' and M.Status().recovery and M.Status().recovery.kind=='PAUSED','W1: it stays PAUSED; it is not turned into RECOVERY')
@@ -61,15 +61,16 @@ C.scenario('W1 a restored record kept PAUSED reads in layers under its own label
   'W1: the recovery view is unchanged by the display',tostring(after.state)..'/'..tostring(after.recovery))
 end)
 
-C.scenario('W2 the headline names continuing only where Continue is offered',function()
+C.scenario('W2 the headline names a new run only where one can keep the record as history',function()
  local H,M,A=R.Class({latch=false});R.Server(H);R.S.Pass(H,M,A,2)
  local cv=M.ContinueView()
  C.setup(M.Status().state=='RECOVERY' and cv.eligible==true,'W2: fixture: an eligible restored record in RECOVERY',M.Status().state)
  SlashCmdList.NEXUS('orbs');local f=assert(NexusOrbPanel);H.Advance(.5);Nexus.OrbPanel.Refresh()
  local first=Lines(f.status:GetText() or '')[1]
- C.expect(first==HEADLINE_CONTINUE,'W2: with Continue offered, the result blocks until it settles or you continue past it',first)
- C.guard(Has(first,'Previous result is unresolved: no new Orb run or ordinary roll until it settles'),'W2: the blocking clause is kept',first)
- -- The unobservable class has no Continue: the headline says settling only.
+ C.expect(first==HEADLINE_CONTINUE,'W2: where a new run can keep the record, the headline names it and Start',first)
+ C.guard(Has(first,'Previous result is unresolved: Saved Build, lock and Wishlist upload changes can wait until it settles') and not Has(first,'Continue') and not Has(first,'continue past')
+  and not Has(first,'no new Orb run'),'W2: the held changes are named; no Continue and no refused Orb run',first)
+ -- The unobservable class has no such run: the headline says settling only.
  H,M,A=R.Class({latch=false,edit=function(row,state)row.spendConfirmed=false;state.spendConfirmed=false end})
  R.S.Pass(H,M,A,1)
  H.granted[H.names[500001]]={{spellId=500001,quality=1}};H.Notify();A.Poll();M.Pump()
@@ -77,7 +78,7 @@ C.scenario('W2 the headline names continuing only where Continue is offered',fun
  C.setup(M.RecoveryView().recovery=='UNOBSERVABLE' and cv.eligible~=true,'W2: fixture: the unobservable record offers no Continue')
  Nexus.OrbPanel.Show();Nexus.OrbPanel.Refresh()
  first=Lines(NexusOrbPanel.status:GetText() or '')[1]
- C.guard(first==HEADLINE,'W2: without Continue the headline says it blocks until it settles',first)
+ C.guard(first==HEADLINE,'W2: without that run the headline says what can wait until it settles',first)
 end)
 
 C.scenario('W3 a restored receipt without its approved maximum: the fallback gates it, no surface calls it approved',function()

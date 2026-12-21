@@ -132,7 +132,13 @@ local function FinitePositive(value)
         and value > 0 and value < math.huge
 end
 
-function Repair.Classify(input)
+-- `materialize`, when given, returns the resolved copies of the two rows. It
+-- is called once, just before the Echo evidence is read. Every earlier check
+-- reads only fields a resolved copy carries unchanged from its stored row
+-- (duration, category, fingerprint, dps, protocol version, class, owner), so
+-- a pair that is exact-current or rejected by those fields is never copied
+-- or resolved. Without it the rows are used as given.
+function Repair.Classify(input, materialize)
     input = type(input) == "table" and input or {}
     if input.catalogAvailable == false then
         return Fixed("no-catalog")
@@ -187,6 +193,12 @@ function Repair.Classify(input)
     local ownership = OwnerState(dummy, lk)
     if ownership == "unauthorized" then
         return Fixed("unauthorized-owner", false, false, false, ownership)
+    end
+    if type(materialize) == "function" then
+        dummy, lk = materialize()
+        if type(dummy) ~= "table" or type(lk) ~= "table" then
+            return Fixed("insufficient-evidence")
+        end
     end
     local dummyKey, dummyEchoes = EvidenceFingerprint(dummy)
     local lkKey, lkEchoes = EvidenceFingerprint(lk)
@@ -452,14 +464,17 @@ local function ClassifyPair(job, fingerprint, pair)
     local exactId = catalog and catalog.FindExactFingerprintId
         and catalog.FindExactFingerprintId(fingerprint) or nil
     local dps = Nexus.DpsCapture
-    local dummy = dps.MaterializeRecord(pair.dummy.row)
-    local lk = dps.MaterializeRecord(pair.lk.row)
-    if type(dummy) ~= "table" or type(lk) ~= "table" then
+    local storedDummy, storedLk = pair.dummy.row, pair.lk.row
+    if type(storedDummy) ~= "table" or type(storedLk) ~= "table" then
         Reject(job, "insufficient-evidence")
         return
     end
-    local dummyBuildId = dummy.buildId or dummy.b
-    local lkBuildId = lk.buildId or lk.b
+    -- The stored rows answer every question up to the Echo evidence checks;
+    -- the resolved copies are made only for a pair that reaches them, and
+    -- recovery then works on those copies.
+    local dummy, lk
+    local dummyBuildId = storedDummy.buildId or storedDummy.b
+    local lkBuildId = storedLk.buildId or storedLk.b
     if Tombstoned(dummyBuildId) or Tombstoned(lkBuildId) then
         Reject(job, "stale-or-superseded")
         return
@@ -468,7 +483,11 @@ local function ClassifyPair(job, fingerprint, pair)
     local build = exactId and ExistingBuild(exactId)
         or buildId and ExistingBuild(buildId) or nil
     local result = Repair.Classify({catalogAvailable=catalog ~= nil,
-        build=build,dummy=dummy,lk=lk})
+        build=build,dummy=storedDummy,lk=storedLk}, function()
+        dummy = dps.MaterializeRecord(storedDummy)
+        lk = dps.MaterializeRecord(storedLk)
+        return dummy, lk
+    end)
     if result.collision then runtime.affected = runtime.affected + 1 end
     if result.reason == "exact-current" then Reuse(job); return end
     if not result.recoverable then

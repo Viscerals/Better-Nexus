@@ -27,7 +27,7 @@
 --     the saved interface language, and in English as the name-role control.
 -- Synthetic offline evidence only: no glyph, font, layout or native claim.
 local S=dofile('tests/prototype/l10n_pseudo_support.lua')
--- The Reference document as shown (all of Help's parts, test-only V.HelpDocument).
+-- The Reference document as shown (its complete text after Show details, test-only V.HelpDocument).
 local V=dofile('tests/prototype/view_regression_support.lua')
 local F=dofile('tests/prototype/format5_support.lua')
 -- The loader before any pseudo boot hook (S.InstallBootHook replaces it until
@@ -151,7 +151,7 @@ do
  check(L.ActiveLanguage()=='frFR','P1 SETUP the pseudo pack is the session language')
  check(L.Diagnostics().base.undeclared==0 and L.Diagnostics().base.missingDeclared==0,'P1 SETUP the composed catalog declares every English entry')
 
- -- Reference: every page, its tabs, topic card, window buttons and page label.
+ -- Reference: every page, its topic list, guide entry and topic card.
  local Help=Nexus.Help
  for i,p in ipairs(Help.Pages) do
   Help.Show(p.id)
@@ -173,9 +173,9 @@ do
    filtered[#filtered+1]={text=text,frame=t.frame}
   end
   scan('P1 Reference page '..p.id,filtered)
-  check(S.IsPseudo(w.body:GetText()) and S.IsPseudo(w.title:GetText()) and S.IsPseudo(w.page:GetText()),
-   'P1 Reference page '..p.id..': body, title and page label reach their FontStrings translated')
-  check(w.page:GetText()==P('Page '..i..' / '..#Help.Pages),'P1 Reference page '..p.id..': page position template with its counts')
+  check(S.IsPseudo(w.body:GetText()) and S.IsPseudo(w.title:GetText()) and S.IsPseudo(w.tabs[i]:GetText()),
+   'P1 Reference page '..p.id..': body, title and topic list entry reach their regions translated')
+  check(V.HelpOpenPage(w)==p.id and S.IsPseudo(w.guide:GetText()),'P1 Reference page '..p.id..': its entry is the open one, beside the translated guide entry')
  end
  -- FAQ: the question lines keep the code-owned gold around translated text.
  Help.Show('faq')
@@ -265,49 +265,64 @@ do
  local finishChat=S.CaptureChat(function() U.Close('finish') end)
  check(#finishChat>=1 and S.IsPseudo(finishChat[1]),'P1 coach: the look-around close line is translated')
 
- -- Settings: every category, every page, every row and category hover.
+ -- Settings: every section's page, every line's hover and every section hover.
  local SW=Nexus.SettingsWindow
  SW.Show('automation')
  local win=_G.NexusSettingsWindow
+ -- Rows of other owners (Panel, Theme) keep their owners' words (pending);
+ -- a page shows several categories at once, so they are allowed together.
  local OTHER={automation=true,appearance=true,language=true,display=true,notices=true}
+ local foreign={}
+ local policy=Nexus.SyncModePolicy
+ if policy and policy.Text and policy.Mode then foreign[policy.Text(policy.Mode())]=true end
  for _,cat in ipairs(SW.Categories()) do
-  SW.Select(cat)
-  -- Rows of other owners (Panel, Theme) keep their owners' words (pending).
-  local foreign={}
-  local policy=Nexus.SyncModePolicy
-  if policy and policy.Text and policy.Mode then foreign[policy.Text(policy.Mode())]=true end
-  for _,row in ipairs(SW.Rows(cat)) do
-   if OTHER[cat] then foreign[row.text]=true;foreign['[x] '..row.text]=true;foreign[row.detail or '']=true end
+  if OTHER[cat] then
+   for _,row in ipairs(SW.Rows(cat)) do
+    foreign[row.text]=true;foreign[row.detail or '']=true;foreign[row.heading or '']=true
+   end
   end
-  -- R5 (Source86): the window title is keyed (settings.title.window); it is
-  -- no longer allowed raw.
-  local function allowForeign(w,t) return foreign[t]==true end
-  local pages=0
-  repeat
-   pages=pages+1
-   local texts=S.VisibleTexts(win)
-   scan('P1 Settings '..cat..' page '..pages,texts,allowForeign)
-   for _,b in ipairs(shownButtons(win)) do
-    if b._nexusFullLabel then
-     local lines=hover(b._nexusInfoHover and b._nexusInfoHover:IsShown() and b._nexusInfoHover or b)
-     local items={};for _,l in ipairs(lines) do items[#items+1]={text=l} end
-     scan('P1 Settings '..cat..' row hover',items,allowForeign)
+ end
+ -- R5 (Source86): the window title is keyed (settings.title.window); it is
+ -- no longer allowed raw.
+ local function allowForeign(w,t) return foreign[t]==true end
+ local function lines(root,out)
+  out=out or {}
+  for _,c in ipairs(root.children or {}) do
+   if c:IsShown() then
+    if rawget(c,'_nexusFullText') then out[#out+1]=c end
+    lines(c,out)
+   end
+  end
+  return out
+ end
+ local sectionHovers=0
+ for index,id in ipairs(SW.Sections()) do
+  SW.Select(id)
+  scan('P1 Settings '..id,S.VisibleTexts(win),allowForeign)
+  local shown=lines(win)
+  check(#shown>0,'P1 Settings '..id..': the page shows its lines')
+  for _,line in ipairs(shown) do
+   local info=rawget(line,'_nexusInfoHover')
+   local items={};for _,l in ipairs(hover(info and info:IsShown() and info or line)) do items[#items+1]={text=l} end
+   scan('P1 Settings '..id..' line hover',items,allowForeign)
+  end
+  -- The section buttons are the window's own buttons with a wrapped label.
+  local seen=0
+  for _,b in ipairs(shownButtons(win)) do
+   if rawget(b,'_nexusFullLabel') then
+    seen=seen+1
+    if seen==index then
+     check(S.IsPseudo(b._nexusFullLabel:GetText()),'P1 Settings: section '..id..' is named in translation')
+     local said=hover(b)
+     local translated=#said>=2
+     for _,l in ipairs(said) do translated=translated and S.IsPseudo(l) end
+     check(translated,'P1 Settings: section hover '..id..' is translated ('..#said..' lines)')
+     sectionHovers=sectionHovers+1
     end
    end
-   local nextBtn=buttonWith(win,P('Next'))
-   local more=nextBtn and nextBtn:IsEnabled()
-   if more then nextBtn:Click() end
-  until not more or pages>10
- end
- local catHovers=0
- for _,b in ipairs(shownButtons(win)) do
-  local lines=hover(b)
-  if #lines==2 then
-   catHovers=catHovers+1
-   check(S.IsPseudo(lines[1]) and S.IsPseudo(lines[2]),'P1 Settings: category hover '..catHovers..' is translated')
   end
  end
- check(catHovers==#SW.Categories(),'P1 Settings: every category button has its translated hover ('..catHovers..')')
+ check(sectionHovers==#SW.Sections(),'P1 Settings: every section button has its translated hover ('..sectionHovers..')')
  SW.Select('sync')
  check(SW.Rows('sync')[1].text==P('Current Sync: '..P('Manual')),'P1 Settings: Current Sync nests the translated mode name in its template')
  SW.Hide()
@@ -318,7 +333,7 @@ do
  local ed=_G.NexusEditorFrame
  check(ok==true and ed and ed._workspaceTabs,'P1 SETUP the Plan workspace opens with its tabs')
  if ed and ed._workspaceTabs then
-  for _,key in ipairs({'plan','builds','records'}) do
+  for _,key in ipairs({'plan','builds'}) do
    local b=ed._workspaceTabs[key]
    -- While shared data loads, LoadingStatus repaints a shared tab with the
    -- label ui/WishlistRenderer.lua gave it and owns its hover (pending:
@@ -330,15 +345,21 @@ do
    end
   end
  end
- -- The real BindTabs on fresh buttons: every label and hover, active in gold.
+ -- The real BindTabs and BindViews on fresh buttons: every label and hover,
+ -- active in gold. Records is a view under the Explore tab, so in it Explore
+ -- is the gold tab and Records the gold view.
  local host=CreateFrame('Frame',nil,UIParent)
- local tabs={plan=CreateFrame('Button',nil,host),builds=CreateFrame('Button',nil,host),records=CreateFrame('Button',nil,host)}
- check(WS.BindTabs(host,'records',tabs)==true,'P1 SETUP BindTabs binds fresh tabs')
- check(tabs.records:GetText()=='|cffffd200'..P('Records')..'|r' and tabs.plan:GetText()==P('Plan') and tabs.builds:GetText()==P('Explore'),
-  'P1 workspace: bound tab labels are translated, the active one in its code-owned gold')
- for key,b in pairs(tabs) do
-  local lines=hover(b)
-  check(#lines==2 and S.IsPseudo(lines[1]) and S.IsPseudo(lines[2]),'P1 workspace tab '..key..' hover is translated')
+ local tabs={plan=CreateFrame('Button',nil,host),builds=CreateFrame('Button',nil,host)}
+ local views={builds=CreateFrame('Button',nil,host),records=CreateFrame('Button',nil,host)}
+ check(WS.BindTabs(host,'records',tabs)==true and WS.BindViews(host,'records',views)==true,'P1 SETUP BindTabs and BindViews bind fresh buttons')
+ check(tabs.builds:GetText()=='|cffffd200'..P('Explore')..'|r' and tabs.plan:GetText()==P('Plan')
+  and views.records:GetText()=='|cffffd200'..P('Records')..'|r' and views.builds:GetText()==P('Builds'),
+  'P1 workspace: bound tab and view labels are translated, the active ones in their code-owned gold')
+ for _,set in ipairs({tabs,views}) do
+  for key,b in pairs(set) do
+   local lines=hover(b)
+   check(#lines==2 and S.IsPseudo(lines[1]) and S.IsPseudo(lines[2]),'P1 workspace tab '..key..' hover is translated')
+  end
  end
  host:Hide()
  check(WS.ReasonText('wishlist editor unavailable')==P('wishlist editor unavailable'),'P1 workspace: its own reason shows translated')
@@ -372,10 +393,9 @@ do
  check(w.countdown:GetText()==P('Read the warning: 5 seconds'),'P2 countdown template shows its count')
  check(w.yes:GetText()==P('Continue \226\128\148 Auto stays OFF') and w.no:GetText()==P('Close'),'P2 first-launch answers are translated')
  local body=w.body:GetText()
- check(body==P('Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.')
-  ..'\n\n'..P('After a finished run at level 80, changing the assignment or saving edits to its assigned Wishlist can cause replacement without a new run.')
-  ..'\n\n'..P('Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.'),
-  'P2 the complete consequence and the first-launch choices, in order')
+ check(body==P('Auto is OFF and stays OFF until you turn it on.')
+  ..'\n\n'..P('Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.'),
+  'P2 the login warning: Auto stays OFF, then the whole overwrite and spent-Orb risk')
  -- The reading delay passes on the warning's own clock read; only the
  -- warning's countdown runs (no other scheduler turn is simulated).
  H.now=H.now+5.2
@@ -401,7 +421,7 @@ do
  local q=_G.NexusQuickStart
  check(not w:IsShown() and q and q:IsShown(),'P2 Close opens the information-only Welcome')
  scan('P2 information-only Welcome',S.VisibleTexts(q))
- check(q.title:GetText()==P('Nexus setup (information only)'),'P2 Welcome replay title is translated')
+ check(q.title:GetText()==P('Nexus setup'),'P2 Welcome replay title is translated')
  -- The checklist: its status lines are UserText's (pending, another family).
  local c=Nexus.QuickStart.ShowChecklist()
  local statusFS={};for _,fs in ipairs(c.status or {}) do statusFS[fs]=true end
@@ -485,21 +505,22 @@ end
 ------------------------------------------------------------------------
 do
  local entries=S.PseudoEntries()
- local removed={'help.button.previous','help.body.start_first_task','help.tab.faq','guide.button.next',
-  'settings.button.next','setup.button.reference','workspace.tab.plan','guide.label.kicker'}
+ local removed={'help.button.close','help.body.start_first_task','help.tab.faq','guide.button.next',
+  'settings.button.log_viewer','setup.button.reference','workspace.tab.plan','guide.label.kicker'}
  for _,k in ipairs(removed) do check(entries[k]~=nil,'P4 SETUP '..k..' is a catalog key');entries[k]=nil end
  local H=Boot(nil,entries)
  Nexus.Help.Show('start')
  local w=_G.NexusHelpWindow
- local body=V.HelpDocument(w)
+ local body=V.HelpDocument(V.HelpExpand(w))
  local first=Nexus.Localization.Resolve('help.body.start_first_task')
  -- Accepted v23 form: the page's own (translated) title as the gold heading
  -- and a blank line come first; the missing first block follows at once.
  local head='|cffffd100'..Nexus.Localization.Text('help.title.page_start')..'|r\n\n'
  check(body:sub(1,#head+#first+2)==head..first..'\n\n','P4 a missing page block shows its exact English in place, under its title')
  check(body:find(OPEN,1,true)~=nil,'P4 the other blocks of the page stay translated (whole shown document)')
- check(buttonWith(w,'Previous') and buttonWith(w,'Previous'):GetText()=='Previous','P4 a missing button key shows exact English')
- check(w.tabs[8]:GetText()=='FAQ' and S.IsPseudo(w.tabs[1]:GetText()),'P4 a missing tab shows English beside translated tabs')
+ check(buttonWith(w,'Close') and buttonWith(w,'Close'):GetText()=='Close','P4 a missing button key shows exact English')
+ -- Questions stands seventh in the list, before About.
+ check(Nexus.Help.Pages[7].id=='faq' and w.tabs[7]:GetText()=='FAQ' and S.IsPseudo(w.tabs[1]:GetText()),'P4 a missing tab shows English beside translated tabs')
  Nexus.Help.Hide()
  local U,G=Nexus.GuidedSetupUI,Nexus.GuidedSetup
  U.Show();G.SetPath('new');G.GoTo('wishlist');U.Render()
@@ -507,7 +528,12 @@ do
  check(buttonWith(_G.NexusGuidedSetup,'Continue') and buttonWith(_G.NexusGuidedSetup,'Continue'):GetText()=='Continue','P4 a missing coach word shows exact English')
  U.Hide()
  Nexus.SettingsWindow.Show('support')
- check(buttonWith(_G.NexusSettingsWindow,'Next'):GetText()=='Next','P4 Settings: a missing key shows exact English')
+ local missing,translated=false,false
+ for _,t in ipairs(S.VisibleTexts(_G.NexusSettingsWindow)) do
+  if t.text=='Log viewer' then missing=true end
+  if t.text==P('Support report') then translated=true end
+ end
+ check(missing and translated,'P4 Settings: a missing key shows exact English beside translated rows')
  Nexus.SettingsWindow.Hide()
  Nexus.FullUIWorkspaces.ShowPlan()
  local ed=_G.NexusEditorFrame
@@ -530,12 +556,12 @@ do
   -- Accepted v23 form, restated independently (V.HelpReferenceExpected),
   -- compared with the whole shown document.
   if p.id~='faq' and p.id~='rolling' then
-   check(V.HelpDocument(_G.NexusHelpWindow)==V.HelpReferenceExpected((L.Text(p.titleKey)),p.text),'P5 page '..p.id..' is shown exactly, under its title')
+   check(V.HelpDocument(V.HelpExpand(_G.NexusHelpWindow))==V.HelpReferenceExpected((L.Text(p.titleKey)),p.text),'P5 page '..p.id..' is shown exactly, under its title')
   end
  end
  Help.Show('start')
- check(_G.NexusHelpWindow.title:GetText()=='Nexus Reference - Getting started' and _G.NexusHelpWindow.page:GetText()=='Page 1 / 8',
-  'P5 Reference title and page label are exact English')
+ check(_G.NexusHelpWindow.title:GetText()=='Nexus Reference - Getting started' and _G.NexusHelpWindow.tabs[1]:GetText()=='Start'
+  and _G.NexusHelpWindow.guide:GetText()=='Setup / Welcome','P5 Reference title, first topic entry and guide entry are exact English')
  Help.Hide()
  -- Every T("key", "English") literal in the family's files is that key's English.
  local literals=0
@@ -547,7 +573,8 @@ do
    check(L.Resolve(key)==english,'P5 '..file..': '..key..' is its English base')
   end
  end
- check(literals>=80,'P5 SETUP the family literals were read ('..literals..')')
+ -- First Start A removed two old popup choice literals. Every remaining literal is checked above.
+ check(literals>=78,'P5 SETUP the family literals were read ('..literals..')')
  -- Every coach word with a catalog key is still that key's English: the
  -- coach view shows UserText's own words in an English session.
  local U,G=Nexus.GuidedSetupUI,Nexus.GuidedSetup

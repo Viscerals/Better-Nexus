@@ -192,8 +192,14 @@ C.scenario('W3 Explore: the catalog version on hover; the empty detail says what
  for _=1,100 do H.Advance(.05,.05) end
  local f=NexusCommunityBuildsFrame
  if not C.setup(f~=nil and f:IsShown() and f._syncStatusText~=nil,'W3: fixture: Explore is open') then return end
+ -- The Sync strip keeps the mode line; its counters open with Details.
+ local closed=V.Plain(f._syncStatusText:GetText() or '')
+ C.expect(not closed:find(' bundled + ',1,true) and closed:find('Sync is ',1,true)~=nil and f._detailsBtn:GetText()=='Show details',
+  'W3: the closed Sync strip states the Sync mode and offers Show details',closed)
+ f._detailsBtn:Click()
+ C.expect(f._detailsBtn:GetText()=='Hide details','W3: the opened strip offers Hide details',f._detailsBtn:GetText())
  local line=V.Plain(f._syncStatusText:GetText() or '')
- C.guard(line:find(' bundled + ',1,true)~=nil or line:find('Preparing sync data',1,true)~=nil,'W3: the pinned count sentence stays in the line',line)
+ C.guard(line:find(' bundled + ',1,true)~=nil or line:find('Preparing sync data',1,true)~=nil,'W3: the pinned count sentence stays in the opened line',line)
  C.expect(not line:lower():find('catalog ',1,true),'W3: the catalog version is not in the line',line)
  C.expect(V.Plain(f._syncStatusText._nexusFullText or ''):find('Catalog version:',1,true)~=nil and f._syncStatusHit~=nil,
   'W3: the catalog version is on the line\'s hover',f._syncStatusText._nexusFullText)
@@ -242,24 +248,28 @@ C.scenario('W4 Plan: search placeholder, primary Save, Auto-manage label clear o
  local label=f._autoLockLabel
  local first=f._nexusLockedSlot and f._nexusLockedSlot(1)
  local locked=first and first.points and first.points[1] and first.points[1][2]
- local myBuilds=f._workspaceMyBuildsBtn
- if C.setup(check and label and locked and myBuilds and f._fitAutoLock,'W4: fixture: the locked strip, its checkbox, label and My Builds') then
+ -- Nothing stands right of the strip now (My Builds (game) is an Options
+ -- row), so the box and its label run to the editor's right content edge.
+ local edge=f:GetWidth()-34
+ local options=NexusWishlistEditorOptionsButton
+ if C.setup(check and label and locked and options and f._fitAutoLock,'W4: fixture: the locked strip, its checkbox, label and the Options button') then
   locked:SetWidth(G.Length(V.Plain(locked:GetText() or 'Locked (0/6):'))*G.model.char)
   for _,n in ipairs({6,8}) do
    local icon=f._nexusLockedSlot(n)
    check:ClearAllPoints();check:SetPoint('LEFT',icon,'RIGHT',26,0)
    f._fitAutoLock(n)
-   local lr,mr=G.Rect(label,f),G.Rect(myBuilds,f)
-   C.expect(not label:IsShown() or lr[3]<=mr[1]-8+0.5,'W4: with '..n..' slots the Auto-manage label ends 8 px left of My Builds (game)',
+   local lr,mr=G.Rect(label,f),G.Rect(options,f)
+   C.expect(not label:IsShown() or (lr[3]<=edge+0.5 and G.Apart(lr,mr)),
+    'W4: with '..n..' slots the Auto-manage label ends inside the right content edge, clear of Options',
     G.Text(lr)..' / '..G.Text(mr))
    C.expect(label._nexusFullText=='Auto-manage locked Echo slots','W4: its whole name is on hover ('..n..' slots)')
   end
   -- The checkbox itself, under the final common width (1040), with the
   -- longest Locked (n/m) caption and the default, 16 px and 2.0 font
   -- models: a hidden or tooltip-backed label must not hide a box that sits
-  -- under My Builds. The box is where _fitAutoLock anchors it (no test
-  -- re-anchor), and the Locked caption is cut, whole on its hover, when it
-  -- would push the box there.
+  -- past the content edge or under Options. The box is where _fitAutoLock
+  -- anchors it (no test re-anchor), and the Locked caption is cut, whole on
+  -- its hover, when it would push the box there.
   local caption=locked:GetText()
   C.guard(f:GetWidth()==1040 and (Nexus.LayoutMetrics.WORKSPACE_WIDTH or 1040)==1040,'W4: Plan keeps the common 1040 width',f:GetWidth())
   for _,model in ipairs({G.MODELS.default,G.MODELS.px16,G.MODELS.double}) do
@@ -267,11 +277,12 @@ C.scenario('W4 Plan: search placeholder, primary Save, Auto-manage label clear o
    for _,n in ipairs({6,8}) do
     locked:SetText(string.format('Locked (%d/%d):',n,n))
     f._fitAutoLock(n)
-    local cr,lr,mr=G.Rect(check,f),G.Rect(label,f),G.Rect(myBuilds,f)
+    local cr,lr,mr=G.Rect(check,f),G.Rect(label,f),G.Rect(options,f)
     local tag='W4 '..model.name..', '..n..' slots'
-    C.expect(cr[3]<=mr[1]-8+0.5 and G.Apart(cr,mr) and f._autoLockClear==true,
-     tag..': the Auto-manage checkbox ends 8 px left of My Builds (game)',G.Text(cr)..' / '..G.Text(mr))
-    C.expect(not label:IsShown() or (lr[3]<=mr[1]-8+0.5 and lr[1]>=cr[3]),tag..': its label, when shown, lies between the box and My Builds',G.Text(lr))
+    C.expect(cr[3]<=edge+0.5 and G.Apart(cr,mr) and f._autoLockClear==true,
+     tag..': the Auto-manage checkbox ends inside the right content edge, clear of Options',G.Text(cr)..' / '..G.Text(mr))
+    C.expect(not label:IsShown() or (lr[3]<=edge+0.5 and lr[1]>=cr[3] and G.Apart(lr,mr)),
+     tag..': its label, when shown, lies between the box and the right content edge',G.Text(lr))
     -- Owner-approved item 3 (#173): where the caption has no room beside the
     -- strip (larger text), the box and caption take their own line under it.
     -- Either way the box overlaps no slot.
@@ -291,7 +302,7 @@ C.scenario('W4 Plan: search placeholder, primary Save, Auto-manage label clear o
   -- Correction 3 item 3: the hover does not depend on the client's width
   -- measurement. A measurement that fails, or one that reports only the
   -- clipped extent of an already narrowed caption, still leaves the whole
-  -- caption on its hover, and the checkbox stays clear of My Builds.
+  -- caption on its hover, and the checkbox stays inside the content edge.
   local hit=f._lockedLabelHit
   if C.setup(hit~=nil,'W4: fixture: the Locked caption\'s hover area') then
    for _,mode in ipairs({'failing','clipped'}) do
@@ -302,8 +313,8 @@ C.scenario('W4 Plan: search placeholder, primary Save, Auto-manage label clear o
     f._fitAutoLock(8)
     local lines=V.TooltipLines(hit:GetScript('OnEnter'),hit)
     C.expect(hit:IsShown() and lines[1]=='Locked (8/8):','W4: with a '..mode..' width measurement the Locked caption\'s hover has its whole text',lines[1])
-    local cr,mr=G.Rect(check,f),G.Rect(myBuilds,f)
-    C.guard(cr[3]<=mr[1]-8+0.5 and G.Apart(cr,mr),'W4: with a '..mode..' width measurement the checkbox stays 8 px left of My Builds',G.Text(cr)..' / '..G.Text(mr))
+    local cr,mr=G.Rect(check,f),G.Rect(options,f)
+    C.guard(cr[3]<=edge+0.5 and G.Apart(cr,mr),'W4: with a '..mode..' width measurement the checkbox stays inside the right content edge',G.Text(cr)..' / '..G.Text(mr))
     locked.GetStringWidth=nil
    end
   end
@@ -386,7 +397,7 @@ end)
 
 -- Correction 3 item 6: the whole run page flows, the upper rows included.
 -- Every adjacent pair of visible sections (the Wishlist row, the targets,
--- the locked-targets line, the balance, the Start row, Start's reason, the
+-- the locked-targets line, the balance, the Start needs, the Start row, Start's reason, the
 -- approval, usage, status, the notice row, the close notice and the
 -- buttons) is at most 16 units apart, without overlap, and the window ends
 -- at most 16 below the buttons: as the fixture reads it, with and without
@@ -410,6 +421,7 @@ C.scenario('W5c Orbs: no blank band over 16 px anywhere on the run page, upper r
    out[#out+1]={rect={r[1],r[2],r[3],r[2]+(h or (r[4]-r[2]))},text=what}
   end
   add(f.plan,'Wishlist',Content(f.plan));add(f.assigned,'My Builds')
+  if f.needs:IsShown() then add(f.needs,'Start needs') end
   for _,entry in ipairs({{f.targets,'targets'},{f.permanent,'locked targets'},{f.balance,'balance'},
    {f.startWhy,'Start reason'},{f.approval,'approval'},{f.usage,'usage'},{f.status,'status'},
    {f.notice,'notice'},{f.closeNotice,'close notice'}}) do
@@ -614,7 +626,7 @@ end)
 
 -- Explore's browse and action rows: every control's label in each button
 -- state, the search text and hint, the check box label and the page line in
--- the Nexus normal font; the two row headings in the Nexus small font. Set
+-- the Nexus normal font (the rows have no headings of their own). Set
 -- per widget on each layout pass (a new UI size re-lays the window); no
 -- other window's widgets are given a font by that pass.
 C.scenario('W7 Explore: one font for the control rows, per widget, on every layout; other windows untouched',function()
@@ -630,8 +642,8 @@ C.scenario('W7 Explore: one font for the control rows, per widget, on every layo
  Nexus.CommunityBuilds.Refresh()
  for _=1,10 do H.Advance(.05,.05) end
  local rows=f._nexusControlFonts
- if C.setup(type(rows)=='table' and #rows.buttons>=10 and #rows.texts>=5 and #rows.headings==2,'W7: fixture: the control rows',rows and #rows.buttons) then
-  local N,S=LM.FontObject('normal'),LM.FontObject('small')
+ if C.setup(type(rows)=='table' and #rows.buttons>=10 and #rows.texts>=5 and rows.headings==nil,'W7: fixture: the control rows',rows and #rows.buttons) then
+  local N=LM.FontObject('normal')
   local odd={}
   for i,b in ipairs(rows.buttons) do
    for _,setter in ipairs({'SetNormalFontObject','SetHighlightFontObject','SetDisabledFontObject'}) do
@@ -639,8 +651,7 @@ C.scenario('W7 Explore: one font for the control rows, per widget, on every layo
    end
   end
   for i,t in ipairs(rows.texts) do if Font(t)~=N then odd[#odd+1]='text '..i..'='..tostring(Font(t)) end end
-  for i,t in ipairs(rows.headings) do if Font(t)~=S then odd[#odd+1]='heading '..i..'='..tostring(Font(t)) end end
-  C.expect(#odd==0,'W7: every control, its states, the texts and the headings have the Nexus fonts',table.concat(odd,', '))
+  C.expect(#odd==0,'W7: every control, its states and the texts have the Nexus normal font',table.concat(odd,', '))
   C.expect(Font(f._titleText)=='GameFontNormalLarge','W7: the title keeps the shared header\'s title font',Font(f._titleText))
  end
  C.guard(FontsOutside(f)==outside,'W7: the font pass gave no widget of another window a font')
@@ -675,25 +686,46 @@ local function PointsText(f)
 end
 local function Header(f)
  local out,tabs={},f._workspaceTabs or {}
- for _,key in ipairs({'plan','builds','records'}) do out[key]=tabs[key] and G.Rect(tabs[key],f) end
+ for _,key in ipairs({'plan','builds'}) do out[key]=tabs[key] and G.Rect(tabs[key],f) end
+ -- Explore's two views (Builds, Records) stand under the tabs in both of its
+ -- windows; Plan has none. In the Build Library the switch opens the body's
+ -- first row (with the search), so it is measured in the body's own layout:
+ -- where it stands at scroll 0.
+ local views=f._workspaceViews
+ local scrolled=views and f._contentScroll and f._contentScroll:GetVerticalScroll() or 0
+ for key,name in pairs({builds='viewBuilds',records='viewRecords'}) do
+  local r=views and G.Rect(views[key],f)
+  out[name]=r and {r[1],r[2]+scrolled,r[3],r[4]+scrolled} or nil
+ end
  out.help=f._helpNav and G.Rect(f._helpNav,f)
  out.reference=f._referenceNav and G.Rect(f._referenceNav,f)
  local t=Title(f);out.title=t and G.Rect(t,f)
  return out
 end
+-- Plan keeps Reference as a row of its Options menu, so its header is
+-- the two tabs, Help and the title; Explore's Builds and Records views keep both
+-- buttons and their view switch.
+local PLACED={'plan','builds','help','title'}
+local EXPLORE_PLACED={'plan','builds','viewBuilds','viewRecords','help','title'}
 local function AtAnchors(f,tag)
  local hd,box=Header(f),Nexus.LayoutMetrics.WorkspaceHeader(f:GetWidth()).boxes
  local bad={}
- for _,key in ipairs({'plan','builds','records','help','title'}) do
+ local plan=f==NexusEditorFrame
+ for _,key in ipairs(plan and PLACED or EXPLORE_PLACED) do
   local r,b=hd[key],box[key]
   if not (r and math.abs(r[1]-b.x)<0.5 and math.abs(r[2]-b.y)<0.5 and math.abs(r[3]-r[1]-b.w)<0.5 and math.abs(r[4]-r[2]-b.h)<0.5) then
    bad[#bad+1]=key..(r and G.Text(r) or ' missing')
   end
  end
  local rr=hd.reference
- if not (rr and math.abs(rr[3]-(f:GetWidth()-40))<0.5 and math.abs(rr[2]-box.reference.y)<0.5) then bad[#bad+1]='reference'..(rr and G.Text(rr) or ' missing') end
+ if plan then
+  if rr then bad[#bad+1]='Reference stands in the Plan header' end
+  local third=f._workspaceTabs and f._workspaceTabs.records
+  if (third and third:IsShown()) or hd.viewBuilds then bad[#bad+1]='a Records tab or view switch stands in the Plan header' end
+ elseif not (rr and math.abs(rr[3]-(f:GetWidth()-40))<0.5 and math.abs(rr[2]-box.reference.y)<0.5) then bad[#bad+1]='reference'..(rr and G.Text(rr) or ' missing') end
  if hd.title and hd.reference and not (G.Apart(hd.title,hd.reference) and G.Apart(hd.title,hd.help)) then bad[#bad+1]='title overlaps' end
- C.expect(#bad==0,tag..': the tabs, Help, title and Reference stand at the shared header\'s anchors',table.concat(bad,', '))
+ C.expect(#bad==0,tag..(plan and ': the tabs, Help and title stand at the shared header\'s anchors; Reference is an Options row'
+  or ': the tabs, Help, title and Reference stand at the shared header\'s anchors'),table.concat(bad,', '))
  local t=Title(f)
  C.expect(Font(t)=='GameFontNormalLarge',tag..': the title has the shared title font',tostring(Font(t)))
  return hd
@@ -704,6 +736,7 @@ local function Corner(f)
  return p[4],p[5]
 end
 local function Tab(f,key) return f._workspaceTabs and f._workspaceTabs[key] end
+local function View(f,key) return f._workspaceViews and f._workspaceViews[key] end
 
 -- Correction 3 item 5 (the W8 saved-state diagnosis). The fixture's own
 -- saved-data maintenance (DataCompaction and LegacyQualificationRepair,
@@ -775,13 +808,13 @@ C.scenario('W8 Plan, Explore and Records: one header at fixed anchors; navigatio
   Track(explore,0,500,1)
   local exploreHeader=AtAnchors(explore,'W8 Explore')
   local same=true
-  for _,key in ipairs({'plan','builds','records','help','title'}) do
+  for _,key in ipairs(PLACED) do
    local a,b=planHeader[key],exploreHeader[key]
    if not (a and b and math.abs(a[1]-b[1])<0.5 and math.abs(a[2]-b[2])<0.5) then same=false end
   end
-  C.expect(same,'W8: Plan -> Explore: the tabs, Help and title stay at the same screen place')
+  C.expect(same,'W8: Plan -> Explore: the tabs and title stay at the same screen place')
   -- Explore -> Records.
-  Tab(explore,'records'):Click()
+  View(explore,'records'):Click()
   for _=1,20 do H.Advance(.05,.05) end
   local records=NexusLeaderboardFrame
   if not C.setup(records and records:IsShown() and not explore:IsShown(),'W8: fixture: Records opened from Explore\'s tab') then return end
@@ -800,7 +833,7 @@ C.scenario('W8 Plan, Explore and Records: one header at fixed anchors; navigatio
   AtAnchors(plan,'W8 Plan again')
   -- A corner the destination cannot keep whole is kept on screen.
   plan:ClearAllPoints();plan:SetPoint('TOPLEFT',UIParent,'BOTTOMLEFT',1300,760)
-  Tab(plan,'records'):Click()
+  W.NavigateFrom(plan,'records')
   x,y=Corner(records)
   C.expect(records:IsShown() and x~=nil and x>=0 and x+records:GetWidth()<=1366+0.01 and y<=768 and y-records:GetHeight()>=-0.01,
    'W8: near the screen edge the destination is kept whole on screen',tostring(x)..','..tostring(y))
@@ -873,15 +906,15 @@ C.scenario('W8b Explore on a short screen: the header stays put while the body s
  local saved=F.Serialize(NexusDB)
  local w0,h0=UIParent:GetWidth(),UIParent:GetHeight()
  local function Same(a,b)
-  for _,key in ipairs({'plan','builds','records','help','reference','title'}) do
+  for _,key in ipairs({'plan','builds','viewBuilds','viewRecords','help','reference','title'}) do
    local r,s=a[key],b[key]
    if not (r and s) then return false,key..' missing' end
    for i=1,4 do if math.abs(r[i]-s[i])>0.5 then return false,key..' '..G.Text(r)..' / '..G.Text(s) end end
   end
   return true
  end
- local function SamePlace(a,b)
-  for _,key in ipairs({'plan','builds','records','help','title'}) do
+ local function SamePlace(a,b,keys)
+  for _,key in ipairs(keys or EXPLORE_PLACED) do
    local r,s=a[key],b[key]
    if not (r and s and math.abs(r[1]-s[1])<0.5 and math.abs(r[2]-s[2])<0.5) then return false,key end
   end
@@ -907,7 +940,7 @@ C.scenario('W8b Explore on a short screen: the header stays put while the body s
   local before=AtAnchors(explore,'W8b Explore at scroll 0')
   local view=G.Rect(scroll,explore)
   local lowest=0
-  for _,r in pairs(before) do lowest=math.max(lowest,r[4]) end
+  for key,r in pairs(before) do if not key:find('^view') then lowest=math.max(lowest,r[4]) end end
   C.expect(lowest<=view[2]+0.5 and view[2]>0 and math.abs(view[4]-explore:GetHeight())<0.5 and view[1]==0,
    'W8b: the header ends above the body viewport, which fills the window below it',lowest..' / '..G.Text(view))
   local body0=G.Rect(explore._searchBox,explore)
@@ -930,7 +963,7 @@ C.scenario('W8b Explore on a short screen: the header stays put while the body s
   C.guard(list[4]<=explore:GetHeight()+0.5,'W8b: at the end of the range the list ends inside the window',G.Text(list))
   wheel(scroll,-1)
   -- Out of the scrolled Explore to Records by its tab.
-  Tab(explore,'records'):Click()
+  View(explore,'records'):Click()
   for _=1,20 do H.Advance(.05,.05) end
   local records=NexusLeaderboardFrame
   if not C.setup(records and records:IsShown() and not explore:IsShown(),'W8b: fixture: Records opened from the scrolled Explore\'s tab') then return end
@@ -941,7 +974,7 @@ C.scenario('W8b Explore on a short screen: the header stays put while the body s
   same,why=SamePlace(before,rh)
   C.expect(same,'W8b: scrolled Explore -> Records: the tabs, Help and title stay at the same screen place',why)
   -- Back into Explore by Records' tab; it scrolls again under the same header.
-  Tab(records,'builds'):Click()
+  View(records,'builds'):Click()
   for _=1,20 do H.Advance(.05,.05) end
   if not C.setup(explore:IsShown() and not records:IsShown(),'W8b: fixture: Explore opened again from Records\' tab') then return end
   x,y=Corner(explore)
@@ -960,8 +993,8 @@ C.scenario('W8b Explore on a short screen: the header stays put while the body s
   x,y=Corner(plan)
   C.expect(x==150 and y==480,'W8b: Plan opens at the scrolled Explore\'s top-left',tostring(x)..','..tostring(y))
   local ph=AtAnchors(plan,'W8b Plan after the scrolled Explore')
-  same,why=SamePlace(before,ph)
-  C.expect(same,'W8b: scrolled Explore -> Plan: the tabs, Help and title stay at the same screen place',why)
+  same,why=SamePlace(before,ph,PLACED)
+  C.expect(same,'W8b: scrolled Explore -> Plan: the tabs and title stay at the same screen place',why)
  end)
  for _,name in ipairs({'NexusEditorFrame','NexusCommunityBuildsFrame','NexusLeaderboardFrame'}) do
   local f=_G[name]

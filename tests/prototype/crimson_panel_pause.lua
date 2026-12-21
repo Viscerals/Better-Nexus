@@ -58,7 +58,7 @@ local function Session()
   if t:find('Pause Nexus',1,true) or t:find('Resume Nexus',1,true) or t:find('Pauses Auto',1,true)
    or t:find('Session pause',1,true)
    or t:find('Auto can continue',1,true) or t:find('An action already sent',1,true)
-   or t:find('Orb runs stay paused',1,true) then out[#out+1]=item end
+   or t:find('An Orb run that is still ON continues, and Stop ends it',1,true) then out[#out+1]=item end
  end
  return out
 end
@@ -75,7 +75,7 @@ local function Title() return V.Plain(NexusPanel._contextTitle:GetText() or '') 
 local function Heading() return V.Plain(NexusPanel._rollStatus:GetText() or '') end
 local function Click(row) row.func(row,row.arg1,row.arg2) end
 local EXPLAIN='Pauses Auto, Orb actions, sharing and DPS recording. An action already sent may still finish.'
-local RESUME_NOTE='Auto can continue if it was already on. Orb runs stay paused.'
+local RESUME_NOTE='Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.'
 
 C.setup(Nexus.StartupStatus().coreReady==true,'fixture: local start-up is ready')
 Nexus.DisableOrdinaryAutomation()

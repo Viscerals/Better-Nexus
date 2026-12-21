@@ -1532,7 +1532,8 @@ do
  Help.Show('start',function() returned=returned+1 end)
  Raised('shown: Help',help,baseHelp)
  local helpRaised,frames=Levels(help),#H2.frames
- local nextPage=Btn(help,'Next')
+ -- A page change: the second topic list entry (the window has no pager).
+ local nextPage=help.tabs and help.tabs[2]
  if nextPage then nextPage:Click();NoDrift('shown: Help after a page change',helpRaised) end
  helpClose:Click()
  check(returned==1 and not help:IsShown(),'v26 GUARD: closing Help tells the window it stepped aside for, once')
@@ -1739,7 +1740,7 @@ do
  -- would stay at its default under a lifted parent): the whole lift is
  -- refused and every owned level keeps its default. The mock is a bounded
  -- instance method on one real Help button and is removed after the case.
- local victim=assert(nextPage,'v26 SETUP: Help\'s Next button, an owned child')
+ local victim=assert(nextPage,'v26 SETUP: Help\'s second topic list entry, an owned child')
  rawset(victim,'GetObjectType',function() error('synthetic object type read failure') end)
  local okA4=pcall(Help.Show,'start')
  expect(okA4,'A4: Help opens without an error while a child\'s type cannot be read')
@@ -2429,7 +2430,7 @@ do
  Help.Show('start')
  local help=assert(NexusHelpWindow,'r4 SETUP: the Help window')
  local helpClose=assert(Btn(help,'Close'),'r4 SETUP: Help Close')
- local nextPage=assert(Btn(help,'Next'),'r4 SETUP: Help Next, an owned child')
+ local nextPage=assert(help.tabs and help.tabs[2],'r4 SETUP: Help\'s second topic list entry, an owned child')
  check(help:GetFrameStrata()=='DIALOG' and help:GetFrameLevel()==40,'r4 SETUP: Help is DIALOG 40 by default')
  check(select(1,pcall(CB.Show)),'r4 SETUP: the Build Library opens through Nexus.CommunityBuilds.Show')
  local lib=assert(NexusCommunityBuildsFrame,'r4 SETUP: the Library window')
@@ -2941,6 +2942,27 @@ do
  if #misses>0 then error('r4 overfull family over PerkChooseButton: '..#misses..' expectation(s) missed:\n'..table.concat(misses,'\n'),0) end
  end
  Section38()
+end
+
+-- A repeated older row is the newest observation, and omitted counts are facts.
+do
+ local F=dofile('tests/prototype/format5_support.lua')
+ F.Boot(F.Database())
+ local incidents=Nexus.SupportIncidents
+ incidents.Clear()
+ local function record(reason,count)
+  local rows={}
+  for i=1,count do rows[i]={spellId=200001+i,quality=1,stacks=1} end
+  return incidents.Record('catalog-refusal',{reason=reason,committed=false,affected=rows})
+ end
+ local first=record('ALPHA',0)
+ record('BETA',0)
+ local latest=record('ALPHA',0)
+ assert(first.id==latest.id and latest.occurrences==2 and incidents.Latest().id==latest.id and incidents.Count()==2)
+ assert(Nexus.SupportReport.Summary():match('Incident:[^\n]* / ([A-Z]+)')=='ALPHA')
+ incidents.Clear()
+ local a,b=record('TRUNCATED',25),record('TRUNCATED',27)
+ assert(a.affectedOmitted==1 and b.affectedOmitted==3 and incidents.Count()==2)
 end
 
 print('PASS support_report: one incident, one summary under 8000 bytes, and one prepared file that claims only what is true checks='..checks)

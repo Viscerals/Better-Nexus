@@ -324,6 +324,7 @@ NAMES += ['catalog_idle_frames_witness']
 NAMES += ['catalog_idle_frames_alignment_probe']
 # M5R2-MB1: a confirmed own Saved Build Share is the explicit Share operation; its actual admission or final refusal is stated after the local save; two runtimes (EXPECT fails on closed aeb35417 by design).
 NAMES += ['ux_share_admission']
+NAMES += ['ux_share_reshare']
 # UX M6: named Resume target and its full-window review after a target change, fixed separate Pause/Resume, and layered recovery, usage and Continue-history wording on the Orb window, strip, mini panel and history (SETUP/EXPECT/GUARD; real handlers, synthetic services).
 NAMES += ['orb_target_review','orb_fixed_pause_resume','orb_recovery_layers']
 # UX M7 (not accepted): setup checklist/status, Orb rendered-key review and recovery vocabulary, Share approval retirement and linked-DPS disclosure, Retry Share feedback, contextual Help (EXPECT predicted to fail on accepted M6 0924d06a, by design; not executed by the author).
@@ -342,8 +343,21 @@ DEFAULT_TIMEOUT_SECONDS=45
 # (catalog_root_capacity 9.6-11.5 s; 44088186649 job 134056099608, test.9096 base, and
 # 44249390173 attempt 2). Locally they take 30 s, 25 s and 26 s, identical before and after the
 # 9101 rolling changes. 90 s is about 1.5x the slowest observed runner's projected time.
+# auto_reason_languages (seven languages, a full boot per scenario) takes 28.1-28.2 s locally, as
+# orb_bounded_recovery (29.3 s) does. Hosted run 46907342357 stopped it at 45.03 s (literal-head job
+# 143553037102) and 45.07 s (merge job 143553037743), where orb_bounded_recovery took 62.9 s and
+# 51.7 s and automation 49.7 s and 40.4 s (2.1x and 1.7x local): a projected 48-61 s, so it
+# takes orb_bounded_recovery's 90 s.
+# orb_reason_languages (seven languages, a fresh Orb world per case) takes 23.4-23.6 s locally at
+# c3ac6692 (21.7-21.8 s before its two auto_assign_wishlist_first cases). Hosted run 47004465035
+# stopped it at 45 s in both jobs (literal-head 143905701842, merge 143905701859), where
+# auto_reason_languages took 65.4 s and 65.9 s, orb_bounded_recovery 59.8 s and 60.3 s and
+# automation 48.0 s and 48.3 s (2.0x local): a projected 47-48 s, so it takes the same 90 s.
+# community_auto_share_public_best (four paired scenarios, each two full runtimes with reloads)
+# takes 44 s locally; at the 2.1x seen on hosted runners that is about 93 s, so it takes 150 s.
 TEST_TIMEOUT_SECONDS={'catalog_root_capacity':120,'sync_admission_traffic_acceptance':120,
-    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90}
+    'orb_bounded_recovery':90,'automation':90,'community_failure_hold':90,'auto_reason_languages':90,
+    'orb_reason_languages':90,'community_auto_share_public_best':150}
 
 # Issue #132: an accepted Wishlist upload stays bound to the editor/Create context and draft that
 # authorized it (SETUP/EXPECT/GUARD). Categories are pinned to the fixed public base bc5f495, whose
@@ -468,6 +482,86 @@ NAMES += ['l10n_ui_panel']
 NAMES += ['l10n_ui_wishlist']
 # Full-UI family orb (helper a2e9c1797a97d607b): Orb window states, history, Continue chrome, strip, mini panel and hovers under a pseudo pack; runtime texts mapped at display; no spend/action/send/write (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_orb']
+# Russian font rendering (reports on public test 9116): in a Russian session the Nexus-owned fonts, the HUD Options button and the Wishlist editor's labels and buttons take the bundled PT Sans face at unchanged sizes, across a reload; a Polish session takes the same face for its Latin Extended-A letters, and the face maps every character the Polish and Russian packs draw; English, French, German, Spanish and Portuguese sessions and every client font object are untouched (synthetic font model; native glyph rendering not proven).
+NAMES += ['russian_session_face']
+# Russian UI completion: the ruRU pack holds an accepted entry for every English key through the runtime loader (the 40 meanings it lacked resolve from the pack with their placeholders and slash commands; English shows the exact English; each of the other five packs holds an accepted entry for every English key too), and the editor's instruction line is no wider than the English one in the bundled face (font advance widths; offline, not the client's rendering)
+NAMES += ['russian_catalog_complete']
+# Russian text outside the HUD and editor (field reports on private test 9118): in a Russian session the first-launch warning, the Welcome, the checklist, the guided coach and the settings window take the bundled face at unchanged sizes, and a tooltip of a Nexus frame takes it per line and gives the client font objects back on hide or another owner; in English and French only the Russian row of the Language settings and its hover text take it, nothing else is read or changed and the shared tooltip is not hooked before that; the editor's New Wishlist button has the shorter Russian label (synthetic font and tooltip model; native rendering not proven)
+NAMES += ['russian_surface_faces']
+# Russian menus and start-up windows (tester reports on private test 9119 and its review): rows of a Nexus menu in the client's shared dropdown lists take bundled-face copies of the client font objects they hold (every row in a Russian session, only the Russian language row otherwise) and get the very objects back on close, a closed submenu and another addon's menu; a Language settings slot keeps its colour and alignment after the Russian row; the loading window (also one built before the language is set), the release note and the shared start-up window take the face; the drag grip's hover says Shift and left button; both Auto-manage hovers are Nexus tooltips (synthetic dropdown, font and tooltip model; the client's dropdown code and rendering are not observed)
+NAMES += ['russian_menu_faces']
+# Russian workspace and Help tabs (tester screenshots; exact build not stated): in a Russian session the workspace tabs (open and not open), Help, Reference and titles of the Build Library and the Leaderboard after FullUIWorkspaces.ApplyHeader, the Help window's page tabs (the disabled open one and the enabled others, across a page change), and every label and template button of those three windows hold the bundled face at unchanged sizes; English and French read and change nothing; no Russian text says "список желаний" (synthetic font model; native rendering not proven)
+NAMES += ['russian_workspace_faces']
+# Russian and Polish glyphs in the Orb window and the Journal's Wishlist strip (native test of 9127 without another UI addon: question marks and wrong diacritics there): in a Russian and a Polish session every label and template button of the Orb window's run page, history page and copy view, of the Journal strip and of its picker (empty row, rows made at a later open, Unassign row) holds the bundled face at unchanged sizes; English and French read and change nothing; no client font object is set (synthetic font model; native rendering not proven)
+NAMES += ['session_face_orb_journal']
+# Polish main Orb on test.9128-431c907a (native: the Wishlist line stayed in the client face until the face pass ran on the open window): under a modelled client rule (a SetFont made while the window had never been shown is dropped at its first Show), opening the Orb window leaves its Wishlist line and every run and history label in the bundled face in Polish and Russian, also after reopen, when opened on the history page first, and when the window was built before the session language was active; no font is set on a refresh tick; English and French unchanged (synthetic font model; the client's rule and glyphs are native evidence)
+NAMES += ['session_face_orb_first_show']
+# The Wishlist editor's save-result line in Polish (native tests of 9127 and 9130, without and with ElvUI): after Create unassigned the Polish line beside Assign now leaves 10 units of its 330 width in both natively measured configurations (bundled PT Sans advance widths at the effective sizes calibrated from four native readings: 11.25 for nominal 10, 13.2 for ElvUI's 12) and is no wider than the English line; heading saved and not assigned, body the plan and the player's own choice; the English line is unchanged; the hover repeats it whole; an idle editor sets it no more often than in English (calibrated offline widths; the client's rendering is native evidence)
+NAMES += ['polish_save_result_fit']
+# The Wishlist editor's top context row in Polish for a remembered empty Saved Build (native tests of 9130, without and with ElvUI: the state cell cut at the right): the row made as the editor makes it shows every Polish cell whole with 40 units to spare, gaps included, in both configurations (bundled PT Sans at factors extrapolated from the small-font calibration, conservative against the native cut point it reproduces at 1.09); English shows its exact four cells; a repeated update is settled (calibrated offline widths; the client's rendering is native evidence)
+NAMES += ['polish_destination_row_fit']
+# The Wishlist editor's mouse wheel past the bottom of a list (independent performance review of 9131, 2026-12-02: each such notch redrew the unmoved list): at the bottom of the catalog and of the Selected list, 20 notches past the bottom cost no more text writes or width/height reads than 20 plain refreshes and leave the rows as they were; a notch that moves still redraws and moves, in both directions; the wheel still refreshes; a list that shrank is still clamped (synthetic widget counts, not native frame time)
+NAMES += ['wishlist_wheel_edge']
+# Community Builds scrolling (independent performance review of 9131, 2026-12-02: 20 alternating real wheel notches read 100 full records): an ordinary row's card data is read once per publication and kept as a private copy with only the icons a card shows; 20 notches read only rows first shown; every bound card keeps its title, icons and +N count; a build library revision reads again; a click still selects and highlights; Saved Build mirrors stay read live (synthetic counts, not native frame time)
+NAMES += ['community_scroll_record_reads']
+# Orb Help and the Orb window's run line in all seven languages (independent first-use review, rank 1: they said an unanswered request is never repeated, but one overdue redraw may be sent again and can spend another Orb): Help > Orbs and the Orb window, opened through their own entries, name the one redraw sent again after 20 seconds and no longer say never repeated; the pre-reload record paragraph is unchanged (synthetic; draft translations)
+NAMES += ['orb_help_redraw_retry']
+# One setup action in the coach's Welcome (independent first-use review, rank 2: New to Nexus and I already have a Saved Build chose the same seven steps): in all seven languages Help opens the coach on a Welcome step with exactly two choices, the pack's Set up Nexus row and Just look around, and no persona title; setup is the seven steps, Just look around the four-step lesson; a place kept as existing is still the setup route and is not rewritten (synthetic; draft translations)
+NAMES += ['guide_one_setup_route']
+# Reference and the Orb window opened before start-up sets the saved Russian language (native QA of 9131 and 9132 without ElvUI: Reference > Orbs in the client's Latin face on every later open): in a client-face and an ElvUI-like mode, Reference > Orbs opened early and again shows every part and the topic card in the bundled face with a late session's text and wrapped heights; the Orb window left open shows its lines in the bundled face from its next refresh; reopening and later ticks set no font; English unchanged (synthetic font model; native rendering pending)
+NAMES += ['reference_face_after_activation']
+# The Orb window's balance line with the Start/Stop run sentence (native QA of 9133, Russian with ElvUI: the sentence was cut at the line's 34-unit cap): in a client and an ElvUI-like font mode and in all seven languages, the line holds its whole wrapped text (it may take up to 72 units while it shows that sentence; 34 otherwise) (modelled PT Sans widths and rows; native fit pending)
+NAMES += ['orb_balance_run_line']
+# Idle Orb texts no longer name the removed maximum (2026-12-02), in every language.
+NAMES += ['orb_idle_no_maximum']
+# The mini panel's usage hover and the coach's Orbs topic describe Start/Stop (2026-12-02), in every language.
+NAMES += ['orb_usage_reference_wording']
+# The Build Library's Sync Now after a receive window with no answer (scratch repro on 9127: receiving off, view clean, binds unchanged, button still Listening): once the windows of a real Sync Now end, the button says Sync Now and the line no longer says it is listening, with no rebind or deferred refresh; the ended window is stated once and an idle Library renders no status again; a window whose data changed still publishes once (synthetic; no peer, native NOT_RUN)
+NAMES += ['library_listening_expiry']
+# Russian auto-pick hover (tester report on private test 9121): the hover of Plan's Auto-pick by rarity button and chooser row shows the ruRU pack's heading, rule, state reason and click line with the destination in the pack's shared Saved Build wording, on every state and destination path, and a French, German, Spanish, Polish and Portuguese session shows its own pack's four lines the same way; an English session shows the four English lines exactly as before, a missing entry or an absent seam shows the whole English line, the mode's chat and confirmation words stay English, and hovering changes nothing (synthetic tooltip capture; the client's tooltip width, wrapping and glyphs are not observed)
+NAMES += ['rarity_tooltip_russian']
+# Translations that follow the current English (request of 2026-11-28): in each of the six languages the 35 Help, hover and FAQ entries whose English the Orb rework and the Shift-drag change rewrote resolve from the session's pack and no longer name an Orb maximum, Pause or Resume, name the Shift key and the Tome checkbox where the English does, and the Help window's Orbs page shows the current steps; English shows its English (synthetic; named terms only, the wording is unreviewed draft)
+NAMES += ['l10n_orb_help_current']
+# The auto-pick by rarity choice in every language (request of 2026-11-28): its chat lines, confirmation, state words and the
+# /nexus leveling lines are the session pack's in each of the six languages, one language a sentence, English byte for byte as before.
+NAMES += ['rarity_choice_languages']
+# The same words reached through real triggers (release check of 2026-12-03): each state of the mode, as a player reaches
+# it, says the pack's own word on the Play header, Plan's destination row and the chooser's row, and Plan's rarity button,
+# pressed while the assignment cannot be known, prints one whole red line with the pack's words for each real reason.
+# Synthetic; no native fit or fluency (a row cut by width is listed, not judged).
+NAMES += ['rarity_choice_real_triggers']
+# Texts a session in another language still showed in English (request of 2026-11-30), each in English and the six languages
+# through its real trigger, English byte for byte as before, raw engine strings unchanged. Synthetic; no native fit or fluency.
+NAMES += ['tome_popup_languages']
+NAMES += ['orb_reason_languages']
+# Issue #147: the ten Orb fallback sentences this release added to the Orb phrase book, in a pseudo
+# session: the four the unchanged adapter says under an injected host fault are shown on the status
+# box, strip and mini panel (with consistent-host and missing-entry controls); the six without any
+# route are recorded, not counted. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_orb_fallback_reach']
+# Issue #147: the sentences of the Start/Stop Orb automation (23 keys of this release) reached by their real
+# triggers in a pseudo session and read from the visible status box, strip, mini reason, Start line and
+# notice, with a missing-entry control per case. Shares l10n_orb_pseudo_support.lua. Tests only.
+NAMES += ['l10n_orb_run_reasons']
+NAMES += ['auto_reason_languages']
+# Issue #147: the scenarios of auto_reason_languages (handed over by its AUTO_REASON_SCENARIOS_ONLY switch) once more in
+# a pseudo session, read only from what the Options hover, recommendation line, Auto hover, Reference Auto page, panel
+# and chat received, with a missing-entry control per scenario. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_auto_reasons']
+# Issue #147: rarity_choice_real_triggers, rarity_choice_languages and tome_popup_languages once more in one pseudo session
+# (their L10N_PSEUDO_SESSION switch), each without a failure, and with a state word, a reason, a confirmation line and the
+# dialog's finished line missing in turn, which each must report. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_rarity_tome_reach']
+# Issue #147: journal_editor_refusal_languages once more in one pseudo session (its L10N_PSEUDO_SESSION switch), without a
+# failure and with a reason, a refusal and a note missing in turn; and the real editor's Save of a server Wishlist that
+# refuses some Echoes, read from chat. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_editor_refusal_reach']
+# Issue #147: one flow that crosses files, at its output. A real click on the visible Options button in a pseudo session;
+# the only source is what the client's EasyMenu received from ui/Panel.lua through ui/Theme.lua (rows of five panel
+# builders, Readout's words and Theme's own). Controls: a missing entry arrives as plain English and is reported, the
+# click is passive, and without EasyMenu nothing is handed on. A driver of tools/l10n_consumer_witness.py. Tests only.
+NAMES += ['l10n_menu_reach']
+NAMES += ['journal_editor_refusal_languages']
 # Full-UI family guide (helper aa74953994bed3b99): Help pages and FAQ (blocks), Welcome/checklist, guided coach, Auto overwrite consent, Settings window and workspace labels under a pseudo pack; long, missing-entry and English phases; passivity (synthetic; native NOT_RUN).
 NAMES += ['l10n_ui_guide']
 # Full-UI v3 remainder: an Auto hold reason is presented once (AutomationRuntime keeps the English wording for its support report line; Readout.AutoHoldText -> UserText.Message says it in the active language), and the Orb block sentence through the Orb book; real boot, real Auto and Orb gate, exact English and pseudo (synthetic; native NOT_RUN).
@@ -490,6 +584,179 @@ NAMES += ['orb_restored_ordinary_release']
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
 NAMES += ['orb_auto_surfaces']
+# A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
+# offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.
+NAMES += ['orb_complete_wishlist_no_drain']
+# The Orb window's Stop stays offered while the Start/Stop run is ON when the earlier runtime's status read fails; a stopped run's
+# pending request is not read as answered during a loading screen, so a later Start rejoins it instead of paying a second redraw.
+NAMES += ['orb_stop_exit_and_loading']
+# Locked-slot assign mode ends with its draft: after New Wishlist or opening another Wishlist the first catalogue click adds an
+# ordinary Echo, not a locked target or the old draft's replacement; a refused open keeps the draft and its mode.
+NAMES += ['wishlist_assign_mode_reset']
+# The Journal chooser's Unassign removes only the assignment it showed: one made on that Saved Build after the chooser opened is kept,
+# the chooser closes on the current state, and no confirmation is added; a current chooser unassigns as before.
+NAMES += ['journal_stale_unassign']
+# A full role-choice history (128 records, none removed) no longer stops a designed Save & assign after its upload: the save assigns
+# with its locked target and says the history is full; any other refusal of the history still stops the save.
+NAMES += ['wishlist_role_history_full_save']
+# A requested build reaches a peer with a short (native) sender name after the addon handshake: every chunk keeps the channel instead of
+# its short final chunk moving to a whisper; qualified names, summaries and claims keep their routes. Uses the pair bridge's short-sender mode.
+NAMES += ['sync_build_bare_requester_route']
+# Sync session edges: a dropped follow-up loadout request no longer ends the whole convergence; a manual convergence left receive-only by
+# a session pause hands out no grant; an explicit Sync refused before it starts leaves the login Sync armed.
+NAMES += ['sync_session_followup_and_grant']
+# The server HUD summary is published again when only the Intensity thresholds change (they were missing from its signature).
+NAMES += ['server_status_threshold_refresh']
+# A shared-catalog root refusal that is not a capacity refusal is final: start-up stops asking instead of binding the Store every frame.
+NAMES += ['startup_root_refusal_latched']
+# A run boundary seen under a session pause sends nothing while paused; after Resume the adapter asks for the new run's owned Echoes.
+NAMES += ['owned_request_after_paused_boundary']
+# The hand-off of a first-run Wishlist to a populated Saved Build applies the lock-evidence gate its two sibling reads apply.
+NAMES += ['wishlist_promotion_lock_evidence']
+# The Share Build form's Echo preview scrolls with the mouse wheel when its rows do not fit (it had the wheel enabled and no handler).
+NAMES += ['share_preview_wheel_scroll']
+# A restored Orb receipt no longer holds loadout, lock and upload changes when a Start has nothing to do.
+NAMES += ['orb_restored_receipt_exit']
+# The default prepared report file carries the start-up facts of the summary, not the extended-only lines.
+NAMES += ['support_report_startup_extended']
+# The Orb window's instruction and refusals name Start, the control it shows; the empty Run history says what it does not list.
+NAMES += ['orb_start_surface_wording']
+# The Locked Echoes log page lists an entry that asks for more copies than the room left under the 79 cap.
+NAMES += ['diagnostics_locked_overflow']
+# The Community detail panel's buttons act only on the build the panel shows (after a failed refresh it is not the selection).
+NAMES += ['community_detail_actions_shown_build']
+# Save Details from an Edit dialog left open across a Saved import stores no seeded text as the owner's.
+NAMES += ['community_edit_stale_draft']
+# An approved level-80 save refused by the 3-second build-action spacing is looked at again when the spacing has passed.
+NAMES += ['autosave_spacing_retry']
+# Roll recorder: Reset clears the last error, and the export reads the saved history once.
+NAMES += ['roll_recorder_reset_export']
+# Guided setup: a listed Wishlist set aside for the paste field is not reported as chosen by the step's result box.
+NAMES += ['guided_setup_set_aside_status']
+# Reference > Auto opened again (field report on private test 9122, a brief stutter on that page): a page's text is resolved once a
+# session language, an unchanged reopen gives no part text or a height, and only parts a document uses are given text; live Auto lines kept.
+NAMES += ['reference_auto_repeat_open']
+# Issue #21, Leaderboard: a published row's record key is kept with its row table, so binding rows that were bound before (a wheel
+# notch, a resize, a selection) no longer establishes each row's owner again; highlight, publication and filter behaviour kept.
+NAMES += ['leaderboard_bind_record_keys']
+# The HUD's own-record summary has no leaderboard rank: a HUD preparation after a DPS revision reads no presented board (projection and
+# Main's compatibility path); the shown record row, its hover and the unit tooltip's rank, ties and same-name rows are unchanged.
+NAMES += ['hud_best_dps_rank_free']
+# Legacy qualification repair: a pair's two DPS rows are copied and resolved only when the pair goes on to the evidence checks
+# and recovery; an exact-current pair is decided on its stored rows. Results over login, reload and a new DPS record kept.
+NAMES += ['legacy_repair_deferred_copies']
+# The Orb texts a player reads follow the Start/Stop runner: the window's idle box (Start's own refusal, the unavailable-target
+# warning), a disabled Start beside a second automation addon, and the hub hover, setup checklist and mini panel during and after a run.
+NAMES += ['orb_live_state_text']
+# Guided setup: after the guide's own verified Create & assign, Continue opens the lesson instead of asking to pick and confirm the
+# same destination again; Create unassigned, an observed link, an unrelated save, a stale or pending result walk the steps as before.
+NAMES += ['guided_setup_own_save']
+# /nexus auto on|off are commands through the toggle's own warning and replies; one "Automation ON" line when Yes commits.
+NAMES += ['command_auto_on_off']
+# The catalog's related-builds index resolves a row's author key once per row, not once per Echo spell; index answers unchanged.
+NAMES += ['catalog_index_author_key']
+# Guided setup's Wishlist step lists every Wishlist (it showed eight), so a ninth or later one can be chosen in the guide.
+NAMES += ['guided_setup_wishlist_rows']
+# The locked-target picker changes nothing when no currently locked Echo matches: default line, the player's picks kept.
+NAMES += ['role_picker_no_match']
+# The panel's Auto button stays while Auto is ON on a complete Wishlist with no offer (it was removed, leaving no control to turn Auto OFF).
+NAMES += ['panel_auto_button_stays_on']
+# The Auto hover and inline line say an unanswered pick in the short catalog sentence, whole and in the session's language.
+NAMES += ['auto_hold_pick_wait_text']
+# /nexus status says when the saved profile is read-only and changes last for the session only.
+NAMES += ['readonly_status_notice']
+# The Leaderboard's class filter and search reuse the ranked board while the window is open; nothing is kept after it hides.
+NAMES += ['leaderboard_filter_reuse']
+# A bare /nexus lists the everyday commands and an unknown word gets the usage line: one chat line, no Reference window.
+NAMES += ['slash_bare_unknown']
+# A filter, scope, class or search change in the Build Library is answered while Sync is listening (it waited for the window to end).
+NAMES += ['library_click_during_listening']
+# Mine in the Build Library lists the player's own builds whatever "Require both DPS records" says; the box is not shown there.
+NAMES += ['library_mine_ignores_dps_requirement']
+# Older saved data that waits for the player's decision is said once at login, not only as the reply to a command.
+NAMES += ['legacy_login_notice']
+# An untouched install's destination is the first-run target (not "none"); a Saved Build with no Wishlist stays a Saved Build.
+NAMES += ['panel_first_run_destination']
+# The setup guide opened before the saved language is ready (during start-up) shows that language once it is, also when reopened.
+NAMES += ['guide_early_open_language']
+# Native first-player walkthrough of test.9901-7f69f943.
+NAMES += ['panel_header_label_widths', 'panel_empty_build_cells']
+# First-player reading cuts (owner decision after the reading audit).
+NAMES += ['first_player_reading_cuts']
+# The texts the Orb window shows name neither Recheck nor Resume, the two controls it hides.
+NAMES += ['orb_hidden_control_wording']
+# A chat line the seam worded shows a Wishlist or Saved Build name as given; raw lines keep the legacy rewrite.
+NAMES += ['chat_keyed_literal_names']
+# The rows Nexus adds to another player's tooltip take the bundled face in a Russian or Polish session and are given back when the lines are cleared.
+NAMES += ['unit_tooltip_row_faces']
+# Private 9907 playtest dead ends: a saved Plan draft no longer blocks another Wishlist (with the
+# genuine block said beside the control), the Auto words explain themselves, a one-copy Echo's count.
+NAMES += ['plan_draft_lock_clean', 'plan_draft_block_library', 'panel_auto_state_hover', 'editor_copy_count_of_max']
+# The A + B prototype's Wishlist editor declutter: the visible controls by state, the one Options
+# menu with each row's own click, the one primary action and the line over an empty Saved Build.
+NAMES += ['editor_declutter_controls']
+# The A + B prototype's setup popup: one primary Set up Nexus on the guide's setup route, the
+# occasional windows as four menu rows, no Reference, and nothing saved by opening or closing it.
+NAMES += ['quickstart_primary_setup']
+# The A + B prototype's Wishlist editor in design C: the saved Wishlists as a list on the left (none,
+# assigned, unassigned, thirty of them), the Saved Build selector beside the name, and the draft guard.
+NAMES += ['editor_wishlist_list']
+# Design C on populated, assigned Saved Builds: looking around, an edit and save of the assigned
+# Wishlist, reopening and a reload keep each Saved Build's own Wishlist; nothing is spent or sent.
+NAMES += ['editor_assigned_saved_build']
+# Nexus Options in four sections by effect: the read-only Now box, each row drawn as its kind (check
+# box, round mark, button, plain text), every owner's choice kept, and a Russian page laid out whole.
+NAMES += ['settings_sections']
+# Accepted menu design, Orbs option A (2026-12-14): the Run controls page lists what Start needs (met, missing or not checked yet, from
+# the window's own display read; Start is still offered by OrbAuto.CanStart alone), and the empty Run history page says what it lists and
+# where a Start run's state is shown. English and the six packs, two font models. Synthetic; no native fit or fluency.
+NAMES += ['orb_start_needs_checklist']
+# Explore holds Builds and Records as two views: the old routes, the view switch and its selected
+# state, the record categories inside Records, removable filter chips that restore the results, the
+# list states, the Sync strip (Details, its menu, one request per Sync Now) and Russian label fit.
+NAMES += ['explore_builds_records']
+# Menu design A for the Reference window (private preview): one topic list at the left under the
+# guide entry and a taller reading column, in seven languages at two font models; no pager, tab
+# strip or window-button row; deep links, Open actions, Escape and Close kept (synthetic; native NOT_RUN).
+NAMES += ['reference_topic_list']
+# Reference option A, the approved short copy: the topics in their approved order, each under one
+# name, open as a short article with the page's complete text under Show details in the same place;
+# five short questions, the installed build on About, the critical notes in view, in seven languages
+# at two font models (synthetic; native NOT_RUN, draft translations).
+NAMES += ['reference_short_topics', 'reference_auto_explained_details']
+# The Reference texts about the Build Library name the controls the integrated Explore workspace
+# has, in seven languages: filters taken off by a click and put back from the "+" menu, and Sync
+# mode... in the ACTIONS menu beside Sync Now (synthetic; translations not language-reviewed).
+NAMES += ['help_explore_copy']
+# Native test of test.99076-64b24d72, in English and Russian: the Auto page's note and the empty
+# Build Library card keep every line of their text, and the DPS-records filter's explanation
+# names the click that takes it off and the "+" menu (synthetic; native NOT_RUN, draft translations).
+NAMES += ['native_copy_fit']
+# Community Builds on request: the player's entry points, and what a not-loaded start-up skips
+# and keeps at 0/100/700/1400 saved builds.
+NAMES += ['community_on_request_entry', 'community_on_request_scale', 'community_on_request_dps', 'community_on_request_share_fetch']
+# Private integration 2026-12-15: Community Builds on request with the Saved Build Share: nothing
+# before consent, one listing through an Echo change and a reload, locked Echoes to a peer that was
+# online before the Share, Sync Off, and no DPS hand-off before or after the explicit Load.
+NAMES += ['integration_on_request_saved_build_share']
+# The saved choice in the Build Library itself: a check box row of the loaded Library's Actions
+# menu and a check box under the unchanged Load action of the not-loaded window, both the Options
+# row's own setting; next-login behaviour both ways; English and Russian fit at two font models.
+NAMES += ['community_on_request_library_choice']
+# The Build Library's first list: own, recent and the ten best ranked older
+# builds of each class; the older builds behind one chip, a search and the ID.
+NAMES += ['library_recent_list']
+# The Build Library's Actions menu button: its label and its arrow keep their own room in
+# every shipped language at the four font models; Sort and the chips are unchanged.
+NAMES += ['library_actions_label_fit']
+# Automatic Share of a record page needs both recorded DPS on that page.
+NAMES += ['community_auto_share_dual_dps']
+# A build is shared, by its owner or automatically, only with at least 31 ordinary Echo copies.
+NAMES += ['community_share_minimum']
+# While a new best is held, the public best it replaced is what peers are given: no repeat answers.
+NAMES += ['community_auto_share_public_best']
+# Stop Sharing of a held page is a local, pending-then-removed removal; the pair on a page made again is shared from its one save.
+NAMES += ['community_auto_share_stop_held']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
@@ -503,17 +770,33 @@ PYTHON_TESTS += ['tools/tests/test_l10n_parity.py']
 PYTHON_TESTS += ['tools/tests/test_l10n_registry.py']
 # Issue #147 R union, split from tools/tests/test_l10n_registry.py so that each file runs within
 # PYTHON_TEST_TIMEOUT_SECONDS (every class and test kept, each once): S7 provenance; S8 consumer
-# binding gate and controls C0-C19, C20-C38, and --consumers with _children and the state bounds.
+# binding receipt and controls C0-C19, C20-C39, and --consumers with _children and the state bounds.
 # Their shared non-test code is tools/tests/l10n_registry_support.py (not a test_*.py file).
+# Since Dec 2026 C2 blocks on a broken reference in the repository's receipt (unparsed file,
+# undeclared key, wrong kind, seam mutation) and no longer on a declared key the analysis cannot
+# follow to an output: that list never was empty and stays in the receipt as a diagnostic.
 PYTHON_TESTS += ['tools/tests/test_l10n_registry_provenance.py',
                  'tools/tests/test_l10n_registry_consumers.py',
                  'tools/tests/test_l10n_registry_consumer_flow.py',
                  'tools/tests/test_l10n_registry_consumer_cli.py']
+# Issue #147: controls of the runtime consumer witness (tools/l10n_consumer_witness.py and its probe
+# tests/prototype/l10n_witness_support.lua): what counts as a product request and a rendered answer
+# under LuaJIT, and each thing that must not. The tool's report is not a gate. The test file is:
+# its RenderedOutputRegressionTests require that the keys it lists for three real paths (boot
+# widgets, chat, the Options menu) are still shown, and fail on a text that is read and discarded
+# or never handed to the client. They cover those keys only, not the catalog (offline; native NOT_RUN).
+PYTHON_TESTS += ['tools/tests/test_l10n_consumer_witness.py']
 # Full visible-UI (#143-#148, #147): the final six-pack composition gate over the actual bytes, its runtime seam/receiver cross-check under LuaJIT and its synthetic controls (offline; native NOT_RUN).
 PYTHON_TESTS += ['tools/tests/test_l10n_full_ui_gate.py']
-PYTHON_TESTS += ['tools/tests/test_cyrillic_font_assets.py']
 # Wall-clock limit for one Python test process, read by tools/ci_check.py.
 PYTHON_TEST_TIMEOUT_SECONDS=DEFAULT_TIMEOUT_SECONDS
+# Exact registered Python files with a larger limit; every other one gets PYTHON_TEST_TIMEOUT_SECONDS.
+# tools/ci_check.py refuses a path here that is not in PYTHON_TESTS. test_l10n_full_ui_gate.py
+# (44 tests, including its LuaJIT runtime cross-check) takes 27.6 s locally; hosted it took 45.02 s
+# (TIMEOUT) in run 47004465035 literal-head job 143905701842 and 44.61 s in its merge job
+# 143905701859, and timed out at 45 s in run 46907342357 literal-head job 143553037102: 1.6x local,
+# at the limit. It takes the Lua tests' 90 s (about 2x the slowest observed run).
+PYTHON_TEST_TIMEOUT_OVERRIDES={'tools/tests/test_l10n_full_ui_gate.py':90}
 
 def timeout_for(name:str)->int:
     return TEST_TIMEOUT_SECONDS.get(name,DEFAULT_TIMEOUT_SECONDS)
@@ -531,6 +814,7 @@ def main() -> int:
     ap.add_argument('--runtime',choices=['auto','luajit','lua54'],default='auto')
     ap.add_argument('--output',type=pathlib.Path,default=pathlib.Path('prototype-test-results.json'))
     ap.add_argument('--only',help='Comma-separated existing test names for a bounded shard; omitted runs every test')
+    ap.add_argument('--progress',action='store_true',help='Write current Lua test to stderr as it starts')
     ns=ap.parse_args()
     unlisted=sorted(set(TEST_TIMEOUT_SECONDS)-set(NAMES))
     if unlisted: ap.error('TEST_TIMEOUT_SECONDS names a test that is not listed: '+', '.join(unlisted))
@@ -547,6 +831,8 @@ def main() -> int:
     results=[]
     # Every listed test runs; none needs a separate checkout or archive.
     for name in names:
+        if ns.progress:
+            print(f'CI Lua start: {name}', file=sys.stderr, flush=True)
         # 'seconds' is the measured elapsed time, also for TIMEOUT; 'timeout_seconds' is the configured limit.
         timeout=timeout_for(name);start=time.monotonic()
         try:

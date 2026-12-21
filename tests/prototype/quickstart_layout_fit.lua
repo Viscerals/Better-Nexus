@@ -16,10 +16,9 @@ local BODY="Already have a Saved Build? Assign the Wishlist you want it to follo
  "Starting fresh? Import a Wishlist code or copy a Community build into an editable draft."
 local HINT="Reopen Help any time with /nexus help. Automation and Orb spending require separate explicit controls."
 local SUBTITLE="Plan your Echoes, then choose what to automate."
--- design/current "Nexus Setup Alternative": Help is the coach (the full row),
--- the long manual its own optional Reference.
-local BUTTONS={'Set up current build','Import / Create Wishlist','Browse Community builds',
- 'Open Leaderboard','Reference','Orbs / Lost Memories','Help: Guided setup','Close'}
+-- The A + B prototype, design A: one action (Set up Nexus, the full row) and
+-- Close. No other window is offered here, as a button or in a menu.
+local BUTTONS={'Set up Nexus','Close'}
 local MODELS={{name='default',char=5.5,line=12},{name='conservative',char=7.0,line=17}}
 
 -- Label cases at the declared models of layout_geometry_support (default,
@@ -143,7 +142,8 @@ check(body and body==qs.body,'Quick Start body text is exactly the #89 text')
 check(hint,'Quick Start hint text unchanged')
 check(subtitle,'Quick Start subtitle text unchanged')
 local count=0;for _ in pairs(buttons)do count=count+1 end
-check(count==#BUTTONS,'Quick Start has exactly eight buttons')
+check(count==#BUTTONS,'Quick Start has exactly two buttons')
+check(Nexus.QuickStart.MoreItems==nil and _G.NexusQuickStartMoreButton==nil,'and no menu of other windows')
 -- The Welcome dismissal must read exactly "Close" (a label EXPECT). Only after
 -- that failed EXPECT does the real legacy "Later" stand in as baseline control,
 -- so the unchanged guards still run; each Close check is then marked dependent.
@@ -182,8 +182,7 @@ end
 local function apart(a,b,label)
  check(a[3]<=b[1] or b[3]<=a[1] or a[4]<=b[2] or b[4]<=a[2],label..' do not overlap')
 end
-local order={'Set up current build','Import / Create Wishlist','Browse Community builds','Open Leaderboard',
- 'Reference','Orbs / Lost Memories','Help: Guided setup','Close'}
+local order=BUTTONS
 for _,label in ipairs(order)do
  local b=buttons[label];inside('button "'..label..'"',place(b,b:GetWidth(),b:GetHeight()))
 end
@@ -195,7 +194,7 @@ for i=1,#order do
  for j=i+1,#order do apart(a,buttons[order[j]].rect,'buttons "'..order[i]..'" and "'..order[j]..'"') end
 end
 apart(bodyRect,hintRect,'body and hint')
-local firstRow=buttons['Set up current build'].rect[2]
+local firstRow=buttons['Set up Nexus'].rect[2]
 check(bodyRect[4]<=firstRow,'body ends above the first button row')
 
 local function wrapped(text,width,char)
@@ -311,7 +310,7 @@ do
  -- set aside: QuickStart.ShowIfFirstTime then falls back to that Welcome, its
  -- first-use window whenever the coach cannot be shown. Restored below.
  local coachUI=Nexus.GuidedSetupUI;Nexus.GuidedSetupUI=nil
- local SETUP_TITLE,SETUP_HINT='Nexus setup (information only)','Information only: this guide saves nothing and never turns Auto ON.'
+ local SETUP_TITLE,SETUP_HINT='Nexus setup','Information only: this guide saves nothing and never turns Auto ON.'
  local db1,settled0,actions1,sent1=H.Clone(rawget(_G,'NexusDB')),Q.Settled(),#H.actions,#H.sent
  local function reads(t,h) return title~=nil and G.Visible(title:GetText())==t and G.Visible(hint:GetText())==h end
  local D,X=G.MODELS.default,G.MODELS.double
@@ -480,7 +479,7 @@ do
  local closeDep,sync=closeNamed and '' or ' [depends on the failed Close caption EXPECT]',rawget(qsOrig,'sync')
  check(dismissal and dismissal:GetScript('OnClick') and hintText and sync,'fault cases: the Welcome has its dismissal, hint and Sync line'..closeDep)
  local others={hintText,sync}
- for _,caption in ipairs({'Set up current build','Import / Create Wishlist','Browse Community builds','Open Leaderboard','Reference','Orbs / Lost Memories','Help: Guided setup'})do
+ for _,caption in ipairs({'Set up Nexus'})do
   local b=byCaption[caption];check(b and b~=dismissal,'fault cases: the Welcome keeps "'..caption..'"');others[#others+1]=b
  end
  local dw,dh,qw,qh,rawWidth0=dismissal:GetWidth(),dismissal:GetHeight(),qsOrig:GetWidth(),qsOrig:GetHeight(),rawget(dismissal,'GetTextWidth')

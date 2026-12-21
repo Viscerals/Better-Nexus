@@ -63,7 +63,7 @@ local function Boot(o)
  o=o or {}
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
- NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil
+ NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil
  NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil
  NexusWishlistEditorLoadoutMenu=nil;NexusWishlistSaveOnlyButton=nil;NexusPanel=nil
  NexusLoadoutAssociationPanel=nil

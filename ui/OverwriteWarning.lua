@@ -35,17 +35,25 @@ local function TailText()
     return T("consent.body.keep_auto_off", "Choose No to keep Auto OFF. Opening this warning does not enable Auto.")
 end
 local function FullText() return HeadText() .. TailText() end
--- The first-launch warning's answers are Continue / Close (BindAnswers), so its
--- closing choice names Close. The Auto warning and any other kind keep TailText.
+-- The first-launch warning's answers are Continue / Close (BindAnswers); it has
+-- no closing choice line. The Auto warning and any other kind keep TailText.
+-- It is short (owner decision after the first-player reading audit): Auto
+-- stays OFF, then the one irreversible risk in the Auto warning's own words.
+-- The level 80 paragraph (consent.body.replacement_without_run) concerns a
+-- finished run with Auto ON, so it is read where Auto is turned on (FullText
+-- and the "auto" kind below), not at login. Wishlist and Saved Build are
+-- explained once, on the guide's Welcome step.
 local function OnboardingText()
-    return HeadText() .. T("consent.body.onboarding_choices", "Continue may open the guided setup if this is your first use. Close opens information-only setup. Neither turns Auto on.")
+    return T("consent.body.onboarding_choices", "Auto is OFF and stays OFF until you turn it on.") .. "\n\n"
+        .. T("consent.body.overwrite_risk", "Auto can overwrite your active game Saved Build. It may replace Echoes you value, including Echoes obtained with Orbs. Nexus cannot undo that save or recover spent Orbs.")
 end
 
 -- The Auto warning (kind "auto") also lists what Auto may do, from the
 -- current permissions (Readout.AutomationScopeLines, read only), and what it
 -- does to tomes (Readout.TOME_PARAGRAPH), before the closing choice. The
--- first-launch warning keeps HeadText and ends with its own Close choice
--- (OnboardingText), with or without Readout. Reading changes nothing.
+-- first-launch warning shows only its own two paragraphs (OnboardingText:
+-- Auto stays OFF, then the overwrite risk), without HeadText or a closing
+-- choice line, with or without Readout. Reading changes nothing.
 local function BodyText(kind)
     if kind == "onboarding" then return OnboardingText() end
     local readout = Nexus.Readout
@@ -200,7 +208,7 @@ end
 
 local function EnsureFrame()
     if frame then return frame end
-    frame = Nexus.FontSupport.CreateFrame("Frame", "NexusOverwriteWarning", UIParent)
+    frame = CreateFrame("Frame", "NexusOverwriteWarning", UIParent)
     frame:SetSize(520, 410); frame:SetPoint("CENTER")
     frame:SetFrameStrata("DIALOG"); frame:SetFrameLevel(100)
     frame:SetClampedToScreen(true); frame:EnableMouse(true); frame:EnableKeyboard(true)
@@ -211,15 +219,15 @@ local function EnsureFrame()
     local heading = frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge")
     heading:SetPoint("TOPLEFT",24,-22); heading:SetWidth(472)
     heading:SetJustifyH("LEFT"); heading:SetText(T("consent.title.overwrite_warning", "Saved Build overwrite warning"))
-    local scroll = Nexus.FontSupport.CreateFrame("ScrollFrame","NexusOverwriteWarningScroll",frame,"UIPanelScrollFrameTemplate")
+    local scroll = CreateFrame("ScrollFrame","NexusOverwriteWarningScroll",frame,"UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT",24,-58); scroll:SetSize(446,230)
-    local content = Nexus.FontSupport.CreateFrame("Frame",nil,scroll); content:SetWidth(446)
+    local content = CreateFrame("Frame",nil,scroll); content:SetWidth(446)
     scroll:SetScrollChild(content)
     local body = content:CreateFontString(nil,"OVERLAY","GameFontHighlight")
     body:SetPoint("TOPLEFT"); body:SetWidth(446); body:SetJustifyH("LEFT")
     body:SetText(FullText()); body:SetHeight(math.max(220,body:GetStringHeight()))
     content:SetHeight(body:GetHeight()); frame.body = body; frame.scroll = scroll; frame.content = content
-    frame.suppress = Nexus.FontSupport.CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate")
+    frame.suppress = CreateFrame("CheckButton",nil,frame,"UICheckButtonTemplate")
     frame.suppress:SetSize(24,24); frame.suppress:SetPoint("TOPLEFT",24,-298)
     local label = frame:CreateFontString(nil,"OVERLAY","GameFontHighlight")
     label:SetPoint("LEFT",frame.suppress,"RIGHT",4,0); label:SetText(T("consent.label.dont_warn_again", "Don't warn again"))
@@ -234,14 +242,14 @@ local function EnsureFrame()
     frame.countdown = frame:CreateFontString(nil,"OVERLAY","GameFontNormal")
     frame.countdown:SetPoint("TOPLEFT",24,-332); frame.countdown:SetWidth(472)
     frame.countdown:SetJustifyH("LEFT")
-    frame.yes = Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-    frame.no = Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame.yes = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame.no = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
     frame.yes:SetSize(110,28); frame.no:SetSize(110,28)
     frame.yes:SetPoint("BOTTOMRIGHT",-148,20); frame.no:SetPoint("BOTTOMRIGHT",-24,20)
     frame.yes:SetText(T("consent.button.yes", "Yes")); frame.no:SetText(T("consent.button.no", "No"))
     frame.yes:SetScript("OnClick",function() return Finish(true,false) end)
     frame.no:SetScript("OnClick",function() return Finish(false,false,true) end)
-    frame.close = Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
+    frame.close = CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
     frame.close:SetSize(24,24); frame.close:SetPoint("TOPRIGHT",-14,-14); frame.close:SetText("X")
     frame.close:SetScript("OnClick",function() return Finish(false,true,true) end)
     -- Hidden by another route: decline only, with no navigation. A raw
@@ -264,6 +272,12 @@ local function EnsureFrame()
         Nexus.Theme.StyleButton(frame.yes); Nexus.Theme.StyleButton(frame.no)
         Nexus.Theme.StyleButton(frame.close)
     end
+    -- This window is drawn in the client's own font objects. A Russian
+    -- session draws its labels and buttons in the bundled face instead
+    -- (LayoutMetrics.ApplySessionFace: nothing is read or changed in any
+    -- other language).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == "function" then metrics.ApplySessionFace(frame) end
     return frame
 end
 

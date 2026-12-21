@@ -70,7 +70,7 @@ assert(full.accepted==0 and P.Full(B,id)==nil,'the cancelled item was never subm
 B.H.Advance(10,.05);B.e.SlashCmdList.NEXUS('sync')
 P.Until(function()return P.Full(B,id)~=nil end)
 local row,source=P.Full(B,id),A.e.Nexus.BuildCatalog.Get(id)
-assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==3,'a normal later exchange commits the exact three-copy record in the new scope')
+assert(#row.echoes==1 and row.echoes[1].spellId==200001 and row.echoes[1].quality==1 and row.echoes[1].stacks==31,'a normal later exchange commits the exact 31-copy record in the new scope')
 assert(row.ownerKey==source.ownerKey and row.lastModified==source.lastModified,'owner and revision match the source')
 assert(full.accepted==1,'exactly one accepted full-record write, in the new scope only')
 assert(#A.H.actions==0 and #B.H.actions==0,'zero gameplay mutation')

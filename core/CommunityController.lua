@@ -33,6 +33,7 @@ local REASON_KEYS = {
     ["adapter not ready"]="library.error.adapter_not_ready",
     ["no wishlist selected to post"]="library.error.no_source_selected",
     ["title is too long"]="library.error.title_too_long",
+    ["a build needs at least 31 Echoes to be shared"]="library.error.share_min_echoes",
     ["description is too long"]="library.error.description_too_long",
     ["title contains unsafe text"]="library.error.title_unsafe",
     ["description contains unsafe text"]="library.error.description_unsafe",
@@ -53,6 +54,7 @@ local REASON_KEYS = {
     ["player or catalog changed"]="library.error.player_or_catalog_changed",
     ["Sync retry failed"]="library.error.sync_retry_failed",
     ["not a saved loadout"]="library.error.not_saved_loadout",
+    ["saved build preparing"]="reason.list_preparing",
     ["that build has no echoes"]="library.error.build_no_echoes",
     ["that build has no ordinary echoes"]="library.error.build_no_ordinary_echoes",
     ["invalid Discord build link"]="library.error.invalid_discord_link",
@@ -126,6 +128,7 @@ local REASON_PHRASES = {
     ["invalid build ID"]="library.reason.request_invalid_build_id",
     ["shared data preparation failed; see /nexus log errors"]="library.reason.sync_prep_failed",
     ["shared data is preparing; try Sync again when ready"]="library.reason.sync_preparing",
+    ["Community Builds are not loaded"]="loading.status.community_not_loaded",
     ["not connected to the sync channel"]="library.reason.sync_not_connected",
     ["sync request already queued"]="library.reason.sync_already_queued",
     ["please wait a few seconds between syncs"]="library.reason.sync_cooldown",
@@ -286,6 +289,8 @@ local COLLISION_ATTEMPT_LIMIT = 16
 -- call (one public record copy each); a larger exact-index bucket is refused
 -- as a whole with CURSOR_REQUIRED, never read as "no candidate".
 local EXACT_CANDIDATE_LIMIT = 256
+-- The refusal of a Share whose loadout is below LoadoutEvidence.ShareMinimum.
+local SHARE_TOO_SMALL = "a build needs at least 31 Echoes to be shared"
 
 local function CollisionCandidateId(base, token, attempt)
     if attempt == 0 then return base end
@@ -358,6 +363,12 @@ function Controller.New(options)
     local function Catalog()
         if type(options.catalog) == "function" then return options.catalog() end
         return Nexus and Nexus.BuildCatalog
+    end
+    -- "own" while the catalog is asked for the player's own builds only
+    -- (Community Builds load on request); "full" otherwise.
+    local function RequestedScope(catalog)
+        if not (catalog and type(catalog.AdmissionScopeV1) == "function") then return "full" end
+        return (catalog.AdmissionScopeV1())
     end
 
     -- `origin` is carried only by callers that actually know whether the
@@ -1011,23 +1022,24 @@ function Controller.New(options)
 
     -- An explicit filter choice also stores the defaults and the legacy
     -- fields older readers expect, in place, so legacy and future preference
-    -- fields keep their table identity: current-class and qualification
-    -- restrictions stay on unless explicitly false, the page size is 20 and
-    -- the legacy class field is current. The view derives the same values
-    -- without writing them (M.Filters).
+    -- fields keep their table identity. Current Class defaults on; the DPS
+    -- requirement defaults off. Existing saved choices are unchanged.
     local function SaveFilterDefaults(settings)
         local currentClass = CurrentClass()
         if settings.currentClassOnly == nil then settings.currentClassOnly = true end
-        if settings.qualifiedOnly == nil then settings.qualifiedOnly = true end
+        if settings.qualifiedOnly == nil then settings.qualifiedOnly = false end
         settings.pageSize = 20
         if currentClass and settings.classFilter ~= currentClass then
             settings.classFilter = currentClass
         end
     end
 
+    -- Whether the Library lists the older builds too. A choice of this
+    -- session only, never saved: every login starts on the recent list.
+    local showOlderBuilds = false
+
     -- The view's filters: a copy of the saved choices with the defaults
-    -- derived (page at least 1, page size 20, current-class and
-    -- qualification restrictions on unless explicitly false). Issue #144
+    -- derived (page at least 1, page size 20). Issue #144
     -- passivity: reading them never creates, normalizes or writes the saved
     -- filters; only SetFilter does.
     function M.Filters()
@@ -1039,9 +1051,10 @@ function Controller.New(options)
         out.page = page and page >= 1 and math.floor(page) or 1
         out.pageSize = 20
         out.currentClassOnly = settings.currentClassOnly ~= false
-        out.qualifiedOnly = settings.qualifiedOnly ~= false
+        out.qualifiedOnly = settings.qualifiedOnly == true
         if out.currentClassOnly then out.classFilter = currentClass
         else out.classFilter = "ALL" end
+        out.recentOnly = not showOlderBuilds
         return out
     end
 
@@ -1063,6 +1076,15 @@ function Controller.New(options)
             settings[key] = value
             settings.page = 1
             SaveFilterDefaults(settings)
+            return true
+        end
+        if key == "recentOnly" then
+            if type(value) ~= "boolean" then return false end
+            showOlderBuilds = not value
+            -- The page is a saved choice like any other; it restarts only
+            -- where one is saved already.
+            local settings = FilterSettings(false)
+            if settings then settings.page = 1 end
             return true
         end
         if key == "page" then
@@ -1211,10 +1233,6 @@ function Controller.New(options)
 
     function M.PostDraft()
         return postDraft.wishlist, postDraft.class
-    end
-
-    function M.BeginEditDraft(id, title, description, link)
-        editDraft = {id=id,title=title,description=description,link=link}
     end
 
     function M.UpdateEditDraft(title, description, link)
@@ -1480,7 +1498,7 @@ function Controller.New(options)
         if not cacheValid then savedRelatedCache = {} end
         savedImportJob = {
             slots=slots,keys=keys,index=1,me=me,ownerKey=ownerKey,
-            meKey=me:lower():gsub("[^%w]", "_"),seen={},
+            seen={},
             changed=0,phase="slots",cacheValid=cacheValid,cacheUpdates={},
             buildRevision=buildRevision,slotGeneration=SlotGeneration(),
         }
@@ -1522,19 +1540,50 @@ function Controller.New(options)
         return nil
     end
 
-    local function SavedMirrorReusableBy(candidate, ownerKey)
-        return Identity.CanAdoptSavedMirror(candidate, ownerKey)
-    end
-
-    local function SavedMirrorId(job, slot)
-        local base = string.format("saved-%s-%d", job.meKey, slot)
-        local token = job.ownerKey
-            and StableIdHash(job.ownerKey):sub(1, 8) or nil
+    local function SavedMirrorId(me, ownerKey, slot)
+        local base = string.format("saved-%s-%d", me:lower():gsub("[^%w]", "_"), slot)
+        local token = ownerKey and StableIdHash(ownerKey):sub(1, 8) or nil
         return FindStableCollisionTarget(base, token, function(candidate)
             return Identity.SavedMirrorKind(candidate) == "saved"
                 and tonumber(candidate.serverSlot) == slot
-                and SavedMirrorReusableBy(candidate, job.ownerKey)
+                and Identity.CanAdoptSavedMirror(candidate, ownerKey)
         end)
+    end
+
+    -- Read one source without opening a related-build cursor or changing
+    -- the catalog. A confirmed form can use this before the first import.
+    local function ReadSavedSlot(live, slot, id, old, post)
+        local echoes, total = {}, 0
+        local function Add(e)
+            local stacks = tonumber(e.stacks or e.count) or 1
+            -- Keep the server's per-Echo locked flag in the local mirror.
+            echoes[#echoes + 1] = {
+                spellId=e.spellId or e.id,quality=e.quality,stacks=stacks,
+                locked=e.locked and true or false,
+            }
+            total = total + stacks
+        end
+        -- A Share may have resolved unstated roles from the verified
+        -- active loadout. Both staged rows use that confirmed split.
+        for _, e in ipairs(post and post.echoes or live.echoes) do Add(e) end
+        if post then
+            for _, e in ipairs(post.lockedEchoes) do Add(e) end
+        end
+        local serverTitle = (live.name and live.name ~= "")
+            and live.name or ("Saved Build " .. slot)
+        local title = (old and old.userTitle and old.userTitle ~= "")
+            and old.userTitle or serverTitle
+        local linked = Adapter.GetLoadoutWishlist
+            and Adapter.GetLoadoutWishlist(slot) or nil
+        local destinationName = linked and linked.name or nil
+        local progress, destinationTotal = EchoProgress(
+            echoes, linked and linked.echoes or nil)
+        return {
+            slot=slot,id=id,live=live,echoes=echoes,total=total,
+            serverTitle=serverTitle,old=old,title=title,linked=linked,
+            destinationName=destinationName,progress=progress,
+            destinationTotal=destinationTotal,
+        }
     end
 
     local function PrepareSavedSlot(job, slot)
@@ -1545,34 +1594,17 @@ function Controller.New(options)
             savedImportStats.emptySlots = savedImportStats.emptySlots + 1
             return nil
         end
-        local id = SavedMirrorId(job, slot)
+        local id = SavedMirrorId(job.me, job.ownerKey, slot)
         if not id then return nil end
-        local echoes, total = {}, 0
-        for _, e in ipairs(live.echoes) do
-            local stacks = tonumber(e.stacks or e.count) or 1
-            -- Keep the server's per-Echo locked flag in the local mirror.
-            echoes[#echoes + 1] = {
-                spellId=e.spellId or e.id,quality=e.quality,stacks=stacks,
-                locked=e.locked and true or false,
-            }
-            total = total + stacks
-        end
-        local serverTitle = (live.name and live.name ~= "")
-            and live.name or ("Saved Build " .. slot)
-        local old = LoadBuild(id)
-        local title = (old and old.userTitle and old.userTitle ~= "")
-            and old.userTitle or serverTitle
         savedImportStats.wishlistDiscoveryReads =
             savedImportStats.wishlistDiscoveryReads + 1
-        local linked = Adapter.GetLoadoutWishlist
-            and Adapter.GetLoadoutWishlist(slot) or nil
-        if linked then
+        local old = LoadBuild(id)
+        local current = ReadSavedSlot(live, slot, id, old)
+        if current.linked then
             savedImportStats.wishlistDiscoveries =
                 savedImportStats.wishlistDiscoveries + 1
         end
-        local destinationName = linked and linked.name or nil
-        local progress, destinationTotal = EchoProgress(
-            echoes, linked and linked.echoes or nil)
+        local serverTitle, echoes = current.serverTitle, current.echoes
         local D = Nexus and Nexus.DpsCapture
         local exactKey = D and D.GetEchoKey and D.GetEchoKey(echoes) or ""
         local inputKey = table.concat({
@@ -1587,17 +1619,10 @@ function Controller.New(options)
                 serverTitle, echoes, job.ownerKey)
             if not score(cachedBuild) then cacheMatch = false end
         end
-        return {
-            slot=slot,id=id,live=live,echoes=echoes,total=total,
-            serverTitle=serverTitle,old=old,title=title,linked=linked,
-            destinationName=destinationName,progress=progress,
-            destinationTotal=destinationTotal,
-            inputKey=inputKey,
-            related=cacheMatch and {
-                cached=true,best=cachedBuild,
-            } or BeginRelatedBuild(
-                serverTitle, echoes, old, job.me, job.ownerKey),
-        }
+        current.inputKey = inputKey
+        current.related = cacheMatch and {cached=true,best=cachedBuild}
+            or BeginRelatedBuild(serverTitle, echoes, current.old, job.me, job.ownerKey)
+        return current
     end
 
     -- The owner-edit marker of a Saved Build mirror (userTitle), or nil.
@@ -1657,8 +1682,28 @@ function Controller.New(options)
         return description, SavedDescriptionWitness(marker, description)
     end
 
-    local function FinalizeSavedSlot(job, current, related)
-        savedImportStats.finalizations = savedImportStats.finalizations + 1
+    -- Bind the edited fields to both revisions. Older readers retain this
+    -- as unknown data with a 4096-byte budget shared with userDescription,
+    -- so the marker never repeats the player's text.
+    local function ShareEditWitness(listing, stamp, title, description)
+        if not listing or not (title or description) then return nil end
+        local fields = (title and "T" or "") .. (description and "D" or "")
+        return string.format("1:%s:%.0f:%.0f:%s", fields, stamp,
+            listing.lastModified or 0, Identity.TypedKey(listing.id))
+    end
+
+    local function PendingShareText(source, listing)
+        local mark = source and source.pendingShareEdit
+        if type(mark) ~= "string" or not listing or not source.lastModified then return end
+        local fields = mark:match("^1:([TD]+):") or ""
+        local title = fields:find("T") and source.title or nil
+        local description = fields:find("D") and source.description or nil
+        if mark == ShareEditWitness(listing, source.lastModified, title, description) then
+            return title, description
+        end
+    end
+
+    local function SavedMirrorRecord(job, current, related)
         local slot, live, old = current.slot, current.live, current.old
         local echoes, total = current.echoes, current.total
         -- The server states each row's role (locked 0|1). Ordinary rows form
@@ -1716,17 +1761,18 @@ function Controller.New(options)
                 -- link was also allowing an unrelated class/record to remain attached.
         local recordBuildId = related and related.id or nil
         local published = old and PublishedBuild(old) or nil
-        -- A stale publishedBuildId may be repaired from the already admitted
-        -- relation, but only when that verified publication is explicitly bound
-        -- to this Saved Build. The relation scorer has already established both
-        -- owner authority and content compatibility.
+        -- Import supplies an admitted relation. A confirmed Share supplies
+        -- the verified listing directly. Only a source-bound row can restore
+        -- the publication pointer.
         if not published and related
             and related.sourceSavedBuildId == current.id then
             published = related
         end
-        job.cacheUpdates[current.id] = {
-            inputKey=current.inputKey,relatedId=recordBuildId,
-        }
+        if job.cacheUpdates then
+            job.cacheUpdates[current.id] = {
+                inputKey=current.inputKey,relatedId=recordBuildId,
+            }
+        end
         local signatureParts = {
             current.serverTitle,tostring(class),tostring(recordBuildId or ""),
             tostring(published and published.id or ""),
@@ -1755,6 +1801,7 @@ function Controller.New(options)
                 and old.description ~= description) then
             local stamp = NextStamp(old and old.lastModified or 0)
             local localOwner = CurrentVerifiedOwnerKey()
+            local pendingTitle, pendingDescription = PendingShareText(old, published)
             local record = {
                         id=current.id, title=current.title,
                         serverTitle=current.serverTitle,
@@ -1762,6 +1809,7 @@ function Controller.New(options)
                         description=description,
                         -- Provenance only: not in the signature above.
                         generatedDescriptionWitness=witness,
+                        pendingShareEdit=ShareEditWitness(published, stamp, pendingTitle, pendingDescription),
                         userDescription=old and old.userDescription or nil,
                         -- The link the owner saved (Save Link) is not server
                         -- data: a rewrite keeps it as the catalog holds it.
@@ -1784,37 +1832,44 @@ function Controller.New(options)
                         activeServerBuild=(job.slots.activeSlot == slot),
                         _savedSignature=signature,
                     }
-            if RefreshBuildIdentity(record) then
-                local catalogBefore = CatalogStats()
-                local completionBefore
-                savedImportStats.catalogPuts = savedImportStats.catalogPuts + 1
-                local saved, saveWhy, ticket = SaveBuild(record,
-                    function(outcome)
-                        if job.pendingCatalog == outcome then
-                            job.pendingCatalog = nil
-                        end
-                        if savedImportJob ~= job then return end
-                        RecordCatalogDelta(completionBefore or CatalogStats())
-                        if outcome.committed == true then
-                            job.changed = job.changed + 1
-                            job.unreportedChanged =
-                                (job.unreportedChanged or 0) + 1
-                            job.buildRevision = BuildRevision()
-                            savedImportStats.writes =
-                                savedImportStats.writes + 1
-                        end
-                    end)
-                RecordCatalogDelta(catalogBefore)
-                completionBefore = CatalogStats()
-                if saved then
-                    job.changed = job.changed + 1
-                    job.buildRevision = BuildRevision()
-                    savedImportStats.writes = savedImportStats.writes + 1
-                elseif saveWhy == "ROOT_MUTATION_PENDING"
-                    and type(ticket) == "table" then
-                    job.pendingCatalog = ticket
+            if RefreshBuildIdentity(record) then return record end
+            return nil
+        end
+        return old
+    end
+
+    local function FinalizeSavedSlot(job, current, related)
+        savedImportStats.finalizations = savedImportStats.finalizations + 1
+        local record = SavedMirrorRecord(job, current, related)
+        if not record or record == current.old then return end
+        local catalogBefore = CatalogStats()
+        local completionBefore
+        savedImportStats.catalogPuts = savedImportStats.catalogPuts + 1
+        local saved, saveWhy, ticket = SaveBuild(record,
+            function(outcome)
+                if job.pendingCatalog == outcome then
+                    job.pendingCatalog = nil
                 end
-            end
+                if savedImportJob ~= job then return end
+                RecordCatalogDelta(completionBefore or CatalogStats())
+                if outcome.committed == true then
+                    job.changed = job.changed + 1
+                    job.unreportedChanged =
+                        (job.unreportedChanged or 0) + 1
+                    job.buildRevision = BuildRevision()
+                    savedImportStats.writes =
+                        savedImportStats.writes + 1
+                end
+            end)
+        RecordCatalogDelta(catalogBefore)
+        completionBefore = CatalogStats()
+        if saved then
+            job.changed = job.changed + 1
+            job.buildRevision = BuildRevision()
+            savedImportStats.writes = savedImportStats.writes + 1
+        elseif saveWhy == "ROOT_MUTATION_PENDING"
+            and type(ticket) == "table" then
+            job.pendingCatalog = ticket
         end
     end
 
@@ -2024,8 +2079,7 @@ function Controller.New(options)
             and math.floor(requestedPage) or 1
         requestedPage = math.max(1, math.min(2147483647, requestedPage))
         local currentClassOnly = settings.currentClassOnly ~= false
-        local filterClass = currentClassOnly and CurrentClass() or "ALL"
-        if not filterClass then filterClass = "UNAVAILABLE" end
+        local filterClass = currentClassOnly and (CurrentClass() or "UNAVAILABLE") or "ALL"
         local sortMode = settings.sortMode
         if sortMode ~= "recent" and sortMode ~= "title" then
             sortMode = "dps"
@@ -2062,9 +2116,9 @@ function Controller.New(options)
             filterScope=settings.scope == "mine" and "mine" or "all",
             filterClass=filterClass,
             filterCurrentClassOnly=currentClassOnly,
-            filterQualifiedOnly=settings.qualifiedOnly ~= false,
+            filterQualifiedOnly=settings.qualifiedOnly == true,
             filterSearchActive=type(settings.search) == "string"
-                and settings.search ~= "" or false,
+                and settings.search:find("%S") ~= nil or false,
             filterSort=sortMode,
             savedImportPending=savedImportJob ~= nil,
             savedImportPhase=phase,
@@ -2077,6 +2131,19 @@ function Controller.New(options)
     end
 
     local function BroadcastIfPossible(record, sendOptions)
+        -- Community Builds on request: only an explicit Share is announced
+        -- before the player loads Community Builds. A page saved for a DPS
+        -- record stays local until then.
+        if sendOptions == nil and RequestedScope(Catalog()) == "own" then
+            PeerRecord("share_queue", {id=record and record.id,
+                outcome="rejected",reason="community builds not loaded"})
+            return false, "community builds not loaded", nil
+        end
+        if record and record.autoShareHeld == true then
+            PeerRecord("share_queue", {id=record.id,
+                outcome="rejected",reason="automatic share held"})
+            return false, "automatic share held", nil
+        end
         local sync = Nexus.Sync
         local callback = sync and (sync.BroadcastBuildSummary
             or sync.BroadcastBuild)
@@ -2094,6 +2161,18 @@ function Controller.New(options)
             reason=called and why or admitted})
         return ok, called and why or admitted,
             called and type(status) == "table" and status or nil
+    end
+
+    -- Community Builds on request: the transport is started for an own Share
+    -- only here, after that Share's local save has committed and its owner
+    -- binding still holds. Opening or cancelling the form, a refused or
+    -- stale acceptance, an Edit and Sync Off start nothing. A no-op in every
+    -- other state (MainLifecycle PrepareOwnShareV1).
+    local function StartOwnShareTransport()
+        local internals = Nexus.MainInternals
+        if type(internals) == "table" and type(internals.PrepareOwnShareV1) == "function" then
+            pcall(internals.PrepareOwnShareV1)
+        end
     end
 
     ------------------------------------------------------------------------
@@ -2115,7 +2194,7 @@ function Controller.New(options)
     -- the source states it: an inline locked flag or the separate lockedEchoes
     -- list. Nothing is read from order, name, totals or current ownership.
     -- Returns ordinary, locked, counts; or nil, message, diagnostic reason.
-    local function ShareRoles(wl, rows)
+    local function ShareRoles(wl, rows, expected)
         local evidence = Nexus and Nexus.LoadoutEvidence
         if not (evidence and type(evidence.SemanticEnvelope) == "function"
             and type(evidence.PlanLimits) == "function") then
@@ -2499,6 +2578,10 @@ function Controller.New(options)
                 string.format("SEMANTIC_ENVELOPE ordinary=%d permanent=%d total=%d",
                     counts.ordinary, counts.locked, counts.total)
         end
+        if expected and (Population(ordinary) ~= Population(expected.echoes)
+            or Population(locked) ~= Population(expected.lockedEchoes)) then
+            return nil, "share source changed"
+        end
         return ordinary, locked, counts
     end
 
@@ -2606,10 +2689,111 @@ function Controller.New(options)
         return true
     end
 
+    -- Automatic Share of a record page: this client offers its own automatic
+    -- page unasked only when its Training Dummy and its Lich King character
+    -- best are both recorded on that exact page: the same verified owner,
+    -- page, ordinary Echoes and locked Echoes. A page created here is saved
+    -- with autoShareHeld and stays out of every automatic path (the check in
+    -- BroadcastIfPossible, BuildCatalog SyncEligible, Sync RelayEligible)
+    -- until that pair exists. Only the page of a capture on this client gets
+    -- the marker (DpsCapture CommitSession): a row saved without it, a build
+    -- the player shared, and the page of an own record that arrived from a
+    -- peer, which is public already, are never held. A
+    -- loadout below LoadoutEvidence.ShareMinimum is never a pair.
+    local AutoShare = {}
+
+    -- One key for a locked Echo list in either stored shape: a record's
+    -- rows, or a page's rows marked locked (which GetEchoKey leaves out).
+    function AutoShare.LockedKey(list)
+        local rows = {}
+        for _, e in ipairs(type(list) == "table" and list or {}) do
+            rows[#rows + 1] = {spellId=e.spellId or e.id,
+                count=e.stacks or e.count or 1}
+        end
+        return Nexus.DpsCapture.GetEchoKey(rows) or "0"
+    end
+
+    -- `record` is the record being committed for `category`; the other
+    -- encounter's row is this owner's saved character best.
+    function AutoShare.Paired(build, echoes, category, record)
+        local D = Nexus.DpsCapture
+        local owner = CurrentVerifiedOwnerKey()
+        if not (D and owner and type(record) == "table"
+            and (category == "dummy" or category == "lk")
+            and VerifiedDpsOwnerKey(record) == owner
+            and Identity.VerifiedOwnerKey(build) == owner
+            and (tonumber(record.dps) or 0) > 0
+            and D.IsDurationEligible(category, record.duration)) then
+            return false
+        end
+        local other = D.GetCharacterBest(
+            category == "dummy" and "lk" or "dummy", record.player, owner)
+        if type(other) ~= "table" or other.buildId ~= build.id then
+            return false
+        end
+        local ordinary = D.GetEchoKey(echoes)
+        local locked = AutoShare.LockedKey(build.lockedEchoes)
+        return ordinary ~= nil and Nexus.LoadoutEvidence.MeetsShareMinimum(echoes)
+            and D.GetEchoKey(other.echoes) == ordinary
+            and AutoShare.LockedKey(record.lockedEchoes) == locked
+            and AutoShare.LockedKey(other.lockedEchoes) == locked
+    end
+
+    -- Saves the page without its marker and offers it. `build` (the
+    -- caller's copy) loses the marker only once that save has committed.
+    -- The records held with the page are DpsCapture's: its own commit
+    -- releases them when it gets an unheld page back from this call, so
+    -- only a later commit (`releaseRecords`) hands them over from here.
+    function AutoShare.Publish(build, releaseRecords)
+        local released = ShallowCopy(build)
+        released.autoShareHeld = nil
+        released.lastModified = NextStamp(build.lastModified or build.postedAt)
+        local function Committed(records)
+            build.autoShareHeld = nil
+            build.lastModified = released.lastModified
+            BroadcastIfPossible(released)
+            if records then Nexus.DpsCapture.ReleaseAutoShare(released.id) end
+        end
+        local saved = SaveBuild(released, function(outcome)
+            if outcome.committed == true then Committed(true) end
+        end)
+        if saved then Committed(releaseRecords) end
+    end
+
+    -- The player shared this exact loadout: their own held record page with
+    -- the same ordinary and locked Echoes is released with it.
+    function AutoShare.ReleaseShared(shared)
+        local catalog, D = Catalog(), Nexus.DpsCapture
+        local owner = CurrentVerifiedOwnerKey()
+        local key = D and D.GetEchoKey and D.GetEchoKey(shared.echoes)
+        if not (owner and key and catalog
+            and type(catalog.ExactFingerprintIds) == "function") then return end
+        local ids = catalog.ExactFingerprintIds(key, EXACT_CANDIDATE_LIMIT)
+        local locked = AutoShare.LockedKey(shared.lockedEchoes)
+        for _, id in ipairs(type(ids) == "table" and ids or {}) do
+            local page = LoadBuild(id)
+            if page and page.autoShareHeld == true
+                and Identity.VerifiedOwnerKey(page) == owner
+                and AutoShare.LockedKey(page.lockedEchoes) == locked then
+                AutoShare.Publish(page, true)
+            end
+        end
+    end
+
+    function M.EnsureDpsBuildForEchoes(echoes, category, record, onComplete)
+        local id, build, why = AutoShare.Ensure(echoes, category, record,
+            onComplete)
+        if id and type(build) == "table" and build.autoShareHeld == true
+            and AutoShare.Paired(build, echoes, category, record) then
+            AutoShare.Publish(build, false)
+        end
+        return id, build, why
+    end
+
     -- Ensure a personal-best Echo snapshot has a copyable community build page.
     -- Existing manual or automatic builds with the exact fingerprint are reused;
     -- a new deterministic record-loadout page is created only when none exists.
-    function M.EnsureDpsBuildForEchoes(echoes, category, record, onComplete)
+    function AutoShare.Ensure(echoes, category, record, onComplete)
         local D = Nexus.DpsCapture
         if not (D and D.GetEchoKey) then return nil end
         if type(onComplete) ~= "function" and type(record) == "table"
@@ -2923,6 +3107,8 @@ function Controller.New(options)
             needsFullBuild=false,
             ownerVerified=ownerKey ~= nil,
             relaySender=not ownerKey and record and record.relaySender or nil,
+            autoShareHeld=playerIsLocal and record._capturedHere == true
+                or nil,
         }
         if record and type(record.lockedEchoes) == "table" then
             build.lockedEchoes = {}
@@ -2934,6 +3120,13 @@ function Controller.New(options)
             end
         end
         if not RefreshBuildIdentity(build) then return nil end
+        -- A page made again for a pair that already exists (the other
+        -- encounter's record names this page: its held page was stopped)
+        -- is saved as offered, so the pair is shared from this one save.
+        if build.autoShareHeld == true
+            and AutoShare.Paired(build, echoes, category, record) then
+            build.autoShareHeld = nil
+        end
         local saved, saveWhy = SaveBuild(build,
             SavedCompletion(id, build, true), "saved-build capture",
             playerIsLocal and "local" or (recordOwner and "received" or "unknown"))
@@ -2944,14 +3137,122 @@ function Controller.New(options)
         return id, build
     end
 
-    function M.PostCurrentWishlist(title, description, selectedWishlist, selectedClass)
+    local function PublicationTarget(source, ownerKey)
+        local linked = PublishedBuild(source)
+        if linked then return linked.id, linked end
+
+        local base = "published-" .. tostring(source.id)
+        local token = StableIdHash(ownerKey):sub(1, 8)
+        local candidateId, candidate = FindStableCollisionTarget(
+            base, token, function(existing)
+            return HasVerifiedRelatedOwner(existing, ownerKey)
+                and existing.sourceSavedBuildId == source.id
+        end)
+        if candidateId then return candidateId, candidate end
+        return nil, nil, "no safe publication identity is available"
+    end
+
+    local function PublicationText(source, listing, post)
+        if post then return post.title, post.description end
+        if not listing then return source.title, source.userDescription or source.description end
+        local title, description = PendingShareText(source, listing)
+        return title or listing.title, description or listing.description
+    end
+
+    function M.SavedShareDetails(id)
+        local source = LoadBuild(id)
+        local owner = CurrentVerifiedOwnerKey()
+        if not Identity.LocalOwnsSavedMirror(source, owner) then return end
+        local publicId, listing = PublicationTarget(source, owner)
+        if not publicId then return end
+        return source, listing, PublicationText(source, listing)
+    end
+
+    -- Only a local mirror of this numbered server slot can bind a form
+    -- post. A related record (even with identical Echoes) is not authority.
+    function M.SavedPostTarget(wl, class, previous)
+        if not wl or wl.sourceKind ~= "Saved Build" then return nil end
+        local slot, owner = tonumber(wl.slot), CurrentVerifiedOwnerKey()
+        local playerClass = CurrentClass()
+        if not owner or not playerClass then return nil, "not your build" end
+        if not NormalizeClass(class) then return nil, "share source changed" end
+        if NormalizeClass(class) ~= playerClass then return nil end
+        if not slot or slot < 1 or slot >= 100 or slot ~= math.floor(slot) then
+            return nil, "not a saved loadout"
+        end
+        local id, source = SavedMirrorId(UnitName("player"), owner, slot)
+        if not id or source and not Identity.LocalOwnsSavedMirror(source, owner) then
+            return nil, "not your build"
+        end
+        -- A vacant collision-safe ID is only a proposed destination. The
+        -- live slot and both IDs must still agree after confirmation.
+        local publicId, listing = PublicationTarget(source or {id=id}, owner)
+        if not publicId or listing and NormalizeClass(listing.class) ~= playerClass then
+            return nil, "share source changed"
+        end
+        local target = M.RetryShareContext()
+        target.id, target.slot, target.class = id, slot, playerClass
+        target.missing = source == nil
+        target.publicId, target.listing = publicId, listing
+        target.identity = Adapter.SavedBuildIdentity(slot, wl)
+        -- Settlement may fill a previously vacant mirror and refresh its
+        -- listing. It cannot switch the selection, owner or catalog.
+        if previous and (id ~= previous.id or publicId ~= previous.publicId
+            or target.owner ~= previous.owner or playerClass ~= previous.class
+            or target.database ~= previous.database or target.catalog ~= previous.catalog
+            or target.binding ~= previous.binding or not target.identity
+            or target.missing and not previous.missing or target.identity ~= previous.identity) then
+            return nil, "share source changed"
+        end
+        return target
+    end
+
+    local function SavedPostCurrent(target, wl, class)
+        local now = M.SavedPostTarget(wl, class, target)
+        if not now then return nil end
+        local a, b = now.listing, target.listing
+        if a ~= b and (not a or not b or a.lastModified ~= b.lastModified
+            or a.title ~= b.title or a.description ~= b.description or a.link ~= b.link) then
+            return nil
+        end
+        local ok, slots = pcall(Adapter.Slots)
+        local live = ok and slots and slots.bySlot and slots.bySlot[target.slot]
+        if not live or target.identity ~= Adapter.SavedBuildIdentity(target.slot, live) then return nil end
+        if now.missing and savedImportJob and savedImportJob.pendingCatalog then
+            return nil, "saved build preparing"
+        end
+        return slots
+    end
+
+    local function ValidateListingText(title, description, descriptionChanged)
+        -- New descriptions use the 2000-byte input limit. Unchanged text
+        -- keeps the catalog limit, including Edit Build's unseeded case.
+        local descriptionLimit = descriptionChanged and 2000 or 4000
+        if #title > 80 then return false, "title is too long" end
+        if #description > descriptionLimit then
+            return false, "description is too long"
+        end
+        if not Identity.ValidDisplayText(title, 80, false) then
+            return false, "title contains unsafe text"
+        end
+        -- A stored description can name a server Wishlist containing "|".
+        -- Only unchanged text may use the wire rule that allows this.
+        local descriptionRule = descriptionChanged
+            and Identity.ValidDisplayText or Identity.ValidWireText
+        if not descriptionRule(description, descriptionLimit, true, true) then
+            return false, "description contains unsafe text"
+        end
+        return true
+    end
+
+    function M.PostCurrentWishlist(title, description, selectedWishlist, selectedClass, target)
         if not (Adapter and Adapter.Wishlist) then return false, "adapter not ready" end
         if pendingShare then
             -- The one retained request keeps its identity; nothing is added.
             local _, text = M.ShareStatusText()
             return false, text or "A Share is already waiting for local saving.", lastShareOutcome
         end
-        PeerRecord("share_confirmed", {outcome="button confirmed"})
+        if not target then PeerRecord("share_confirmed", {outcome="button confirmed"}) end
 
         -- A selected Echo Wishlist is identified by its server slot.  Do not
         -- trust a UI candidate's cached echo array blindly: older adapter
@@ -2968,6 +3269,7 @@ function Controller.New(options)
                 wl = {
                     slot = wl.slot,
                     name = live.name or wl.name,
+                    sourceKind = wl.sourceKind,
                     count = #live.echoes,
                     echoes = live.echoes,
                     active = slots.activeSlot == wl.slot,
@@ -2987,16 +3289,20 @@ function Controller.New(options)
             echoes=#sourceEchoes,class=NormalizeClass(selectedClass)
                 or NormalizeClass(wl.class) or "UNKNOWN"})
         title = (title or ""):gsub("^%s+",""):gsub("%s+$","")
-        if title == "" then title = (wl.name ~= "" and wl.name) or "Untitled" end
+        local listing = target and target.listing
+        local stored = listing and listing.description
+        if title == "" then
+            -- The catalog can hold more text than these two fields. Never
+            -- replace unseen public text with a default or an empty string.
+            if listing and #(listing.title or "") > 80 then return false, "title is too long" end
+            title = (wl.name ~= "" and wl.name) or "Untitled"
+        end
         description = tostring(description or "")
-        if #title > 80 then return false, "title is too long" end
-        if #description > 2000 then return false, "description is too long" end
-        if not Identity.ValidDisplayText(title, 80, false) then
-            return false, "title contains unsafe text"
+        if stored and #stored > 2000 and description == "" then
+            return false, "description is too long"
         end
-        if not Identity.ValidDisplayText(description, 2000, true, true) then
-            return false, "description contains unsafe text"
-        end
+        local valid, textWhy = ValidateListingText(title, description, stored ~= description)
+        if not valid then return false, textWhy end
         -- Roles are settled and the 79/6/85 envelope is checked here, before
         -- anything is accepted or retained. The catalog still validates the
         -- record again when the local write runs.
@@ -3006,6 +3312,23 @@ function Controller.New(options)
             PeerRecord("share_source", {outcome="rejected", reason=diagnostic})
             return false, message
         end
+        if not Nexus.LoadoutEvidence.MeetsShareMinimum(echoes) then
+            PeerRecord("share_source", {outcome="rejected", reason=SHARE_TOO_SMALL})
+            return false, SHARE_TOO_SMALL
+        end
+        -- The form and detail action share one confirmation and one atomic
+        -- publication. Never let an old selection fall through to a new ID.
+        if target then
+            local slots, why = SavedPostCurrent(target, wl, selectedClass)
+            if not slots then return false, why or "share source changed" end
+            return nil, "CONFIRM_SAVED_BUILD", nil, {
+                target=target, title=title, description=description,
+                mode=Nexus.SyncModePolicy.Mode(),
+                echoes=echoes, lockedEchoes=lockedEchoes,
+            }
+        end
+        local saved, why = M.SavedPostTarget(wl, selectedClass)
+        if saved or why then return false, why or "share source changed" end
         local stamp = NextStamp(0)
         local id = string.format("mine-%d-%d", stamp, math.random(100000,999999))
         local localOwner = CurrentVerifiedOwnerKey()
@@ -3078,7 +3401,9 @@ function Controller.New(options)
                 return false
             end
             failedShareDraft = nil
+            StartOwnShareTransport()
             local admitted, queueWhy, syncStatus = BroadcastIfPossible(record, true)
+            AutoShare.ReleaseShared(record)
             for key, value in pairs(type(syncStatus) == "table"
                 and syncStatus or {}) do
                 local kind = type(value)
@@ -3103,8 +3428,10 @@ function Controller.New(options)
                 outcome=outcome.queueAdmitted and "queued"
                     or outcome.retryPending and "retry pending" or "not queued",
                 reason=outcome.queueReason,revision=outcome.buildRevision})
+            -- The best DPS record follows a Share only where DPS capture has
+            -- started: with Community Builds not loaded it has not.
             local D = Nexus.DpsCapture
-            if D and D.BroadcastBestForBuild then
+            if D and D.BroadcastBestForBuild and RequestedScope(catalog) ~= "own" then
                 pcall(D.BroadcastBestForBuild, id)
             end
             if operation.notify then notify("Nexus: " .. tostring(select(2, M.ShareStatusText(id)))) end
@@ -3379,7 +3706,7 @@ function Controller.New(options)
         -- sends the mirror's current title, description and Echoes, which
         -- can differ from this failed listing; and EditBuild can also share
         -- an edited revision of this owned listing. Checked last: every
-        -- other refusal keeps its reason, and a Share-form build is unchanged.
+        -- other refusal keeps its reason, and a Wishlist post is unchanged.
         if build.sourceSavedBuildId ~= nil then
             return false, "Retry Share is not offered for a listing made from"
                 .. " a Saved Build; a Saved Build's Share action is separate"
@@ -3388,8 +3715,7 @@ function Controller.New(options)
         return true, nil, status
     end
 
-    -- The context a Retry is shown in: saved data, catalog, verified owner and
-    -- the catalog's preparation binding (as PublishImportedBuild keeps them).
+    -- Saved Build confirmation and Retry both bind the player and catalog.
     function M.RetryShareContext()
         local catalog = Catalog()
         local preparation = catalog and type(catalog.ManualPreparationStatus) == "function"
@@ -3417,6 +3743,13 @@ function Controller.New(options)
         end
         id = tostring(id)
         local record = LoadBuild(id)
+        -- A listing saved below the Share minimum stays as it is: a retry
+        -- would send it again.
+        if not Nexus.LoadoutEvidence.MeetsShareMinimum(record.echoes) then
+            PeerRecord("share_retry_action", {id=id, outcome="rejected",
+                reason=SHARE_TOO_SMALL})
+            return false, SHARE_TOO_SMALL
+        end
         local sync = Nexus and Nexus.Sync
         local called, admitted, queueWhy, syncStatus = pcall(
             sync.BroadcastBuildSummary, record, {retryOnFull=true})
@@ -3603,10 +3936,18 @@ function Controller.New(options)
         end
         editName = (editName and editName ~= "")
             and editName or "Untitled Build"
-        M.BeginEditDraft(
-            id, editName, build.description or "", build.link)
+        local description = build.description or ""
+        -- The seeds are the stored text the dialog was opened with. A field
+        -- that still equals its seed at Save was shown, not edited
+        -- (CommitEditDraft). A shown name the build does not store has no
+        -- seed and is submitted as before.
+        editDraft = {
+            id=id,title=editName,description=description,link=build.link,
+            seedTitle=editName == build.title and editName or nil,
+            seedDescription=description,
+        }
         return {
-            id=id,title=editName,description=build.description or "",
+            id=id,title=editName,description=description,
             link=build.link,locked=HasLeaderboardRecord(build),
         }
     end
@@ -3631,25 +3972,26 @@ function Controller.New(options)
         return SaveBuild(candidate, onComplete, "overlay identity repair")
     end
 
-    local function PublicationTarget(source, ownerKey)
-        local linked = PublishedBuild(source)
-        if linked then return linked.id, linked end
-
-        local base = "published-" .. tostring(source.id)
-        local token = StableIdHash(ownerKey):sub(1, 8)
-        local candidateId, candidate = FindStableCollisionTarget(
-            base, token, function(existing)
-            return HasVerifiedRelatedOwner(existing, ownerKey)
-                and existing.sourceSavedBuildId == source.id
-        end)
-        if candidateId then return candidateId, candidate end
-        return nil, nil, "no safe publication identity is available"
-    end
-
-    function M.PublishImportedBuild(id, onComplete)
+    function M.PublishImportedBuild(id, onComplete, post)
+        local slots, why
+        if post then
+            if post.target.id ~= id or pendingShare or post.mode ~= Nexus.SyncModePolicy.Mode() then
+                return false, "share source changed"
+            end
+            local wl, class = M.PostDraft()
+            slots, why = SavedPostCurrent(post.target, wl, class)
+            if not slots then return false, why or "share source changed" end
+            -- The active loadout or its locked evidence can change without
+            -- changing a single row of the selected slot.
+            if not ShareRoles(wl, slots.bySlot[post.target.slot].echoes, post) then
+                return false, "share source changed"
+            end
+            PeerRecord("share_confirmed", {outcome="button confirmed"})
+        end
         local prior = pendingPublications[id]
         if prior then
             if prior.state == "pending" then
+                if post then return false, "A Share is already waiting for local saving." end
                 if not prior.onComplete and type(onComplete) == "function" then
                     prior.onComplete = onComplete
                 end
@@ -3663,6 +4005,18 @@ function Controller.New(options)
             end
         end
         local source = LoadBuild(id)
+        local insert = false
+        if post then
+            -- Only the confirmed slot, using the import's role and metadata
+            -- rules. Stage the mirror and listing together, even on first use.
+            local slot = post.target.slot
+            insert = source == nil and post.target.missing
+            if not insert and (not Identity.LocalOwnsSavedMirror(source, post.target.owner)
+                or tonumber(source.serverSlot) ~= slot) then return false, "share source changed" end
+            local current = ReadSavedSlot(slots.bySlot[slot], slot, id, source, post)
+            source = SavedMirrorRecord({me=UnitName("player"), slots=slots, seen={}},
+                current, post.target.listing)
+        end
         if Identity.SavedMirrorKind(source) ~= "saved" then
             return false, "not a saved loadout"
         end
@@ -3674,9 +4028,14 @@ function Controller.New(options)
         local localOwner = CurrentVerifiedOwnerKey()
         local publishedId, old, targetWhy = PublicationTarget(source, localOwner)
         if not publishedId then return false, targetWhy end
+        if post and (localOwner ~= post.target.owner or publishedId ~= post.target.publicId) then
+            return false, "share source changed"
+        end
         local stamp = NextStamp(old and old.lastModified or 0)
+        local title, description = PublicationText(source, old, post)
+        local contents = post or source
         local echoes, lockedEchoes = {}, {}
-        for _, e in ipairs(source.echoes) do
+        for _, e in ipairs(contents.echoes) do
             local copy = {spellId=e.spellId,quality=e.quality,
                 stacks=e.stacks or e.count or 1}
             if e.locked then
@@ -3686,8 +4045,12 @@ function Controller.New(options)
                 echoes[#echoes + 1] = copy
             end
         end
-        for _, e in ipairs(type(source.lockedEchoes) == "table"
-            and source.lockedEchoes or {}) do
+        -- Nothing is staged yet: a listing shared before stays as it is.
+        if not Nexus.LoadoutEvidence.MeetsShareMinimum(echoes) then
+            return false, SHARE_TOO_SMALL
+        end
+        for _, e in ipairs(type(contents.lockedEchoes) == "table"
+            and contents.lockedEchoes or {}) do
             lockedEchoes[#lockedEchoes + 1] = {
                 spellId=e.spellId or e.id,quality=e.quality,
                 stacks=e.stacks or e.count or 1,locked=true,
@@ -3701,8 +4064,8 @@ function Controller.New(options)
         -- Build and validate a complete replacement before changing either record.
         local record = {
             id=publishedId,
-            title=source.title or "Saved Build",
-            description=source.userDescription or source.description or "",
+            title=title or "Saved Build",
+            description=description or "",
             author=(UnitName and UnitName("player")) or "You",
             ownerKey=localOwner, ownerVerified=localOwner and true or false,
             class=publicationClass,
@@ -3719,6 +4082,7 @@ function Controller.New(options)
         source.publishedBuildId = publishedId
         source.recordBuildId = publishedId
         source.lastPublishedAt = stamp
+        source.pendingShareEdit = nil
         -- The context this Share was confirmed in, as EditBuild keeps it: a
         -- commit that settles after the player, saved data or catalog changed
         -- is saved locally but queues nothing.
@@ -3739,14 +4103,20 @@ function Controller.New(options)
                 -- admission or final refusal (saved mode, size, Sync
                 -- unavailable) is kept for the caller.
                 local admission = {localSaved=true,queueAdmitted=false}
+                local contextCurrent = false
                 local current = catalog and type(catalog.ManualPreparationStatus) == "function"
                     and catalog.ManualPreparationStatus() or nil
                 if database ~= NexusDB or catalog ~= Catalog()
                     or localOwner ~= CurrentVerifiedOwnerKey()
                     or binding ~= nil and (not current or binding ~= current.binding) then
                     admission.queueReason = "player or catalog changed"
+                elseif post and post.mode ~= Nexus.SyncModePolicy.Mode() then
+                    admission.queueReason = "share source changed"
                 else
+                    contextCurrent = true
+                    StartOwnShareTransport()
                     local admitted, reason, status = BroadcastIfPossible(record, {explicit=true})
+                    AutoShare.ReleaseShared(record)
                     admission.queueAdmitted, admission.queueReason = admitted == true, reason
                     admission.shareStatus = status
                 end
@@ -3759,8 +4129,12 @@ function Controller.New(options)
                 -- budget), which the completion line leaves unsaid; "unknown"
                 -- when it raised or returned no answer (not proof that nothing
                 -- was queued).
+                -- Community Builds on request: no DPS record is handed off
+                -- before the player loads Community Builds (as for the
+                -- generic Share above).
                 local D = Nexus.DpsCapture
-                if D and D.BroadcastBestForBuild then
+                if D and D.BroadcastBestForBuild and (not post or contextCurrent)
+                    and RequestedScope(Catalog()) ~= "own" then
                     local called, sentLinked = pcall(D.BroadcastBestForBuild, publishedId)
                     admission.linkedDps = not called and "unknown"
                         or sentLinked == true and "queued"
@@ -3792,7 +4166,7 @@ function Controller.New(options)
             return false, operation.value
         end
         local sourceStaged, sourceWhy = catalog.MaintenanceReplaceRow(
-            handle, id, source)
+            handle, id, source, {allowInsert=insert})
         if not sourceStaged then
             catalog.CancelMaintenance(handle)
             Finish(false, sourceWhy or "saved-loadout storage refused")
@@ -3842,29 +4216,8 @@ function Controller.New(options)
         -- Only text the owner changes is owner-written: a save that re-submits
         -- the served title and description (Save Link) changes no text.
         local descriptionChanged = nextDescription ~= tostring(b.description or "")
-        -- Description text the owner writes keeps the Edit dialog's 2000
-        -- bytes. The stored description re-submitted unchanged was admitted
-        -- under the catalog field's 4000 bytes; the dialog does not seed one
-        -- it cannot show and then submits none, and such a save keeps it.
-        local descriptionLimit = descriptionChanged and 2000 or 4000
-        if #nextTitle > 80 then return false, "title is too long" end
-        if #nextDescription > descriptionLimit then
-            return false, "description is too long"
-        end
-        if not Identity.ValidDisplayText(nextTitle, 80, false) then
-            return false, "title contains unsafe text"
-        end
-        -- The display rule governs description text the owner writes. The
-        -- stored description re-submitted unchanged stays as stored: a
-        -- generated one names the assigned server Wishlist, whose name may
-        -- hold a literal "|" (durable text keeps it; Identity.DisplaySafeText
-        -- doubles it for display). It must still pass the wire rule, which
-        -- differs from the display rule only by allowing "|".
-        local descriptionRule = descriptionChanged
-            and Identity.ValidDisplayText or Identity.ValidWireText
-        if not descriptionRule(nextDescription, descriptionLimit, true, true) then
-            return false, "description contains unsafe text"
-        end
+        local valid, why = ValidateListingText(nextTitle, nextDescription, descriptionChanged)
+        if not valid then return false, why end
         local nextLink = b.link
         if discordLink ~= nil then
             local raw = tostring(discordLink or "")
@@ -3878,7 +4231,17 @@ function Controller.New(options)
             end
         end
 
-        local textChanged = nextTitle ~= SavedTitle(b.title) or descriptionChanged
+        -- An edit of an own listing is sent as a new revision. A listing
+        -- saved below the Share minimum stays as it is, here and for the
+        -- players who have it. A Saved Build mirror and a held record page
+        -- are edited locally and send nothing.
+        if Identity.SavedMirrorKind(b) == "ordinary" and b.autoShareHeld ~= true
+            and not Nexus.LoadoutEvidence.MeetsShareMinimum(b.echoes) then
+            return false, SHARE_TOO_SMALL
+        end
+
+        local titleChanged = nextTitle ~= SavedTitle(b.title)
+        local textChanged = titleChanged or descriptionChanged
         -- An unchanged description stays generated when this build knows it
         -- is: an unmarked mirror's description is the import's, and a marked
         -- one needs a witness that still holds. An earlier build's marker
@@ -3886,10 +4249,17 @@ function Controller.New(options)
         local generated = not descriptionChanged
             and (SavedMirrorMarker(b) == nil or SavedDescriptionGenerated(b))
 
+        local savedKind = Identity.SavedMirrorKind(b)
+        local stamp = NextStamp(b.lastModified or b.postedAt)
+        if savedKind == "saved" and (textChanged or b.pendingShareEdit) then
+            local _, listing = PublicationTarget(b, owner)
+            local pendingTitle, pendingDescription = PendingShareText(b, listing)
+            b.pendingShareEdit = ShareEditWitness(listing, stamp,
+                titleChanged or pendingTitle, descriptionChanged or pendingDescription)
+        end
         b.title = nextTitle
         b.description = nextDescription
         b.link = nextLink
-        local savedKind = Identity.SavedMirrorKind(b)
         -- userTitle marks a Saved Build mirror whose text its owner wrote; the
         -- Saved import keeps that text. Without a text change the generated
         -- title and description stay the import's to rewrite. A title-only
@@ -3901,7 +4271,7 @@ function Controller.New(options)
             b.generatedDescriptionWitness = generated
                 and SavedDescriptionWitness(nextTitle, nextDescription) or nil
         end
-        b.lastModified = NextStamp(b.lastModified or b.postedAt)
+        b.lastModified = stamp
         local outcome = {id=b.id,localSaved=false,localPending=false,queueAdmitted=false,
             sent=false,sendCompleted=false,confirmation="unavailable"}
         local finished = false
@@ -3973,6 +4343,9 @@ function Controller.New(options)
         local okRoles, echoes, lockedEchoes = pcall(ShareRoles, wl, WishlistEchoes(wl))
         if not okRoles then return false, "Echo roles cannot be read" end
         if not echoes then return false, lockedEchoes end
+        if not Nexus.LoadoutEvidence.MeetsShareMinimum(echoes) then
+            return false, SHARE_TOO_SMALL
+        end
         local candidate = ShallowCopy(b)
         candidate.echoes = echoes
         candidate.lockedEchoes = #lockedEchoes > 0 and lockedEchoes or nil
@@ -3983,8 +4356,9 @@ function Controller.New(options)
         candidate.lastModified = NextStamp(b.lastModified or b.postedAt)
         local function Published()
             BroadcastIfPossible(candidate)
+            AutoShare.ReleaseShared(candidate)
             local D = Nexus.DpsCapture
-            if D and D.BroadcastBestForBuild then
+            if D and D.BroadcastBestForBuild and RequestedScope(Catalog()) ~= "own" then
                 pcall(D.BroadcastBestForBuild, id)
             end
         end
@@ -4067,7 +4441,12 @@ function Controller.New(options)
                 outcome[key] = receipt[key]
             end
         end
-        if owner then
+        -- A held record page was never offered: it is removed here only,
+        -- with no withdrawal and no removal marker for other players.
+        local held = b.autoShareHeld == true
+        if held then
+            outcome.localOnly = true
+        elseif owner then
             local sync = Nexus and Nexus.Sync
             if sync and type(sync.BroadcastDelete) == "function" then
                 local called, queued, why, _, removal = pcall(sync.BroadcastDelete, b,
@@ -4102,40 +4481,47 @@ function Controller.New(options)
         -- lifecycle correct in focused/offline callers too, and let an explicit
         -- local admin removal hide an immutable bundled row without broadcasting
         -- a forged owner deletion.
+        -- A retained removal (the row-to-tombstone transaction, or the
+        -- plain removal of a held page) settles the local removal exactly
+        -- once from its terminal committed ticket.
+        local function Settled(terminal)
+            outcome.localPending = false
+            if terminal.committed == true then
+                if selectedId == id then selectedId = nil end
+                outcome.localRemoved = true
+                outcome.storageReason = nil
+            else
+                outcome.storageReason = tostring(terminal.reason
+                    or "local build removal refused")
+                outcome.queueReason = outcome.queueReason
+                    or outcome.storageReason
+            end
+            CompleteRemoval()
+        end
+        -- Accepted and retained: the same outcome table reports
+        -- localRemoved=false with this storage reason until Settled runs.
+        local function Retained(why)
+            outcome.storageReason = why
+            outcome.localPending = true
+            return true, outcome
+        end
         local tombstoneWhy
-        if LoadBuild(id) then
+        if not held and LoadBuild(id) then
             local tombstoned
             tombstoned, tombstoneWhy = SetTombstone(id, {
                 stamp=(time and time()) or 0,
                 author=tostring(b.author or ""),
                 localOnly=not owner or nil,
-            }, {source="local"}, function(terminal)
-                -- The retained row-to-tombstone transaction settles the local
-                -- removal exactly once from its terminal committed ticket.
-                outcome.localPending = false
-                if terminal.committed == true then
-                    if selectedId == id then selectedId = nil end
-                    outcome.localRemoved = true
-                    outcome.storageReason = nil
-                else
-                    outcome.storageReason = tostring(terminal.reason
-                        or "local build removal refused")
-                    outcome.queueReason = outcome.queueReason
-                        or outcome.storageReason
-                end
-                CompleteRemoval()
-            end)
+            }, {source="local"}, Settled)
             if tombstoned == nil and tombstoneWhy == "ROOT_MUTATION_PENDING" then
-                -- Accepted and retained: the same outcome table reports
-                -- localRemoved=false with this storage reason until the
-                -- terminal ticket above settles it.
-                outcome.storageReason = tombstoneWhy
-                outcome.localPending = true
-                return true, outcome
+                return Retained(tombstoneWhy)
             end
             if tombstoned then tombstoneWhy = nil end
         end
-        local _, removeWhy = RemoveOverlay(id)
+        local removed, removeWhy = RemoveOverlay(id, held and Settled or nil)
+        if held and removed == nil and removeWhy == "ROOT_MUTATION_PENDING" then
+            return Retained(removeWhy)
+        end
         if LoadBuild(id) then
             outcome.storageReason = tostring(tombstoneWhy or removeWhy
                 or "local build removal refused")
@@ -4299,8 +4685,16 @@ function Controller.New(options)
     function M.CommitEditDraft()
         if not editDraft then return false, "not found" end
         local draft = editDraft
+        -- The dialog outlives the Library window, and a Saved import can
+        -- rewrite the build's generated text while it is open. A field the
+        -- owner did not edit is submitted as unchanged (an empty title and no
+        -- description keep the stored ones), so the seeded text is not stored
+        -- over the current text as the owner's.
+        local title, description = draft.title, draft.description
+        if title == draft.seedTitle then title = "" end
+        if description == draft.seedDescription then description = nil end
         local ok, err, outcome = M.EditBuild(
-            draft.id, draft.title, draft.description, draft.link)
+            draft.id, title, description, draft.link)
         if ok then editDraft = nil end
         return ok, err, outcome
     end
@@ -4326,13 +4720,18 @@ function Controller.New(options)
         if not (catalog and catalog.BeginRecordCursor and catalog.RootState) then
             return {state="failed",reason="COMMUNITY_CATALOG_UNAVAILABLE"}
         end
+        -- The scope is part of the job: a job that prepared the player's own
+        -- builds says nothing about the rows a later complete admission reads.
+        local scope = RequestedScope(catalog)
         if not startupJob or startupJob.database ~= database
-            or startupJob.catalog ~= catalog or startupJob.bundle ~= bundledBuilds then
+            or startupJob.catalog ~= catalog or startupJob.bundle ~= bundledBuilds
+            or startupJob.scope ~= scope then
             -- A previous callback may still settle, but cannot resume this job.
             if startupJob and startupJob.maintenance then
                 startupJob.catalog.CancelMaintenance(startupJob.maintenance)
             end
             startupJob = {database=database,catalog=catalog,bundle=bundledBuilds,
+                scope=scope,
                 state="pending",phase="scan",removals={},repairs={},index=1,
                 batchIdentities=true}
             catalog.Init(type(database)=="table" and database or {},bundledBuilds)

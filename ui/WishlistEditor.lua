@@ -17,8 +17,6 @@ local WishlistRendererFactory = assert(Nexus.WishlistInternals
     and Nexus.WishlistInternals.Renderer,
     "WishlistRenderer must load before WishlistEditor")
 
-local MAX_WISHLIST_ECHOES = 79
-local EchoListTotal = DraftModel.EchoListTotal
 local TrimWishlistName = DraftModel.TrimName
 
 -- Visible editor copy comes from the reviewed seam (core/Localization.lua,
@@ -170,8 +168,16 @@ local flexiblePlanRequest
 -- A workspace tab change is navigation, not a new editor open. Keep this
 -- controller draft only for the same character and selected Saved Build.
 local workspaceResume
+-- A draft set aside is protected only while replacing it would lose work
+-- (WishlistController.HasUnsavedEdits). A blank draft, an unedited Wishlist
+-- and a draft as it was last saved are replaced like the draft of an open
+-- Plan; the open that replaces one ends the suspension.
+local function SuspendedDraftUnsaved()
+    return workspaceResume ~= nil and wishlistController.HasUnsavedEdits(
+        wishlistRenderer and wishlistRenderer.NameText() or "")
+end
 local function RefuseSuspendedDraftReplacement()
-    if not workspaceResume then return false end
+    if not SuspendedDraftUnsaved() then return false end
     print("|cffffd200Nexus:|r " .. T("editor.chat.plan_draft_suspended"))
     return true
 end
@@ -398,6 +404,7 @@ local function LoadImportedWishlist(parsed, chosenName)
         EndGuidedImport()
         return false
     end
+    workspaceResume = nil -- an accepted import replaces the old draft
     SyncFulfilledDraftTargets()
     HideServerEchoUI()
     local renderer = RendererInstance()
@@ -529,6 +536,11 @@ function RolePicker.UseOwned(automatic)
         count=count+copies
     end
     if count>6 then RolePicker.Message(T("editor.status.role_matching_over_six"));return end
+    -- Nothing matched: there is nothing to suggest, so the rows (targets the
+    -- player picked, or locked markers the opened code carries) and the line
+    -- above them stay as they are, instead of being cleared under a line
+    -- that says matching locked Echoes are in use.
+    if count==0 then return false end
     for i,row in ipairs(state.rows) do row.selected=selected[i] end
     state.usedCurrentLocks=automatic==true
     state.message=automatic==true
@@ -651,7 +663,7 @@ end
 
 function RolePicker.Ensure()
     if RolePicker.frame then return RolePicker.frame end
-    local f=Nexus.FontSupport.CreateFrame("Frame","NexusWishlistRolePicker",UIParent)
+    local f=CreateFrame("Frame","NexusWishlistRolePicker",UIParent)
     RolePicker.frame=f
     f:Hide() -- before OnHide is installed; do not discard the new role draft
     f:SetSize(610,510);f:SetPoint("CENTER",UIParent,"CENTER",0,0)
@@ -689,7 +701,7 @@ function RolePicker.Ensure()
     f.count=label("GameFontNormal",20,-83,570)
     f.rows={}
     for n=1,RolePicker.visibleRows do
-        local rf=Nexus.FontSupport.CreateFrame("Frame",nil,p);rf:SetSize(570,28);rf:SetPoint("TOPLEFT",20,-109-(n-1)*28)
+        local rf=CreateFrame("Frame",nil,p);rf:SetSize(570,28);rf:SetPoint("TOPLEFT",20,-109-(n-1)*28)
         rf:SetFrameStrata("FULLSCREEN_DIALOG");rf:SetFrameLevel(41)
         local row={frame=rf};f.rows[n]=row
         row.label=rf:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
@@ -698,17 +710,17 @@ function RolePicker.Ensure()
         if Nexus.LayoutMetrics then rf:EnableMouse(true);Nexus.LayoutMetrics.OneLineLabel(row.label,rf,28) end
         row.count=rf:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
         row.count:SetPoint("RIGHT",-32,0);row.count:SetWidth(66)
-        row.minus=Nexus.FontSupport.CreateFrame("Button","NexusWishlistRoleMinus"..n,rf,"UIPanelButtonTemplate")
+        row.minus=CreateFrame("Button","NexusWishlistRoleMinus"..n,rf,"UIPanelButtonTemplate")
         row.minus:SetFrameStrata("FULLSCREEN_DIALOG");row.minus:SetFrameLevel(42);row.minus:EnableMouse(true)
         row.minus:SetSize(26,23);row.minus:SetPoint("RIGHT",-104,0);row.minus:SetText("-")
-        row.plus=Nexus.FontSupport.CreateFrame("Button","NexusWishlistRolePlus"..n,rf,"UIPanelButtonTemplate")
+        row.plus=CreateFrame("Button","NexusWishlistRolePlus"..n,rf,"UIPanelButtonTemplate")
         row.plus:SetFrameStrata("FULLSCREEN_DIALOG");row.plus:SetFrameLevel(42);row.plus:EnableMouse(true)
         row.plus:SetSize(26,23);row.plus:SetPoint("RIGHT",0,0);row.plus:SetText("+")
         row.minus:SetScript("OnClick",function() RolePicker.Adjust(row.index,-1) end)
         row.plus:SetScript("OnClick",function() RolePicker.Adjust(row.index,1) end)
     end
     local function button(name,text,x,y,w,fn)
-        local b=Nexus.FontSupport.CreateFrame("Button",name,p,"UIPanelButtonTemplate")
+        local b=CreateFrame("Button",name,p,"UIPanelButtonTemplate")
         b:SetFrameStrata("FULLSCREEN_DIALOG");b:SetFrameLevel(42);b:EnableMouse(true)
         b:SetSize(w,24);b:SetPoint("TOPLEFT",x,y);b:SetText(text);b:SetScript("OnClick",fn);return b
     end
@@ -730,6 +742,8 @@ function RolePicker.Ensure()
         end
         RolePicker.Hide()
     end)
+    -- A Russian session draws this in the bundled face (LayoutMetrics.ApplySessionFace).
+    Nexus.LayoutMetrics.ApplySessionFace(f)
     f:Hide()
     return f
 end
@@ -975,7 +989,7 @@ function M.CheckImportCode(text)
     local name = TrimWishlistName(parsed.name)
     return {state = "accepted", name = name ~= "" and name or nil, entries = #parsed.entries,
         rolled = rolled, locked = locked, needsRoles = parsed.needsRoleSelection == true,
-        suspended = workspaceResume ~= nil}
+        suspended = SuspendedDraftUnsaved()}
 end
 
 StaticPopupDialogs["NEXUS_EXPORT_WISHLIST"] = LocalizedDialog({
@@ -1377,7 +1391,7 @@ end
 -- (sameContext: ResumeWorkspaceDraft reopens it as it is; otherwise it asks
 -- before anything is discarded). It prints, shows, resumes and changes nothing.
 function M.SuspendedPlanDraft()
-    if not workspaceResume then return nil end
+    if not SuspendedDraftUnsaved() then return nil end
     return {sameContext = SameWorkspaceContext(workspaceResume, WorkspaceContext()) and true or false}
 end
 

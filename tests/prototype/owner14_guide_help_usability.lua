@@ -129,16 +129,19 @@ C.scenario('G5 Welcome says each thing once; the outcome slot uses plain words; 
  Nexus.GuidedSetupUI.Show()
  if not C.setup(Guide() and Guide():IsShown() and Step()=='welcome','G5: fixture: the coach opens at Welcome',Step()) then return end
  local t=Text()
- C.guard(t:find('never assigns, spends Orbs, sends data, or changes Auto',1,true)~=nil,'G5: the navigation safety words are shown',t)
- C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==1
-  and Count(t:lower(),'never change anything')==0,'G5: the navigation safety words appear once on Welcome, not as two lines',t)
+ -- Owner decision after the first-player reading audit: one reassurance on
+ -- Welcome (the WHY THIS MATTERS line), not that line and the navigation
+ -- safety sentence under the choices.
+ C.guard(Count(t,'Nothing changes in game until you confirm a step.')==1,'G5: the safety reassurance is shown',t)
+ C.expect(Count(t,'never assigns, spends Orbs, sends data, or changes Auto')==0
+  and Count(t:lower(),'never change anything')==0,'G5: the reassurance appears once on Welcome, not as two lines',t)
  local why=(Copy().why or {}).welcome or ''
  local lead=why:match('^(.-%.)') or why
  C.expect(lead~='' and Count(t,lead)==1 and Count(t,'Nexus recommends Echoes from a Wishlist you choose')==0,
   'G5: Welcome does not say what Nexus does twice',t)
- C.guard(t:find('Step 1 of 7',1,true)~=nil and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
-  'G5: Welcome is step 1 of 7 and Continue waits for a choice')
- Press(Opt('New to Nexus'))
+ C.guard(not t:find('Step 1 of 7',1,true) and not t:find('Step 1 of 4',1,true) and Btn('Continue')~=nil and not Btn('Continue'):IsEnabled(),
+  'G5: Welcome shows no route total and Continue waits for a choice')
+ Press(Opt('Set up Nexus'))
  t=Text()
  C.expect(not t:find('OBSERVED',1,true) and t:find((Copy().outcome or {}).observedLabel or '?',1,true)~=nil
   and ((Copy().outcome or {}).observedLabel or ''):find('HAPPENED',1,true)~=nil,
@@ -214,7 +217,7 @@ C.scenario('M13 the checklist uses one glyph-and-word marker per status in both 
   'M13: confirmed, declined, skipped, unknown, unavailable, not started and needs-you stay distinct')
  local before=Effects()
  Nexus.GuidedSetupUI.Show()
- Press(Opt('New to Nexus'));Press(Btn('Continue'));Press(Btn('Skip for now'))
+ Press(Opt('Set up Nexus'));Press(Btn('Continue'));Press(Btn('Skip for now'))
  if not C.setup(Step()=='target','G13: fixture: Wishlist skipped, at the Saved Build step',Step()) then return end
  Press(Btn('All steps v'))
  local function Check(tag)
@@ -254,7 +257,12 @@ end)
 -- apart under their own heading. Labels, routes, deep links and the
 -- selected page staying disabled are unchanged.
 ------------------------------------------------------------------------
-local WINDOW_BUTTONS={'Setup / Welcome','Assign Wishlist...','Wishlist Editor','Setup checklist'}
+-- Menu design A (private preview) replaced the tab strip, the window-button
+-- row and the bottom pager of item 11 with one topic list at the left: the
+-- guide entry, then one entry a page. These labels are no longer buttons of
+-- the Reference window.
+local GUIDE_ENTRY='Setup / Welcome'
+local REMOVED_BUTTONS={'Assign Wishlist...','Wishlist Editor','Setup checklist','Previous','Next','Start page'}
 local function HelpButton(f,label)
  for _,c in ipairs(f.children or {}) do
   if c.kind=='Button' and V.Plain(c:GetText() or '')==label then return c end
@@ -268,59 +276,54 @@ end
 local function Selected(b) return b._nexusSelected==true and b._nexusSelectedBar~=nil and b._nexusSelectedBar:IsShown() end
 local function HelpChecks(tag,f)
  local root=L.Rect(f,f)
- local tabs=f.tabs or {}
- local tabBottom,tabTop=-math.huge,math.huge
- for _,t in ipairs(tabs) do local r=L.Rect(t,f);tabBottom=math.max(tabBottom,r[4]);tabTop=math.min(tabTop,r[2]) end
- local heading=f.windowsLabel and f.windowsLabel:IsShown() and f.windowsLabel or nil
- C.expect(heading~=nil and V.Plain(heading:GetText() or '')~='' and V.Plain(heading:GetText()):lower():find('another window',1,true)~=nil,
-  tag..': the window buttons sit under their own heading that says they open another window',heading and heading:GetText())
- local rects={}
- for _,label in ipairs(WINDOW_BUTTONS) do
-  local b=HelpButton(f,label)
-  C.guard(b~=nil and b:IsShown() and b:IsEnabled() and b:GetScript('OnClick')~=nil,tag..': '..label..' is still offered with its route')
-  if b then
-   rects[#rects+1]=L.Rect(b,f)
-   C.guard(not b._nexusSelected,tag..': '..label..' never shows the selected-page mark')
-  end
+ local reading=L.Rect(f.scroll,f)
+ local guide=HelpButton(f,GUIDE_ENTRY)
+ C.guard(guide~=nil and guide:IsShown() and guide:IsEnabled() and guide:GetScript('OnClick')~=nil and not guide._nexusSelected,
+  tag..': '..GUIDE_ENTRY..' is still offered with its route and never shows the selected-page mark')
+ for _,label in ipairs(REMOVED_BUTTONS) do
+  C.expect(HelpButton(f,label)==nil,tag..': '..label..' is no longer a button of the Reference window')
  end
- if heading then
-  local hr=L.Rect(heading,f)
-  local hh=math.max(hr[4]-hr[2],L.Rows(heading:GetText(),hr[3]-hr[1],L.model and L.model.char or 5.5)*(L.model and L.model.line or 12))
-  local ok=hr[2]>=tabBottom and L.Inside(hr,root)
-  for _,r in ipairs(rects) do ok=ok and hr[2]+hh<=r[2] end
-  C.expect(ok,tag..': the heading sits below the tab strip and above the window buttons, whole',L.Text(hr))
+ C.expect(f.tabRule==nil and f.windowsLabel==nil,tag..': no tab strip line or window-button heading is left')
+ -- The list: one column at the left of the reading column, the guide entry
+ -- on top, then every page in order, whole and apart.
+ local last=guide and L.Rect(guide,f) or nil
+ local column=last~=nil
+ for i,t in ipairs(f.tabs or {}) do
+  local r=L.Rect(t,f)
+  column=column and t:IsShown() and L.Inside(r,root) and r[1]==last[1] and r[3]==last[3] and r[2]>=last[4] and r[3]<=reading[1]
+  last=r
  end
- local gap=math.huge
- for _,r in ipairs(rects) do gap=math.min(gap,r[2]-tabBottom) end
- C.expect(gap>=18,tag..': the window buttons are set apart from the tabs (at least 18 px below them)',gap)
- local rule=f.tabRule
- C.expect(rule~=nil and rule:IsShown() and (function() local r=L.Rect(rule,f);return r[2]>=tabBottom-1 and r[3]-r[1]>=500 end)(),
-  tag..': a strip line runs under the page tabs',rule and L.Text(L.Rect(rule,f)))
- -- Note, topic card and reference below, apart from every control.
+ C.expect(column and #(f.tabs or {})==#Nexus.Help.Pages,tag..': the topic list is one column left of the reading column, under the guide entry',
+  last and L.Text(last))
+ local rule=f.listRule
+ C.expect(rule~=nil and rule:IsShown() and guide~=nil and (function()
+   local r,g,first=L.Rect(rule,f),L.Rect(guide,f),L.Rect(f.tabs[1],f)
+   return r[2]>=g[4] and r[4]<=first[2]
+  end)(),tag..': a line sets the guide entry apart from the pages',rule and L.Text(L.Rect(rule,f)))
+ -- Note, topic card and reference in the reading column, in order.
  local note=L.Rect(f.note,f)
  local card=L.Rect(f.topicTitle,f)
- local ok=true
- for _,r in ipairs(rects) do ok=ok and r[4]<=note[2] end
- C.guard(ok and note[4]<=card[2]+1 and L.Inside(L.Rect(f.scroll,f),root) and (function() local s=L.Rect(f.scroll,f);return s[4]-s[2]>=120 and s[4]<=540-55 end)(),
-  tag..': the route note, the topic card and the scrolling reference keep their order and room',L.Text(L.Rect(f.scroll,f)))
+ C.guard(note[4]<=card[2]+1 and note[1]>=reading[1] and L.Inside(reading,root) and reading[4]-reading[2]>=120 and reading[4]<=540-20,
+  tag..': the route note, the topic card and the scrolling reference keep their order and room',L.Text(reading))
 end
-C.scenario('H11 Help tabs are a strip with the current page marked; window buttons stand apart; routes unchanged',function()
+C.scenario('H11 the Reference topic list marks the open page; no tab strip, window buttons or pager; routes unchanged',function()
  if not Boot() then return end
  local before=Effects()
  SlashCmdList.NEXUS('reference')
  local f=_G.NexusHelpWindow
- if not C.setup(f and f:IsShown() and f.tabs and #f.tabs==#Nexus.Help.Pages,'H11: fixture: the Reference window and its tabs') then return end
+ if not C.setup(f and f:IsShown() and f.tabs and #f.tabs==#Nexus.Help.Pages,'H11: fixture: the Reference window and its topic list') then return end
  for i,p in ipairs(Nexus.Help.Pages) do
   Nexus.Help.Show(p.id)
   local marked,others=f.tabs[i],true
   for j,t in ipairs(f.tabs) do if j~=i and (Selected(t) or not t:IsEnabled()) then others=false end end
-  C.expect(Selected(marked) and others,'H11: the tab of page '..p.id..' alone shows the selected mark',i)
-  C.guard(not marked:IsEnabled(),'H11: the current page tab stays the disabled one ('..p.id..')')
+  C.expect(Selected(marked) and others,'H11: the list entry of page '..p.id..' alone shows the selected mark',i)
+  C.guard(not marked:IsEnabled(),'H11: the open page\'s entry stays the disabled one ('..p.id..')')
  end
- -- A tab click moves the mark; the deep link selects its page.
+ -- An entry click moves the mark; the deep link selects its page.
+ f.scroll:SetVerticalScroll(40)
  f.tabs[2]:Click()
- C.expect(Selected(f.tabs[2]) and not Selected(f.tabs[#f.tabs]),'H11: clicking a tab moves the selected mark to it')
- C.guard(f.page:GetText()=='Page 2 / '..#Nexus.Help.Pages and f.scroll:GetVerticalScroll()==0,'H11: a tab still opens its page at the top')
+ C.expect(Selected(f.tabs[2]) and not Selected(f.tabs[#f.tabs]),'H11: clicking an entry moves the selected mark to it')
+ C.guard(V.HelpOpenPage(f)==Nexus.Help.Pages[2].id and f.scroll:GetVerticalScroll()==0,'H11: an entry still opens its page at the top')
  Nexus.Help.Show('faq')
  C.guard(f.title:GetText():find('Questions',1,true)~=nil,'H11: the FAQ deep link still opens its page',f.title:GetText())
  C.guard(f.body:GetText():find('|cffffd100',1,true)~=nil,'H11: FAQ questions keep their gold heading colour')
@@ -331,18 +334,11 @@ C.scenario('H11 Help tabs are a strip with the current page marked; window butto
  Nexus.Help.Show('faq')
  HelpChecks('H11 125% faq',f)
  L.UseFont(L.MODELS.default)
- -- The bottom navigation keeps its callbacks.
+ -- The guide entry still takes Help's place through its real route.
  Nexus.Help.Show('start')
- HelpButton(f,'Next'):Click()
- C.guard(f.page:GetText()=='Page 2 / '..#Nexus.Help.Pages and not f.tabs[2]:IsEnabled(),'H11: Next still moves the page')
- C.expect(Selected(f.tabs[2]) and not Selected(f.tabs[1]),'H11: Next moves the selected mark with the page')
- HelpButton(f,'Start page'):Click()
- C.guard(f.page:GetText()=='Page 1 / '..#Nexus.Help.Pages and not f.tabs[1]:IsEnabled(),'H11: Start page still returns to page 1')
- C.expect(Selected(f.tabs[1]) and not Selected(f.tabs[2]),'H11: Start page marks page 1')
- -- A window button still takes Help's place through its real route.
- HelpButton(f,'Setup checklist'):Click()
- C.guard(not f:IsShown() and _G.NexusSetupChecklist and NexusSetupChecklist:IsShown(),'H11: Setup checklist still opens its window in Help\'s place')
- if _G.NexusSetupChecklist then NexusSetupChecklist:Hide() end
+ HelpButton(f,GUIDE_ENTRY):Click()
+ C.guard(not f:IsShown() and _G.NexusGuidedSetup and NexusGuidedSetup:IsShown(),'H11: '..GUIDE_ENTRY..' still opens Guided setup in Help\'s place')
+ if _G.NexusGuidedSetup then NexusGuidedSetup:Hide() end
  Nexus.Help.Show('start');HelpButton(f,'Close'):Click()
  C.guard(not f:IsShown(),'H11: Close still closes')
  -- Reopen/refresh cycles add no texture or hook (the selected bar is made once).

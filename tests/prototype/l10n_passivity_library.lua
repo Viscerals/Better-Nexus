@@ -15,6 +15,7 @@
 -- measured and incomplete Leaderboard reachability stays UNKNOWN.
 local F=dofile('tests/prototype/format5_support.lua')
 local T=dofile('tests/prototype/startup_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local checks=0
 local function check(v,m) assert(v,m);checks=checks+1 end
 
@@ -98,9 +99,9 @@ do
  local CB=Nexus.CommunityBuilds
  CB.Show()
  check(NexusDB.buildFilters==nil,'EXPECT deriving the default view writes nothing')
- local mine=NexusCommunityBuildsFrame and NexusCommunityBuildsFrame._myBuildsBtn
- check(mine and mine.scripts.OnClick,'SETUP the real Mine scope button exists')
- mine:Click()
+ local mine=NexusCommunityBuildsFrame and LF.Row(NexusCommunityBuildsFrame,'mine')
+ check(mine and mine.scripts.OnClick,'SETUP the real Mine scope filter exists')
+ LF.Set(NexusCommunityBuildsFrame,'mine',true)
  local saved=NexusDB.buildFilters
  check(type(saved)=='table' and saved.scope=='mine' and saved.page==1 and saved.pageSize==20,'GUARD an explicit scope choice is saved with the page reset')
  check(saved.classFilter=='MAGE','GUARD an explicit filter choice keeps the legacy class field current')
@@ -150,6 +151,9 @@ local function PageBoot(readOnly)
  local db=readOnly and F.Database({version=6}) or F.Database()
  local profile=T.Profile(45,0)
  db.communityBuilds,db.loadoutEvidence=profile.communityBuilds,profile.loadoutEvidence
+ -- Shared within the last 30 days of the harness clock (1700001000 at boot):
+ -- the Library's first list, the recent one, then holds all 45 and has pages.
+ for _,b in pairs(db.communityBuilds) do b.postedAt,b.lastModified=1700000000,1700000000 end
  db.buildFilters=Saved99()
  local H=F.Boot(db)
  check(Nexus.StartupStatus().state~='pending','SETUP page fixture startup completed')
@@ -212,7 +216,7 @@ do
  NexusCommunityBuildsFrame._nextPageBtn:Click()
  check(#calls==2,'EXPECT a disabled boundary button writes nothing')
  -- A scope change resets the view: no stale clamp.
- NexusCommunityBuildsFrame._myBuildsBtn:Click();Settle(H)
+ LF.Set(NexusCommunityBuildsFrame,'mine',true);Settle(H)
  page=Shown()
  check(saved.scope=='mine' and saved.page==1 and page==1,'EXPECT an explicit scope change shows page 1, not a stale clamp')
  restore()

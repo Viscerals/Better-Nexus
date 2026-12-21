@@ -597,14 +597,16 @@ local function BuildSummary()
 end
 
 local function SummarySignature(summary)
-    return table.concat({ tostring(summary.mode), tostring(summary.tier), tostring(summary.ash), tostring(summary.gain), tostring(summary.intensity), tostring(summary.intensityLevel), tostring(summary.intensityMax), tostring(UsingNexusHud()) }, "|")
+    return table.concat({ tostring(summary.mode), tostring(summary.tier), tostring(summary.ash), tostring(summary.gain), tostring(summary.intensity), tostring(summary.intensityLevel), tostring(summary.intensityMax),
+        -- The thresholds are drawn too: a change of them alone is a new summary.
+        table.concat(summary.intensityThresholds or {}, ","), tostring(UsingNexusHud()) }, "|")
 end
 
 function M.Init()
     NexusDB = NexusDB or {}
     if scanner then return end
 
-    scanner = Nexus.FontSupport.CreateFrame("Frame", "NexusServerStatusScanner", UIParent)
+    scanner = CreateFrame("Frame", "NexusServerStatusScanner", UIParent)
     scanner:RegisterEvent("PLAYER_ENTERING_WORLD")
     -- World entry only drops the frame reference. The difficulty is not reset
     -- here: the next scan reads the service's own known flag again.

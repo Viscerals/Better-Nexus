@@ -5,7 +5,7 @@ local H=dofile('tests/prototype/harness.lua')
 NexusDB=T.Profile(100,0)
 H.perks.serverActiveSlot=0
 H.perks.serverBuildSlots={[102]={name='NEXUS-TEST-SHARE-CONTENTION',verified=false,
- echoes={{spellId=200001,quality=1,stacks=3}}}}
+ echoes={{spellId=200001,quality=1,stacks=31}}}}
 T.Load();H.Fire('ADDON_LOADED','Nexus');H.Fire('PLAYER_ENTERING_WORLD')
 T.Until(H,function()return Nexus.StartupStatus().state=='ready' end)
 T.Until(H,function()return Nexus.BuildCatalog.ManualPreparationStatus().ready end)
@@ -76,7 +76,7 @@ end)
 local record=C.Get(id)
 assert(record,'NATIVE-05: one approved Share must survive incoming catalog work and save without another click')
 assert(record.title=='NEXUS-TEST-SHARE-CONTENTION' and record.description=='Synthetic contention regression','saved record retains the exact approved metadata')
-assert(record.class=='MAGE' and #record.echoes==1 and record.echoes[1].spellId==200001 and record.echoes[1].quality==1 and record.echoes[1].stacks==3,'saved record retains the exact approved Echo source')
+assert(record.class=='MAGE' and #record.echoes==1 and record.echoes[1].spellId==200001 and record.echoes[1].quality==1 and record.echoes[1].stacks==31,'saved record retains the exact approved Echo source')
 assert(#shares==1 and shares[1].id==id,'exactly one broadcast follows confirmed local save of the same ID')
 assert(puts[id]==1,'one approved intent causes one local submission, without blind retries')
 local final=Nexus.CommunityBuilds.ShareStatus(id)

@@ -34,6 +34,7 @@
 local F=dofile('tests/prototype/format5_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local G=dofile('tests/prototype/layout_geometry_support.lua')
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local C=V.Checker('native_qa_163008')
 
 local H=F.Boot(F.Database(),function(h) F.OrbService(h) end)
@@ -90,14 +91,15 @@ C.setup(not Nexus.OverwriteWarning.IsOpen(),'fixture: no Auto warning waits')
 Nexus.DisableOrdinaryAutomation()
 
 -- Each window family: how to open it, its Help and Reference buttons, and the
--- manual page its Reference names.
+-- manual page its Reference names. The Plan editor keeps both as rows of its
+-- Options menu.
 local WINDOWS={
  {name='Build Library',page='sharing',open=function() Nexus.CommunityBuilds.Show();return NexusCommunityBuildsFrame end,
   buttons=function(f) return f._helpNav,f._referenceNav end},
  {name='Records (Leaderboard)',page='sharing',open=function() Nexus.Leaderboard.Show();return NexusLeaderboardFrame end,
   buttons=function(f) return f._helpNav,f._referenceNav end},
  {name='Plan (Wishlist Editor)',page='wishlists',open=function() Nexus.WishlistEditor.Show();return NexusEditorFrame end,
-  buttons=function(f) return f._helpNav,f._referenceNav end},
+  buttons=function(f) return f._helpNav,Options.Widget('editor.button.reference') end},
  {name='Orbs',page='orbs',open=function() return Nexus.OrbPanel.Show() end,
   buttons=function(f) return V.Button(H,f,'Help'),V.Button(H,f,'Reference') end},
 }
@@ -218,21 +220,34 @@ C.scenario('N2 Options keeps every route, direct or under More help and windows,
  end
  -- The coach has one entry: the retired duplicate opened the same coach.
  if Item(top,'Help / Getting Started') or Item(moreList,'Help / Getting Started') then missing[#missing+1]='no Help / Getting Started' end
- for _,prefix in ipairs({'Appearance: ','Automation settings','Language'}) do
+ for _,prefix in ipairs({'Automation settings','Language'}) do
   local item=Prefixed(top,prefix)
   if not (item and item.hasArrow and type(item.menuList)=='table' and #item.menuList>0) then missing[#missing+1]=prefix..'>' end
  end
+ -- The A + B prototype's short menu: Appearance, the DPS records row, the
+ -- HUD choice (no game HUD is detected here) and the Update notices chooser
+ -- are not on it. Each is still a row of the whole list, which the Settings
+ -- window reads (its Appearance, Display and Notices pages), with the same
+ -- words and the same lists inside.
+ local whole=Nexus.Panel.MoreMenuItems(NexusPanel._menuBtn,true)
+ local appearance=Prefixed(whole,'Appearance: ')
+ if Prefixed(top,'Appearance: ') or not (appearance and appearance.hasArrow and type(appearance.menuList)=='table' and #appearance.menuList>0) then
+  missing[#missing+1]='Appearance: >'
+ end
  -- Item 9: a setting row keeps its action words and adds the current value.
- if not (Prefixed(top,'Show DPS records') or Prefixed(top,'Hide DPS records')) then missing[#missing+1]='DPS records' end
- if not (Prefixed(top,'Use Server Difficulty / Soul Ash HUD') or Prefixed(top,'Use Nexus Difficulty / Soul Ash HUD')) then
+ if Prefixed(top,'Show DPS records') or not (Prefixed(whole,'Show DPS records') or Prefixed(whole,'Hide DPS records')) then
+  missing[#missing+1]='DPS records'
+ end
+ if not (Prefixed(whole,'Use Server Difficulty / Soul Ash HUD') or Prefixed(whole,'Use Nexus Difficulty / Soul Ash HUD')) then
   missing[#missing+1]='HUD mode'
  end
  -- Update notices is one row; its On / Off choices are inside it.
- local notices=Prefixed(top,'Update notices: ')
- if not (notices and type(notices.menuList)=='table' and Item(notices.menuList,'On') and Item(notices.menuList,'Off')) then
+ local notices=Prefixed(whole,'Update notices: ')
+ if Prefixed(top,'Update notices: ')
+  or not (notices and type(notices.menuList)=='table' and Item(notices.menuList,'On') and Item(notices.menuList,'Off')) then
   missing[#missing+1]='Update notices: * > On / Off'
  end
- C.expect(#missing==0,'N2: every route is a direct choice or one list down under More help and windows (Appearance, Automation settings and Language keep their lists)',
+ C.expect(#missing==0,'N2: every route is a direct choice, one list down under More help and windows (Automation settings and Language keep their lists), or a row of the whole list the Settings window reads',
   table.concat(missing,', '))
  -- Issue #170 added the Main panel size list (its sizes and Reset to 100%).
  local submenus={}
@@ -246,8 +261,8 @@ C.scenario('N2 Options keeps every route, direct or under More help and windows,
   end
  end
  table.sort(submenus)
- C.expect(table.concat(submenus,'|')=='Appearance: |Automation settings|Language|Main panel size: |More help and windows|Update notices: ',
-  'N2: only Appearance, Automation settings, Language, Main panel size, More help and windows and Update notices open a list',table.concat(submenus,'|'))
+ C.expect(table.concat(submenus,'|')=='Automation settings|Language|Main panel size: |More help and windows',
+  'N2: only Automation settings, Language, Main panel size and More help and windows open a list',table.concat(submenus,'|'))
  -- No stock row cap is claimed: the 3.3.5a UIDropDownMenu export starts at 8
  -- buttons per level and grows them per added item (build 12340, L1-5 and
  -- L178-229). The synthetic height below (16-unit rows plus a 32-unit
@@ -368,9 +383,7 @@ end)
 local function Band(f)
  local band={}
  local function Add(label,w) if w and w:IsShown() then band[#band+1]={label,w} end end
- for _,label in ipairs({'Import','Export','My Builds (game)','Plan alternatives','Display Settings'}) do
-  Add(label,V.Button(H,f,label))
- end
+ Add('Options',V.Button(H,f,'Options'))
  for _,c in ipairs(f.children or {}) do
   local pt=c.points and c.points[1]
   -- The Auto-manage checkbox sits right of the last locked slot icon.
@@ -391,8 +404,8 @@ C.scenario('N4 Display Settings opens clear of the editor\'s upper-right control
   Nexus.WishlistEditor.Show()
   local f=NexusEditorFrame
   if not C.setup(f~=nil and f:IsShown(),'N4: fixture: the Plan editor is open') then return end
-  local display=V.Button(H,f,'Display Settings')
-  if not C.setup(display~=nil,'N4: fixture: the Display Settings button') then return end
+  local display=Options.Widget('editor.button.display_settings')
+  if not C.setup(display:IsShown(),'N4: fixture: the Display Settings row of Options') then return end
   local before=Effects()
   display:Click()
   local p=_G.NexusDisplayPopup
@@ -493,8 +506,8 @@ C.scenario('N4.2 Display Settings shows the overlay box checked over a shown ove
    local tag='N4.2 ('..convention..')'
    Nexus.WishlistEditor.Show()
    local f=NexusEditorFrame
-   local display=f and V.Button(H,f,'Display Settings')
-   if not C.setup(display~=nil,tag..': fixture: the editor and its Display Settings button') then return end
+   local display=f and Options.Widget('editor.button.display_settings')
+   if not C.setup(display and display:IsShown(),tag..': fixture: the editor and its Display Settings row') then return end
    if _G.NexusDisplayPopup and NexusDisplayPopup:IsShown() then NexusDisplayPopup:Hide() end
    O.Show()
    display:Click()

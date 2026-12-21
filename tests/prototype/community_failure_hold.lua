@@ -23,6 +23,13 @@
 local F=dofile('tests/prototype/format5_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local C=V.Checker('community_failure_hold')
+-- The class filter as the player switches it: its chip takes it off, its row
+-- of the "+" menu puts it on. The saved filter says which one is offered.
+local function ClickClass(frame)
+ local saved=NexusDB.buildFilters
+ if saved and saved.currentClassOnly==false then frame._addFilterRows.class:Click()
+ else frame._filterChips.class:Click() end
+end
 local function Boot(receiving,empty)
  local H=F.Boot(F.Database(),function(h)
   h.perks.serverBuildSlots=empty and {} or {[1]={name='Failure hold slot',verified=true,
@@ -84,11 +91,11 @@ end)
 
 C.scenario('dirty-notifications-hold',function()
  local H,CB=Boot({value=true})
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click()
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click()
  C.setup(CB.DiagnosticSnapshot().publishedPage==0 and CB.VirtualStats().savedImport.pending,
   'cold Mine view defers its saved import during receive')
  local attempts=0
- NexusCommunityBuildsFrame._classDropBtn.SetText=function()
+ NexusCommunityBuildsFrame._sortToggle.SetText=function()
   attempts=attempts+1;error('Synthetic dirty-event render failure')
  end
  -- R2 now correctly forbids the old automatic cold-Mine refresh trigger.
@@ -124,7 +131,7 @@ C.scenario('receive-end-churn',function()
  CB.Show()
  C.setup(Settle(H,CB)~=nil,'warm publication and saved import have settled')
  local attempts=0
- NexusCommunityBuildsFrame._classDropBtn.SetText=function()
+ NexusCommunityBuildsFrame._sortToggle.SetText=function()
   attempts=attempts+1;error('Synthetic receive-end render failure')
  end
  local before=CB.VirtualStats().deferredRefreshes
@@ -184,7 +191,7 @@ C.scenario('explicit-filter-recovery',function()
   'old filter context has a retained projection failure')
  local before=CB.DiagnosticSnapshot().filterCurrentClassOnly
  Nexus.DpsCapture.CommunityEligibilityCursorNext=read
- NexusCommunityBuildsFrame._classDropBtn:Click()
+ ClickClass(NexusCommunityBuildsFrame)
  local changed=CB.DiagnosticSnapshot()
  C.guard(changed.filterCurrentClassOnly~=before,'real filter control changes the requested context')
  C.guard(not changed.projectionCurrent and changed.projectionDirty,
@@ -203,13 +210,13 @@ end)
 C.scenario('healthy-import-and-cadence',function()
  local receiving={value=true}
  local H,CB=Boot(receiving)
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click()
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click()
  local frame=NexusCommunityBuildsFrame
  local before=CB.VirtualStats().savedImport
  C.setup(before.pending and before.pumps==0,'cold Mine import is deferred before any work')
  local writes=0
- local setText=frame._classDropBtn.SetText
- frame._classDropBtn.SetText=function(self,text)
+ local setText=frame._sortToggle.SetText
+ frame._sortToggle.SetText=function(self,text)
   writes=writes+1;return setText(self,text)
  end
  local pumpBefore=Nexus.ViewProjections.WorkStats().communityPumps
@@ -255,7 +262,7 @@ end)
 C.scenario('receive-end-first-frame-import',function()
  local receiving={value=true}
  local H,CB=Boot(receiving)
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click()
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click()
  -- Align a real receive-end observation with the first nonreceiving frame.
  H.Advance(.26,.26)
  local before=CB.VirtualStats().savedImport
@@ -295,7 +302,7 @@ C.scenario('explicit-filter-work-during-hold',function()
   'ordinary same-query dirty notifications keep the active hold')
  local previousClass=CB.DiagnosticSnapshot().filterCurrentClassOnly
  Nexus.DpsCapture.CommunityEligibilityCursorNext=read
- NexusCommunityBuildsFrame._classDropBtn:Click()
+ ClickClass(NexusCommunityBuildsFrame)
  local requested=CB.DiagnosticSnapshot()
  C.setup(requested.filterCurrentClassOnly~=previousClass and requested.projectionPending,
   'real class click requests a healthy distinct pending projection')
@@ -371,7 +378,7 @@ C.scenario('latest-handled-failure-message',function()
  Nexus.DpsCapture.BeginCommunityEligibilityCursor=function()
   refusals=refusals+1;return nil
  end
- CB.MarkDataDirty();NexusCommunityBuildsFrame._classDropBtn:Click()
+ CB.MarkDataDirty();ClickClass(NexusCommunityBuildsFrame)
  Nexus.DpsCapture.BeginCommunityEligibilityCursor=begin
  local after,d=CB.VirtualStats(),CB.DiagnosticSnapshot()
  C.setup(refusals>0 and after.dataFailures>before.dataFailures,
@@ -395,7 +402,7 @@ C.scenario('explicit-persistent-handled-failure-hold',function()
  Nexus.DpsCapture.BeginCommunityEligibilityCursor=function()
   refusals=refusals+1;return nil
  end
- NexusCommunityBuildsFrame._classDropBtn:Click()
+ ClickClass(NexusCommunityBuildsFrame)
  local afterClick=refusals
  C.setup(afterClick==1 and CB.VirtualStats().dataFailures>0,
   'real class request reaches a handled production factory refusal')
@@ -424,7 +431,7 @@ C.scenario('transient-explicit-refusal-fixed-deadline',function()
  Nexus.DpsCapture.BeginCommunityEligibilityCursor=function()
   refusals=refusals+1;return nil
  end
- NexusCommunityBuildsFrame._classDropBtn:Click()
+ ClickClass(NexusCommunityBuildsFrame)
  C.setup(refusals==1 and CB.VirtualStats().dataFailures==1,
   'one explicit query records its own transient handled failure')
  Nexus.DpsCapture.BeginCommunityEligibilityCursor=begin
@@ -452,15 +459,15 @@ C.scenario('explicit-refresh-throw-retained-and-held',function()
  CB.Show()
  C.setup(Settle(H,CB)~=nil,'healthy view settles before a thrown explicit refresh')
  local frame=NexusCommunityBuildsFrame
- local setText=frame._classDropBtn.SetText
+ local setText=frame._sortToggle.SetText
  local calls,armed=0,true
  local message='Synthetic one-shot explicit refresh failure'
- frame._classDropBtn.SetText=function(self,text)
+ frame._sortToggle.SetText=function(self,text)
   calls=calls+1
   if armed then armed=false;error(message,0) end
   return setText(self,text)
  end
- local ok,err=pcall(function() frame._classDropBtn:Click() end)
+ local ok,err=pcall(function() ClickClass(frame) end)
  C.setup(calls==1,'actual explicit refresh reaches the one-shot host fault')
  C.guard(not ok and err==message,'explicit refresh rethrows the original error value',err)
  local stats,d=CB.VirtualStats(),CB.DiagnosticSnapshot()
@@ -499,10 +506,10 @@ C.scenario('explicit-refresh-throw-clock-advance',function()
  if not C.setup(Settle(H,CB)~=nil,
   'healthy view settles before the advancing-clock explicit exception') then return end
  local frame=NexusCommunityBuildsFrame
- local setText=frame._classDropBtn.SetText
+ local setText=frame._sortToggle.SetText
  local calls,armed=0,true
  local message='Synthetic clock-advanced explicit refresh failure'
- frame._classDropBtn.SetText=function(self,text)
+ frame._sortToggle.SetText=function(self,text)
   calls=calls+1
   if armed then
    armed=false
@@ -514,7 +521,7 @@ C.scenario('explicit-refresh-throw-clock-advance',function()
   return setText(self,text)
  end
  local requestedAt=GetTime()
- local ok,err=pcall(function() frame._classDropBtn:Click() end)
+ local ok,err=pcall(function() ClickClass(frame) end)
  local caughtAt=GetTime()
  if not C.setup(calls==1 and caughtAt-requestedAt>.59,
   'real class request reaches one host fault after 600ms synthetic clock advance') then return end
@@ -690,10 +697,10 @@ C.scenario('automatic-refresh-throw-clock-advance',function()
  CB.Show()
  if not C.setup(Settle(H,CB)~=nil,'healthy cache settles before automatic clock-advanced refresh') then return end
  local frame=NexusCommunityBuildsFrame
- local setText=frame._classDropBtn.SetText
+ local setText=frame._sortToggle.SetText
  local calls,throws=0,0
  local message='Synthetic clock-advanced automatic refresh exception'
- frame._classDropBtn.SetText=function(self,text)
+ frame._sortToggle.SetText=function(self,text)
   calls=calls+1
   if throws==0 then throws=1;H.now=H.now+.6;error(message,0) end
   return setText(self,text)
@@ -770,7 +777,7 @@ C.scenario('saved-catalog-completion-refresh-throw',function()
   end
   return ok,why,pending
  end
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click()
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click()
  local before=CB.VirtualStats().savedImport
  local callbackFailures=catalog.DebugStats().mutationCompletionFailures
  if not C.setup(before.pending and before.pumps==0,
@@ -786,10 +793,10 @@ C.scenario('saved-catalog-completion-refresh-throw',function()
   and waiting.catalogPutCalls==before.catalogPutCalls+1,
   'real Saved import produced one pending catalog mutation ticket') then return end
  local frame=NexusCommunityBuildsFrame
- local setText=frame._classDropBtn.SetText
+ local setText=frame._sortToggle.SetText
  local throws,callbackOrigin=0,false
  local message='Synthetic saved-ticket completion Refresh exception'
- frame._classDropBtn.SetText=function(self,text)
+ frame._sortToggle.SetText=function(self,text)
   if ticket.committed==true then
    throws=throws+1
    local stack={}
@@ -822,7 +829,7 @@ C.scenario('saved-catalog-completion-refresh-throw',function()
   and held.dataFailures==1,'callback failure preserves its publication hold and error for400ms')
  C.guard(catalog.Get(mirrorId)~=nil and ticket.committed==true,
   'Saved mirror is genuinely committed despite the delegated display fault')
- frame._classDropBtn.SetText=setText
+ frame._sortToggle.SetText=setText
  catalog.Put=put
  local recovered=Settle(H,CB,2000)
  local final=CB.VirtualStats()
@@ -1083,7 +1090,7 @@ C.scenario('held-import-hide-show-dormancy',function()
  if not C.setup(calls==1 and CB.VirtualStats().savedImport.pending,
   'hide case reaches a real import factory exception') then return end
  local frame=NexusCommunityBuildsFrame
- frame._myBuildsBtn:Click()
+ frame._addFilterRows.mine:Click()
  local failed=CB.VirtualStats()
  C.expect(CB.DiagnosticSnapshot().blockedReason=='saved-import-error'
   and CB.DiagnosticSnapshot().savedImportError==true and failed.dataFailures==0 and failed.lastDataError==nil
@@ -1219,7 +1226,7 @@ C.scenario('open-import-begin-failure-before-job',function()
   'no-job observation cannot erase Begin error or bypass its first400ms hold')
  -- The genuine Mine control must reflect the unresolved import request even
  -- though no controller job exists; it must not manufacture a pending flag.
- if CB.IsShown() then NexusCommunityBuildsFrame._myBuildsBtn:Click() end
+ if CB.IsShown() then NexusCommunityBuildsFrame._addFilterRows.mine:Click() end
  C.expect(CB.DiagnosticSnapshot().filterScope=='mine'
   and CB.DiagnosticSnapshot().blockedReason=='saved-import-error'
   and CB.DiagnosticSnapshot().savedImportPending==false,
@@ -1243,9 +1250,9 @@ C.scenario('open-import-begin-failure-before-job',function()
  end
  local mineRefreshes=0
  local frame=NexusCommunityBuildsFrame
- local setText=frame and frame._classDropBtn.SetText
+ local setText=frame and frame._sortToggle.SetText
  if setText then
-  frame._classDropBtn.SetText=function(self,text)
+  frame._sortToggle.SetText=function(self,text)
    mineRefreshes=mineRefreshes+1;return setText(self,text)
   end
  end
@@ -1256,7 +1263,7 @@ C.scenario('open-import-begin-failure-before-job',function()
   'a clock-advanced refused Begin preserves its error and full first400ms hold',refused)
  C.expect(refusalFinished and setText and mineRefreshes==0,
   'Mine does not request ordinary refreshes while unresolved Begin intent is held',mineRefreshes)
- if setText then frame._classDropBtn.SetText=setText end
+ if setText then frame._sortToggle.SetText=setText end
  print('OBSERVED refused-Begin-clock-hold',F.Serialize({refusals=refused,
   refusalFinished=refusalFinished,observedAt=H.now,mineRefreshes=mineRefreshes}))
  Nexus.GameAdapter.Slots=slots
@@ -1526,9 +1533,9 @@ end
 CB.Hide();CB.Show()
 assert(C.setup(Until(1000,function() return ticket~=nil end)~=nil and ticket.state=='pending'
  and type(ticket.completionCallback)=='function' and CB.VirtualStats().savedImport.pending and puts==1,'actual import owns one pending catalog ticket with original callback'))
-local frame=NexusCommunityBuildsFrame;local setText=frame._classDropBtn.SetText
+local frame=NexusCommunityBuildsFrame;local setText=frame._sortToggle.SetText
 local faults={};local firstMessage='Synthetic callback host failure';local latestMessage='Synthetic later scheduled host failure'
-frame._classDropBtn.SetText=function(self,text)
+frame._sortToggle.SetText=function(self,text)
  if ticket.committed then
   local stack=Stack();local callback=stack:find('core/CommunityController.lua',1,true) and stack:find('core/BuildCatalog.lua',1,true)
   local message=callback and firstMessage or latestMessage
@@ -1554,7 +1561,7 @@ C.guard(held.dataRefreshes==first.dataRefreshes and held.dataFailures==first.dat
  'old dataRefreshes/count checks remain unchanged during observed exceptions')
 local history=Nexus.Errors.History()
 print('FAULT_TIMELINE',F.Serialize({firstAt=firstAt,faults=faults,schedules=schedules,first=first,held=held,observations=observations,errorHistory=history}))
-frame._classDropBtn.SetText=setText;CAT.Put=put;Nexus.Scheduler.After=after
+frame._sortToggle.SetText=setText;CAT.Put=put;Nexus.Scheduler.After=after
 local restoredAt=H.now;local beforePumps=Nexus.ViewProjections.WorkStats().communityPumps
 local recovered=Until(2000,function() return CB.DiagnosticSnapshot().projectionCurrent and not CB.VirtualStats().savedImport.pending and CB.VirtualStats().lastDataError==nil end)
 local final=Snapshot();local finalImport=CB.VirtualStats().savedImport
@@ -1717,9 +1724,9 @@ C.scenario('direct-show-host-exception-held',function()
   if name=='NexusCommunityBuildsFrame' then
    local show=f.Show
    f.Show=function(self,...)
-    if not setter and self._classDropBtn then
-     setter=self._classDropBtn.SetText
-     self._classDropBtn.SetText=function() times[#times+1]=H.now;error(marker,0) end
+    if not setter and self._sortToggle then
+     setter=self._sortToggle.SetText
+     self._sortToggle.SetText=function() times[#times+1]=H.now;error(marker,0) end
     end
     return show(self,...)
    end
@@ -1736,7 +1743,7 @@ C.scenario('direct-show-host-exception-held',function()
   'thrown Show records its view failure before returning the exception')
  local escaped=Step(H,40)
  C.expect(#times==1,'direct Show failure prevents actual host retry for first400ms',#times)
- NexusCommunityBuildsFrame._classDropBtn.SetText=setter
+ NexusCommunityBuildsFrame._sortToggle.SetText=setter
  Nexus.Sync.IsReceiving=function() return false end
  local recovered=Settle(H,CB,2000)
  C.guard(recovered and H.now-times[1]>=.5 and CB.VirtualStats().lastDataError==nil
@@ -1892,8 +1899,8 @@ for _,faulted in ipairs({false,true}) do
    local ok,why,ticket=commit(...);if type(ticket)=='table' then tickets[#tickets+1]=ticket end
    return ok,why,ticket
   end
-  local frame=NexusCommunityBuildsFrame;local setText=frame._classDropBtn.SetText;local faults={}
-  if faulted then frame._classDropBtn.SetText=function()
+  local frame=NexusCommunityBuildsFrame;local setText=frame._sortToggle.SetText;local faults={}
+  if faulted then frame._sortToggle.SetText=function()
    faults[#faults+1]={at=H.now,stack=debug.traceback('',2)};error('DETAIL_FINISH_VIEW_HOST_FAULT',0)
   end end
   local prior=CAT.Get(mirror.id);local priorPublished=prior and prior.publishedBuildId
@@ -1925,7 +1932,7 @@ for _,faulted in ipairs({false,true}) do
   C.expect(#faults==(faulted and 1 or 0),'detail Finish honors the first actual callback view-failure hold',#faults)
   if faulted then C.guard(CB.VirtualStats().dataFailures==1 and CB.VirtualStats().lastDataError=='DETAIL_FINISH_VIEW_HOST_FAULT',
    'real publication display fault remains classified in view ledger') end
-  frame._classDropBtn.SetText=setText;CAT.CommitMaintenance=commit
+  frame._sortToggle.SetText=setText;CAT.CommitMaintenance=commit
   C.guard(Settle(H,CB,2000)~=nil and escaped==0 and #H.actions==0,
    'detail publication recovers without frame escape or gameplay action')
   print('OBSERVED detail-publish-faults',faulted,F.Serialize({faults=faults,wrongCatalogMessages=wrong,terminalOk=terminalOk,terminalId=terminalId,syntheticSent=#H.sent}))
@@ -1948,6 +1955,14 @@ C.scenario(withLibrary and 'popup-scope-poll-hide' or 'popup-scope-poll-before-l
  local outcome,popup=S.Post('PERSISTENT-POPUP-STATUS-HOLD');local id=outcome.id
  CB.ShowPostBuild()
  S.T.Until(H,function() return CB.ShareStatus(id).localSaved==true and not CB.ShareStatus(id).localPending end)
+ -- Let the Share-triggered Library refresh finish before injecting the
+ -- popup-only fault. With the DPS filter off, the new row can be rendered.
+ if withLibrary then
+  if not C.setup(S.T.Until(H,function()
+   local d=CB.DiagnosticSnapshot()
+   return d.projectionCurrent and not d.projectionPending and not d.projectionDirty
+  end)~=nil,'Share-triggered Library refresh is settled') then return end
+ end
  H.Advance(.6,.05)
  local status=popup._shareStatus;local setter=status.SetText;local correctText=status:GetText()
  local poll=popup:GetScript('OnUpdate');local calls,escaped={},0
@@ -2006,7 +2021,7 @@ C.scenario(hidden and 'popup-scope-immediate-hidden' or 'popup-scope-immediate-h
  local H,CAT=S.Boot();local CB=Nexus.CommunityBuilds
  CB.Show();S.T.Until(H,function() return CB.DiagnosticSnapshot().projectionCurrent
   and not CB.VirtualStats().savedImport.pending and Nexus.Scheduler.Pending(Nexus.ViewRefresh.Key())==nil end)
- local frame=NexusCommunityBuildsFrame;local classSet=frame._classDropBtn.SetText
+ local frame=NexusCommunityBuildsFrame;local classSet=frame._sortToggle.SetText
  local outcome,popup=S.Post(hidden and 'IMMEDIATE-HIDDEN-STATUS' or 'IMMEDIATE-HELD-STATUS');local id=outcome.id
  CB.ShowPostBuild();if hidden then CB.Hide() end
  local function InCompletion()
@@ -2016,9 +2031,9 @@ C.scenario(hidden and 'popup-scope-immediate-hidden' or 'popup-scope-immediate-h
   return false
  end
  local firstFault,mainFaults=nil,0
- if not hidden then frame._classDropBtn.SetText=function(self,...)
+ if not hidden then frame._sortToggle.SetText=function(self,...)
   if InCompletion() and mainFaults==0 then
-   mainFaults=1;firstFault=H.now;frame._classDropBtn.SetText=classSet;error('Main view fails while Share status stays healthy',0)
+   mainFaults=1;firstFault=H.now;frame._sortToggle.SetText=classSet;error('Main view fails while Share status stays healthy',0)
   end
   return classSet(self,...)
  end end
@@ -2045,7 +2060,7 @@ C.scenario(hidden and 'popup-scope-immediate-hidden' or 'popup-scope-immediate-h
   'Share status completion preserves the requested Library visibility and frame lifetime')
  C.guard(CAT.DebugStats().mutationCompletionFailures==0 and #H.actions==0 and H.putCalls[id]==1,
   'healthy status notification completes its original Share without callback failure or repeat submission')
- popup._shareStatus.SetText=setter;frame._classDropBtn.SetText=classSet
+ popup._shareStatus.SetText=setter;frame._sortToggle.SetText=classSet
  print('POPUP_IMMEDIATE',F.Serialize({hidden=hidden,firstFault=firstFault,mainFaults=mainFaults,immediate=immediate,
   text=popup._shareStatus:GetText(),status=CB.ShareStatus(id)}))
 end)
@@ -2184,7 +2199,7 @@ elseif finding=='history' then
  assert(C.setup(Until(1000,function() return ticket~=nil end)~=nil and ticket.state=='pending'
   and type(ticket.completionCallback)=='function' and CB.VirtualStats().savedImport.pending and puts==1,
   'actual public Show import submits one real pending catalog ticket'))
- local label=NexusCommunityBuildsFrame._classDropBtn;local original=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local original=label.SetText
  local calls,throws,callbackStack,origin=0,0,nil,false
  local expectedCompletionCallback=ticket.completionCallback
  local message='Independent controller-only retained evidence fault'
@@ -2230,7 +2245,7 @@ elseif finding=='pending' then
   end
   return original(self,text,...)
  end
- local ok,err=pcall(function() frame._classDropBtn:Click() end)
+ local ok,err=pcall(function() ClickClass(frame) end)
  label.SetText=original
  local retained=jobs.builds;local immediate=Snapshot()
  assert(C.setup(calls==1 and type(atBindJob)=='table' and retained==atBindJob,
@@ -2264,14 +2279,14 @@ C.scenario('unprintable-controller-error-cannot-abort-completion',function()
  CAT.Put=function(record,...)
   local ok,why,t=put(record,...);if record.importedSavedBuild and t then ticket=t;id=record.id end;return ok,why,t
  end
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click();Nexus.Sync.IsReceiving=function() return false end
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click();Nexus.Sync.IsReceiving=function() return false end
  for _=1,2000 do if ticket then break end;Step(H,1) end
  if not C.setup(ticket and ticket.state=='pending','real saved import supplies pending ticket for unprintable-error case') then return end
  local marker=setmetatable({},{__tostring=function() error('Synthetic failing error formatter',0) end})
- local frame=NexusCommunityBuildsFrame;local setter=frame._classDropBtn.SetText;local calls,origin=0,false
- frame._classDropBtn.SetText=function(self,text)
+ local frame=NexusCommunityBuildsFrame;local setter=frame._sortToggle.SetText;local calls,origin=0,false
+ frame._sortToggle.SetText=function(self,text)
   if ticket.committed then
-   calls=calls+1;frame._classDropBtn.SetText=setter
+   calls=calls+1;frame._sortToggle.SetText=setter
    for i=2,40 do local info=debug.getinfo(i,'S');if not info then break end;if info.source=='@core/CommunityController.lua' then origin=true end end
    error(marker,0)
   end
@@ -2279,7 +2294,7 @@ C.scenario('unprintable-controller-error-cannot-abort-completion',function()
  end
  for _=1,2000 do if calls>0 then break end;Step(H,1) end
  if not C.setup(calls==1 and origin and ticket.committed and CAT.Get(id),
-  'actual committed-ticket controller callback throws original non-string host error') then frame._classDropBtn.SetText=setter;return end
+  'actual committed-ticket controller callback throws original non-string host error') then frame._sortToggle.SetText=setter;return end
  local failed=CB.VirtualStats()
  C.expect(CAT.DebugStats().mutationCompletionFailures==0,'throwing error formatter cannot abort remaining real catalog completion')
  C.expect(type(failed.lastDataError)=='string' and failed.lastDataError:find('unprintable',1,true),
@@ -2290,8 +2305,8 @@ C.scenario('unprintable-controller-error-cannot-abort-completion',function()
  Step(H,2000);local final=CB.VirtualStats()
  C.expect(not final.savedImport.pending and final.savedImport.completions==1 and final.savedImport.writes==1
   and CB.DiagnosticSnapshot().projectionCurrent,'original saved import and publication settle after unprintable display fault')
- frame._classDropBtn.SetText=function() error(marker,0) end
- local ok,err=pcall(CB.Refresh);frame._classDropBtn.SetText=setter;CAT.Put=put
+ frame._sortToggle.SetText=function() error(marker,0) end
+ local ok,err=pcall(CB.Refresh);frame._sortToggle.SetText=setter;CAT.Put=put
  C.expect(not ok and err==marker,'explicit Refresh rethrows original unprintable error value rather than formatter error')
  C.guard(#H.actions==0 and #H.sent==0,'unprintable-error containment causes no game/network actions')
  print('UNPRINTABLE_CALLBACK',F.Serialize({callbackFailures=CAT.DebugStats().mutationCompletionFailures,recorded=recorded,final=final,exactError=err==marker}))
@@ -2325,7 +2340,7 @@ assert(C.setup(CB.DiagnosticSnapshot().resultCount==25 and CB.DiagnosticSnapshot
 CB.ShowPostBuild();local popup=NexusPostPopup
 assert(C.setup(popup and popup:IsShown() and CB.IsShown(),'actual public Share popup visible with healthy Library'))
 local status=popup._shareStatus;local setter=status.SetText
-local class=frame._classDropBtn;local classSetter=class.SetText
+local class=frame._sortToggle;local classSetter=class.SetText
 local statusCalls,mainCalls,throws=0,0,0
 local trace
 status.SetText=function(self,...)
@@ -2338,7 +2353,7 @@ local before=State()
 local actions={
  show=function()CB.Hide();CB.Show()end,
  refresh=function()return CB.Refresh()end,
- class=function()frame._classDropBtn:Click()end,
+ class=function()ClickClass(frame)end,
  search=function()frame._searchBox:SetText('Status route')end,
  select=function()CB.Select(fx.buildOrder[1])end,
  page=function()frame._nextPageBtn:Click()end,
@@ -2453,7 +2468,7 @@ assert(C.setup(Until(100,function()return VP.WorkStats().communityPumps>initial.
  and jobs.builds~=nil and CB.VirtualStats().dataBinds==0 and not CB.DiagnosticSnapshot().projectionCurrent,
  'one real production pump advances cold job without publishing the Library'))
 local retained=jobs.builds;local before=State()
-local class=frame._classDropBtn;local setter=class.SetText;local callback=frame:GetScript('OnUpdate')
+local class=frame._sortToggle;local setter=class.SetText;local callback=frame:GetScript('OnUpdate')
 local calls,throws={},0
 class.SetText=function(self,...)
  local inFrame=false
@@ -2519,7 +2534,7 @@ C.scenario('replacement-'..kind..'-posthold-message',function()
   end
   return begin(...)
  end
- CB.Show();local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ CB.Show();local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  label.SetText=function(self,...)
   hostCalls=hostCalls+1
   if armed and kind=='thrown' then
@@ -2577,7 +2592,7 @@ local target,original,field
 if route=='status' then
  CB.ShowPostBuild();target=assert(NexusPostPopup)._shareStatus;original=target.SetText;field='lastStatusError'
 elseif route=='view' then
- target=assert(NexusCommunityBuildsFrame)._classDropBtn;original=target.SetText;field='lastDataError'
+ target=assert(NexusCommunityBuildsFrame)._sortToggle;original=target.SetText;field='lastDataError'
 else error('unknown route') end
 local calls,trace=0,nil
 target.SetText=function(self,...)
@@ -2622,7 +2637,7 @@ local function Step(n)for _=1,n do H.Advance(.01,.01)end end
 CB.Show();Step(200)
 assert(C.setup(CB.DiagnosticSnapshot().projectionCurrent and not CB.VirtualStats().savedImport.pending,'real public Library and import settled'))
 assert(C.setup(jit.status() and NEXUS_TEST_NO_PROFILE_CLOCK~=true and Nexus.Errors.SafeText(nil)=='nil','default runtime and actual nil formatter contract'))
-local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
 local old='Older real view label failure';local calls,phase,events,tostringCalls=0,1,{},0
 local object=setmetatable({}, {__tostring=function()tostringCalls=tostringCalls+1;error('secondary tostring throw',0)end})
 local changed='Newer real view label failure'
@@ -2724,7 +2739,7 @@ local function Step(n)for _=1,n do H.Advance(.01,.01)end end
 local function Until(n,fn)for i=0,n do if fn() then return i end;if i<n then Step(1)end end end
 CB.Show();Step(200)
 assert(C.setup(CB.DiagnosticSnapshot().projectionCurrent and not CB.VirtualStats().savedImport.pending,'real Library and personal import settled'))
-local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
 local message='Same font failure during distinct committed catalog transactions'
 local events={}
 label.SetText=function(self,...)
@@ -2808,8 +2823,8 @@ Until(2000,function()
   and CAT.RootState().candidate~=true and Nexus.Scheduler.Pending(Nexus.ViewRefresh.Key())==nil
 end)
 local frame=NexusCommunityBuildsFrame
-Require(frame and frame:IsShown() and frame._classDropBtn,'SETUP actual shown Library host control')
-local originalText=frame._classDropBtn.SetText
+Require(frame and frame:IsShown() and frame._sortToggle,'SETUP actual shown Library host control')
+local originalText=frame._sortToggle.SetText
 local calls,controllerCalls,activeTag=0,0,'none'
 local function IsCompletion()
  local controller,catalog,lifecycle=false,false,false
@@ -2821,7 +2836,7 @@ local function IsCompletion()
  end
  return controller and catalog and lifecycle
 end
-frame._classDropBtn.SetText=function(...)
+frame._sortToggle.SetText=function(...)
  calls=calls+1
  if IsCompletion() then controllerCalls=controllerCalls+1 end
  return originalText(...)
@@ -2861,20 +2876,20 @@ check(crumbs==1,'automatic refresh retains community.refresh breadcrumb')
 
 -- Measure records completed callbacks only; exceptions preserve exact values.
 MetricReset('explicit-throw')
-frame._classDropBtn.SetText=function()error('Metric explicit host fault',0)end
+frame._sortToggle.SetText=function()error('Metric explicit host fault',0)end
 local explicitOK,explicitError=pcall(CB.Refresh)
 local explicitCount,explicitCrumbs=Observe('explicit-throw')
 C.guard(not explicitOK and explicitError=='Metric explicit host fault' and explicitCount==0 and explicitCrumbs==0,
  'existing explicit Measure path preserves throw and records no completed sample')
-frame._classDropBtn.SetText=function(...)return originalText(...)end
+frame._sortToggle.SetText=function(...)return originalText(...)end
 CB.Refresh()
 MetricReset('automatic-throw')
-frame._classDropBtn.SetText=function()error('Metric automatic host fault',0)end
+frame._sortToggle.SetText=function()error('Metric automatic host fault',0)end
 local thrown,why=pcall(CB.RefreshAutomatic)
 C.guard(not thrown and why=='Metric automatic host fault','automatic measurement preserves exact thrown value')
 count,crumbs=Observe('automatic-throw')
 C.guard(count==explicitCount and crumbs==explicitCrumbs,'automatic throw matches existing explicit zero-completed-sample convention')
-frame._classDropBtn.SetText=function(...)
+frame._sortToggle.SetText=function(...)
  calls=calls+1;if IsCompletion() then controllerCalls=controllerCalls+1 end
  return originalText(...)
 end
@@ -2925,9 +2940,9 @@ print('ENCLOSING tag=controller lifecycle='..(P.Stats('lifecycle.update').count-
  ..' committed=true importComplete=true')
 check(count>0,'controller catalog completion retains community.refresh attribution')
 
-frame._classDropBtn.SetText=originalText
+frame._sortToggle.SetText=originalText
 Require(P.SetClock(nil),'SETUP restore default metric clock')
-print('RESTORED host='..tostring(frame._classDropBtn.SetText==originalText)
+print('RESTORED host='..tostring(frame._sortToggle.SetText==originalText)
  ..' catalog='..tostring(CAT.Put==realPut)..' metricsClock=true')
 
 end)
@@ -3231,7 +3246,7 @@ C.scenario('final-f1-detail-exact-returned-error',function()
 end)
 C.scenario('final-f2-sync-ticker-import-independent',function()
  local receiving={value=true};local H,CB=Boot(receiving)
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click()
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click()
  local label=NexusCommunityBuildsFrame._syncStatusText;local setter=label.SetText
  local calls=0;local message='Automatic receive label host failure'
  label.SetText=function()calls=calls+1;error(message,0)end
@@ -3282,19 +3297,19 @@ C.scenario('final-f3-mine-cold-receive-'..(held and 'import-held' or 'import-def
   if info and info.source=='@core/CommunityController.lua' then error('Held Mine import Begin',0)end
   return slots(...)
  end end
- CB.Show();NexusCommunityBuildsFrame._myBuildsBtn:Click();receiving.value=true
+ CB.Show();NexusCommunityBuildsFrame._addFilterRows.mine:Click();receiving.value=true
  local before=CB.VirtualStats();local frame=NexusCommunityBuildsFrame
  C.setup(before.dataBinds==0 and CB.DiagnosticSnapshot().filterScope=='mine',
   'Mine cold receive has not bound a publication')
  C.setup(held and before.importFailures==1 or not held and before.savedImport.pending,
   'real deferred/failed import owns cold Mine wait')
- local writes=0;local setter=frame._classDropBtn.SetText
- frame._classDropBtn.SetText=function(self,...)writes=writes+1;return setter(self,...)end
+ local writes=0;local setter=frame._sortToggle.SetText
+ frame._sortToggle.SetText=function(self,...)writes=writes+1;return setter(self,...)end
  local pumps=Nexus.ViewProjections.WorkStats().communityPumps;local escaped=Step(H,100)
  C.expect(writes==0 and Nexus.ViewProjections.WorkStats().communityPumps==pumps,
   'cold Mine pending import performs zero full-refresh churn during receive',writes)
  C.guard(escaped==0 and CB.VirtualStats().dataFailures==0,'waiting Mine does not manufacture view failure')
- frame._classDropBtn.SetText=setter;Nexus.GameAdapter.Slots=slots;receiving.value=false
+ frame._sortToggle.SetText=setter;Nexus.GameAdapter.Slots=slots;receiving.value=false
  C.guard(Settle(H,CB)~=nil and CB.DiagnosticSnapshot().projectionCurrent,
   'Mine resumes genuine import and publication after receive/hold')
  C.guard(#H.actions==0 and #H.sent==0,'cold Mine wait sends no gameplay or transport action')
@@ -3303,7 +3318,7 @@ end
 C.scenario('final-f3-all-cold-receive-progresses',function()
  local receiving={value=true};local H,CB=Boot(receiving);CB.Show()
  local before=CB.VirtualStats();local pumps=Nexus.ViewProjections.WorkStats().communityPumps
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText;local writes=0
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText;local writes=0
  label.SetText=function(self,...)writes=writes+1;return setter(self,...)end
  local escaped=Step(H,100);local after=CB.VirtualStats()
  local advanced=Nexus.ViewProjections.WorkStats().communityPumps-pumps
@@ -3376,7 +3391,7 @@ C.scenario('opus-final-mine-retained-all-'..arm,function()
   calls=calls+1;return false,'Retained All dependency must not run in waiting Mine'
  end end
  CB.Show();local job=jobs.builds
- NexusCommunityBuildsFrame._myBuildsBtn:Click();receiving.value=true
+ NexusCommunityBuildsFrame._addFilterRows.mine:Click();receiving.value=true
  local revision=R.Get(R.BUILD_LIBRARY_CHANGED);local dps=R.Get(R.DPS_CHANGED)
  local before=VP.WorkStats();local stats=CB.VirtualStats()
  assert(C.setup(job and jobs.builds==job and job.filters.scope=='all'
@@ -3468,7 +3483,7 @@ C.scenario('opus-final-detail-finish-'..mode,SharePopupScenario(function(P)
   if asynchronous then return nil,'ROOT_MUTATION_PENDING',ticket end
   return false,'Synthetic synchronous publication refusal'
  end
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  local calls=0;local armed=true;local message='Existing detail view hold'
  label.SetText=function(self,...)
   calls=calls+1;if armed or persistent then armed=false;error(message,0)end
@@ -3542,7 +3557,7 @@ C.scenario('lock-in-confirmation-'..arm,function()
   StaticPopupDialogs[p.which].OnAccept(p.frame,p.data)
   assert(C.setup(#H.actions==1 and H.actions[1][1]=='upload','one real adapter upload to unchanged synthetic host establishes spacing'))
  end
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  local marker={label='Synthetic lock-in refresh exception'};local calls=0;local first=true
  label.SetText=function(self,...)
   calls=calls+1
@@ -3643,7 +3658,7 @@ C.scenario('retired-share-delayed-accept-view-fault',SharePopupScenario(function
  local selected=P.Witness(source)
  local controller=Up(Up(CB.PublishImportedBuild,'ControllerInstance'),'EnsureCommunityController')()
  local publish=controller.PublishImportedBuild
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  local rawprint=print;local publishCalls,hostCalls,notices=0,0,0
  local function Restore()
   controller.PublishImportedBuild=publish;label.SetText=setter;print=rawprint
@@ -3748,7 +3763,7 @@ local function OpenShare(arm)
  if not C.setup(mirror~=nil and CAT.Get(mirror.id)~=nil,arm..': actual own saved mirror is in the catalog') then return nil end
  CB.Select(mirror.id);local detail
  for _,f in ipairs(H.frames) do if f.shareBtn and f.shareBtn.GetText then detail=f end end
- local frame=NexusCommunityBuildsFrame;local label=frame and frame._classDropBtn
+ local frame=NexusCommunityBuildsFrame;local label=frame and frame._sortToggle
  if not C.setup(detail and detail:IsShown() and detail.shareBtn:IsShown() and detail.shareBtn:GetText()=='Share Build...'
   and label~=nil and frame:IsShown(),arm..': actual own saved-mirror detail Share Build... button is visible') then return nil end
  local resolved,controller=pcall(function()

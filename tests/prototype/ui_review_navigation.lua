@@ -159,23 +159,29 @@ C.scenario('V2 the ... menu is grouped and keeps every earlier label and handler
  end
  -- The retired Help / Getting Started opened the same coach as Setup / Welcome.
  if Item(items,'Help / Getting Started') or Item(more,'Help / Getting Started') then missing[#missing+1]='no Help / Getting Started' end
- for _,prefix in ipairs({'Language','Update notices: '}) do
-  if #Prefixed(items,prefix)~=1 then missing[#missing+1]=prefix..'*' end
- end
- -- design/current compact redesign: Appearance is one top-level Options
- -- entry, listing the shared Theme choices.
- local appearance=Prefixed(top,'Appearance: ')
- if #appearance~=1 then missing[#missing+1]='Appearance: * (once, top level)' end
+ -- The A + B prototype's short menu: Appearance, the DPS records row, the HUD
+ -- choice (no game HUD is detected here) and the Update notices chooser are
+ -- rows of the whole list, which the Settings window reads (its Appearance,
+ -- Display and Notices pages), and not of the menu the click opens.
+ local whole=Nexus.Panel.MoreMenuItems(menu,true)
+ if #Prefixed(items,'Language')~=1 then missing[#missing+1]='Language*' end
+ if #Prefixed(whole,'Update notices: ')~=1 or #Prefixed(items,'Update notices: ')~=0 then missing[#missing+1]='Update notices: *' end
+ -- design/current compact redesign: Appearance is one entry, listing the
+ -- shared Theme choices.
+ local appearance=Prefixed(whole,'Appearance: ')
+ if #appearance~=1 or #Prefixed(items,'Appearance: ')~=0 then missing[#missing+1]='Appearance: * (once, the whole list)' end
  if appearance[1] and not (appearance[1].hasArrow and type(appearance[1].menuList)=='table'
   and #appearance[1].menuList==#Nexus.Theme.MenuItems()) then missing[#missing+1]='Appearance submenu = Theme.MenuItems' end
  -- Item 9: a setting row keeps its action words and adds the current value.
- if #Prefixed(items,'Show DPS records')+#Prefixed(items,'Hide DPS records')~=1 then missing[#missing+1]='DPS records' end
- local notices=Prefixed(items,'Update notices: ')[1]
+ if #Prefixed(whole,'Show DPS records')+#Prefixed(whole,'Hide DPS records')~=1 or #Prefixed(items,'Show DPS records')~=0 then
+  missing[#missing+1]='DPS records'
+ end
+ local notices=Prefixed(whole,'Update notices: ')[1]
  if not (notices and Item(notices.menuList,'On') and Item(notices.menuList,'Off')) then missing[#missing+1]='Update notices > On / Off' end
- if #Prefixed(items,'Use Server Difficulty / Soul Ash HUD')+#Prefixed(items,'Use Nexus Difficulty / Soul Ash HUD')~=1 then
+ if #Prefixed(whole,'Use Server Difficulty / Soul Ash HUD')+#Prefixed(whole,'Use Nexus Difficulty / Soul Ash HUD')~=1 then
   missing[#missing+1]='HUD mode'
  end
- C.guard(#missing==0,'V2: every earlier entry remains reachable under its own label, in Options or under More help and windows',table.concat(missing,', '))
+ C.guard(#missing==0,'V2: every earlier entry remains reachable under its own label, in Options, under More help and windows or in the whole list the Settings window reads',table.concat(missing,', '))
  local order,last,unordered={'Help and setup','Settings','Notices','Session','Panel'},0,{}
  for _,title in ipairs(order) do
   local at
@@ -451,17 +457,23 @@ C.scenario('V3 header Auto and the separate Wishlist, Builds and Orbs footer hub
  C.setup(a and p and e and o,'V3: fixture: every footer control resolves its anchors')
  if not (a and p and e and o) then return end
  print('OBSERVED','V3 auto='..G.Text(a)..' plan='..G.Text(p)..' explore='..G.Text(e)..' orbs='..G.Text(o))
- C.guard(hubs.auto:IsShown() and a[2]<=10,'V3: Auto is a separate header control',G.Text(a))
+ -- The A + B prototype: the control stands in the header's own Auto row,
+ -- under the Wishlist row, beside the plain state words.
+ local row=f._responsiveLayout
+ local header=row and row.boxes and row.boxes.header
+ C.guard(hubs.auto:IsShown() and row and a[2]==row.headerAutoY and header and a[4]<=header.y+header.h
+  and f._contextAutoState:IsShown(),'V3: Auto is a separate header control',G.Text(a))
  -- (EXPECT: the control was a fixed 84 units. The compact header gives it
- -- the widest of its three labels and the draft's 16 pixels, never under
- -- the 12 units its label fit keeps clear, held to three tenths of the
- -- panel; this harness measures 6 units a byte.)
+ -- the widest of its three labels (Stop, Start and the unknown mark) and
+ -- the draft's 16 pixels, never under the 12 units its label fit keeps
+ -- clear, or the row buttons' column where that is wider; this harness
+ -- measures 6 units a byte.)
  local widest=0
- for _,key in ipairs({'panel.button.auto_on','panel.button.auto_off','panel.button.auto_unknown'}) do
+ for _,key in ipairs({'orb.button.stop','orb.button.start','panel.button.auto_unknown'}) do
   widest=math.max(widest,6*#(Nexus.Localization.Text(key)))
  end
- C.expect(a[3]-a[1]==math.min(math.floor(f:GetWidth()*0.3),widest+math.max(math.floor(16*284/420+0.5),12)),
-  'V3: the Auto control is as wide as its widest label needs',G.Text(a)..' for '..widest)
+ C.expect(a[3]-a[1]==math.max(f._switchBtn:GetWidth(),widest+math.max(math.floor(16*284/420+0.5),12)),
+  'V3: the Auto control is as wide as its widest label needs, or the row buttons above it',G.Text(a)..' for '..widest)
  -- Approved compact footer (two-line hubs, compact gaps): the three hubs are
  -- 4 units apart in the approved design and 6 here, beside the FAQ shortcut
  -- in the same 404-unit row; the former 10-unit gap belonged to the one-line
@@ -758,7 +770,8 @@ C.scenario('V5 the hub status lines say only what their passive sources report',
  end
  local cases={
   {{observed=false},'? Unknown: the Orb state has not been read this session'},
-  {{observed=true,run=false},'Orb run: none approved'},
+  -- Start/Stop: no run is approved ahead of Start, so no run reads Not started.
+  {{observed=true,run=false},'Orb run: Not started'},
   {{observed=true,run=true,state='PAUSED',running=false,pending=false,restored=false},'Orb run: Paused'},
   {{observed=true,run=true,state='WAIT_RESULT',running=true,pending=true,restored=false},
    'Orb run: Waiting for result confirmation; ... Awaiting result'},
@@ -800,7 +813,8 @@ C.scenario('V5 the hub status lines say only what their passive sources report',
 end)
 
 C.scenario('V6 Help names the footer routes it describes',function()
- local function Body(id) Nexus.Help.Show(id);return V.Plain(NexusHelpWindow.body:GetText() or '') end
+ -- A page's complete text, under its Show details (V.HelpShown).
+ local function Body(id) Nexus.Help.Show(id);return V.HelpShown(V.HelpExpand(NexusHelpWindow)) end
  local sharing,orbs,troubleshooting=Body('sharing'),Body('orbs'),Body('troubleshooting')
  NexusHelpWindow:Hide()
  C.expect(sharing:find('Click Explore on the Nexus panel, then Build Library.',1,true)~=nil,'V6: Help sends Build Library readers to Explore')

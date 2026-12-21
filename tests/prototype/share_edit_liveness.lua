@@ -17,7 +17,7 @@ for _,kind in ipairs({'put','retention'})do
  local sent=assert(Nexus.Sync.GetShareStatus(id));local wire=E.Sends(H,id,updated.lastModified)
  assert(sent.sendCompleted and sent.terminal and sent.outcome=='sent-attempted' and #wire==1,'one approved Edit sends and settles before later catalog work finishes')
  assert(sent.generation==status.generation and sent.queuedAt==status.queuedAt and sent.attempt==status.attempt,'Edit sends the original admitted operation once')
- assert(wire[1].t==updated.title and wire[1].h==updated.fingerprintHash and wire[1].n==3 and wire[1].o==updated.ownerKey,'actual summary carries exact new revision, title, owner, fingerprint and copies')
+ assert(wire[1].t==updated.title and wire[1].h==updated.fingerprintHash and wire[1].n==31 and wire[1].o==updated.ownerKey,'actual summary carries exact new revision, title, owner, fingerprint and copies')
  H.Advance(113,.25)
  assert(not C.ManualPreparationStatus().ready and #E.Sends(H,id,updated.lastModified)==1,'no duplicate during >120 seconds of real contention')
  assert(H.putCalls[id]==before.puts+1 and #H.shareCalls==before.broadcasts+1,'one Edit save and one broadcast; no new ID or retry')

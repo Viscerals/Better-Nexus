@@ -1,5 +1,26 @@
 # Nexus 1.20.0-beta.1 (next public test)
 
+## Since test.9116
+
+Changes after the published test.9116. None of these are in test.9116.
+
+- **Easier first setup.** A shorter first-launch warning makes clear that Auto stays OFF until you turn it on. The setup guide now starts with one **Set up Nexus** choice, lists all your Wishlists, and no longer asks for the same Saved Build twice.
+- **Auto is always easy to turn off.** The **Auto** button stays on the main panel whenever Auto is ON.
+- **Clearer Orb window.** The Orb window, hovers and Help now describe the Start/Stop run actually in progress.
+- **One possible extra redraw.** If a redraw gets no answer, Nexus may send it once more, and that can spend another Orb. Help > Orbs gives the exact details. Orb behaviour itself is unchanged.
+- **Layout fixes.** The line under the Orb balance is shorter, to fit larger interface fonts such as ElvUI's. A fix also targets the **Options** and **My Builds** buttons being cut off when the panel first appears.
+- **Wishlist and Build Library fixes.** The Wishlist editor shows **Saved** once a new Wishlist is accepted, and **Suggest matching locked targets** no longer clears your picks when nothing matches. **Sync Now** no longer gets stuck on **Listening...**, and **Mine** always lists your own builds.
+- **Lighter windows.** Scrolling the Leaderboard, Build Library and Wishlist editor, and opening **Reference**, repeat less work. This is meant to reduce brief stutters.
+- **Russian and Polish letters.** Nexus's own windows and menus use a bundled font (PT Sans), so Cyrillic and Polish letters such as ą, ę and ł no longer show as question marks.
+- **More translated text.** English leftovers, such as Random Roll, auto-pick by rarity, the Echo Tome dialog and Orb status, now follow your language in all six translations.
+- **Optional lighter start.** The Build Library has a new choice, **Load Community Builds only when I ask**: in its **Actions** menu, and in the window shown while Community Builds are not loaded. **Options** has the same choice. It is off unless you turn it on, and applies from your next login or reload. With it on, Nexus leaves the other players' builds unread at login: the Build Library and Leaderboard show one **Load Community Builds** button instead, and nothing else loads them. Your Wishlists, Auto, Orbs, build import and **Share Build** for your own build work without loading them. Saved builds are kept, your own DPS records are still saved, and Sync Off still sends nothing.
+- **Shorter Build Library list.** The Build Library now opens on your own builds, builds shared or updated in the last 30 days, and the ten best ranked older builds of each class. **Show older builds** in the filter row lists the rest, and a search always includes them. No build is deleted; Sync, sharing and the Leaderboard are unchanged.
+- **Actions button.** In the Build Library, the arrow on the **ACTIONS** button no longer covers its label.
+- **Record pages are shared once both DPS records exist.** A new automatic Record Loadout page, and the DPS record on it, now stay on your client until your Training Dummy and Lich King bests are both recorded on that same build, or until you share that build yourself with **Share Build**. Your record is still saved and shown to you at once. Until then it does not appear on other players' Leaderboard. Builds and records already shared are not changed.
+- **Small builds are not shared.** A build needs at least 31 Echoes to be shared: by **Share Build**, from a Saved Build, by an update or an edit, or automatically with a DPS record. Locked Echoes are not counted. Smaller builds can still be saved, edited and used, and your DPS on them is still recorded for you. Small builds that were already shared stay as they are.
+
+## Published in test.9116
+
 Changes since test.9101.
 
 ### Echoes and Orb rolling

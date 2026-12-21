@@ -51,7 +51,7 @@ assert(#H.sent==before+1 and updates==0 and handshakes==0,'only one prepared Sha
 local raw=H.sent[before+1].text:gsub('||','|')
 local body=assert(raw:match('^WLBI|[^|]+|(.+)$'),'actual summary wire format')
 local summary=assert(Nexus.Codec.JSONDecode(Nexus.Codec.Base64Decode(body)))
-assert(summary.id==id and summary.t=='NEXUS-TEST-SEND-LIVENESS' and summary.n==3,'wire carries the approved ID, title and copies')
+assert(summary.id==id and summary.t=='NEXUS-TEST-SEND-LIVENESS' and summary.n==31,'wire carries the approved ID, title and copies')
 assert(H.putCalls[id]==1 and #H.shareCalls==1,'one controller save and one broadcast')
 H.Advance(113,.05)
 assert(not C.ManualPreparationStatus().ready,'the exact fixture lasts beyond the original 120-second lifetime')

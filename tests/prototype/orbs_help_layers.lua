@@ -4,6 +4,7 @@
 -- Reference button, which keeps this layering contract; Help is checked last.
 -- This checks the observed native ordering mechanism, not native pixel output.
 local H=dofile('tests/prototype/orbs_support.lua');local M,O=H.M,H.O
+local V=dofile('tests/prototype/view_regression_support.lua')
 local function button(parent,label)
  for _,f in ipairs(H.frames)do if f.kind=='Button'and f:GetParent()==parent and f:GetText()==label then return f end end
  error('missing button: '..label)
@@ -22,7 +23,12 @@ local function foreground(orb,help)
  assert(help:GetFrameLevel()>highest,'Help backdrop must be above every visible Orb frame/control; Help='..help:GetFrameLevel()..' Orb max='..highest)
  assert(NexusHelpScroll:GetFrameLevel()>help:GetFrameLevel()and help.content:GetFrameLevel()>=NexusHelpScroll:GetFrameLevel(),'Help content stays above its own opaque backdrop')
  assert(help.content:GetFrameLevel()<128 and help:GetFrameLevel()<100,'keep the corrected band below the earlier high-level Help failure')
- assert(help.body:IsVisible()and #help.body:GetText()>300,'complete body remains visible')
+ -- The topic's short article and its Show details button are visible; the
+ -- page's complete text is visible in the same layers once details are shown.
+ assert(not help.detailsOpen and help.body:IsVisible()and #V.HelpShort(help)>100,'the short article remains visible')
+ assert(help.details:IsVisible()and help.details:GetFrameLevel()>help:GetFrameLevel(),'Show details stays above the backdrop')
+ assert(#V.HelpDocument(V.HelpExpand(help))>300 and help.parts[help.document.shortCount+1]:IsVisible()and help.details:IsVisible(),'complete body remains visible under Show details')
+ help.details:Click();assert(not help.detailsOpen,'Hide details closes the complete text again')
  for _,f in ipairs(H.frames)do
   if f.kind=='Button'and f:GetParent()==help then assert(f:IsVisible()and f:GetFrameLevel()>help:GetFrameLevel(),'Help navigation stays above its backdrop')end
  end
@@ -37,13 +43,14 @@ local function unchanged(before,reason)
 end
 local function open(orb)
  local before=snapshot();button(orb,'Reference'):Click();local help=assert(NexusHelpWindow)
- assert(help.page:GetText()=='Page 5 / 8','actual Orb Reference button opens the Orb topic')
+ assert(Nexus.Help.Pages[5].id=='orbs' and not help.tabs[5]:IsEnabled() and help.title:GetText():find('Orbs / Lost Memories',1,true),
+  'actual Orb Reference button opens the Orb topic')
  foreground(orb,help);unchanged(before,'Reference opening');return help
 end
 H.OrbPlan({{spellId=410002,quality=2,stacks=3}});O.charges=0
 local orb=Nexus.OrbPanel.Show();assert(not orb.advanced:IsShown() and not orb.advancedToggle:IsShown(),'Start/Stop rework: no Advanced')
 local help=open(orb);local before=snapshot()
-button(help,'Next'):Click();button(help,'Previous'):Click();button(help,'Start page'):Click()
+help.tabs[6]:Click();help.tabs[1]:Click();help.tabs[5]:Click()
 foreground(orb,help);unchanged(before,'Help navigation')
 button(help,'Close'):Click();assert(not help:IsShown()and orb:IsShown(),'Help Close leaves the Orb panel available')
 -- Reopen in both orders; creation order must not decide the window layers.

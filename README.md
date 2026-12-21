@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <strong>Project Ebonhold · WoW 3.3.5a · Experimental public beta</strong>
+  <strong>Project Ebonhold · WoW 3.3.5a</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?include_prereleases&amp;sort=date&amp;label=Public%20beta&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public beta release"></a>
+  <a href="https://github.com/Viscerals/Better-Nexus/releases"><img src="https://img.shields.io/github/v/release/Viscerals/Better-Nexus?sort=date&amp;label=Release&amp;color=8b5cf6&amp;labelColor=151821&amp;style=flat-square" alt="Latest public release"></a>
   <a href="https://github.com/Viscerals/Better-Nexus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/Viscerals/Better-Nexus/ci.yml?branch=main&amp;label=CI&amp;labelColor=151821&amp;logo=github&amp;logoColor=c4b5fd&amp;style=flat-square" alt="CI status on main"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-Source--Available-8b5cf6?labelColor=151821&amp;style=flat-square" alt="License: Source-Available"></a>
   <a href="https://viscerals.github.io/Better-Nexus/"><img src="https://img.shields.io/badge/WoW-3.3.5a-4f86c6?labelColor=151821&amp;style=flat-square" alt="WoW: 3.3.5a"></a>
@@ -30,7 +30,7 @@ Set the qualities and copies you want, assign your Wishlist to a Saved Build, an
 
 ## Download & status
 
-The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. Every public build is an experimental prerelease; GitHub marks a release as “Latest” only when it is not a prerelease, so use the Releases list rather than that shortcut.
+The current public download is the **latest published build** on the **[Releases](https://github.com/Viscerals/Better-Nexus/releases)** page: open the newest entry (its tag has the form `v<version>-test.<number>`) and choose the packaged **`Better-Nexus-test.<number>-<commit>.zip`** under its Assets; `SHA256SUMS.txt` is available beside it. The GitHub release label is separate from the in-game update channel: a `test.<number>` build still uses the public-test notification channel.
 
 Check [Releases](https://github.com/Viscerals/Better-Nexus/releases) for newer public tests and their specific limitations. The `main` branch is the maintained development line and may differ from a published package; a source checkout is not a player release. Download the packaged ZIP rather than GitHub's automatic source archives.
 
@@ -59,14 +59,14 @@ To roll back, close the game and restore the matching old addon folders **and** 
 
 ## What you can do
 
-| Area | Tools in the public beta |
+| Area | Tools in the public release |
 | --- | --- |
 | **Wishlists & Saved Builds** | Create or import plans with exact qualities and copy counts, distinguish rolled copies from permanent-slot targets, and assign a plan to the intended Saved Build. |
 | **Rolling** | Review Take, Freeze, Banish, and Reroll recommendations, then choose which automatic actions to permit. The experimental adaptive strategy is the current public default; the previous strategy remains selectable. |
-| **Build Library & sharing** | Browse locally known builds and exchange build records through same-realm Sync. Pending, incomplete, refused, and unavailable results have distinct states. Copy into Editor only makes a draft; sharing your own Saved Build is a separate action that asks you to confirm first. With the default Automatic Sync mode, Nexus may also send without a click: requests for shared builds after login, answers to other users' requests, and eligible new character-best DPS records for Training Dummy or Lich King. Those records can leave without a request and include ordinary and any locked Echoes and character info; receivers may create a viewable, copyable "Record Loadout" page from the record alone, even if its separate build summary is refused. Each send needs this client's admission; sending is not delivery. In unreleased source, choose Automatic, Manual or Off with **Sync mode...** beside Sync Now in the Build Library; only Apply saves the choice, and it sends nothing by itself. The in-game Help (Sharing page) lists what each mode sends. |
+| **Build Library & sharing** | Browse locally known builds and exchange build records through same-realm Sync. Pending, incomplete, refused, and unavailable results have distinct states. Copy into Editor only makes a draft; sharing your own Saved Build is a separate action that asks you to confirm first. With the default Automatic Sync mode, Nexus may also send without a click: requests for shared builds after login, answers to other users' requests, and eligible character-best DPS records for Training Dummy and Lich King. On a loadout you have not shared before, a first character best stays local until both character bests are on the exact same loadout or you explicitly share that loadout. A loadout is shared only with at least 31 ordinary Echo copies; locked copies do not count. Records and pages already sent are not affected. Those records can leave without a request and include ordinary and any locked Echoes and character info; receivers may create a viewable, copyable "Record Loadout" page from the record alone, even if its separate build summary is refused. Your Sync mode and this client's checks still apply to each send; sending is not receipt, and nothing sent can be recalled. Choose Automatic, Manual or Off under **Build Library > Actions > Sync mode...**; only Apply saves the choice, and it sends nothing by itself. The in-game Help (Sharing page) lists what each mode sends. |
 | **DPS & Leaderboards** | Capture and inspect Dummy and Lich King DPS records, browse rankings, and compare the recorded build context. Recorded DPS is evidence of that capture, not a guarantee of future results. |
 | **Help & troubleshooting** | Reopen the in-game guide, inspect status and diagnostic logs, or prepare a support report with `/nexus report`. |
-| **Orbs / Lost Memories** | An experimental Wishlist refinement workspace with explicit Start, a run cap, and Pause/Stop controls. Check the release notes and in-game capability/status messages before use; native resource-spending behavior is not established by offline tests. |
+| **Orbs / Lost Memories** | An experimental Wishlist refinement workspace with explicit Start and Stop controls and no roll limit to enter. Check the release notes and in-game capability/status messages before use; native resource-spending behavior is not established by offline tests. |
 
 Wishlists, Saved Builds, and your Active Loadout serve different purposes. Start with the in-game guide to understand the workflow and action permissions.
 

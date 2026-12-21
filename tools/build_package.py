@@ -18,9 +18,10 @@ storage-only support component:
   * everything under core/, data/, logic/, third_party/, ui/;
   * of those, only .lua, .toc and .md files, plus exactly one image: the minimap
     texture ui/Textures/NexusMinimap.tga (TEXTURE_ASSETS), required, at that exact
-    path and in one exact bounded TGA form;
-  * the exact Cyrillic fallback font and its permission notice (FONT_ASSETS),
-    held to their declared paths, sizes and SHA-256; no other font or suffix;
+    path and in one exact bounded TGA form; no other image, suffix or root;
+  * and exactly one font: third_party/PTSans/PT_Sans-Web-Regular.ttf (FONT_ASSETS),
+    required, at that exact path and with its exact pinned bytes, together with
+    its licence text third_party/PTSans/OFL.md; no other font;
   * everything under companion/NexusSupport/, packaged as its own addon folder
     so WoW creates a separate SavedVariables file for support reports;
   * nothing else: no tests, tools, docs, .github, SavedVariables, logs or archives.
@@ -49,10 +50,6 @@ RUNTIME_DIRS = ['core', 'data', 'logic', 'third_party', 'ui']
 COMPANION_DIR = 'companion/NexusSupport'
 COMPANION_ADDON = 'NexusSupport'
 ALLOWED_SUFFIXES = {'.lua', '.toc', '.md'}
-FONT_ASSETS = {
-    'Fonts/DejaVuSans.ttf': (756072, '3fdf69cabf06049ea70a00b5919340e2ce1e6d02b0cc3c4b44fb6801bd1e0d22'),
-    'Fonts/LICENSE_DEJAVU.txt': (4814, 'a6ed0d41ebee3ca53d22f4d55be20d64291a4f5fa8e303468839993343a830eb'),
-}
 # The one runtime file that is not Lua, TOC or Markdown: the minimap button
 # texture that ui/Panel.lua names. It is admitted at this exact, case-exact
 # path only (archive member Nexus/ui/Textures/NexusMinimap.tga); every other
@@ -65,6 +62,18 @@ TEXTURE_ASSETS = ('ui/Textures/NexusMinimap.tga',)
 TEXTURE_HEADER = bytes((0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 64, 0, 32, 0x28))
 TEXTURE_BYTES = len(TEXTURE_HEADER) + 64 * 64 * 4   # 16402
 IMAGE_SUFFIXES = {'.tga', '.blp', '.png', '.jpg', '.jpeg', '.bmp'}
+# The one bundled font: PT Sans Regular (SIL Open Font License 1.1, see
+# THIRD_PARTY.md), which ui/LayoutMetrics.lua names for a Russian session. It
+# is admitted at this exact, case-exact path only (archive member
+# Nexus/third_party/PTSans/PT_Sans-Web-Regular.ttf) and only as these exact
+# bytes: its size and SHA-256. Its licence text must be packaged beside it.
+# Every other font, a changed copy, a case or path variant, and any copy in
+# the support component stays an unexpected file type. Data, never a
+# Nexus.toc entry.
+FONT_ASSETS = {'third_party/PTSans/PT_Sans-Web-Regular.ttf':
+               (442960, '9cc831490532009bae2b3ce0d39c62adfc889060beb421593bfd9d2396d0f10a')}
+FONT_LICENSE = 'third_party/PTSans/OFL.md'
+FONT_SUFFIXES = {'.ttf', '.otf', '.ttc'}
 LABEL =re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$')
 SOURCE_LABEL = b'buildLabel = "source"'
 SOURCE_CHANNEL = b'channel = "development"'
@@ -78,7 +87,7 @@ def git(*args: str) -> bytes:
 
 def committed_files() -> dict[str, bytes]:
     names = [n for n in git('ls-tree', '-r', '-z', '--name-only', 'HEAD').decode().split('\0') if n]
-    wanted = [n for n in names if n in TOP_LEVEL or n in FONT_ASSETS or n.split('/', 1)[0] in RUNTIME_DIRS
+    wanted = [n for n in names if n in TOP_LEVEL or n.split('/', 1)[0] in RUNTIME_DIRS
               or n.startswith(COMPANION_DIR + '/')]
     return {n: git('cat-file', 'blob', 'HEAD:' + n) for n in sorted(wanted)}
 
@@ -148,6 +157,27 @@ def stamp_toc_version(toc: bytes, value: str) -> bytes:
     return ''.join(lines).encode('utf-8', 'surrogateescape')
 
 
+# The client build Nexus is written for, and the saved variables every earlier
+# version wrote. Losing either line breaks loading or the player's saved data.
+NEXUS_INTERFACE = '30300'
+NEXUS_SAVED_VARIABLES = ('NexusDB', 'WishlistRealizerDB')
+
+
+def nexus_toc_identity_problems(toc: str) -> list[str]:
+    """Nexus.toc must name the 3.3.5a interface and both saved variables, each
+    read from its own directive so prose in another line cannot satisfy it."""
+    problems = []
+    interface = toc_directive(toc, 'Interface')
+    if interface != NEXUS_INTERFACE:
+        problems.append(f'Nexus.toc must declare Interface: {NEXUS_INTERFACE}; found {interface}')
+    saved = toc_directive(toc, 'SavedVariables')
+    names = saved.replace(',', ' ').split() if saved else []
+    for name in NEXUS_SAVED_VARIABLES:
+        if name not in names:
+            problems.append(f'Nexus.toc must declare SavedVariables: {name}')
+    return problems
+
+
 def companion_toc_problems(toc: str, toc_name: str) -> list[str]:
     """Rules the storage-only component must satisfy, each read from its own
     directive so prose in a Notes line cannot satisfy them."""
@@ -189,6 +219,25 @@ def texture_problems(data: bytes | None, where: str) -> list[str]:
     return []
 
 
+def font_problems(data: bytes | None, where: str, name: str) -> list[str]:
+    """The exact pinned bytes of the bundled font. The packager applies it to
+    the committed file and tools/release_check.py to the packaged copy."""
+    if data is None:
+        return [f'missing the bundled font {where}']
+    size, digest = FONT_ASSETS[name]
+    found = hashlib.sha256(data).hexdigest()
+    if len(data) != size or found != digest:
+        return [f'{where} is not the admitted font file ({size} bytes, SHA-256 {digest}); '
+                f'found {len(data)} bytes, SHA-256 {found}']
+    return []
+
+
+def toc_font_entries(toc: str) -> list[str]:
+    """TOC entries that name a font. WoW loads every TOC entry as code."""
+    listed = [l.strip().replace('\\', '/') for l in toc.splitlines() if l.strip() and not l.lstrip().startswith('#')]
+    return [e for e in listed if e in FONT_ASSETS or pathlib.PurePosixPath(e).suffix.lower() in FONT_SUFFIXES]
+
+
 def toc_texture_entries(toc: str) -> list[str]:
     """TOC entries that name an image. WoW loads every TOC entry as code, so a
     texture must never be listed there."""
@@ -196,29 +245,20 @@ def toc_texture_entries(toc: str) -> list[str]:
     return [e for e in listed if e in TEXTURE_ASSETS or pathlib.PurePosixPath(e).suffix.lower() in IMAGE_SUFFIXES]
 
 
-def font_problems(data: bytes | None, name: str) -> list[str]:
-    if data is None:
-        return [f'missing font asset: {name}']
-    size, digest = FONT_ASSETS[name]
-    if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
-        return [f'font asset differs from the approved bytes: {name}']
-    return []
-
-
 def check(files: dict[str, bytes]) -> list[str]:
     problems = [f'missing top-level file: {n}' for n in TOP_LEVEL if n not in files]
     for name in files:
-        if (pathlib.PurePosixPath(name).suffix.lower() not in ALLOWED_SUFFIXES
-                and name not in TEXTURE_ASSETS and name not in FONT_ASSETS):
+        if (pathlib.PurePosixPath(name).suffix.lower() not in ALLOWED_SUFFIXES and name not in TEXTURE_ASSETS
+                and name not in FONT_ASSETS):
             problems.append(f'unexpected file type in package: {name}')
     # The referenced minimap texture is required, in its exact form.
     for name in TEXTURE_ASSETS:
         problems.extend(texture_problems(files.get(name), name))
+    # The bundled font is required as its exact bytes, with its licence text.
     for name in FONT_ASSETS:
-        problems.extend(font_problems(files.get(name), name))
-    for entry in files.get('Nexus.toc', b'').decode('utf-8', 'replace').splitlines():
-        if entry.strip().replace('\\', '/') in FONT_ASSETS:
-            problems.append(f'Nexus.toc must not load a font asset as code: {entry.strip()}')
+        problems.extend(font_problems(files.get(name), name, name))
+    if FONT_LICENSE not in files:
+        problems.append(f'missing the bundled font licence text: {FONT_LICENSE}')
 
     # The companion is its own addon: its TOC must load exactly its own files,
     # it must declare its own SavedVariables, and it must not depend on Nexus.
@@ -246,8 +286,11 @@ def check(files: dict[str, bytes]) -> list[str]:
     for entry in listed:
         if entry not in files:
             problems.append(f'Nexus.toc loads a file that is not packaged: {entry}')
+    problems.extend(nexus_toc_identity_problems(toc))
     for entry in toc_texture_entries(toc):
         problems.append(f'Nexus.toc must not load a texture as code: {entry}')
+    for entry in toc_font_entries(toc):
+        problems.append(f'Nexus.toc must not load a font as code: {entry}')
     unloaded = [n for n in files if n.endswith('.lua') and n not in listed
                 and not n.startswith(COMPANION_DIR + '/')]
     for name in unloaded:

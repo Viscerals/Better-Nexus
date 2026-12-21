@@ -15,7 +15,7 @@
 --    fits the window;
 -- A8 hovering and opening, moving through and closing Help, FAQ and details
 --    change no setting, consent, tutorial state, assignment, action or send.
--- Random Roll (settings.autoPickLeveling) needs the master Auto with no
+-- Auto-pick by rarity (settings.autoPickLeveling) needs the master Auto with no
 -- Wishlist assigned, so "Click Auto" must have a button to click there:
 -- A9  no Wishlist, the option exactly on, levels 2-79: the real Auto button
 --     is shown instead of a plain label, and its click is what turns Auto ON
@@ -28,7 +28,7 @@
 -- A13 a named Wishlist with no target is still a Wishlist: no button and the
 --     plain label for every option value, Auto value and level, as before.
 -- With no Wishlist the Play header's Wishlist line says "Random rolling" while
--- Random Roll is what picks, and "None assigned" otherwise:
+-- Auto-pick by rarity is what picks, and "None assigned" otherwise:
 -- A14 the runtime's own display fact (model.randomRoll, exactly true) with a
 --     selected Auto, a known unassigned destination, the option and levels
 --     2-79: "Wishlist: Random rolling"; the hover gives that line whole and
@@ -150,8 +150,8 @@ C.scenario('A6 Options > Auto explained opens every disclosure with the current 
  row.func(row)
  local f=NexusHelpWindow
  C.expect(f and f:IsShown() and V.Plain(f.title:GetText()):find('Auto',1,true)~=nil,'A6: it opens the Help Auto page',f and f.title:GetText())
- -- The whole shown Auto page (all of Help's parts, V.HelpShown), with the
- -- "Auto right now" details appended at its end.
+ -- The row opens the Auto page with its complete text shown (no Show details
+ -- click; V.HelpShown only reads), the "Auto right now" details at its end.
  local body=V.HelpShown(f)
  for _,want in ipairs({'Automation and enabled actions','consume charges or change saved-build state',
   'Locked-Echo slot','management is a separate opt-in','Orb runs require separate approval',
@@ -177,15 +177,18 @@ C.scenario('A7 Options > Questions (FAQ) opens short answers; its tab fits',func
  if not C.expect(row~=nil and type(row.func)=='function','A7: Options offers Questions (FAQ)') then return end
  row.func(row)
  local f=NexusHelpWindow
- local body=V.HelpShown(f)
+ local body=V.HelpShown(V.HelpExpand(f))
  C.expect(f:IsShown() and V.Plain(f.title:GetText()):find('Questions',1,true)~=nil,'A7: it opens the FAQ page',f.title:GetText())
  for _,want in ipairs({'What do I do next?','assigned Wishlist','example','Auto','Sync','Pause Nexus for this session',
   'Hide Nexus Panel','get back','memory','Main panel size'}) do
   C.expect(body:find(want,1,true)~=nil,'A7: the FAQ answers: '..want)
  end
- local last=f.tabs[#f.tabs]
- local r=G.Rect(last,f)
- C.expect(V.Plain(last:GetText())=='FAQ' and r[3]<=f:GetWidth()-20,'A7: the FAQ tab is inside the window',G.Text(r))
+ -- Questions stands seventh in the list, before About; the last entry is
+ -- inside the window too.
+ local faq,last=f.tabs[7],f.tabs[#f.tabs]
+ local r,bottom=G.Rect(faq,f),G.Rect(last,f)
+ C.expect(Nexus.Help.Pages[7].id=='faq' and V.Plain(faq:GetText())=='FAQ' and r[3]<=f:GetWidth()-20
+  and G.Inside(bottom,G.Rect(f,f)),'A7: the FAQ tab is inside the window',G.Text(r)..' '..G.Text(bottom))
  Nexus.Help.Hide()
 end)
 
@@ -195,7 +198,7 @@ C.scenario('A8 hovering and Help, FAQ and details change nothing',function()
  C.guard(Effects()==start,'A8: no setting, consent, tutorial state, assignment, action, send or Auto changed',Effects())
 end)
 
--- Random Roll: the real button (NexusPanel._autoBtn) and its real click, in
+-- Auto-pick by rarity: the real button (NexusPanel._autoBtn) and its real click, in
 -- the view without a Wishlist. The option is read where the game reads it
 -- (Nexus.Store.Settings); only /nexus leveling and the click change anything.
 local actions=#H.actions
@@ -205,14 +208,15 @@ local function Label() local l=NexusPanel._contextAutoState;return l~=nil and l:
 local function Bare(level,auto) P.Render(Model({noWishlist=true,level=level,auto=auto}));return Button(),Label() end
 local function Click() if Button() then NexusPanel._autoBtn:Click() end end
 
-C.scenario('A9 no Wishlist with Random Roll on: the real Auto button is the control',function()
+C.scenario('A9 no Wishlist with Auto-pick by rarity on: the real Auto button is the control',function()
  SlashCmdList.NEXUS('leveling on')
  C.setup(Nexus.Store.Settings().autoPickLeveling==true,'A9: fixture: /nexus leveling on set the option')
  C.guard(not AutoOn() and #H.actions==actions,'A9: turning the option on leaves Auto OFF and performs nothing')
  for _,level in ipairs({2,40,79}) do
   local button,label=Bare(level,false)
   C.expect(button,'A9: level '..level..': the Auto button is shown without a Wishlist')
-  C.expect(not label,'A9: level '..level..': no plain Auto label stands in for the button')
+  -- The A + B prototype: the plain state words keep their row beside the button; they never replace it.
+  C.expect(label,'A9: level '..level..': the plain Auto state words stand beside the button, not in its place')
  end
  C.guard(not AutoOn() and #H.actions==actions,'A9: showing the button turns nothing on')
  Bare(40,false);Click()
@@ -237,7 +241,7 @@ end)
 C.scenario('A11 an Auto already ON without a Wishlist keeps its OFF control',function()
  SlashCmdList.NEXUS('leveling on')
  for _,level in ipairs({1,80}) do
-  C.guard(not (Bare(level,false)),'A11: Auto OFF at level '..level..': no button (Random Roll does not pick there)')
+  C.guard(not (Bare(level,false)),'A11: Auto OFF at level '..level..': no button (Auto-pick by rarity does not pick there)')
   C.expect((Bare(level,true)),'A11: Auto ON at level '..level..': the button stays, to turn Auto OFF')
  end
  Bare(40,false);Click()
@@ -267,7 +271,7 @@ C.scenario('A12 a view with a Wishlist does not depend on the option',function()
  local on=Views()
  SlashCmdList.NEXUS('leveling off')
  C.guard(on==off,'A12: the same Auto button and label with the option on and off',off..' | '..on)
- C.guard(off:find('40:false=true/false',1,true)~=nil,'A12: level 40 with a Wishlist and Auto OFF shows the button',off)
+ C.guard(off:find('40:false=true/true',1,true)~=nil,'A12: level 40 with a Wishlist and Auto OFF shows the button beside the state words',off)
  P.Render(Model({auto=false}))
  C.guard(not AutoOn() and #H.actions==actions,'A12: Auto is OFF and nothing was performed')
 end)
@@ -300,7 +304,7 @@ end)
 
 -- The Play header's Wishlist line (NexusPanel._contextWishlist) and its hover,
 -- in the view without a Wishlist. Rolling(): the model the runtime gives while
--- Random Roll picks (its display fact, a selected Auto, a known unassigned
+-- Auto-pick by rarity picks (its display fact, a selected Auto, a known unassigned
 -- destination, level 40), with one scenario's changes; ABSENT removes a field.
 -- The running words are "Auto-pick by rarity (ON)" since the mode is offered
 -- as the alternative to a Wishlist (rarity_auto_pick_mode): honest rarity
@@ -339,7 +343,7 @@ local function Option(value)
  return Nexus.Store.Settings().autoPickLeveling==value
 end
 
-C.scenario('A14 no Wishlist while Random Roll picks: the Wishlist line says Random rolling',function()
+C.scenario('A14 no Wishlist while Auto-pick by rarity picks: the Wishlist line says Random rolling',function()
  SlashCmdList.NEXUS('leveling on')
  C.setup(Nexus.Store.Settings().autoPickLeveling==true,'A14: fixture: /nexus leveling on set the option')
  for _,level in ipairs({2,40,79}) do
@@ -351,7 +355,7 @@ C.scenario('A14 no Wishlist while Random Roll picks: the Wishlist line says Rand
  Shows({randomRoll=ABSENT})
  C.guard(LineHover()==NONE,'A14: without Random rolling the hover is the fact alone, as before',LineHover())
  Shows()
- C.guard(Button() and not Label(),'A14: the Auto button is still the control')
+ C.guard(Button() and Label(),'A14: the Auto button is still the control, beside the state words')
  C.guard(not AutoOn() and #H.actions==actions,'A14: showing the words turns nothing on and performs nothing')
 end)
 
@@ -425,7 +429,10 @@ C.scenario('A18 a named Wishlist, a named Wishlist with no target and an empty S
   {'a named Wishlist',{noWishlist=ABSENT,assignment=named},'Wishlist: Auto plan','Wishlist: Auto plan (assigned)'},
   {'a named Wishlist with no target',{noWishlist=ABSENT,emptyWishlist=true,assignment=named},'Wishlist: Auto plan','Wishlist: Auto plan (assigned)'},
   {'a Wishlist name beside an unassigned destination',{noWishlist=ABSENT},NONE},
-  {'an empty Saved Build',{assignment={state='unassigned',emptySlot=true}},'Wishlist: Refused'},
+  -- Nothing was asked for, so nothing was refused: none assigned (native
+  -- walkthrough of test.9901). A named Wishlist beside an empty Saved Build
+  -- keeps "Refused" (ux_captured_destination_labels, panel_empty_build_cells).
+  {'an empty Saved Build',{assignment={state='unassigned',emptySlot=true}},'Wishlist: None'},
  }) do
   for _,level in ipairs({40,80}) do
    local o={level=level}

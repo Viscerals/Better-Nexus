@@ -91,6 +91,9 @@ end
 -- also the line the first publication left.
 local function Window(H)
  Nexus.CommunityBuilds.Show()
+ -- The Sync strip states its counters once Details is opened.
+ local frame=NexusCommunityBuildsFrame
+ if not frame._syncDetailsShown then frame._detailsBtn:Click() end
  for _=1,4000 do
   local d=Nexus.CommunityBuilds.DiagnosticSnapshot()
   if d.publishedPage>0 and d.projectionCurrent and not d.projectionPending and not d.projectionDirty then

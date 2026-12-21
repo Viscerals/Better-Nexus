@@ -38,7 +38,7 @@ local function Boot(o)
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil
  ProjectEbonholdEchoJournal=nil;EchoJournalMicroButton=nil
  -- Named frames of an earlier boot in this process are not this boot's.
- NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil
+ NexusEditorFrame=nil;NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil
  NexusActiveWishlistSelector=nil;NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil
  NexusLoadoutAssociationPanel=nil;NexusWishlistRolePicker=nil;NexusWishlistRoleConfirm=nil
  NexusWishlistRoleUseOwned=nil;NexusWishlistRoleCancel=nil
@@ -103,11 +103,13 @@ local function ClickCatalog(id)
  for _,f in ipairs(H.frames)do if f.kind=='Button' and f:IsVisible() and f.status and f.data and f.data.spellId==id then f:Click();return true end end
  error('visible catalog row absent: '..id)
 end
+-- A saved Wishlist's row of the editor's list (the draft's own row takes no click).
 local function menuRow(label)
  for _,f in ipairs(H.frames)do
-  if f.kind=='Button' and f:IsVisible() and f._label and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
+  if f.kind=='Button' and f:IsVisible() and f._label and f:GetScript('OnClick')
+   and tostring(f._label:GetText() or ''):find(label,1,true) then return f end
  end
- error('visible switch-menu row absent: '..label)
+ error('visible Wishlist row absent: '..label)
 end
 local function Uploads() local n,last=0,nil;for _,a in ipairs(H.actions)do if a[1]=='upload' then n=n+1;last=a end end;return n,last end
 local function Others() local n=0;for _,a in ipairs(H.actions)do if a[1]~='upload' then n=n+1 end end;return n end
@@ -252,7 +254,13 @@ C.scenario('A01/A11/A12 Create for the captured Saved Build',function()
  -- Another Create of the same draft is refused without a new confirmation
  -- (create-once): nothing is uploaded, assigned or queued (A07).
  local mid=State()
- local refused=Heard(function() button('Create Wishlist'):Click() end)
+ -- The button now reads Saved and is disabled for this created draft; its
+ -- click handler is run directly so the controller's admission is still what
+ -- this step tests.
+ local saved=button('Saved')
+ local on=saved:IsEnabled()
+ C.guard(not (on==true or on==1),'A07: a created draft shows a Saved button that cannot be pressed')
+ local refused=Heard(function() saved:GetScript('OnClick')(saved,'LeftButton') end)
  C.setup(H.popup==nil and refused:find('already created',1,true)~=nil,
   'A07: fixture: create-once refuses a second Create without a new confirmation')
  C.guard(Uploads()==mid.uploads and Writes()==mid.writes and #H.sent==mid.sent and Facts()==mid.facts
@@ -297,7 +305,7 @@ end)
 
 C.scenario('A04/A07/A08/A12 unbound save, then Assign now through the Journal picker',function()
  BoundWorld(6)
- NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+ menuRow('W-Free'):Click()
  C.setup(Ctx().name=='W-Free' and Ctx().loadoutSlot==nil,'A04: fixture: W-Free (no Saved Build) is open')
  local before=State()
  local said=Heard(function() SaveEdit(201174) end)
@@ -634,7 +642,7 @@ end)
 
 C.scenario('F10 an unavailable Journal route keeps the editor and its result',function()
  BoundWorld(6)
- NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+ menuRow('W-Free'):Click()
  SaveEdit(201174)
  local row=ResultRow()
  local btn=AssignNowButton()
@@ -662,7 +670,7 @@ C.scenario('C2 locked roles through Assign now: cancel, changed Saved Build, con
  local settings=Nexus.Store.Settings()
  C.setup(settings and settings.useCurrentLocksForUntagged==false,'C2: fixture: untagged plans need a manual role choice')
  for _,c in ipairs(A.GetWishlistCandidates())do if c.slot==106 then Nexus.WishlistEditor.OpenForWishlist(c,6) end end
- NexusWishlistEditorSwitchButton:Click();menuRow('W-Free'):Click()
+ menuRow('W-Free'):Click()
  C.setup(Ctx().name=='W-Free','C2: fixture: W-Free is open')
  SaveEdit(201174)
  C.setup(ResultRow()~=nil and AssignNowButton()~=nil,'C2: fixture: an unassigned result with Assign now')

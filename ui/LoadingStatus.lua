@@ -164,6 +164,8 @@ function M.PhaseText(status)
             or "loading.status.startup_stopped_reason",{reason=Safe(status.reason)})
     end
     if status.state=="ready" then return T("loading.status.community_leaderboard_ready") end
+    -- Community Builds on request: nothing is loading and nothing failed.
+    if status.state=="deferred" then return T("loading.status.community_not_loaded") end
     local step=status.step or status.phase
     if phases[step] then return T(phases[step]) end
     -- An unlisted catalog step is still catalog work, not Community reading.
@@ -178,6 +180,15 @@ function M.Progress(status)
     if status.state=="ready" then return 100,T("loading.status.ready") end
     if status.state=="failed" then
         return nil,TF("loading.status.see_status_for_reason",{command="/nexus status"})
+    end
+    -- Not loaded is not a step: no bar, and the count of saved builds that
+    -- stay on disk when the catalog reported one.
+    if status.state=="deferred" then
+        local held=tonumber(status.communityHeld)
+        if held and held>0 and held<math.huge and held==math.floor(held) then
+            return nil,TF("loading.status.community_held_count",{count=string.format("%d",held)})
+        end
+        return nil,""
     end
     local step=M.PhaseText(status)
     if done and total and total>0 and total<math.huge and done>=0 and done<=total
@@ -197,6 +208,7 @@ function M.Progress(status)
 end
 -- Local availability only; the step line is shown once, next to its bar.
 function M.Detail(status)
+    if status.state=="deferred" then return T("loading.body.community_on_request") end
     if status.state=="failed" then
         return status.coreReady and (T("loading.body.local_tools_remain_available").."\n"
                 ..T("loading.body.shared_views_unavailable"))
@@ -225,9 +237,12 @@ function M.BindSharedButton(button,label)
             local status=Snapshot()
             if status.state~="ready" and GameTooltip then
                 GameTooltip:SetOwner(self,"ANCHOR_TOP")
-                -- label is the caller's own (already shown) button text.
-                GameTooltip:AddLine(TF(status.state=="failed" and "loading.tooltip.view_unavailable"
-                    or "loading.tooltip.view_loading",{view=label}),.65,.65,.68)
+                -- Use the current label if the workspace rebound this button.
+                -- Not loaded on request is neither loading nor unavailable:
+                -- the view's own name, then the state line below.
+                GameTooltip:AddLine(status.state=="deferred" and (buttons[self] or label)
+                    or TF(status.state=="failed" and "loading.tooltip.view_unavailable"
+                    or "loading.tooltip.view_loading",{view=buttons[self] or label}),.65,.65,.68)
                 GameTooltip:AddLine(M.PhaseText(status),.9,.9,.9,true)
                 GameTooltip:AddLine(T(status.coreReady and "loading.tooltip.local_tools_available"
                     or "loading.tooltip.local_tools_unlock"),.8,.8,.8,true)
@@ -239,15 +254,30 @@ function M.BindSharedButton(button,label)
     -- The button may open the guarded placeholder, never a premature query.
     PaintButtons(lastSnapshot or Snapshot())
 end
+-- This window is drawn in the client's own font objects and can be built
+-- before the session's language is set. A Russian session draws it in the
+-- bundled face, once per face (LayoutMetrics.ApplySessionFace: nothing is read
+-- or changed in any other language).
+local faced
+local function FaceFrame()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    -- The window is reached by its name: this pass only reads and sets fonts.
+    local window=_G.NexusLoadingStatusFrame
+    if window and face and faced~=face then
+        faced=face
+        metrics.ApplySessionFace(window)
+    end
+end
 local function EnsureFrame()
     if frame then return frame end
-    local f=Nexus.FontSupport.CreateFrame("Frame","NexusLoadingStatusFrame",UIParent)
+    local f=CreateFrame("Frame","NexusLoadingStatusFrame",UIParent)
     frame=f
     f:SetSize(430,130);f:SetPoint("BOTTOMRIGHT",UIParent,"BOTTOMRIGHT",-24,180)
     f:SetFrameStrata("HIGH");f:SetFrameLevel(80);f:SetClampedToScreen(true)
     f:EnableMouse(false) -- no full-screen shield; other controls remain usable
     f:SetMovable(true)
-    local drag=Nexus.FontSupport.CreateFrame("Frame",nil,f)
+    local drag=CreateFrame("Frame",nil,f)
     drag:SetFrameStrata("HIGH");drag:SetFrameLevel(81)
     drag:SetPoint("TOPLEFT",4,-4);drag:SetSize(390,22);drag:EnableMouse(true)
     drag:RegisterForDrag("LeftButton")
@@ -260,7 +290,7 @@ local function EnsureFrame()
     f.title:SetPoint("TOPLEFT",12,-10);f.title:SetWidth(375);f.title:SetJustifyH("LEFT")
     f.detail=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     f.detail:SetPoint("TOPLEFT",12,-31);f.detail:SetSize(402,42);f.detail:SetJustifyH("LEFT")
-    f.bar=Nexus.FontSupport.CreateFrame("StatusBar",nil,f)
+    f.bar=CreateFrame("StatusBar",nil,f)
     f.bar:SetPoint("TOPLEFT",12,-76);f.bar:SetSize(402,10)
     f.bar:SetFrameStrata("HIGH");f.bar:SetFrameLevel(81)
     f.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -269,14 +299,14 @@ local function EnsureFrame()
     bg:SetTexture("Interface\\Buttons\\WHITE8X8");bg:SetVertexColor(.10,.12,.15,1)
     f.progress=f:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
     f.progress:SetPoint("TOPLEFT",12,-92);f.progress:SetSize(300,28);f.progress:SetJustifyH("LEFT")
-    f.localButton=Nexus.FontSupport.CreateFrame("Button","NexusLoadingOpenWishlist",f,"UIPanelButtonTemplate")
+    f.localButton=CreateFrame("Button","NexusLoadingOpenWishlist",f,"UIPanelButtonTemplate")
     f.localButton:SetFrameStrata("HIGH");f.localButton:SetFrameLevel(82)
     f.localButton:SetPoint("BOTTOMRIGHT",-12,8);f.localButton:SetSize(96,23);f.localButton:SetText(T("loading.button.wishlists"))
     f.localButton:SetScript("OnClick",function()
         local status=Snapshot()
         if status.coreReady and Nexus.WishlistEditor then Nexus.WishlistEditor.Show() end
     end)
-    local close=Nexus.FontSupport.CreateFrame("Button","NexusLoadingDismiss",f,"UIPanelCloseButton")
+    local close=CreateFrame("Button","NexusLoadingDismiss",f,"UIPanelCloseButton")
     close:SetFrameStrata("HIGH");close:SetFrameLevel(82);close:SetPoint("TOPRIGHT",-1,-1)
     close:SetScript("OnClick",function() dismissed=true;f:Hide() end)
     f:Hide()
@@ -291,7 +321,10 @@ function M.Update(status,force)
     startedAt=startedAt or now
     PaintButtons(status)
     -- No status frame is allocated for a fully ready standalone consumer.
-    if not frame and status.state=="ready" and not force then return end
+    -- Settled: complete, or complete locally with Community Builds waiting
+    -- for the player's request. Neither is progress to watch.
+    local settled=status.state=="ready" or status.state=="deferred"
+    if not frame and settled and not force then return end
     -- Shown automatically only while the player wants the main panel; a
     -- player who hid it sees progress only on request. Start-up work and the
     -- buttons above are not affected. No frame is allocated while hidden.
@@ -299,9 +332,10 @@ function M.Update(status,force)
     if not frame and not shown then return end
     local f=EnsureFrame()
     local percent,progress=M.Progress(status)
-    f.title:SetText(T(status.state=="ready" and "loading.title.ready"
+    f.title:SetText(T(settled and "loading.title.ready"
         or status.state=="failed" and "loading.title.stopped" or "loading.title.loading"))
-    local localText=T(status.coreReady and "loading.status.wishlist_ready_shared_may_load"
+    local localText=status.state=="deferred" and M.PhaseText(status)
+        or T(status.coreReady and "loading.status.wishlist_ready_shared_may_load"
         or "loading.status.reading_local_data")
     -- The full-width line carries the step; elapsed time never sets a percent.
     f.detail:SetText(localText.."\n"..progress)
@@ -315,12 +349,15 @@ function M.Update(status,force)
         f:SetHeight(130+extra)
     end
     local elapsed=math.max(0,math.floor(now-startedAt))
+    FaceFrame()
     f.progress:SetText(status.state=="ready" and "" or TF("loading.status.elapsed",
         {time=string.format("%d:%02d",math.floor(elapsed/60),elapsed%60)}))
+    -- Nothing is running while Community Builds wait for a request.
+    if status.state=="deferred" then f.progress:SetText("") end
     -- Unknown size: no bar at all, rather than an empty one that looks stuck.
     if percent then f.bar:SetValue(percent);f.bar:Show() else f.bar:Hide() end
     if status.coreReady then f.localButton:Enable() else f.localButton:Disable() end
-    if status.state=="ready" then
+    if settled then
         completedAt=completedAt or now
         if not force and now-completedAt>=3 then f:Hide();return end
     else completedAt=nil end
@@ -330,6 +367,6 @@ function M.Show()
     dismissed=false
     requested=true
     local status=Snapshot()
-    if status.state=="ready" then completedAt=Now() end
+    if status.state=="ready" or status.state=="deferred" then completedAt=Now() end
     M.Update(status,true)
 end

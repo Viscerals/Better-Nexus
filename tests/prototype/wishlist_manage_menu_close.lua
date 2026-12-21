@@ -15,7 +15,8 @@
 -- states the current server facts, not those captured before the editor closed.
 -- Unchanged (GUARD, holds at the baseline): the public Toggle closes the list
 -- with the editor, and reopening after it shows none; a raw Hide of an editor
--- that is already closed is harmless; the Manage button toggles the list;
+-- that is already closed is harmless; Options > Manage opens the list and the
+-- next click on Options closes it;
 -- opening a removal confirmation removes nothing; the retained plans; no game
 -- action.
 -- Nexus.WishlistEditor has no Hide. Each scenario is closed afterwards, also
@@ -27,6 +28,9 @@
 -- Saved Build 1, one under the mirror index 101, both naming mirror slot 103).
 -- Synthetic plan contents; the live mirror added later is artificial.
 local F=dofile('tests/prototype/format5_support.lua')
+-- The A + B prototype: Manage is a row of the editor's Options menu (its own
+-- button is gone): the real Options button, then the row's own click.
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local V=dofile('tests/prototype/view_regression_support.lua')
 local printable=V.printable
 local C=V.Checker('wishlist_manage_menu_close')
@@ -51,7 +55,7 @@ C.setup(#A.RetainedWishlistPlans()==2,'fixture: two plans are retained',#A.Retai
 
 local function Editor() return NexusEditorFrame end
 local function Menu() return NexusWishlistManageMenu end
-local function Manage() local b=NexusWishlistEditorManageButton;if b then b:Click() end;return b~=nil end
+local function Manage() Options.Choose('Manage');return true end
 local function Shown() local m=Menu() return m~=nil and m:IsShown() end
 local function Visible() local m=Menu() return m~=nil and m:IsVisible() end
 local function Open(tag)
@@ -131,15 +135,16 @@ Scenario('M2','the confirmation reachable after reopening',function()
  StaticPopup_Hide('NEXUS_FORGET_WISHLIST')
 end)
 
-Scenario('M3','the editor\'s own Records button',function()
+-- Records is a view inside Explore; the editor's way there is its Explore tab.
+Scenario('M3','the editor\'s own Explore tab',function()
  if not Open('M3') then return end
- local board=V.Button(H,Editor(),'Records')
- C.setup(board~=nil,'M3: fixture: the editor\'s Records button exists')
+ local board=V.Button(H,Editor(),'Explore')
+ C.setup(board~=nil,'M3: fixture: the editor\'s Explore tab exists')
  if not board then return end
  board:Click()
- C.setup(not Editor():IsShown(),'M3: fixture: the Records button closes the editor')
+ C.setup(not Editor():IsShown(),'M3: fixture: the Explore tab closes the editor')
  C.expect(not Shown(),'M3: the Manage list closes with the editor')
- if Nexus.Leaderboard.IsShown() then Nexus.Leaderboard.Hide() end
+ if Nexus.CommunityBuilds.IsShown() then Nexus.CommunityBuilds.Hide() end
 end)
 
 Scenario('G1','the public Toggle, a raw Hide of the closed editor, and the Manage button',function()
@@ -151,11 +156,11 @@ Scenario('G1','the public Toggle, a raw Hide of the closed editor, and the Manag
  WE.Toggle()
  C.guard(Editor():IsShown() and not Visible(),'G1: the public Toggle reopens the editor without the list')
  Manage()
- C.guard(Visible(),'G1: the Manage button opens the list')
+ C.guard(Visible(),'G1: Options > Manage opens the list')
+ Options.Rows()
+ C.guard(not Shown(),'G1: and the next click on Options closes it again')
  Manage()
- C.guard(not Shown(),'G1: and closes it again')
- Manage()
- C.setup(Visible(),'G1: fixture: a third Manage click opens the list again')
+ C.setup(Visible(),'G1: fixture: Manage opens the list again')
  WE.Toggle()
  C.guard(not Editor():IsShown() and not Shown(),'G1: the public Toggle closes the editor with the list the button opened')
  WE.Show()

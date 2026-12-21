@@ -98,7 +98,7 @@ local GAP, MIN_H, BLOCK_MAX = 8, 360, 220
 local MAX_H = 640
 local WHITE = 'Interface\\Buttons\\WHITE8X8'
 local HELP = {welcome = 'start', wishlist = 'wishlists', target = 'wishlists', assign = 'wishlists',
-    manual = 'rolling', auto = 'rolling', language = 'start', summary = 'start'}
+    manual = 'rolling', auto = 'rolling', summary = 'start'}
 -- Fixed status colours (never from the palette); each kind also has a glyph
 -- and a word in the copy.
 local COLOR = {['not'] = {0.62, 0.6, 0.58}, waiting = {0.95, 0.8, 0.38}, checking = {0.58, 0.76, 1},
@@ -118,37 +118,6 @@ local view = {help = false, checklist = false, autoMore = false, lesson = nil, r
 local function ResetImport() view.import = {open = false, text = '', result = nil, checked = nil} end
 
 local function Core() return Nexus.GuidedSetup end
-
-U.LANGUAGES = {
-    {id = 'enUS', name = 'English', ready = true},
-    {id = 'ruRU', name = 'Русский', ready = true},
-    {id = 'esES', name = 'Español', tip = 'Traducción sin terminar.'},
-    {id = 'deDE', name = 'Deutsch', tip = 'Übersetzung noch nicht fertig.'},
-    {id = 'frFR', name = 'Français', tip = 'Traduction non terminée.'},
-}
-
-function U.LanguageStatus()
-    local panel = Nexus.Panel
-    if panel and type(panel.LanguageStatus) == 'function' then return panel.LanguageStatus() end
-    return {active = Nexus.Localization.ActiveLanguage(), refusal = 'startup'}
-end
-
-function U.LanguageName(id)
-    for _, language in ipairs(U.LANGUAGES) do
-        if language.id == id then return language.name end
-    end
-    return tostring(id or 'English')
-end
-
-function U.SelectLanguage(id)
-    -- The unfinished translations are display-only placeholders here.
-    if id ~= 'enUS' and id ~= 'ruRU' then return false end
-    local panel = Nexus.Panel
-    if not (panel and type(panel.ChooseLanguage) == 'function') then return false end
-    local result = panel.ChooseLanguage(id)
-    if type(panel.LanguageResultText) == 'function' then note = panel.LanguageResultText(result, id) end
-    return result
-end
 ------------------------------------------------------------------------
 -- Full visible-UI localization (guide family, guide.* keys). The coach's
 -- words stay core/UserText.lua Guide (and EXTRA below); this window shows them
@@ -246,8 +215,19 @@ local function LocalCopy(source)
     local seam = Nexus.Localization
     if type(source) ~= 'table' or type(seam) ~= 'table' or type(seam.Resolve) ~= 'function'
         or type(seam.Text) ~= 'function' then return source end
-    if memo.seam ~= seam then
-        memo.seam, memo.keys, memo.shown = seam, setmetatable({}, {__mode = 'k'}), {}
+    -- The shown texts belong to the language they were resolved in. The
+    -- session's language is set once, after saved data is read; a guide
+    -- opened before that (during start-up) resolved its words in English,
+    -- and those words were then kept beside later ones in the saved language.
+    local language = nil
+    if type(seam.ActiveLanguage) == 'function' then
+        local id, initialized = seam.ActiveLanguage()
+        language = tostring(id) .. (initialized and ':set' or ':unset')
+    end
+    if memo.seam ~= seam or memo.language ~= language then
+        memo.seam, memo.language = seam, language
+        memo.keys, memo.shown = setmetatable({}, {__mode = 'k'}), {}
+        for text in pairs(LOCALIZED) do LOCALIZED[text] = nil end
     end
     return LocalizeCopy(source, {}, seam)
 end
@@ -436,7 +416,15 @@ local function Take(kind, make)
     if not p then p = {used = 0}; pools[kind] = p end
     p.used = p.used + 1
     local item = p[p.used]
-    if not item then item = make(); p[p.used] = item end
+    if not item then
+        item = make(); p[p.used] = item
+        -- The coach is drawn in the client's own font objects. A Russian
+        -- session draws each label and button in the bundled face instead,
+        -- once, where it is made (LayoutMetrics.ApplySessionFace: nothing is
+        -- read or changed in any other language).
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(item) end
+    end
     return item
 end
 
@@ -544,7 +532,7 @@ local function Wire(b)
 end
 
 local function NewButton()
-    local b = Nexus.FontSupport.CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
+    local b = CreateFrame('Button', nil, frame, 'UIPanelButtonTemplate')
     b:SetSize(100, 22)
     Wire(b)
     local theme = Nexus.Theme
@@ -568,7 +556,7 @@ local FOOT = {
 -- the Theme and draws only an underline, brighter on hover. Both bind their
 -- own label as the button's FontString, which the Theme colours.
 local function FooterAction(look)
-    local b = Nexus.FontSupport.CreateFrame('Button', nil, frame)
+    local b = CreateFrame('Button', nil, frame)
     b:SetSize(100, 22)
     Wire(b)
     local theme = Nexus.Theme
@@ -669,7 +657,7 @@ local function NewRow()
     local b = NewButton()
     b.desc = b:CreateFontString(nil, 'OVERLAY', FONTS.body)
     b.desc:SetJustifyH('LEFT'); b.desc:SetJustifyV('TOP')
-    b.radio = Nexus.FontSupport.CreateFrame('CheckButton', nil, b, 'UIRadioButtonTemplate')
+    b.radio = CreateFrame('CheckButton', nil, b, 'UIRadioButtonTemplate')
     b.radio:SetSize(16, 16)
     b.radio:EnableMouse(false)
     local theme = Nexus.Theme
@@ -702,18 +690,6 @@ end
 local function Row(spec, x, y, w)
     local b = Take('row', NewRow)
     Arm(b, spec)
-    -- A disabled choice still needs its explanation on hover in 3.3.5.
-    if spec.hintOnly and not b._hintOnly then
-        b._hintOnly = Nexus.FontSupport.CreateFrame('Frame', nil, b)
-        b._hintOnly:SetAllPoints(b)
-        b._hintOnly:EnableMouse(true)
-        b._hintOnly:SetFrameLevel(b:GetFrameLevel() + 1)
-        b._hintOnly:SetScript('OnEnter', function() Tooltip(b) end)
-        b._hintOnly:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
-    end
-    if b._hintOnly then
-        if spec.hintOnly then b._hintOnly:Show() else b._hintOnly:Hide() end
-    end
     local inset = spec.radio ~= nil and 28 or 10
     local tw = math.max(40, w - inset - 8)
     local font = type(b.GetFontString) == 'function' and b:GetFontString() or nil
@@ -840,6 +816,16 @@ local function WideFits()
     return screenW >= ((tonumber(scale) or 1) >= 1.2 and WIDE.needLarge or WIDE.need)
 end
 
+-- The one Wishlist the Wishlist step shows as chosen: the chosen card's own
+-- record, except a listed choice set aside while the paste field is the
+-- chosen way. The step's status (result box, rail, checklist), its status
+-- line and the footer's Selected name all read this, so they can never
+-- disagree about whether a Wishlist is chosen.
+local function ShownWishlist(s)
+    local w = s.wishlist
+    return w and not (view.import.open and w.source ~= 'saved') and w or nil
+end
+
 ------------------------------------------------------------------------
 -- Step status (one vocabulary for the rail, checklist, chip and summary).
 ------------------------------------------------------------------------
@@ -850,7 +836,7 @@ local function StepStatus(g, s, ctx, id)
         if s.path then return 'verified', wd.chosen end
         return w
     elseif id == 'wishlist' then
-        if s.wishlist then return 'verified', wd.chosen end
+        if ShownWishlist(s) then return 'verified', wd.chosen end
         if s.draft then return 'waiting', wd.draft end
         local seen = s.saveSeen and s.saveSeen.saveKind
         if seen == 'uncertain' then return 'unavailable' end
@@ -886,10 +872,6 @@ local function StepStatus(g, s, ctx, id)
         if ctx.auto == 'unknown' then return 'stale', wd.modeUnknown end
         if s.skipped.auto then return 'skipped' end
         return w
-    elseif id == 'language' then
-        local status = U.LanguageStatus()
-        if status.refusal then return 'unavailable' end
-        return 'observed', U.LanguageName(status.saved or status.active)
     end
     return w, g.StepId() == 'summary' and wd.review or wd.summary
 end
@@ -898,6 +880,7 @@ end
 -- Step bodies. Each returns the y below its last element.
 ------------------------------------------------------------------------
 local VIEW = {}
+U.VIEW = VIEW -- the step renderers; read by fixtures only
 
 local function Notes(y, extra)
     for _, line in ipairs(extra or {}) do
@@ -920,26 +903,25 @@ local function Head(title, y)
     return y - Text(c.doLabel or 'DO THIS', PAD, y, CW, 'small', MUTED) - 4
 end
 
--- The one Wishlist this step shows as chosen: the chosen card's own record,
--- except a listed choice set aside while the paste field is the chosen way.
--- The status line and the footer's Selected name both read this, so they can
--- never name different Wishlists.
-local function ShownWishlist(s)
-    local w = s.wishlist
-    return w and not (view.import.open and w.source ~= 'saved') and w or nil
-end
-
 function VIEW.welcome(g, s, ctx, c, y)
     local t = c.welcome or {}
     y = Head(s.replay and t.titleReplay or t.title, y)
     y = y - Text(s.replay and t.bodyReplay or t.body, PAD, y, CW, 'body', TEXT) - GAP
+    -- The step's one instruction stands above the choices it asks for (it
+    -- was the footer's hint under them, read last).
+    local ask = (c.gate or {}).welcome
+    if ask and ask ~= '' and not s.path then y = y - Text(ask, PAD, y, CW, 'body', GOLD) - GAP end
+    -- A place kept as 'existing' (before the two setup routes became one)
+    -- is the setup route: its row shows chosen. The kept place is not
+    -- rewritten until the player chooses again.
+    local chosen = s.path == 'existing' and 'new' or s.path
     for _, p in ipairs(t.paths or {}) do
         local id = p.id
-        y = y - Row({label = p.title, desc = p.desc, radio = s.path == id,
+        y = y - Row({label = p.title, desc = p.desc, radio = chosen == id,
             act = function() note = nil; g.SetPath(id) end}, PAD, y, CW) - 4
     end
-    -- The navigation safety words are the outcome slot's WHAT YOU WILL SEE
-    -- line below (expect.welcome), said once, not a second line here.
+    -- That nothing changes until a step is confirmed is this step's WHY
+    -- THIS MATTERS line; it is not said again under the choices.
     return y - 4
 end
 
@@ -1021,6 +1003,11 @@ local function PlanDraftCard(c, y)
     return y - h - GAP
 end
 
+-- The Wishlist step gives every listed Wishlist a row. It showed eight, and a
+-- player with more could not choose the ninth in the guide at all (a choice
+-- made in the Wishlist Editor is not the guide's). There is no bound: the
+-- game's own list is the only limit, the body scrolls, and a render costs
+-- about 150 calls a row (68,000 at 400 rows, measured offline).
 function VIEW.wishlist(g, s, ctx, c, y)
     local t, n = c.wishlist or {}, c.notes or {}
     local imp = view.import
@@ -1052,7 +1039,6 @@ function VIEW.wishlist(g, s, ctx, c, y)
     local where = cur and cur.destination and TargetLabel(cur.destination, cur.destName) or nil
     local more
     for i, cand in ipairs(list or {}) do
-        if i > 8 then more = t.more; break end
         -- One choice at a time: while the paste field is the chosen way, a
         -- listed Wishlist shows unchosen (Continue waits on the code; Render).
         local mine = chosen == i and not imp.open
@@ -1081,7 +1067,7 @@ function VIEW.wishlist(g, s, ctx, c, y)
     -- the rows shown. Nothing assigned, or an empty active build, says nothing.
     if cur and cur.state == 'unknown' then
         y = y - Text(Words('wishlist', 'assignedNowUnknown'), PAD, y, CW, 'body', COLOR.unavailable) - GAP
-    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles') and not (now and now <= 8) then
+    elseif list and cur and (cur.state == 'assigned' or cur.state == 'roles') and not now then
         local line = (matches or 0) > 1 and Words('wishlist', 'assignedNowAmbiguous') or Words('wishlist', 'assignedNowLine')
         y = y - Text(Fmt(line, where or '?', Name(cur.name)), PAD, y, CW, 'body', COLOR.observed) - GAP
     end
@@ -1351,35 +1337,18 @@ function VIEW.auto(g, s, ctx, c, y)
     return y
 end
 
-function VIEW.language(g, s, ctx, c, y)
-    local copy = c.language or {}
-    local status = U.LanguageStatus()
-    y = Head(copy.title, y)
-    y = y - Text(copy.intro, PAD, y, CW, 'body', TEXT) - GAP
-    y = y - Text((copy.current or '') .. ' ' .. U.LanguageName(status.active),
-        PAD, y, CW, 'body', MUTED) - GAP
-    for _, language in ipairs(U.LANGUAGES) do
-        local id = language.id
-        local selected = (status.saved or status.active) == id
-        y = y - Row({label = language.name, radio = selected, selected = selected,
-            desc = language.tip or (selected and copy.selected or copy.available),
-            tip = language.tip, enabled = language.ready == true and status.refusal == nil,
-            hintOnly = language.ready ~= true,
-            act = language.ready and function() U.SelectLanguage(id) end or nil}, PAD, y, CW) - 4
-    end
-    if status.pending then
-        y = y - Text((copy.next or '') .. ' ' .. U.LanguageName(status.saved),
-            PAD, y, CW, 'body', GOLD) - GAP
-    end
-    y = y - Text(copy.reload, PAD, y, CW, 'body', MUTED) - GAP
-    local combat = type(InCombatLockdown) == 'function' and InCombatLockdown()
-    y = y - Actions({{label = copy.apply, primary = true,
-        enabled = status.pending == true and not combat,
-        act = function()
-            if not (type(InCombatLockdown) == 'function' and InCombatLockdown()) then ReloadUI() end
-        end}}, PAD, y, CW) - GAP
-    if combat then y = y - Text(copy.combat, PAD, y, CW, 'body', MUTED) - GAP end
-    return y
+-- The guide from its first step again, with a route chosen when one is given
+-- (what a click on that route's Welcome row does); Continue is still the
+-- player's.
+local function Restart(g, path)
+    note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay()
+    if path then g.SetPath(path) end
+end
+
+-- After a look-around the next thing is the setup route: the summary's
+-- primary action is named for it and restarts the guide with it chosen.
+local function SetupRoute(id, s, c)
+    return id == 'summary' and s.path == 'explore' and ((c.welcome or {}).paths or {})[1] or nil
 end
 
 function VIEW.summary(g, s, ctx, c, y)
@@ -1425,16 +1394,15 @@ function VIEW.summary(g, s, ctx, c, y)
         elseif id == 'auto' then
             if ctx.auto == 'unknown' then return fin.autoUnknown end
             return Fmt(fin.autoMode, ctx.auto == 'on' and 'ON' or 'OFF')
-        elseif id == 'language' then
-            local status = U.LanguageStatus()
-            return U.LanguageName(status.saved or status.active)
         end
     end
     local rowsTop = y
-    for _, id in ipairs({'wishlist', 'target', 'assign', 'manual', 'auto', 'language'}) do
-        local inPath = not explore or id == 'manual' or id == 'auto' or id == 'language'
+    for _, id in ipairs({'wishlist', 'target', 'assign', 'manual', 'auto'}) do
+        local inPath = not explore or id == 'manual' or id == 'auto'
         local kind, word = StepStatus(g, s, ctx, id)
-        if not inPath then kind, word = 'not', nil end
+        -- A look-around lists its own two steps only: the three setup steps
+        -- it never offered are not shown as open work.
+        if inPath then
         if kind == 'waiting' and g.StepId() ~= id and id ~= 'assign' then kind = 'not' end
         if id == 'auto' and not s.autoKept and kind ~= 'stale' and kind ~= 'skipped' then
             kind, word = 'not', Fmt(fin.autoNotReviewed, ctx.auto == 'on' and 'ON' or 'OFF')
@@ -1469,6 +1437,7 @@ function VIEW.summary(g, s, ctx, c, y)
         local rh = math.max(lh, wh + 2, ICON, gw > 0 and GO_H or 0) + 10
         Fill(PAD + 1, y - rh, CW - 2, 1, {0.3, 0.24, 0.18}, 1)
         y = rt - rh
+        end
     end
     local sh = Text(fin.sent, PAD + 8, y - 6, CW - 16, 'muted', MUTED) + 12
     Box(PAD, rowsTop, CW, rowsTop - y + sh, {0.4, 0.32, 0.22}, {0.1, 0.08, 0.06}, 0.5)
@@ -1492,13 +1461,23 @@ function VIEW.summary(g, s, ctx, c, y)
     for _, l in ipairs(fin.lessons or {}) do
         local id, open = l.id, view.lesson == l.id
         y = y - Row({label = l.title .. '  -  ' .. (open and b.hide or b.read),
-            act = function() view.lesson = (view.lesson == id) and nil or id end}, PAD, y, CW) - 4
+            act = function()
+                if view.lesson == id then
+                    view.lesson = nil
+                else
+                    view.lesson = id
+                end
+            end}, PAD, y, CW) - 4
         if open then
             for _, line in ipairs(l.lines or {}) do y = y - Text(line, PAD + 10, y, CW - 10, 'body', TEXT) - 3 end
             y = y - 3 - Actions({{label = l.open, act = function() U.Lesson(id) end}}, PAD + 10, y - 3, CW - 10) - GAP
         end
     end
-    y = y - Actions({{label = b.replay, act = function() note = nil; view.lesson, view.planDraft = nil, false; ResetImport(); g.Replay() end}}, PAD, y - 2, CW) - GAP
+    -- A look-around's restart is the footer's primary action (SetupRoute);
+    -- any other summary offers the plain restart here.
+    if not explore then
+        y = y - Actions({{label = b.replay, act = function() Restart(g) end}}, PAD, y - 2, CW) - GAP
+    end
     return y
 end
 
@@ -1541,7 +1520,7 @@ end
 
 local function Ensure()
     if frame then return frame end
-    frame = Nexus.FontSupport.CreateFrame('Frame', 'NexusGuidedSetup', UIParent)
+    frame = CreateFrame('Frame', 'NexusGuidedSetup', UIParent)
     frame:SetSize(W, MIN_H)
     frame:SetPoint('TOP', UIParent, 'TOP', 0, -TopOffset())
     frame:SetFrameStrata('DIALOG')
@@ -1615,7 +1594,7 @@ local function Ensure()
     -- checks; Escape gives the keyboard back. Typing only keeps the text in
     -- this session's view; a changed text drops the earlier check, which
     -- belongs to the exact text it read.
-    local box = Nexus.FontSupport.CreateFrame('EditBox', nil, frame)
+    local box = CreateFrame('EditBox', nil, frame)
     box:SetAutoFocus(false)
     box:SetFontObject(ChatFontNormal)
     box:SetTextInsets(6, 6, 0, 0)
@@ -1652,7 +1631,7 @@ local function Ensure()
     -- the coach is, and its own hide closes the coach only while the coach is
     -- still visible; an explicit hide of the coach hides it first, so that
     -- closes nothing. Offline model only; native NOT_RUN.
-    local escape = Nexus.FontSupport.CreateFrame('Frame', 'NexusGuidedSetupEscape', frame)
+    local escape = CreateFrame('Frame', 'NexusGuidedSetupEscape', frame)
     escape:SetScript('OnHide', function(self)
         if not (frame and frame:IsVisible()) then return end
         if view.help then
@@ -1670,6 +1649,9 @@ local function Ensure()
     UISpecialFrames[#UISpecialFrames + 1] = 'NexusGuidedSetupEscape'
     local g = Core()
     if g then g.onChange = function(receipt) U.OnChange(receipt) end end
+    -- The header and the paste box's frame, as the pooled parts (Take).
+    local metrics = Nexus.LayoutMetrics
+    if metrics and type(metrics.ApplySessionFace) == 'function' then metrics.ApplySessionFace(frame) end
     return frame
 end
 
@@ -1854,7 +1836,7 @@ local function Clip(t, x, w, from, to, s)
 end
 
 local function ScrollControl(label, tip, dir)
-    local b = Nexus.FontSupport.CreateFrame('Button', nil, frame)
+    local b = CreateFrame('Button', nil, frame)
     b:SetSize(SCROLL.bar, SCROLL.bar)
     local theme = Nexus.Theme
     if theme and theme.Exempt then theme.Exempt(b) else b._nexusThemeExempt = true end
@@ -1866,8 +1848,20 @@ local function ScrollControl(label, tip, dir)
     local hover = b:CreateTexture(nil, 'HIGHLIGHT'); hover:SetTexture(WHITE); hover:SetAllPoints(b)
     hover:SetVertexColor(1, 1, 1, 0.15)
     b.full = tip
-    b:SetScript('OnClick', function() U.ScrollBy(dir * math.max(SCROLL.step, (view.body and
-        (view.body.bottom - view.body.head) or SCROLL.step) - SCROLL.step)) end)
+    -- One page, less what it keeps in common with the page before. A region
+    -- is drawn only when it is wholly inside the view (ApplyScroll), so the
+    -- common part is as tall as the tallest region of this body: a row cut by
+    -- the bottom of one page is then whole on the next, never skipped (a long
+    -- Wishlist list has several page stops).
+    b:SetScript('OnClick', function()
+        local body = view.body
+        local span = body and (body.bottom - body.head) or SCROLL.step
+        local keep = SCROLL.step
+        for _, rec in ipairs(body and body.records or {}) do
+            if not rec.box and not rec.fill and rec.h and rec.h > keep and rec.h < span then keep = rec.h end
+        end
+        U.ScrollBy(dir * math.max(SCROLL.step, span - keep))
+    end)
     b:SetScript('OnEnter', Tooltip)
     b:SetScript('OnLeave', function() if GameTooltip then GameTooltip:Hide() end end)
     b:Hide()
@@ -1916,6 +1910,10 @@ local function ApplyScroll()
     if not f.scrollUp then
         f.scrollUp = ScrollControl('^', (Copy().buttons or {}).scrollUp or 'Scroll up', -1)
         f.scrollDown = ScrollControl('v', (Copy().buttons or {}).scrollDown or 'Scroll down', 1)
+        local metrics = Nexus.LayoutMetrics
+        if metrics and type(metrics.ApplySessionFace) == 'function' then
+            metrics.ApplySessionFace(f.scrollUp); metrics.ApplySessionFace(f.scrollDown)
+        end
         f.scrollTrack, f.scrollThumb = Tex('ARTWORK'), Tex('OVERLAY')
         Paint(f.scrollTrack, {0.3, 0.24, 0.18}); Paint(f.scrollThumb, GOLD, 0.8)
     end
@@ -2056,6 +2054,7 @@ local function RenderPass()
     local top = -(head + 8)
     local y = top
 
+    local pickedRoute = id ~= 'welcome' or s.path ~= nil
     local navBottom = top
     if not view.wide then
         -- Compact: step line, segmented rail and the collapsible checklist.
@@ -2063,7 +2062,8 @@ local function RenderPass()
             act = function() view.checklist = not view.checklist end}, nil, nil, 100)
         if metrics and metrics.FitButtonWidth then metrics.FitButtonWidth(f.checklist, 100, math.floor(CW / 2)) end
         f.checklist:SetPoint('TOPRIGHT', f, 'TOPLEFT', PAD + CW, y)
-        local stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. (labels[id] or id)
+        local stepLine = labels[id] or id
+        if pickedRoute then stepLine = Fmt(c.kicker, pos, total) .. ' - ' .. stepLine end
         local sh = Text(stepLine, PAD, y - 3, CW - f.checklist:GetWidth() - 10, 'body', MUTED)
         y = y - math.max(28, sh + 8)
         local segW = math.floor((CW - 3 * (#path - 1)) / #path)
@@ -2108,7 +2108,7 @@ local function RenderPass()
     else
         -- The desktop window has no compact step line: its position heads
         -- the card. The step's status is the outcome slot below its action.
-        if view.wide then
+        if view.wide and pickedRoute then
             local kicker = Fmt(c.kicker, pos, total) .. (id == 'auto' and (c.kickerOptional or '') or '')
             y = y - Text(kicker, PAD, y - 3, CW, 'body', GOLD) - GAP
         end
@@ -2116,7 +2116,13 @@ local function RenderPass()
         y = VIEW[id](g, s, ctx, c, y)
         if note then y = y - Text(note, PAD, y, CW, 'body', GOLD) - GAP end
         local kind, word = StepStatus(g, s, ctx, id)
-        y = Outcome(c, id, kind, word, y)
+        -- Nothing has happened yet on Welcome or the practice pick, and each
+        -- already says its one instruction above its choices; a look-around's
+        -- finish has no setup result to qualify. Their slot appears with a
+        -- result (WHAT HAPPENED), not with a second instruction before it.
+        local quiet = ((id == 'welcome' or id == 'manual') and (kind == 'not' or (kind == 'waiting' and not word)))
+            or (id == 'summary' and s.path == 'explore')
+        if not quiet then y = Outcome(c, id, kind, word, y) end
     end
 
     -- Footer: Back, the gate hint, Skip for now and Continue. While the paste
@@ -2145,6 +2151,8 @@ local function RenderPass()
             or ((st == 'stale' or st == 'changed' or st == 'other' or st == 'mismatch' or st == 'outdated' or st == 'partial') and gt.assignStale)
             or gt.assign
         elseif id == 'auto' then hint = ctx.auto == 'unknown' and gt.autoUnknown or gt.auto
+        -- Welcome and the practice pick say their instruction in the step.
+        elseif id == 'welcome' or id == 'manual' then hint = ''
         else hint = gt[id] or '' end
     end
     -- Footer across the window (Setup Alternative): on the Wishlist step the
@@ -2178,10 +2186,17 @@ local function RenderPass()
         local shown = ShownWishlist(s)
         y = y - Text(shown and Fmt(tw.selected, Name(shown.name)) or tw.selectedNone, EDGE, y, rowW, 'body', TEXT) - 6
     end
-    FooterButton(f.next, {label = id == 'summary' and b.finish or b.next, enabled = canNext, primary = true,
+    -- A finished look-around changed nothing, so its primary action is the
+    -- setup route and Close guide is one of the links under it.
+    local setup = SetupRoute(id, s, c)
+    local function Finish() note = nil; U.Close('finish') end
+    FooterButton(f.next, {label = setup and setup.title or id == 'summary' and b.finish or b.next,
+        enabled = canNext, primary = true,
         act = function()
+            if setup then return Restart(g, setup.id) end
+            if id == 'summary' then return Finish() end
             note = nil
-            if id == 'summary' then U.Close('finish') else g.Next() end
+            g.Next()
         end}, 60, rowW)
     f.next:SetWidth(rowW)
     f.next:SetPoint('TOPLEFT', f, 'TOPLEFT', EDGE, y)
@@ -2191,7 +2206,9 @@ local function RenderPass()
     if pos > 1 then
         links[#links + 1] = {f.back, FooterButton(f.back, {label = b.back, act = function() note = nil; g.Back() end}, 70, rowW)}
     else f.back:Hide() end
-    if g.SKIPPABLE[id] then
+    if setup then
+        links[#links + 1] = {f.skip, FooterButton(f.skip, {label = b.finish, act = Finish}, 60, rowW)}
+    elseif g.SKIPPABLE[id] then
         links[#links + 1] = {f.skip, FooterButton(f.skip, {label = b.skip, act = function() note = nil; g.Skip() end}, 60, rowW)}
     else f.skip:Hide() end
     links[#links + 1] = {f.later, FooterButton(f.later, {label = b.later, tip = ctx.kept == 'saved' and b.closeTip
@@ -2503,7 +2520,7 @@ function U.OpenHelp(page)
         -- one pass, and the coach shown inside that pass would be closed by
         -- the same key press.
         if not helpReturn then
-            helpReturn = Nexus.FontSupport.CreateFrame('Frame')
+            helpReturn = CreateFrame('Frame')
             helpReturn:SetScript('OnUpdate', function(self) self:Hide(); U.HelpEnded() end)
         end
         helpReturn:Show()
@@ -2587,6 +2604,22 @@ function U.Replay()
     if g then g.Replay() end
     view.lesson, view.checklist = nil, false
     ResetImport()
+    return U.Show()
+end
+-- The panel's Set up Nexus (ui/Panel.lua): the coach on a setup route. A
+-- place on the look-around route starts again at Welcome with the setup route
+-- chosen (what that route's own Finish offers), and a Welcome with no route
+-- yet has it chosen; a setup already under way resumes at its step. Continue
+-- is still the player's. It refuses over an Auto warning as U.Show does,
+-- before anything is reset, and leaves a place that is still loading alone.
+function U.ShowSetup()
+    local warning = Nexus.OverwriteWarning
+    if warning and type(warning.IsOpen) == 'function' and warning.IsOpen() then return false, 'warning-open' end
+    local g = Core()
+    if g and (type(g.Resume) ~= 'function' or g.Resume() ~= 'loading') then
+        local path = g.State().path
+        if path == 'explore' then Restart(g, 'new') elseif path == nil then g.SetPath('new') end
+    end
     return U.Show()
 end
 function U.Hide() if frame then frame.waiting, frame.waitingKind, frame.planAsk = nil, nil, nil; frame:Hide() end end

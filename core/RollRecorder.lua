@@ -337,7 +337,8 @@ function R.Reset()
     planCache.plan, planCache.ids, planCache.count = nil, nil, 0
     catalogCache.revision, catalogCache.version = nil, nil
     classCache = nil
-    for key in pairs(stats) do stats[key] = key == "lastError" and nil or 0 end
+    stats.lastError = nil
+    for key in pairs(stats) do stats[key] = 0 end
 end
 
 -- ctx: state (the policy input), action (its result), board, owned, locked,
@@ -533,16 +534,15 @@ end
 
 -- -------------------------------------------------------------------- report
 
-function R.Status()
-    local logs = Nexus.DiagnosticLogs
+-- `read` says the saved history was read; `records, info` is that one passive
+-- read (DiagnosticLogs.Peek): nothing is created or repaired by it.
+local function StatusOf(read, records, info)
     local out = {schema = R.SCHEMA, enabled = Active(), limits = R.LIMITS,
         recorded = stats.recorded, updated = stats.updated, late = stats.late,
         skipped = stats.skipped, failed = stats.failed, dropped = stats.dropped,
         truncated = stats.truncated, lastError = stats.lastError,
         session = session and session.tag or nil, run = session and session.run or nil}
-    -- Reading is passive: nothing is created or repaired here (DiagnosticLogs.Peek).
-    if logs and logs.Peek then
-        local records, info = logs.Peek(R.HISTORY)
+    if read then
         if records then
             out.retained, out.cap, out.evicted = #records, info.cap, info.dropped
         else
@@ -550,6 +550,12 @@ function R.Status()
         end
     end
     return out
+end
+
+function R.Status()
+    local logs = Nexus.DiagnosticLogs
+    if logs and logs.Peek then return StatusOf(true, logs.Peek(R.HISTORY)) end
+    return StatusOf(false)
 end
 
 local function Esc(value)
@@ -565,11 +571,13 @@ local COLUMNS = {"k", "s", "n", "run", "t", "lvl", "hz", "cls", "slot", "pol", "
 -- not recorded. Used by the Roll trace tab and by the prepared support report.
 function R.ExportLines()
     local logs = Nexus.DiagnosticLogs
+    local read = logs ~= nil and logs.Peek ~= nil
     local records, why = {}, nil
-    if logs and logs.Peek then records, why = logs.Peek(R.HISTORY) end
+    if read then records, why = logs.Peek(R.HISTORY) end
     local unreadable = records == nil
+    -- The header counts come from the same read as the record lines.
+    local status = StatusOf(read, records, why)
     records = records or {}
-    local status = R.Status()
     local out = {
         "NEXUS_ROLL_TRACE_" .. R.SCHEMA .. (unreadable and (" (record not read: " .. tostring(why) .. ")") or ""),
         "build=" .. Esc(BuildLabel()) .. "|retained=" .. #records .. "|cap=" .. tostring(status.cap)

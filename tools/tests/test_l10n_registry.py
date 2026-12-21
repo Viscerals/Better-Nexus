@@ -173,13 +173,16 @@ class RegistryParserTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in SLICE_BC_NEW_ROWS]
-        # The Orb Start/Stop line and Tome checkbox follow the 20 B/C keys.
+        # The Orb Start/Stop line and Tome checkbox follow the 20 B/C keys, and
+        # the 15 meanings of the auto-pick hover (RARITY_TOOLTIP_NEW_ROWS,
+        # 2026-11-27) follow those two, and the 43 of the auto-pick choice
+        # (RARITY_CHOICE_NEW_ROWS, 2026-11-28) follow those.
         tail = ["orb.status.run_until_goal", "readout.menu.auto_manage_tomes"]
-        self.assertEqual(list(declarations)[-22:-2], keys, "the 20 are the last declarations before these two keys, in order")
-        self.assertEqual(list(english)[-22:-2], keys, "the 20 are the last English entries before these two keys, in order")
-        self.assertEqual([row.get("key") for row in rows[-22:-2]], keys, "the 20 are the last context rows before these two keys, in order")
-        self.assertEqual((list(declarations)[-2:], list(english)[-2:], [row.get("key") for row in rows[-2:]]),
-                         (tail, tail, tail), "the Orb and Tome meanings are last in declarations, English and context")
+        self.assertEqual(list(declarations)[-225:-205], keys, "the 20 are the last declarations before these two keys, in order")
+        self.assertEqual(list(english)[-225:-205], keys, "the 20 are the last English entries before these two keys, in order")
+        self.assertEqual([row.get("key") for row in rows[-225:-205]], keys, "the 20 are the last context rows before these two keys, in order")
+        self.assertEqual((list(declarations)[-205:-203], list(english)[-205:-203], [row.get("key") for row in rows[-205:-203]]),
+                         (tail, tail, tail), "the Orb and Tome meanings follow in declarations, English and context")
         for key, kind, text, slots, limit in SLICE_BC_NEW_ROWS:
             with self.subTest(key=key):
                 if kind == "template":
@@ -220,6 +223,476 @@ class RegistryParserTests(unittest.TestCase):
                 self.assertNotIn("lines", row)
         self.assertEqual((len(declarations), len(english), len(rows)), (CURRENT_FULL_UI_KEYS,) * 3)
         self.assertLessEqual(CURRENT_FULL_UI_KEYS, RUNTIME_CAP)
+
+    def test_rarity_tooltip_meanings_are_the_last_declared_english_and_context_rows(self):
+        # 2026-11-27 (Russian auto-pick hover). The 15 meanings are the last
+        # 15 declarations, English entries and context rows before the 43 of
+        # the auto-pick choice (RARITY_CHOICE_NEW_ROWS, 2026-11-28), in
+        # RARITY_TOOLTIP_NEW_ROWS order. Each is declared with the oracle's
+        # kind, typed fields and limit; its English is exactly the English the
+        # hover showed before it had keys; its context row repeats the kind,
+        # the English, the typed placeholders in order (each with a meaning),
+        # the limit (absent for text and block) and a non-empty meaning, with
+        # no lines flag. A text is at most 256 bytes and a block at most 1024,
+        # neither with a '|' or a line break. The bounded limit is unchanged.
+        self.assertEqual(len(RARITY_TOOLTIP_NEW_ROWS), 15)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in RARITY_TOOLTIP_NEW_ROWS]
+        self.assertEqual((list(declarations)[-203:-188], list(english)[-203:-188],
+                          [row.get("key") for row in rows[-203:-188]]), (keys, keys, keys),
+                         "the 15 are the last before the 43 in declarations, English and context, in order")
+        for key, kind, text, slots, limit in RARITY_TOOLTIP_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit})
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 1024 if kind == "block" else 256)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                self.assertNotIn("lines", row)
+
+    def test_rarity_choice_meanings_are_the_last_declared_english_and_context_rows(self):
+        # 2026-11-28 (auto-pick choice in every language). The 43 meanings are
+        # the last 43 declarations, English entries and context rows before
+        # the 106 of REACHABLE_ENGLISH_NEW_ROWS (2026-11-30), in
+        # RARITY_CHOICE_NEW_ROWS order. Each is declared with the oracle's
+        # kind, typed fields and limit (every template with lines = true);
+        # its English is exactly the English its surface showed before it had
+        # a key, with the command of the two /nexus leveling lines as
+        # {command}; its context row repeats the kind, the English, the typed
+        # placeholders in order (each with a meaning), the limit (absent for
+        # text and block), the lines flag of a template and a non-empty
+        # meaning. A text is at most 256 bytes, a block and a lines template
+        # at most 1024, none with a '|' or a line break. The bounded limit is
+        # unchanged.
+        self.assertEqual(len(RARITY_CHOICE_NEW_ROWS), 43)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in RARITY_CHOICE_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 43)
+        self.assertEqual((list(declarations)[-188:-145], list(english)[-188:-145],
+                          [row.get("key") for row in rows[-188:-145]]), (keys, keys, keys),
+                         "the 43 are the last before the 106 in declarations, English and context, in order")
+        for key, kind, text, slots, limit in RARITY_CHOICE_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit,
+                        "lines": True})
+                    self.assertEqual(limit, 2048)
+                    for name, slot in slots:
+                        self.assertEqual(slot, "text")
+                        self.assertEqual(text.count("{" + name + "}"), 1)
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertIsNone(limit)
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:rarity_choice")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                    self.assertNotIn("lines", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                    self.assertIs(row.get("lines"), True)
+
+    def test_reachable_english_meanings_are_declared_english_and_context_rows_before_settings_and_orbs(self):
+        # 2026-11-30 (reachable English). The 106 meanings are the last 106
+        # declarations, English entries and context rows before the 3 Settings and 8 Orb meanings, starting with
+        # SETTINGS_SECTIONS_NEW_ROWS (2026-12-14), in
+        # REACHABLE_ENGLISH_NEW_ROWS order. Each is declared with the oracle's
+        # kind, typed fields ("text" or "count") and limit (every template
+        # with lines = true); its English is exactly the English its producer
+        # holds, with each variable part as a named slot; its context row
+        # repeats the kind, the English, the typed placeholders in order (each
+        # with a meaning), the limit (absent for text and block), the lines
+        # flag of a template and a non-empty meaning. A text is at most 256
+        # bytes, a block and a lines template at most 1024, none with a '|'
+        # or a line break. The bounded limit is unchanged.
+        self.assertEqual(len(REACHABLE_ENGLISH_NEW_ROWS), 106)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in REACHABLE_ENGLISH_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 106)
+        self.assertEqual((list(declarations)[-145:-39], list(english)[-145:-39],
+                          [row.get("key") for row in rows[-145:-39]]), (keys, keys, keys),
+                         "the 106 precede the last 18 in declarations, English and context, in order")
+        for key, kind, text, slots, limit in REACHABLE_ENGLISH_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit,
+                        "lines": True})
+                    self.assertEqual(limit, 2048)
+                    self.assertGreater(len(slots), 0)
+                    for name, slot in slots:
+                        self.assertIn(slot, ("text", "count"))
+                        self.assertEqual(text.count("{" + name + "}"), 1)
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertIsNone(limit)
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:reachable_english")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                    self.assertNotIn("lines", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                    self.assertIs(row.get("lines"), True)
+
+    def test_settings_section_meanings_precede_orbs_in_all_inputs(self):
+        # 2026-12-14 (Settings in four sections). The 3 meanings precede the last eight Orb rows, and are the
+        # 3 declarations, English entries and context rows, in
+        # SETTINGS_SECTIONS_NEW_ROWS order. Each is a plain text declaration;
+        # its English is exactly the accepted design's label; its context row
+        # repeats the kind and the English, has no placeholder and no limit
+        # and a non-empty meaning. The bounded limit is unchanged.
+        self.assertEqual(len(SETTINGS_SECTIONS_NEW_ROWS), 3)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in SETTINGS_SECTIONS_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 3)
+        self.assertEqual((list(declarations)[-39:-36], list(english)[-39:-36],
+                          [row.get("key") for row in rows[-39:-36]]), (keys, keys, keys),
+                         "the 3 precede Orbs in declarations, English and context, in order")
+        for key, kind, text, slots, limit in SETTINGS_SECTIONS_NEW_ROWS:
+            with self.subTest(key=key):
+                self.assertEqual((kind, slots, limit), ("text", (), None))
+                self.assertEqual(declarations.get(key), {"kind": "text"})
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("{", text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), "text")
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:settings_sections")
+                self.assertEqual(row.get("placeholders"), [])
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                self.assertNotIn("resultLimitBytes", row)
+                self.assertNotIn("lines", row)
+
+    def test_orb_start_needs_meanings_are_the_last_declared_english_and_context_rows(self):
+        # 2026-12-14 (Orb window Start needs). The 8 meanings are the LAST 8
+        # declarations, English entries and context rows, in
+        # ORB_START_NEEDS_NEW_ROWS order. None has a slot: each is declared
+        # with the oracle's kind alone; its English is exactly the oracle's;
+        # its context row repeats the kind and the English, has no
+        # placeholder, limit or lines flag, and a non-empty meaning. A text is
+        # at most 256 bytes and a block at most 1024, none with a '|', a brace
+        # or a line break. The bounded limit is unchanged.
+        self.assertEqual(len(ORB_START_NEEDS_NEW_ROWS), 8)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in ORB_START_NEEDS_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 8)
+        self.assertEqual((list(declarations)[-36:-28], list(english)[-36:-28],
+                          [row.get("key") for row in rows[-36:-28]]), (keys, keys, keys),
+                         "the 8 precede the 7 of COMMUNITY_ON_REQUEST_NEW_ROWS in declarations, English and context, in order")
+        for key, kind, text, slots, limit in ORB_START_NEEDS_NEW_ROWS:
+            with self.subTest(key=key):
+                self.assertIn(kind, ("text", "block"))
+                self.assertEqual(declarations.get(key), {"kind": kind})
+                self.assertEqual(slots, ())
+                self.assertIsNone(limit)
+                self.assertEqual(english.get(key), text)
+                for mark in ("|", "{", "\n"):
+                    self.assertNotIn(mark, text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:orb_start_needs")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                self.assertEqual(row.get("placeholders"), [])
+                self.assertNotIn("resultLimitBytes", row)
+                self.assertNotIn("lines", row)
+
+    def test_community_on_request_meanings_are_the_last_declared_english_and_context_rows(self):
+        # 2026-12-14 (Community Builds on request). The 7 meanings are the
+        # last 7 declarations, English entries and context rows before the 4
+        # of RECENT_LIBRARY_NEW_ROWS (2026-12-15), in
+        # COMMUNITY_ON_REQUEST_NEW_ROWS order. Each is declared with the
+        # oracle's kind, typed fields and limit (the template with
+        # lines = true); its English is exactly the reviewed English; its
+        # context row repeats the kind, the English, the typed placeholders
+        # in order (each with a meaning), the limit (absent for text and
+        # block), the lines flag of the template and a non-empty meaning. A
+        # text is at most 256 bytes, a block and a lines template at most
+        # 1024, none with a '|' or a line break. The bounded limit is
+        # unchanged.
+        self.assertEqual(len(COMMUNITY_ON_REQUEST_NEW_ROWS), 7)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in COMMUNITY_ON_REQUEST_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 7)
+        self.assertEqual((list(declarations)[-28:-21], list(english)[-28:-21],
+                          [row.get("key") for row in rows[-28:-21]]), (keys, keys, keys),
+                         "the 7 precede the 4 of RECENT_LIBRARY_NEW_ROWS in declarations, English and context, in order")
+        for key, kind, text, slots, limit in COMMUNITY_ON_REQUEST_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit,
+                        "lines": True})
+                    self.assertEqual(limit, 2048)
+                    self.assertGreater(len(slots), 0)
+                    for name, slot in slots:
+                        self.assertIn(slot, ("text", "count"))
+                        self.assertEqual(text.count("{" + name + "}"), 1)
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertIsNone(limit)
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:community_on_request")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                    self.assertNotIn("lines", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                    self.assertIs(row.get("lines"), True)
+
+    def test_recent_library_meanings_precede_the_reference_short_topics(self):
+        # 2026-12-15 (recent Library list). The 4 meanings are consecutive
+        # declarations, English entries and context rows, in
+        # RECENT_LIBRARY_NEW_ROWS order, before the 16 of
+        # REFERENCE_SHORT_NEW_ROWS, with the same checks as the 7 of
+        # Community Builds on request above. The bounded limit is unchanged.
+        self.assertEqual(len(RECENT_LIBRARY_NEW_ROWS), 4)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in RECENT_LIBRARY_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 4)
+        self.assertEqual((list(declarations)[-21:-17], list(english)[-21:-17],
+                          [row.get("key") for row in rows[-21:-17]]), (keys, keys, keys),
+                         "the 4 precede the 16 of REFERENCE_SHORT_NEW_ROWS in declarations, English and context, in order")
+        for key, kind, text, slots, limit in RECENT_LIBRARY_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit,
+                        "lines": True})
+                    self.assertEqual(limit, 2048)
+                    self.assertGreater(len(slots), 0)
+                    for name, slot in slots:
+                        self.assertIn(slot, ("text", "count"))
+                        self.assertEqual(text.count("{" + name + "}"), 1)
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertIsNone(limit)
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:recent_library")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                    self.assertNotIn("lines", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                    self.assertIs(row.get("lines"), True)
+
+
+    def test_reference_short_topic_meanings_precede_the_share_minimum_in_all_inputs(self):
+        # 2026-12-15 (Reference short topics). The 16 meanings are consecutive
+        # declarations, English entries and context rows, in
+        # REFERENCE_SHORT_NEW_ROWS order, before the 1 of
+        # SHARE_MINIMUM_NEW_ROWS, with the same checks as the 4 of the
+        # recent Library list above. The bounded limit is unchanged.
+        self.assertEqual(len(REFERENCE_SHORT_NEW_ROWS), 16)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        keys = [key for key, _, _, _, _ in REFERENCE_SHORT_NEW_ROWS]
+        self.assertEqual(len(set(keys)), 16)
+        self.assertEqual((list(declarations)[-17:-1], list(english)[-17:-1],
+                          [row.get("key") for row in rows[-17:-1]]), (keys, keys, keys),
+                         "the 16 are the last before the 1 of SHARE_MINIMUM_NEW_ROWS, in order")
+        for key, kind, text, slots, limit in REFERENCE_SHORT_NEW_ROWS:
+            with self.subTest(key=key):
+                if kind == "template":
+                    self.assertEqual(declarations.get(key), {
+                        "kind": "template", "fields": tuple(name for name, _ in slots),
+                        "slots": tuple(slot for _, slot in slots), "resultLimit": limit,
+                        "lines": True})
+                    self.assertEqual(limit, 2048)
+                    self.assertGreater(len(slots), 0)
+                    for name, slot in slots:
+                        self.assertIn(slot, ("text", "count"))
+                        self.assertEqual(text.count("{" + name + "}"), 1)
+                else:
+                    self.assertEqual(declarations.get(key), {"kind": kind})
+                    self.assertEqual(slots, ())
+                    self.assertIsNone(limit)
+                    self.assertNotIn("{", text)
+                self.assertEqual(english.get(key), text)
+                self.assertNotIn("|", text)
+                self.assertNotIn("\n", text)
+                self.assertLessEqual(len(text.encode("utf-8")), 256 if kind == "text" else 1024)
+                found = [row for row in rows if row.get("key") == key]
+                self.assertEqual(len(found), 1, "exactly one KEY_CONTEXT row for " + key)
+                row = found[0]
+                self.assertEqual(row.get("kind"), kind)
+                self.assertEqual(row.get("english"), text)
+                self.assertEqual(row.get("cohort"), "fullui:reference_short")
+                self.assertIs(type(row.get("meaning")), str)
+                self.assertNotEqual(row["meaning"].strip(), "")
+                placeholders = row.get("placeholders")
+                self.assertIs(type(placeholders), list)
+                self.assertEqual([(slot.get("name"), slot.get("type")) for slot in placeholders], list(slots))
+                for slot in placeholders:
+                    self.assertIs(type(slot.get("meaning")), str)
+                    self.assertNotEqual(slot["meaning"].strip(), "")
+                if limit is None:
+                    self.assertNotIn("resultLimitBytes", row)
+                    self.assertNotIn("lines", row)
+                else:
+                    self.assertEqual(row.get("resultLimitBytes"), limit)
+                    self.assertIs(row.get("lines"), True)
+
+    def test_share_minimum_meaning_is_the_last_declared_english_and_context_row(self):
+        # 2026-12-15 (Share minimum). The one refusal text of a Share below
+        # 31 ordinary Echo copies is the LAST declaration, English entry and
+        # context row: a plain text, exactly the reviewed English, with a
+        # non-empty meaning and no placeholder or limit.
+        self.assertEqual(len(SHARE_MINIMUM_NEW_ROWS), 1)
+        declarations = self.parse(self.source)
+        english = self.catalog.parse_english((ROOT / INPUTS[0]).read_bytes())
+        context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
+        rows = [row for row in context["keys"] if type(row) is dict]
+        (key, kind, text, slots, limit), = SHARE_MINIMUM_NEW_ROWS
+        self.assertEqual((list(declarations)[-1], list(english)[-1], rows[-1].get("key")), (key, key, key))
+        self.assertEqual((kind, slots, limit), ("text", (), None))
+        self.assertEqual(declarations.get(key), {"kind": "text"})
+        self.assertEqual(english.get(key), text)
+        self.assertLessEqual(len(text.encode("utf-8")), 256)
+        for forbidden in ("|", chr(10), "{"):
+            self.assertNotIn(forbidden, text)
+        row = rows[-1]
+        self.assertEqual((row.get("kind"), row.get("english"), row.get("cohort"), row.get("placeholders")),
+                         ("text", text, "fullui:share_minimum", []))
+        self.assertIs(type(row.get("meaning")), str)
+        self.assertNotEqual(row["meaning"].strip(), "")
+        self.assertNotIn("resultLimitBytes", row)
+        self.assertNotIn("lines", row)
 
     def test_actual_marker_lines_are_the_s1_contract(self):
         lines = self.source.replace(b"\r\n", b"\n").split(b"\n")
@@ -850,9 +1323,29 @@ class DiagnosticTests(unittest.TestCase):
 
     def test_d2_real_retired_tome_key_is_checked(self):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
-        self.assertEqual(context["retiredKeys"]["keys"], ["readout.menu.tomes"])
+        # 2026-12-02: the two meanings of the retired "I already have a Saved
+        # Build" Welcome row join the retired Tome info row.
+        # 2026-12-05: the guided setup's "More Wishlists" note joins them.
+        # 2026-12-14: the 4 meanings only the paged Settings window showed join them.
+        # 2026-12-14: the eight labels of the Reference window's removed pager,
+        # window row and FAQ action join them.
+        # 2026-12-15: three more Reference meanings join them: the scroll
+        # hint and the two lines of the Questions summary.
+        retired = ["guide.body.welcome_paths_existing_desc", "guide.body.wishlist_more",
+                   "guide.title.welcome_paths_existing_title", "help.body.topic_faq_1",
+                   "help.body.topic_faq_2", "help.button.assign_wishlist", "help.button.next",
+                   "help.button.previous", "help.button.setup_checklist", "help.button.start_page",
+                   "help.button.topic_faq", "help.button.wishlist_editor", "help.heading.open_window",
+                   "help.label.reference_note", "readout.menu.tomes",
+                   "release_note.body.close_keeps_run", "release_note.body.start_once_approves",
+                   "release_note.body.target_change_pauses", "release_note.body.targets_protected",
+                   "release_note.body.unproven_completion_paused",
+                   "release_note.heading.optional_orb_refinement", "settings.button.next",
+                   "settings.button.previous", "settings.label.long_setting",
+                   "settings.note.hover_explanation"]
+        self.assertEqual(context["retiredKeys"]["keys"], retired)
         receipt = self.diagnose(*self.inputs)
-        self.assertEqual(receipt["retiredKeys"], ["readout.menu.tomes"])
+        self.assertEqual(receipt["retiredKeys"], retired)
         self.assertTrue(receipt["valid"])
         self.assertEqual(receipt["problemCounts"]["obsolete"], 0)
         self.assertEqual(self.catalog.DIAGNOSTIC_CODES, EXPECTED_DIAGNOSTIC_CODES)

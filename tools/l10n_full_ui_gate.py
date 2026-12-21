@@ -24,12 +24,18 @@ followed. A supplied composition receipt is checked against the current bytes an
 shapes only; its claimed prior version and lineage stay NOT_VERIFIED (see check_receipt).
 Each optional product must ship a complete pack: every active key holds a valid entry of its
 kind. Entries are classified separately (CATEGORIES). English fallback never counts: missing,
-invalid, unknown, orphan, obsolete and english_placeholder (byte-identical to English without a
-matching legitimately_identical entryReview declaration) fail. draft (valid and different from
-English; no entry review declared) and the two declared categories are reported, not failed. An
-entryReview declaration counts only after the existing complete record contract of
-tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a documented claim
-and grants no review, rights or native acceptance.
+invalid, unknown, orphan, obsolete, blank and english_placeholder fail. english_placeholder is
+the English text itself without a matching legitimately_identical entryReview declaration, or a
+text that differs from its English only in what _shown sets aside (Unicode format characters
+are dropped; each run of whitespace counts as one space, and none at either end). No
+declaration covers the second case: an entry meant to equal its English must hold the English
+bytes and be declared. blank is any other valid entry of which _shown leaves nothing. draft
+(valid and not English by that comparison; no entry review declared) and the two declared
+categories are reported, not failed. Letter case is not folded and no wording is judged: a
+complete pack is not a reviewed translation, and the summary says so on the line of each
+complete pack. An entryReview declaration counts only after the existing complete record
+contract of tools/l10n_catalog.py _check_declarations accepts it (_entry_reviews); it is a
+documented claim and grants no review, rights or native acceptance.
 
 Runtime cross-check (runtime_check). The same files are loaded by the real Nexus.toc boot of
 the offline harness (tests/prototype/format5_support.lua) under LuaJIT, once per optional
@@ -40,7 +46,8 @@ of real receivers (RECEIVER_PROBES, each naming the production function or prope
 driven; each must show the predicted candidate, and the exact English when its entry is removed or
 invalid. One of them reads a whole Help page and must hold a lines = true template's rendering as a
 contiguous segment. A probe that shows English while a valid candidate exists is
-receiver-not-localized; one that shows another key's text is receiver-wrong-key. This proves those
+receiver-not-localized; one that shows another key's text is receiver-wrong-key; one that prints
+no row in a run is receiver-not-run. This proves those
 receivers only: it is not general reachability of every key or family, and a raw key in a comment,
 list or unused value is not a receiver. The report keeps catalog validity, every-key seam checks
 and the listed display receivers apart (coverage).
@@ -62,7 +69,8 @@ at 64 keys and know only text/format, so this module adds its own checks instead
 reserved file. A later change of those private helpers is a compatibility dependency of this gate.
 """
 from __future__ import annotations
-import argparse, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, time, types, zipfile
+import argparse, hashlib, io, json, pathlib, re, shutil, subprocess, sys, tempfile, time, types
+import unicodedata, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 GATE_SCHEMA = 'nexus.l10n.full_ui_gate'
@@ -99,8 +107,9 @@ ENGLISH_ID = 'enUS'
 UNAVAILABLE = 'This status cannot be shown right now.'
 
 CATEGORIES = ('draft', 'declared_translated', 'legitimately_identical', 'english_placeholder',
-              'missing', 'invalid', 'unknown', 'orphan', 'obsolete')
-FAILING = frozenset(('english_placeholder', 'missing', 'invalid', 'unknown', 'orphan', 'obsolete'))
+              'blank', 'missing', 'invalid', 'unknown', 'orphan', 'obsolete')
+FAILING = frozenset(('english_placeholder', 'blank', 'missing', 'invalid', 'unknown', 'orphan',
+                     'obsolete'))
 
 # Real receivers driven by the runtime cross-check. `slots` gives the value each placeholder
 # must show: a literal, or {'key': k} for the text another key resolves to in the same run.
@@ -132,7 +141,8 @@ RECEIVER_PROBES = (
     {'id': 'usertext.glossary', 'key': 'usertext.body.glossary',
      'receiver': 'core/UserText.lua T.GLOSSARY (display-time field)',
      'code': 'return Nexus.UserText.GLOSSARY'},
-    # A lines = true template: the Reference window's Troubleshooting page, opened by H.Show and
+    # A lines = true template: the Reference window's Troubleshooting page, opened by H.Show, its
+    # manual shown in place by Show details (frame.details; a topic opens as its short article), and
     # read back from the FontStrings refresh() filled; then hidden again. The page is stored in
     # Help's part pool (frame.parts, part 1 being frame.body; each later part anchored TOPLEFT to
     # the BOTTOMLEFT of the one before; split only at line breaks, the boundary line feed not
@@ -141,10 +151,11 @@ RECEIVER_PROBES = (
     # receiver-error), joins their GetText with the boundary line feed, and decodes the client's
     # literal '||' (Help writes every '|' of a page that way) as the '|' the client shows.
     {'id': 'help.page_troubleshooting_body', 'key': 'help.body.troubleshooting_commands_2',
-     'receiver': 'ui/Help.lua H.Show("troubleshooting") -> every shown NexusHelpWindow.parts '
+     'receiver': 'ui/Help.lua H.Show("troubleshooting"), Show details -> every shown NexusHelpWindow.parts '
                  'FontString:GetText(), in order, the client escape || shown as |',
      'match': 'segment',
      'code': "local frame = Nexus.Help.Show('troubleshooting')\n"
+             "if not frame.detailsOpen then frame.details:GetScript('OnClick')(frame.details) end\n"
              "local pool = frame.parts or {frame.body}\n"
              "local out, hidden = {}, nil\n"
              "for i, fs in ipairs(pool) do\n"
@@ -291,6 +302,13 @@ def entry_problem(declaration, text):
     if kind in ('format', 'template') and entry_valid(declaration, text) is False:
         return 'template-grammar'
     return None
+
+
+def _shown(text: str) -> str:
+    """text without Unicode format characters (category Cf: zero width space, soft hyphen, byte
+    order mark and the like) and with each run of whitespace as one space, none at either end.
+    It only compares a pack entry with its English; what a font draws is not known here."""
+    return ' '.join(''.join(char for char in text if unicodedata.category(char) != 'Cf').split())
 
 
 # ---------------------------------------------------------------------------------------------
@@ -709,6 +727,12 @@ def classify_pack(product, pack, release_row, declarations, active, retired, rev
             review = None
         if identical:
             categories['legitimately_identical' if review else 'english_placeholder'].append(key)
+            continue
+        shown = _shown(text)
+        if shown == _shown(active[key]):
+            categories['english_placeholder'].append(key)
+        elif not shown:
+            categories['blank'].append(key)
         else:
             categories['declared_translated' if review else 'draft'].append(key)
     for key in entries:
@@ -1096,6 +1120,14 @@ def runtime_check(root, model, paths=None, probes=RECEIVER_PROBES, luajit=None, 
                 problems.append(_problem('runtime-explicit-mismatch', rid, key, detail=repr(got)))
         for row in rows.get(('P', rid), []):
             problems.append(_problem('runtime-resolve-not-pure', rid, row[0]))
+        # Every probe answers once in every run. A run that printed no row for a probe observed
+        # no receiver, which is a failure and not a pass with nothing to compare.
+        answers = [row[0] for row in rows.get(('X', rid), [])]
+        for probe in probes:
+            if answers.count(probe['id']) != 1:
+                problems.append(_problem('receiver-not-run', rid, probe['key'],
+                                         detail='probe %s printed %d rows, expected 1'
+                                         % (probe['id'], answers.count(probe['id']))))
         texts = None    # _shown_texts of this run, built when a whole-text probe first needs it
         for probe_id, status, shown in rows.get(('X', rid), []):
             probe = next(probe for probe in probes if probe['id'] == probe_id)
@@ -1333,8 +1365,9 @@ def summary_lines(report, limit=12):
         catalog.get('lines')))
     for product in report.get('products', []):
         counts = ', '.join('%s %d' % (name, count) for name, count in product['counts'].items())
-        lines.append('pack %s: %s; %s' % (product['productId'],
-                                          'complete' if product['complete'] else 'INCOMPLETE', counts))
+        lines.append('pack %s: %s; %s' % (
+            product['productId'], 'complete (no entry in a failing category; no wording reviewed)'
+            if product['complete'] else 'INCOMPLETE', counts))
     runtime = report.get('runtime', {})
     probes = runtime.get('probes', [])
     lines.append('runtime: %s; %d runs; receiver probes %d PASS of %d (%s)' % (

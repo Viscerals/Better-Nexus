@@ -154,7 +154,7 @@ parsed numbers and enumerated codes, never a sender, a name or a payload.
 * Class Q (qualifying, opcode 1220 only): exact prefix, the whisper channel, a sender equal to
   the player's own exact name (a known identity; no cross-realm or short-name alias), a tab and a
   non-empty body, no segmentation, exactly three fields, canonical integers of at most six
-  digits. The whisper/self-name convention follows EbonAPI 2.1.1's strict bridge,
+  digits. The whisper/self-name convention comes from inspection of the bridge source,
   a distinct source reference from the v37 client cache/request facts. This is a
   source-backed expectation, not proof of the real server's sender or channel.
 * Class A: admitted (sender and channel pass) but not qualifying, or an opcode that is followed
@@ -227,14 +227,16 @@ again. A loading event is only a reason to start over: it is never readiness.
 
 ### How the Orb window states an unresolved record (M7, display only)
 
-* A restored receipt reads in layers: what it blocks, what the player can do now (by the actual
-  Continue state), then the runtime's reason, unshortened. M7 applies the same layers to a
+* A restored receipt reads in layers: what it can hold, what the player can do now (a new run
+  with Start where one can keep the record as history, otherwise the details), then the runtime's
+  reason, unshortened. M7 applies the same layers to a
   restored receipt the runtime keeps PAUSED (for example the loadout hold), under its own label
   "Paused - a result restored after a reload is unresolved…". It stays PAUSED: no state, history,
   gate, settlement, Continue, limit, authorization or spend rule changes. A run paused in this
   session keeps "Paused" with its reason.
-* Where Continue is offered (eligible, checking or ready), the headline says the result blocks
-  "until it settles or you continue past it"; otherwise it keeps "until it settles".
+* Where the record is eligible (or its check is running or ready), the headline says changes can
+  wait on the result "until it settles or a new run started with Start keeps it as history";
+  otherwise it keeps "until it settles".
 * A receipt saved by an older version without its approved maximum keeps the configured fallback
   as its gate, but the Orb windows say "maximum not recorded" instead of naming a number
   (display-only `limitUnrecorded`).

@@ -103,9 +103,11 @@ local function Boot()
 end
 local function Until(limit,fn) for _=1,limit do if fn() then return true end;H.Advance(.05,.05) end;return fn() end
 local function UseEchoes()
- H.granted={['Synthetic linked Echo 1']={{spellId=300001,quality=2}}}
+ -- 31 owned copies of one Echo: the smallest loadout that can be shared.
+ local owned={};for i=1,31 do owned[i]={spellId=300001,quality=2} end
+ H.granted={['Synthetic linked Echo 1']=owned}
  H.locked={}
- H.perks.serverBuildSlots={[1]={name=SLOT_NAME,verified=true,echoes={{spellId=300001,quality=2,stacks=1,locked=false}}}}
+ H.perks.serverBuildSlots={[1]={name=SLOT_NAME,verified=true,echoes={{spellId=300001,quality=2,stacks=31,locked=false}}}}
  H.perks.serverActiveSlot=1
  H.Notify();A.Poll()
 end

@@ -3,7 +3,8 @@
 -- every key literal a Lua source passes to Text/Format (directly or through
 -- a per-file T/TF helper) is a reviewed key of the matching kind; and every
 -- reviewed key appears as a literal in some runtime source, so no key is an
--- orphan without a consumer. A typo would otherwise show the safe
+-- orphan without a consumer (apart from the few named below as awaiting
+-- retirement). A typo would otherwise show the safe
 -- "This status cannot be shown right now." text. Static source reading plus
 -- the real seam; synthetic offline evidence, native NOT_RUN.
 local H=dofile('tests/prototype/harness.lua');H.Boot()
@@ -81,7 +82,35 @@ for key in pairs(DERIVED_PENDING) do
  check(derived[key]~=nil and not L.Has(key),'a pending derived key is still derived and still unreviewed (remove it here once adopted): '..key)
 end
 check(#undeclaredDerived==0,'every path-derived key is a reviewed key: '..table.concat(undeclaredDerived,', '))
+-- Keys awaiting retirement: a design decision of the private A + B preview
+-- removed the one control that showed each, and no other control has its
+-- meaning. Retiring a key is release-catalog work (keyContext.retiredKeys
+-- with the declarations, English and the six packs), left to the adoption of
+-- that design; until then each is named here with its reason. A listed key
+-- must still be declared and still have no consumer: remove it here once it
+-- is retired or shown again.
+local AWAITING_RETIREMENT={
+ -- Design C (the Wishlist editor's list replaces its dropdown): the
+ -- dropdown's own rarity row, a second entry to the Options row. Its state
+ -- words stay on Plan's destination row (panel.value.wishlist_rarity_mode).
+ ['editor.menu.rarity_mode_state']=true,
+ -- Design A (the first-start popup offers Set up Nexus and Close, and lists
+ -- no other window): the popup's six entry labels. Each window keeps its own
+ -- label where it is still offered, on the panel's menus.
+ ['setup.button.set_up_current_build']=true,
+ ['setup.button.import_create_wishlist']=true,
+ ['setup.button.browse_community_builds']=true,
+ ['setup.button.open_leaderboard']=true,
+ ['setup.button.orbs_lost_memories']=true,
+ ['setup.button.help_guided_setup']=true,
+}
+for key in pairs(AWAITING_RETIREMENT) do
+ check(L.Has(key) and not used[key] and not derived[key],
+  'a key awaiting retirement is still declared and still shown nowhere (remove it here once retired or shown again): '..key)
+end
 local orphans={}
-for _,key in ipairs(L.Keys()) do if not used[key] and not derived[key] then orphans[#orphans+1]=key end end
+for _,key in ipairs(L.Keys()) do
+ if not used[key] and not derived[key] and not AWAITING_RETIREMENT[key] then orphans[#orphans+1]=key end
+end
 check(#orphans==0,'every reviewed key has a runtime consumer literal; orphans: '..table.concat(orphans,', '))
 print(('PASS l10n_catalog_consumers keys=%d lookups=%d derived=%d checks=%d (static source + real seam; native NOT_RUN)'):format(#L.Keys(),#static+#formatted,derivedCount,checks))

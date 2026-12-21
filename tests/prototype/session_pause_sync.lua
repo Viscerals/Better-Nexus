@@ -104,4 +104,30 @@ do
  assert(H.Sends(n)==0,'the packet queued before a quick pause is not sent, sends='..H.Sends(n))
 end
 
+-- S5. New priority work must not inherit the epoch of queued pre-pause work.
+do
+ Boot()
+ local now, sent, dropped = 100, {}, {}
+ local transport = Nexus.SyncInternals.Transport.New({
+  maxBulk=16,maxControl=16,responseHeadroom=1,chatLimit=255,sendInterval=1,
+  throttlePause=1,throttleSlowTime=1,now=function() return now end,
+  escapedLen=function(s) return #s end,log=function() end,stats={},
+  resolveChannel=function() return 1 end,channelLabel=function() return 'test' end,
+  sendChat=function(payload) sent[#sent+1]=payload; return true end,
+  addMessageFilter=function() end,
+  observe=function(kind,_,metadata)
+   if kind=='send_dropped' then dropped[#dropped+1]=metadata.queueClass end
+  end,
+ })
+ assert(transport.EnqueueControl('old',{queueClass='control'}))
+ Nexus.SessionPause.Pause(); Nexus.SessionPause.Resume()
+ assert(transport.EnqueueControl('capability',{queueClass='control'}))
+ assert(transport.EnqueueControl('request',{queueClass='request',requester='Peer',requestId='r'}))
+ assert(transport.EnqueueControl('share',{queueClass='share'}))
+ for _=1,6 do now=now+1; transport.Pump(1) end
+ assert(table.concat(sent,',')=='share,request,capability',
+  'fresh priority work sends in order after resume: '..table.concat(sent,','))
+ assert(#dropped==1 and dropped[1]=='control','only the old packet is dropped')
+end
+
 print('PASS session pause keeps Sync and sharing quiet')

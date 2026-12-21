@@ -61,7 +61,8 @@ local function NormalizeFilters(filters)
         scope=filters.scope == "mine" and "mine" or "all",
         sortMode=mode,
         currentClassOnly=filters.currentClassOnly ~= false,
-        qualifiedOnly=filters.qualifiedOnly ~= false,
+        qualifiedOnly=filters.qualifiedOnly == true,
+        recentOnly=filters.recentOnly == true,
         page=page,pageSize=20,
     }
 end
@@ -71,6 +72,7 @@ local function FilterKey(filters)
         Part(filters.search), Part(filters.classFilter),
         Part(filters.scope), Part(filters.sortMode),
         Part(filters.currentClassOnly), Part(filters.qualifiedOnly),
+        Part(filters.recentOnly),
         Part(filters.page), Part(filters.pageSize),
     }, "|")
 end
@@ -402,12 +404,8 @@ function Projection.New(options)
             hasLoadout=hasLoadout, needsLoadout=not hasLoadout,
             missing=missing,totalSlots=totalSlots,
             mine=mine,admin=admin,loadoutLocked=loadoutLocked,
-            hasLink=hasLink,showLink=hasLink or ownThis,
+            hasLink=hasLink,
             canSaveLink=ownThis,
-            showEdit=mine,
-            showDelete=(mine and savedKind ~= "saved")
-                or (not mine and admin),
-            deleteText=admin and not mine and "Remove" or "Stop Sharing",
             editState=editState,
             -- Copy into Editor is draft-only. A Saved Build mirror offers no
             -- Copy; its Share is a separate action behind a confirmation.

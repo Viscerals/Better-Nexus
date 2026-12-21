@@ -75,14 +75,13 @@ do
   end
   NexusWishlistRoleCancel:Click()
  end
- -- The On-Screen Wishlist settings popup, opened by its real button.
+ -- The On-Screen Wishlist settings popup, opened by its real row of the
+ -- editor's Options menu.
  Nexus.WishlistEditor.Show()
- local displayBtn
- for _,b in ipairs(H.frames) do if b.kind=='Button' and b:GetText()=='Display Settings' then displayBtn=b end end
- assert(displayBtn,'the Display Settings button exists')
+ local Options=dofile('tests/prototype/editor_options_support.lua')
  for _,m in ipairs({G.MODELS.default,G.MODELS.px16}) do
   G.UseFont(m)
-  displayBtn:Click()
+  Options.Choose('Display Settings')
   local p=assert(NexusDisplayPopup)
   check(p:IsShown(),'the settings popup opens')
   local texts,check_,slider={},nil,nil
@@ -161,6 +160,9 @@ do
   local startRow,status,notice=G.Rect(f.start,f),G.Rect(f.status,f),G.Rect(f.notice,f)
   local help=G.Rect(f.help,f)
   local order={startRow,status,notice,help}
+  -- The "Start:" line, when it speaks, is a row of its own between the
+  -- Start row and the status box (it is as tall as its text, up to two rows).
+  if (f.startWhy:GetText() or '')~='' then table.insert(order,2,G.Rect(f.startWhy,f)) end
   local bad
   for i=2,#order do
    local gap=order[i][2]-order[i-1][4]

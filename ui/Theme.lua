@@ -537,7 +537,7 @@ function T.StyleWindow(window, alpha)
     -- the window gives each style a solid floor behind its text while the
     -- window still draws its own backdrop, texture, shade and border on top
     -- (the same identity). Native effective opacity is not established here.
-    local base = Nexus.FontSupport.CreateFrame("Frame", nil, window)
+    local base = CreateFrame("Frame", nil, window)
     local fill = base:CreateTexture(nil, "BACKGROUND")
     stats.textures = stats.textures + 1
     fill:SetTexture(WHITE)
@@ -596,7 +596,7 @@ function T.EnsureTooltipBase()
     if not (tip and tip.HookScript and type(hooksecurefunc) == "function"
         and type(CreateFrame) == "function") then return false end
     tooltipHooked = true
-    local base = Nexus.FontSupport.CreateFrame("Frame", nil, tip)
+    local base = CreateFrame("Frame", nil, tip)
     base:SetPoint("TOPLEFT", tip, "TOPLEFT", 3, -3)
     base:SetPoint("BOTTOMRIGHT", tip, "BOTTOMRIGHT", -3, 3)
     local fill = base:CreateTexture(nil, "BACKGROUND")
@@ -644,30 +644,66 @@ end
 local MENU_INSET = 5
 local menuHooked = false
 
+-- A submenu that does not fit to the right opens to the left of its row
+-- (UIDropDownMenu.lua), and a wide one (the Automation settings sentences)
+-- then ran past the screen's left edge with the start of every row cut off.
+-- While a list shows a Nexus menu it is kept on screen; it gets its earlier
+-- answer back when it stops showing one, so every other menu is as before.
+local menuClamps = setmetatable({}, {__mode = "k"})
+local function ClampMenuList(list, on)
+    if type(list.SetClampedToScreen) ~= "function" then return end
+    if on then
+        if menuClamps[list] == nil then
+            local ok, was = pcall(list.IsClampedToScreen, list)
+            menuClamps[list] = ok and T.ClientBool(was) == true or false
+            pcall(list.SetClampedToScreen, list, true)
+        end
+    elseif menuClamps[list] ~= nil then
+        pcall(list.SetClampedToScreen, list, menuClamps[list])
+        menuClamps[list] = nil
+    end
+end
+
 local function SyncMenuList(list)
     local fill = list and menuFills[list]
     if not fill then return false end
     local open = _G.UIDROPDOWNMENU_OPEN_MENU
+    local metrics = Nexus.LayoutMetrics
+    local face = type(metrics) == "table" and type(metrics.SyncMenuFace) == "function" and metrics.SyncMenuFace or nil
     if not (open ~= nil and menuOwners[open] and list:IsShown()) then
-        if Nexus.FontSupport then Nexus.FontSupport.ApplyShared(list, false) end
         fill:Hide()
         menuLists[list] = nil
+        ClampMenuList(list, false)
+        -- Its rows get the client's font objects back (LayoutMetrics.SyncMenuFace).
+        if face then pcall(face, list, false) end
         return false
     end
     if not active then Active() end
-    if Nexus.FontSupport then Nexus.FontSupport.ApplyShared(list, true) end
     local c = active.style.baseColor or active.style.windowColor
     pcall(fill.SetVertexColor, fill, c[1], c[2], c[3], 1)
     fill:Show()
     menuLists[list] = open
+    ClampMenuList(list, true)
+    -- Rows whose label needs the bundled face take it while this list shows
+    -- the Nexus menu (a Russian session; the Russian language row anywhere).
+    if face then pcall(face, list, true) end
     return true
 end
 
+-- Whether this shared list shows a Nexus menu now (read only).
+function T.ShowsNexusMenu(list)
+    return list ~= nil and menuLists[list] ~= nil
+end
+
 local function HideMenuFill(list)
-    if Nexus.FontSupport then Nexus.FontSupport.ApplyShared(list, false) end
     local fill = menuFills[list]
     if fill then fill:Hide() end
     menuLists[list] = nil
+    ClampMenuList(list, false)
+    local metrics = Nexus.LayoutMetrics
+    if type(metrics) == "table" and type(metrics.SyncMenuFace) == "function" then
+        pcall(metrics.SyncMenuFace, list, false)
+    end
 end
 
 -- Made once per shared list, the first time a Nexus menu shows in it.
@@ -1089,7 +1125,7 @@ end
 function T.ShowMenu(anchor)
     if type(EasyMenu) ~= "function" then return false end
     if type(CloseDropDownMenus) == "function" then CloseDropDownMenus() end
-    T._menu = T._menu or Nexus.FontSupport.CreateFrame("Frame", "NexusAppearanceMenu", UIParent, "UIDropDownMenuTemplate")
+    T._menu = T._menu or CreateFrame("Frame", "NexusAppearanceMenu", UIParent, "UIDropDownMenuTemplate")
     return T.OpenMenu(T.MenuItems(CloseDropDownMenus), T._menu, anchor or "cursor", 0, 0)
 end
 

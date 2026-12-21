@@ -257,7 +257,7 @@ if C.setup(all.filterScope=='all' and all.savedImportError and not all.savedImpo
 C.expect(FaultBits(Nexus.GetDiagnosticPageText('state'),true,false),
  'All report retains independent import fault despite another reason')
 end
-local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
 local projectionMessage='Synthetic diagnostic projection setter fault'
 label.SetText=function()error(projectionMessage,0)end
 local refreshed,refreshError=pcall(CB.Refresh)
@@ -496,7 +496,7 @@ C.scenario('real Library view failure survives hidden viewer and recovers',funct
   'dirty Library without retained error is explicitly not an owned view fault')
  CB.Show()
  if not C.setup(Settled(H,CB)~=nil,'dirty Library publishes successfully before injected host failure')then return end
- local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+ local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
  local message='Synthetic retained Library diagnostic view fault'
  label.SetText=function()error(message,0)end
  local before=CB.VirtualStats();local ok,err=pcall(CB.Refresh)
@@ -736,7 +736,7 @@ do
  R.scenario('Community keeps its independent retained fault through the same notifications',function()
   local H=Boot();local CB=Nexus.CommunityBuilds;CB.Show()
   if not R.setup(Settled(H,CB)~=nil,'real Community publication and import settle')then return end
-  local label=NexusCommunityBuildsFrame._classDropBtn;local setter=label.SetText
+  local label=NexusCommunityBuildsFrame._sortToggle;local setter=label.SetText
   local message='Synthetic Community retained diagnostic control'
   label.SetText=function()error(message,0)end
   local failures=CB.VirtualStats().dataFailures;local ok,err=pcall(CB.Refresh)
@@ -804,3 +804,34 @@ end
 end
 
 print('PASS diagnostic snapshot/paging/export checks='..checks..'; export turns='..turns..'; bytes='..#result)
+
+-- Published search state must not jump ahead of a queued request.
+do
+ local F=dofile('tests/prototype/format5_support.lua')
+ local H=F.Boot(F.Database())
+ local library=Nexus.CommunityBuilds
+ library.Show()
+ local function settled()
+  local d
+  for _=1,2000 do
+   d=library.DiagnosticSnapshot()
+   if d.publishedPage>0 and d.projectionCurrent then return d end
+   H.Advance(.05,.05)
+  end
+  error('The library never published its current page')
+ end
+ assert(settled().searchActive==false,'the original page is unfiltered')
+ NexusBuildsSearch:SetText('Diagnostic consistency probe')
+ local pending=library.DiagnosticSnapshot()
+ assert(pending.publishedPage>0 and not pending.projectionCurrent and pending.filterSearchActive)
+ assert(not pending.searchActive,'the displayed page does not show the pending search')
+ NexusBuildsSearch:SetText('   ')
+ local blank=settled()
+ assert(not blank.searchActive and not blank.filterSearchActive,'whitespace does not activate a search')
+ assert(blank.filterCurrentClassOnly,'the class filter is restricted by default')
+ local unitClass=UnitClass
+ UnitClass=function() return nil,nil end
+ local unavailable=library.DiagnosticSnapshot()
+ UnitClass=unitClass
+ assert(unavailable.filterClass=='UNAVAILABLE','an unavailable class is not All')
+end

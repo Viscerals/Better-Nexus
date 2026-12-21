@@ -69,12 +69,14 @@ local function Starred(card,tag)
 end
 -- The compact offer heading with Auto OFF: "Your offers", the destination in
 -- the cell at the row's right end (`slot` words, after a dot while charges
--- stand before it) and the Auto state on the header's Auto control.
+-- stand before it) and the Auto state in the header's Auto row (the A + B
+-- prototype: plain words; the control beside them names its click).
 local function ChoiceHeading(destination)
- local head,cell,auto=NexusPanel._rollStatus,NexusPanel._offerSlot,NexusPanel._autoBtn
+ local head,cell,auto=NexusPanel._rollStatus,NexusPanel._offerSlot,NexusPanel._contextAutoState
  return Visible(head:GetText())==(Nexus.Localization.Text('panel.heading.your_offers'))
   and cell~=nil and cell:IsShown() and Visible(cell:GetText())==destination
-  and auto~=nil and auto:IsShown() and Visible(auto:GetText())==(Nexus.Localization.Text('panel.button.auto_off'))
+  and auto~=nil and auto:IsShown() and Visible(auto:GetText())==(Nexus.Localization.Text('panel.label.auto_state_off'))
+  and NexusPanel._autoBtn:IsShown() and NexusPanel._autoBtn:GetText()==(Nexus.Localization.Text('orb.button.start'))
 end
 
 C.scenario('P1 Readout reads a card from its CardLine only; unknown is never blank',function()
@@ -510,7 +512,7 @@ C.scenario('P7 at 125% text the offer heading and every card status line fit wit
    C.expect(ChoiceHeading('\194\183 '..(Nexus.Localization.Format('panel.label.slot_number',{slot='2'})))
     and Fits(cell),
     tag..': the heading is "Your offers"; the destination, in its own cell after the charges, and the Auto state, on the Auto control, are still on the panel, whole',
-    shown..' | '..tostring(cell and cell:GetText())..' | '..tostring(NexusPanel._autoBtn:GetText()))
+    shown..' | '..tostring(cell and cell:GetText())..' | '..tostring(NexusPanel._contextAutoState:GetText()))
   end
   local cards=NexusPanel._offerCards or {}
   local area,rects,clipped=Rect(NexusPanel._rollArea),{},{}

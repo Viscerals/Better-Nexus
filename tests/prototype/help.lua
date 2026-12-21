@@ -6,26 +6,19 @@ local actions,sent=#H.actions,#H.sent
 -- (design/current "Nexus Setup Alternative"); /nexus help opens the coach.
 SlashCmdList.NEXUS('reference')
 local f=assert(NexusHelpWindow)
--- v28 r4 representation (read seam only): the shown Reference document is the
--- visible FontStrings under its scroll child (f.content), in creation order,
--- each read as it stores its text (GetText), joined at part boundaries by a
--- line break. f.body is part 1.
-local function Document()
- local out={}
- local function walk(o)
-  if o.kind=='FontString' then
-   local ok,vis=pcall(function() return o:IsVisible() end)
-   if ok and vis then out[#out+1]=o:GetText() or '' end
-  end
-  for _,c in ipairs(type(o.children)=='table' and o.children or {}) do walk(c) end
- end
- walk(f.content)
- return table.concat(out,'\n')
-end
+-- A topic opens as its short article; the page's complete text is shown in
+-- place by the topic's Show details button. Document() is that complete text
+-- as the player reaches it (V.HelpExpand: the Show details click when the
+-- details are still closed; V.HelpDocument: the shown detail parts in pool
+-- order, joined at part boundaries by a line break). Short() is the short article
+-- (V.HelpShort: parts 1..f.document.shortCount; f.body is part 1).
+local V=dofile('tests/prototype/view_regression_support.lua')
+local function Document() return V.HelpDocument(V.HelpExpand(f)) end
+local function Short() return V.HelpShort(f) end
 check(f:IsShown(),'reference opens before addon initialization')
 check(not (_G.NexusGuidedSetup and NexusGuidedSetup:IsShown()),'reference does not open the guided setup coach')
 check(type(Nexus.StartupStatus)~='function' or not Nexus.StartupStatus().coreReady,'opening the reference cannot force readiness')
-check(f:GetWidth()==660 and f:GetHeight()==540,'bounded help panel')
+check(f:GetWidth()==825 and f:GetHeight()==540,'bounded help panel (topic list beside the reading column)')
 check(f:GetFrameStrata()=='DIALOG','normal parented dialog')
 check(Document():find('Wishlist is a desired plan',1,true),'explain desired versus owned')
 check(#H.actions==actions and #H.sent==sent,'read-only early help has no gameplay or traffic')
@@ -34,7 +27,7 @@ local function b(label)
  for _,x in ipairs(H.frames)do if x:GetParent()==f and x.kind=='Button' and x:GetText()==label then return x end end
  error('missing help button '..label)
 end
--- Getting started leads with the first task; page navigation and reference
+-- Getting started leads with the first task; the topic list and reference
 -- follow it. Each setup route is named by the real Options menu path, whose
 -- top level holds every choice directly since native QA test.163008
 -- (ui/Panel.lua MoreMenuItems; ui_review_navigation V2, guided_first_entry
@@ -63,8 +56,8 @@ local startHead='|cffffd100'..Title(Nexus.Help.Pages[1])..'|r\n\n'
 check(Nexus.Help.Pages[1].id=='start' and start:sub(1,#startHead)==startHead
  and start:find('Start here: Setup / Welcome opens Guided setup',1,true)==#startHead+1,
  'start page leads with its gold title, then the first task')
-local first,pages=start:find('Setup / Welcome opens Guided setup',1,true),start:find('the page buttons above open any page directly',1,true)
-check(first and pages and first<pages,'page navigation follows the first task')
+local first,pages=start:find('Setup / Welcome opens Guided setup',1,true),start:find('the topic list opens any page directly',1,true)
+check(first and pages and first<pages,'the topic list follows the first task')
 for _,route in ipairs({'(Options > Setup / Welcome)','Setup information (read only), in the Options menu,',
  'is listed there as Setup checklist and status','click Plan on the Nexus panel, then Wishlist Editor'})do
  check(start:find(route,1,true),'start page route: '..route)
@@ -94,32 +87,66 @@ check(returned==1 and not f:IsShown(),'closing Help tells the window that steppe
 Nexus.Help.Show('start');b('Close'):Click()
 check(returned==1,'a later Help close tells it nothing again')
 Nexus.Help.Show('start',function() returned=returned+1 end)
-b('Setup checklist'):Click()
-check(returned==1 and not f:IsShown() and NexusSetupChecklist and NexusSetupChecklist:IsShown(),
+b('Setup / Welcome'):Click()
+check(returned==1 and not f:IsShown() and NexusGuidedSetup and NexusGuidedSetup:IsShown(),
  'a Help route takes Help\'s place without bringing the window back')
-NexusSetupChecklist:Hide()
+NexusGuidedSetup:Hide()
 Nexus.Help.Show('start')
-b('Next'):Click();check(f.title:GetText():find('locked targets',1,true),'real next handler')
-b('Previous'):Click();check(f.title:GetText():find('Getting started',1,true),'real previous handler')
+f.tabs[2]:Click();check(f.title:GetText():find('locked targets',1,true),'real topic list handler')
+f.tabs[1]:Click();check(f.title:GetText():find('Getting started',1,true),'real topic list handler, back to the first page')
 Nexus.Help.Show('orbs');check(Document():find('one Orb per replacement',1,true),'Orb instructions explain one-Orb boundary')
 check(Document():find('Starting leaves ordinary Automation as it is',1,true) and not Document():find('re%-enable'),'no auto restart promise: Start changes no ordinary Automation setting')
 b('Close'):Click();check(not f:IsShown(),'close works')
--- The full-UI design's Help: each page leads with a short task topic (a few
--- lines and one Open action to the real screen); the page text stays below it
--- as the complete reference. One Open button serves every page, so no Help
--- control is ever hidden (orbs_help_layers needs every Help button visible).
+-- The Reference's short topics: each page opens as a heading, one Open action
+-- to the real screen (labelled "In the game") and a short article; the page's
+-- complete text is shown under it, in place, by Show details, and closed again
+-- by Hide details or by opening another topic. One Open button serves every
+-- page that has a screen; Questions has none, so there the button and its
+-- label alone are hidden (orbs_help_layers needs every Help button of the
+-- Orbs page visible).
 local G=dofile('tests/prototype/layout_geometry_support.lua')
-local DESIGN={start='Getting started',wishlists='Wishlists vs Saved Builds',rolling='Auto',sharing='Sync',
- orbs='Orbs',troubleshooting='Support'}
+local DESIGN={start='Getting started',wishlists='Wishlists',rolling='Auto',sharing='Sync',
+ orbs='Orbs',troubleshooting='Support',faq='Questions',about='About'}
 local function Card(tag,char,line)
  for _,p in ipairs(Nexus.Help.Pages)do
   Nexus.Help.Show(p.id)
   local t=Nexus.Help.Topics[p.id]
-  check(t and (DESIGN[p.id]==nil or t.title==DESIGN[p.id]) and type(t.route)=='function','design topic for '..p.id)
-  check(f.topicTitle:GetText()==t.title and f.topicOpen:GetText()==t.open and f.topicOpen:IsShown()
-   and f.topicOpen:IsEnabled(),tag..': the topic card shows '..p.id)
+  local screen=p.id~='faq'
+  check(t and (DESIGN[p.id]==nil or t.title==DESIGN[p.id]) and (type(t.route)=='function')==screen,'design topic for '..p.id)
+  check(f.topicTitle:GetText()==t.title and f.topicOpen:IsShown()==screen and f.inGame:IsShown()==screen
+   and (not screen or f.topicOpen:GetText()==t.open and f.topicOpen:IsEnabled() and f.inGame:GetText()=='In the game'),
+   tag..': the heading and the one action show '..p.id)
   local len=0;for _,l in ipairs(t.lines)do len=len+#l end
-  check(#t.lines>=1 and #t.lines<=3 and len<=400 and len*3<#p.text,tag..': a few short lines beside the reference: '..p.id)
+  check((p.id=='faq' and #t.lines==10 and len<=900 or #t.lines>=1 and #t.lines<=3 and len<=400) and len*3<#p.text,
+   tag..': a few short lines beside the reference: '..p.id)
+  -- The topic opens as its short article alone: its lines as paragraphs
+  -- (About's first line followed by the installed build line), Questions as
+  -- five questions in the heading gold, each over its answer.
+  local short=Short()
+  local expectedShort
+  if p.id=='faq' then
+   local groups={}
+   for i=1,#t.lines,2 do groups[#groups+1]=t.lines[i]..'\n'..t.lines[i+1] end
+   expectedShort=Nexus.Help.FormatQuestions(table.concat(groups,'\n\n'))
+  elseif p.id=='about' then
+   expectedShort=t.lines[1]..'\n'..Nexus.Updates.Status().installedLine..'\n\n'..t.lines[2]
+  else
+   expectedShort=table.concat(t.lines,'\n\n')
+  end
+  local parts=assert(V.HelpParts(f))
+  check(short==expectedShort and #parts==f.document.shortCount and not f.detailsOpen and f.body:IsShown(),
+   tag..': the topic opens as its short article alone: '..p.id)
+  check(f.details:IsShown() and f.details:GetText()=='Show details',tag..': the short article offers Show details: '..p.id)
+  for _,x in ipairs(H.frames)do
+   if x:GetParent()==f and x.kind=='Button' and (screen or x~=f.topicOpen) then check(x:IsShown(),tag..': no hidden Help control on '..p.id) end
+  end
+  local root=G.Rect(f,f)
+  local open,title,label,scroll=G.Rect(f.topicOpen,f),G.Rect(f.topicTitle,f),G.Rect(f.inGame,f),G.Rect(f.scroll,f)
+  check((not screen or G.Inside(open,root) and G.Apart(open,title) and G.Apart(open,label) and title[4]<=open[2] and open[4]<=scroll[2])
+   and title[4]<=scroll[2],tag..': the heading and the action sit above the article: '..p.id)
+  check(f.body:GetHeight()>=G.Rows(f.body:GetText(),f.body:GetWidth(),char)*line,tag..': the article is tall enough for its lines: '..p.id)
+  check(scroll[4]<=540-20 and scroll[4]-scroll[2]>=120,
+   tag..': the article scrolls below the heading, inside the window: '..p.id,G.Text(scroll))
   -- Issue #169: the Auto page adds the current values after its complete text;
   -- the FAQ shows its complete text with gold questions and one more blank
   -- line between groups (faq_readability).
@@ -131,18 +158,18 @@ local function Card(tag,char,line)
   local expected=p.id~='faq' and Reference(p) or nil
   check((p.id~='faq' and (body==expected or p.id=='rolling' and body:sub(1,#expected+2)==expected..'\n\n')
    or p.id=='faq' and body==Nexus.Help.FormatQuestions(p.text) and plain:gsub('\n\n\n','\n\n')==p.text) and f.body:IsShown(),
-   tag..': the complete reference stays below the topic: '..p.id)
-  check(f.reference:GetText():find('Reference',1,true)==1,tag..': the reference is labelled: '..p.id)
-  for _,x in ipairs(H.frames)do
-   if x:GetParent()==f and x.kind=='Button' then check(x:IsShown(),tag..': no hidden Help control on '..p.id) end
-  end
-  local root=G.Rect(f,f)
-  local open,title,text,ref,scroll=G.Rect(f.topicOpen,f),G.Rect(f.topicTitle,f),G.Rect(f.topicText,f),G.Rect(f.reference,f),G.Rect(f.scroll,f)
-  check(G.Inside(open,root) and G.Apart(open,title) and title[4]<=text[2] and open[4]<=text[2],tag..': title and Open sit above the lines: '..p.id)
-  check(f.topicText:GetHeight()>=G.Rows(f.topicText:GetText(),f.topicText:GetWidth(),char)*line,tag..': the lines are tall enough: '..p.id)
-  check(text[4]<=ref[2] and ref[4]<=scroll[2] and scroll[4]<=540-55 and scroll[4]-scroll[2]>=120,
-   tag..': the reference scrolls below the card, above the bottom buttons: '..p.id,G.Text(scroll))
+   tag..': Show details shows the complete reference below the article: '..p.id)
+  check(f.detailsOpen and f.details:IsShown() and f.details:GetText()=='Hide details' and Short()==expectedShort,
+   tag..': the article stays above its details, which Hide details closes: '..p.id)
+  f.details:Click()
+  check(not f.detailsOpen and f.details:GetText()=='Show details' and #assert(V.HelpParts(f))==f.document.shortCount
+   and Short()==expectedShort,tag..': Hide details leaves the short article alone: '..p.id)
+  f.details:Click()
  end
+ -- Details left open on a topic are closed when another topic opens.
+ check(f.detailsOpen,tag..': fixture: the last topic was left with its details open')
+ f.tabs[1]:Click()
+ check(not f.detailsOpen and f.details:GetText()=='Show details',tag..': another topic opens as its short article again')
 end
 Card('default',5.5,12)
 G.UseFont({name='125%',char=8.75,line=15,size=15})
@@ -217,7 +244,7 @@ local commands=Nexus.Help.Pages[6].text
 check(commands:find('/nexus help or /nexus tutorial - Guided setup at your current step',1,true)
  and commands:find('/nexus guide - Guided setup',1,true) and commands:find('/nexus reference - these reference pages',1,true)
  and not commands:find('- this guide',1,true),'the command list says help, tutorial and guide open the coach and reference opens these pages')
-b('Start page'):Click();check(f.title:GetText():find('Getting started',1,true),'home button')
+f.tabs[1]:Click();check(f.title:GetText():find('Getting started',1,true),'the first topic list entry is the start page')
 Nexus.Help.Show('troubleshooting');local text=Document()
 check(text:find('Select this page',1,true) and text:find('copy pages in order',1,true),'copy pagination explained')
 for _,command in ipairs({'reroll','freeze','currentlocks','prototype'})do

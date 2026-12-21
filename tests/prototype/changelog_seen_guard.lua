@@ -357,6 +357,22 @@ do
  Quiet(H8,tag,acts,sent)
 end
 
+-- A frame creation failure before first display must not consume the note.
+do
+ NexusChangelogPopup=nil
+ F.Boot(F.Database({mutate=function(db) db.hasSeenQuickStart=true end}))
+ local create=CreateFrame
+ CreateFrame=function(kind,name,...)
+  if name=='NexusChangelogPopup' then error('transient frame creation failure') end
+  return create(kind,name,...)
+ end
+ local shown=pcall(Nexus.Changelog.ShowIfNeeded)
+ CreateFrame=create
+ check(not shown and not Popup() and not NexusDB.lastChangelogSeen,'undisplayed note is not recorded')
+ Nexus.Changelog.ShowIfNeeded()
+ check(Popup() and Popup():IsShown(),'undisplayed note can be retried')
+end
+
 -- The collected EXPECT fails only after every check above ran.
 if #expectMisses>0 then
  error('changelog_seen_guard: EXPECT the release note and the setup window never interleave ('..#expectMisses..' of '

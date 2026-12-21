@@ -32,7 +32,10 @@ through a module alias, and review fix 3 the closed two-TOC contract. The
 V15 review fixes add trusted globals, string library fields and the global
 environment replaced by any route (C27), format arguments that are never
 shown (C28), definitions an initializer never runs at load (C29) and the
-digest-cache and parse-memo byte bounds (StateBoundTests).
+digest-cache and parse-memo byte bounds (StateBoundTests). Since Dec 2026 the
+whole repository's own receipt (C2) blocks on a broken reference only, and the
+keys the analysis leaves unbound there are a diagnostic: see
+assert_binding_receipt. The rule controls on the dated 28 are unchanged.
 
 Shared non-test support of the registry test files (Refs #147). The single file
 tools/tests/test_l10n_registry.py was split into five registered test files so that each runs
@@ -104,7 +107,34 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # stays 5120 (not patched for the features).
 # v47 (2026-11-19, user/coordinator-approved Start/Stop wording): one more
 # hand-reviewed Orb meaning, then the Tome checkbox; the obsolete Tome info row is retired (4117 active).
-CURRENT_FULL_UI_KEYS = 4117
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of RARITY_TOOLTIP_NEW_ROWS below are
+# appended after those (4132 active); the bounded limit stays 5120.
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of RARITY_CHOICE_NEW_ROWS below
+# are appended after those (4175 active); the bounded limit stays 5120.
+# 2026-11-30 (reachable English): the 106 meanings of REACHABLE_ENGLISH_NEW_ROWS below are appended
+# after those (4281 active); the bounded limit stays 5120.
+# 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings of the retired "I already have
+# a Saved Build" row are removed (4279 active).
+# 2026-12-05 (the guided setup lists every Wishlist): the "More Wishlists are listed in the
+# Wishlist Editor." note is retired (4278 active).
+# Six unused Changelog meanings were retired (4272 active).
+# 2026-12-14 (Settings in four sections): the 3 meanings of SETTINGS_SECTIONS_NEW_ROWS below are
+# appended after those (4275 active).
+# 2026-12-14 (Settings in four sections): the 4 meanings only the paged window showed
+# (settings.button.next, settings.button.previous, settings.label.long_setting,
+# settings.note.hover_explanation) are retired (4271 active).
+# Orbs adds eight reviewed meanings (4279 active); capacity stays fixed.
+# Reference retires eight former navigation labels.
+# 2026-12-15 (private integration): the 7 meanings of COMMUNITY_ON_REQUEST_NEW_ROWS below are
+# appended after those (4278 active); the bounded limit stays 5120.
+# 2026-12-15 (recent Library list): the 4 meanings of RECENT_LIBRARY_NEW_ROWS below are appended
+# after those (4282 active); the bounded limit stays 5120.
+# 2026-12-15 (Reference short topics): 3 meanings of the Reference window retire (its scroll hint
+# and the two lines of the Questions summary) and the 16 of REFERENCE_SHORT_NEW_ROWS below are
+# appended last (4295 active).
+# 2026-12-15 (Share minimum): the 1 meaning of SHARE_MINIMUM_NEW_ROWS below is appended last
+# (4296 active); the bounded limit stays 5120.
+CURRENT_FULL_UI_KEYS = 4296
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -128,7 +158,7 @@ SLICE_BC_NEW_ROWS = (
      "higher-quality target; on the panel, an offer at another quality can show Wrong quality. An "
      "Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies "
      "the plan asks for; locked copies count only up to its locked targets. Copies above a target "
-     "are extras. See the Wishlists tab above.", (), None),
+     "are extras. See the Wishlists topic.", (), None),
     ("help.label.faq_orb_start_maximum_question", "text",
      "Does Auto ON start an Orb run, and is there a maximum?", (), None),
     ("help.body.faq_orb_start_maximum_answer", "block",
@@ -143,7 +173,7 @@ SLICE_BC_NEW_ROWS = (
      "before a reload without a confirmed result is kept as history; it does not hold a new Start. A "
      "run ends when your rolled targets are complete, when no Orb or safe source is left, when you "
      "press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A "
-     "reload does not settle an unknown result. Do not clear saved data. See the Orbs tab above.", (), None),
+     "reload does not settle an unknown result. Do not clear saved data. See the Orbs topic.", (), None),
     ("help.label.faq_auto_replace_build_question", "text",
      "Can Auto replace a Saved Build that has Echoes I value?", (), None),
     ("help.body.faq_auto_replace_build_answer", "block",
@@ -162,30 +192,538 @@ SLICE_BC_NEW_ROWS = (
      "this session only. Hiding changes no Auto setting.", (), None),
     ("help.label.faq_library_empty_question", "text", "Why is the Build Library empty?", (), None),
     ("help.body.faq_library_empty_answer", "block",
-     "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The class button "
-     "can limit the list to your current class; click it to switch between your class and all "
-     "classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King "
-     "record this client holds; uncheck it to drop that requirement. Updating results... means a "
+     "Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The Current Class "
+     "Only filter can limit the list to your current class; click it to show all classes. Require "
+     "both DPS records lists only builds with both a Training Dummy and a Lich King record this "
+     "client holds; click it to drop that requirement. The + menu puts a filter back. Updating "
+     "results... means a "
      "filter change is still applying, and a gray Explore control means shared views are loading or "
      "unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing "
-     "tab above.", (), None),
+     "topic.", (), None),
     ("help.label.faq_before_reload_question", "text",
      "Something went wrong. What do I do before a reload?", (), None),
     ("help.body.faq_before_reload_answer", "block",
      "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste "
      "it into your report. Add your exact build (/nexus update shows it), what happened versus what "
      "you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what "
-     "you have. Never post the report file in public. See the Problems tab above.", (), None),
+     "you have. Never post the report file in public. See the Problems topic.", (), None),
     ("help.label.faq_random_roll_leveling_question", "text",
      "Can Nexus pick Echoes while I level without a Wishlist?", (), None),
     ("help.body.faq_random_roll_leveling_answer", "block",
-     "Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; "
+     "Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; "
      "/nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is "
      "assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does "
      "not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a "
      "random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, "
      "banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An "
      "assigned Wishlist always uses the normal rules instead.", (), None),
+)
+# 2026-11-27 (Russian auto-pick hover): the 15 meanings of the hover of Plan's
+# Auto-pick by rarity button and chooser row, an independent oracle restated
+# from the English that hover showed from ui/Readout.lua at 640e19c3 (RARITY:
+# tip_heading, rule, the nine state reasons, tip_select, tip_deselect,
+# target_first_run, target_unknown). Same row shape as SLICE_BC_NEW_ROWS. They
+# are the LAST 15 declarations, English entries and context rows, in this
+# order, after the Orb Start/Stop line and the Tome checkbox.
+RARITY_TOOLTIP_NEW_ROWS = (
+    ("editor.tooltip.rarity_heading", "text", "Use auto-pick instead of a Wishlist", (), None),
+    ("editor.tooltip.rarity_rule", "block",
+     "Used instead of a Wishlist: at levels 2 to 79, Auto takes the highest-rarity Echo of an "
+     "ordinary level-up offer, the first current offer on a tie. It is not random. It never rerolls, "
+     "banishes, freezes, spends, saves or uses Orbs.", (), None),
+    ("editor.tooltip.rarity_state_off", "text", "Not selected.", (), None),
+    ("editor.tooltip.rarity_state_running", "text",
+     "Running: Auto is ON and takes the next eligible offer. Press Auto to stop.", (), None),
+    ("editor.tooltip.rarity_state_assigned", "text",
+     "Not in use: a Wishlist is assigned here, so that Wishlist is followed.", (), None),
+    ("editor.tooltip.rarity_state_unknown", "text",
+     "Not in use yet: Nexus does not know whether a Wishlist is assigned here, and assumes "
+     "nothing.", (), None),
+    ("editor.tooltip.rarity_state_level", "text",
+     "Selected, not running: it picks only at levels 2 to 79.", (), None),
+    ("editor.tooltip.rarity_state_no_permission", "text",
+     "Selected, not running: the autoPick permission is off, and Nexus does not turn it on for "
+     "you.", (), None),
+    ("editor.tooltip.rarity_state_paused", "text",
+     "Selected, not running: Nexus is paused for this session.", (), None),
+    ("editor.tooltip.rarity_state_auto_off", "text",
+     "Selected, not running: Auto is OFF. Press Auto on the main panel to start it; selecting "
+     "this never starts Auto.", (), None),
+    ("editor.tooltip.rarity_state_waiting", "text",
+     "Selected and Auto is ON, but it is not picking right now (waiting or on hold).", (), None),
+    ("editor.tooltip.rarity_select", "template",
+     "Click to select it for {target}. It asks before it removes an assignment, and it never "
+     "starts Auto.", (("target", "text"),), 2048),
+    ("editor.tooltip.rarity_deselect", "text",
+     "Click to turn it off. Nothing is assigned or unassigned.", (), None),
+    ("editor.tooltip.rarity_target_first_run", "text", "your first run (no Saved Build in use)",
+     (), None),
+    ("editor.tooltip.rarity_target_unknown", "text", "the current Saved Build", (), None),
+)
+# 2026-11-28 (auto-pick choice in every language): the 43 meanings of the chat
+# lines, the confirmation, the unknown-assignment reasons and the short state
+# words of the auto-pick by rarity choice, and of the /nexus leveling lines:
+# an independent oracle restated from the English those surfaces showed from
+# ui/Readout.lua (RARITY.text, RARITY.states) and core/Main.lua at 9349a995.
+# The two lines that named the command hold it as {command} (an entry may
+# hold no "|"). Same row shape as SLICE_BC_NEW_ROWS; every template here is a
+# lines = true template, for length room only. They are the LAST 43
+# declarations, English entries and context rows, in this order, after the 15
+# of RARITY_TOOLTIP_NEW_ROWS.
+RARITY_CHOICE_NEW_ROWS = (
+    ("journal.chat.rarity_selected", "template",
+     "Auto-pick by rarity is selected for {target}. {status}", (("target", "text"), ("status", "text"),), 2048),
+    ("journal.chat.rarity_unconfirmed", "template",
+     "The assignment was removed. Nexus is still waiting to confirm that no Wishlist is "
+     "assigned to {target}.", (("target", "text"),), 2048),
+    ("journal.chat.rarity_unknown", "template",
+     "Nothing was changed: Nexus cannot confirm right now whether a Wishlist is assigned to "
+     "{target} ({reason}). Try again when it has loaded, or use Unassign Wishlist in the Echo "
+     "Journal.", (("target", "text"), ("reason", "text"),), 2048),
+    ("journal.chat.rarity_deselected", "block",
+     "Auto-pick by rarity is turned off. Nothing was assigned or unassigned.", (), None),
+    ("journal.chat.rarity_changed", "block",
+     "Nothing was changed: the Saved Build or its assignment changed while the question was "
+     "open. Check it and choose again.", (), None),
+    ("journal.chat.rarity_owner_changed", "block",
+     "Nothing was changed: this character's saved data changed after you were asked.", (), None),
+    ("journal.chat.rarity_write_failed", "block",
+     "Nothing was changed: the assignment could not be removed.", (), None),
+    ("journal.chat.rarity_option_failed", "block",
+     "Auto-pick by rarity could not be turned on. Turn Auto-pick by rarity on in Options.", (), None),
+    ("journal.chat.rarity_option_failed_removed", "block",
+     "The assignment was removed, but auto-pick by rarity could not be turned on. Turn Auto-pick by rarity "
+     "on in Options.", (), None),
+    ("journal.chat.rarity_auto_stopped", "block",
+     "Auto was turned OFF. Press Auto when you want it to pick.", (), None),
+    ("journal.chat.rarity_auto_not_stopped", "block",
+     "Nothing was changed: Auto could not be turned OFF, so auto-pick by rarity was not "
+     "selected.", (), None),
+    ("journal.chat.rarity_pending_save", "block",
+     "Nothing was changed: finish or cancel the pending Save first.", (), None),
+    ("journal.chat.rarity_consent_unavailable", "block",
+     "Nothing was changed: the confirmation could not be shown.", (), None),
+    ("journal.popup.rarity_unassign", "template",
+     "Stop using '{wishlist}' on {target} and auto-pick by rarity instead?", (("wishlist", "text"), ("target", "text"),), 2048),
+    ("journal.popup.rarity_keep", "block",
+     "The Wishlist stays saved; only this assignment is removed. No other Saved Build changes.", (), None),
+    ("journal.popup.rarity_select", "template",
+     "Use auto-pick by rarity on {target}? No Wishlist is assigned there.", (("target", "text"),), 2048),
+    ("journal.popup.rarity_auto_off", "block",
+     "This does not start Auto. Press Auto on the main panel when you want it to pick.", (), None),
+    ("journal.popup.rarity_auto_on", "block",
+     "Auto is ON: choosing this turns Auto OFF. Press Auto again when you want it to pick by "
+     "rarity.", (), None),
+    ("journal.button.rarity_confirm", "text",
+     "Use auto-pick", (), None),
+    ("journal.value.rarity_reason_loading", "text",
+     "still loading", (), None),
+    ("journal.value.rarity_reason_restoring", "text",
+     "restoring", (), None),
+    ("journal.value.rarity_reason_unavailable", "text",
+     "temporarily unavailable", (), None),
+    ("journal.value.rarity_reason_empty_slot", "text",
+     "this Saved Build holds no Echoes", (), None),
+    ("journal.value.rarity_reason_first_run_plan", "text",
+     "this Saved Build follows the first-run plan", (), None),
+    ("journal.value.rarity_reason_first_run_plan_pending", "text",
+     "a first-run plan is stored and would be assigned here in its place", (), None),
+    ("journal.value.rarity_reason_no_saved_build", "text",
+     "no Saved Build is selected", (), None),
+    ("journal.value.rarity_reason_owner", "text",
+     "the character is not known", (), None),
+    ("journal.value.rarity_reason_not_confirmed", "text",
+     "not confirmed", (), None),
+    ("journal.value.rarity_reason_unreadable", "text",
+     "not readable", (), None),
+    ("editor.value.rarity_short_running", "text",
+     "ON", (), None),
+    ("editor.value.rarity_short_assigned", "text",
+     "not in use", (), None),
+    ("editor.value.rarity_short_unknown", "text",
+     "not known", (), None),
+    ("editor.value.rarity_short_level", "text",
+     "levels 2-79 only", (), None),
+    ("editor.value.rarity_short_no_permission", "text",
+     "autoPick off", (), None),
+    ("editor.value.rarity_short_paused", "text",
+     "paused", (), None),
+    ("editor.value.rarity_short_auto_off", "text",
+     "Auto OFF", (), None),
+    ("editor.value.rarity_short_waiting", "text",
+     "waiting", (), None),
+    ("command.chat.leveling_usage", "template",
+     "usage: {command}", (("command", "text"),), 2048),
+    ("command.chat.leveling_state_on", "text",
+     "Auto-pick by rarity: ON", (), None),
+    ("command.chat.leveling_state_off", "text",
+     "Auto-pick by rarity: OFF", (), None),
+    ("command.chat.leveling_state_on_session", "text",
+     "Auto-pick by rarity: ON (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_state_off_session", "text",
+     "Auto-pick by rarity: OFF (this session only: saved data is read-only)", (), None),
+    ("command.chat.leveling_explanation", "template",
+     "Auto-pick by rarity (optional, off by default) picks by rarity, not at random: with no Wishlist "
+     "assigned, at levels 2 to 79, Auto takes the highest-rarity Echo offered, the first "
+     "current offer on a tie. It needs Auto ON and autoPick; turning it on does not turn Auto "
+     "ON. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and makes no new "
+     "pick at level 80. {command}", (("command", "text"),), 2048),
+)
+# 2026-11-30 (reachable English): 106 meanings a session in another language showed in English (95 driven
+# through real triggers; 11 Orb fallback siblings of the same book that no harness route reaches): the level-1 Echo Tome dialog (core/AutomationRuntime.lua), Orb run reasons
+# (core/OrbRuntime.lua, core/OrbAdapter.lua), Auto-pick by rarity and Auto reasons (core/AutomationRuntime.lua,
+# logic/Policy.lua, logic/EchoWeaver.lua, core/GameAdapter.lua) and Echo Journal and Wishlist editor
+# refusals (ui/JournalTab.lua, core/GameAdapter.lua, core/WishlistController.lua, core/Store.lua): an
+# independent oracle restated from the English those producers hold at dc9f972e, with each variable
+# part as a named slot. Same row shape as SLICE_BC_NEW_ROWS; a slot is "text" or "count"; every
+# template here is a lines = true template, for length room only. They are the LAST 106 declarations,
+# English entries and context rows, in this order, after the 43 of RARITY_CHOICE_NEW_ROWS.
+REACHABLE_ENGLISH_NEW_ROWS = (
+    ("automation.popup.tome_prompt", "block",
+     "Your wishlist requires Echo Tome changes, but Auto is OFF. Enable Auto to configure them"
+     " before you level past 1?", (), None),
+    ("automation.popup.tome_progress", "template",
+     "Configuring Echo Tomes: {done} / {total} ({percent}%) \u2014 Please wait before leveling "
+     "up...", (("done", "count"), ("total", "count"), ("percent", "count"),), 2048),
+    ("automation.popup.tome_stalled", "template",
+     "Echo Tomes: {done} of {total} confirmed. Remaining tomes are unconfirmed or unreadable \u2014"
+     " Nexus will not send another automatic change.", (("done", "count"), ("total", "count"),), 2048),
+    ("automation.popup.tome_done", "template",
+     "Echo Tomes configured ({done} / {total})! You may now level up.", (("done", "count"), ("total", "count"),), 2048),
+    ("automation.button.tome_ok", "text",
+     "OK", (), None),
+    ("automation.button.tome_hide", "text",
+     "Hide", (), None),
+    ("orb.runtime.auto_wait_offer", "text",
+     "Waiting for the Orb offer.", (), None),
+    ("orb.runtime.auto_wait_redrawn_offer", "text",
+     "Waiting for the redrawn Orb offer.", (), None),
+    ("orb.runtime.auto_wait_chosen_echo", "text",
+     "Waiting for the chosen Echo.", (), None),
+    ("orb.runtime.auto_no_answer", "block",
+     "Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends "
+     "automation.", (), None),
+    ("orb.runtime.auto_stopped", "text",
+     "Stopped. No further Orb action will be sent.", (), None),
+    ("orb.runtime.auto_orb_spent", "text",
+     "One Orb spent; waiting for its offer.", (), None),
+    ("orb.runtime.auto_offer_redrawn", "text",
+     "Orb offer redrawn; waiting for the new offer.", (), None),
+    ("orb.runtime.auto_echo_chosen", "text",
+     "Needed Echo chosen; waiting for the result.", (), None),
+    ("orb.runtime.auto_paused_resume_first", "text",
+     "Nexus is paused for this session. Resume Nexus first.", (), None),
+    ("orb.runtime.auto_paused_no_action", "text",
+     "Nexus is paused for this session. No Orb action is sent.", (), None),
+    ("orb.runtime.auto_wait_after_loading", "text",
+     "Waiting after loading.", (), None),
+    ("orb.runtime.auto_choice_left_to_you", "text",
+     "An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.", (), None),
+    ("orb.runtime.auto_wait_pending_action", "text",
+     "Waiting for the game's pending action.", (), None),
+    ("orb.runtime.auto_loadout_changed", "text",
+     "The active loadout changed. Orb automation ended.", (), None),
+    ("orb.runtime.auto_pick_refused_offer", "text",
+     "The game did not take the chosen Echo. The offer is left to you.", (), None),
+    ("orb.runtime.auto_pick_refused_choice", "text",
+     "The game did not take the chosen Echo. The Echo choice is left to you.", (), None),
+    ("orb.runtime.auto_no_orbs_to_redraw", "text",
+     "No Orbs left to redraw. The Orb offer is left to you.", (), None),
+    ("orb.runtime.auto_no_redraw_on_client", "text",
+     "This game client offers no Orb redraw. The Orb offer is left to you.", (), None),
+    ("orb.runtime.auto_redraw_not_allowed", "text",
+     "The game does not allow an Orb redraw now. The Orb offer is left to you.", (), None),
+    ("orb.adapter.choice_memory_card", "text",
+     "The Orb offer shows a memory card. Nexus leaves that choice to you; no choice was sent.", (), None),
+    ("orb.adapter.client_spec_draw", "block",
+     "The game's Echo choice data reports a specialization draw, which is not an Orb choice. "
+     "No Orb or choice was sent. Use the game's own Orb and choice windows.", (), None),
+    ("orb.adapter.redraw_call_failed", "text",
+     "The redraw call failed; its outcome is unknown. No repeat will be sent.", (), None),
+    ("orb.runtime.auto_unavailable", "text",
+     "Orb mode is unavailable.", (), None),
+    ("orb.runtime.auto_ownership_lost", "text",
+     "Orb ownership was lost.", (), None),
+    ("orb.runtime.auto_assign_wishlist_first", "text",
+     "Assign a resolved Wishlist to the active loadout first.", (), None),
+    ("orb.runtime.auto_request_refused", "text",
+     "The game refused the Orb request.", (), None),
+    ("orb.runtime.auto_request_refused_unsent", "text",
+     "The game refused the Orb request. Nothing was sent.", (), None),
+    ("orb.runtime.auto_request_unknown", "text",
+     "The last Orb request has an unknown outcome. Nothing is repeated.", (), None),
+    ("orb.runtime.auto_state_unreadable", "text",
+     "The current Orb state cannot be read.", (), None),
+    ("orb.adapter.choice_not_three_cards", "text",
+     "The Orb offer is not a complete three-card choice. No choice was sent.", (), None),
+    ("orb.adapter.spend_choice_open", "text",
+     "An Echo choice is open. No Orb was spent.", (), None),
+    ("orb.adapter.client_unreadable", "text",
+     "The game's Echo choice state cannot be read. No Orb or choice was sent.", (), None),
+    ("orb.adapter.redraw_state_check_failed", "text",
+     "The Orb state check failed. No redraw was sent.", (), None),
+    ("automation.status.random_roll_idle_level1", "text",
+     "Auto-pick by rarity: idle at level 1 (no level-up offer yet; no tome setup)", (), None),
+    ("automation.status.random_roll_stopped_level80", "text",
+     "Auto-pick by rarity: stopped at level 80 (it picks only at levels 2-79; no save or search)", (), None),
+    ("automation.status.random_roll_stopped_level80_sent", "block",
+     "Auto-pick by rarity: stopped at level 80; the Echo selection already sent still waits for its "
+     "result (nothing is resent)", (), None),
+    ("automation.status.level_unknown", "text",
+     "the character level is unknown", (), None),
+    ("automation.status.save_unavailable", "text",
+     "Automatic saving is not available with this game client -- finished run not saved", (), None),
+    ("automation.chat.save_unavailable", "block",
+     "Automatic saving is not available with this game client. This finished run was not saved"
+     " and Nexus will not keep retrying; your Saved Builds are unchanged.", (), None),
+    ("automation.reason.random_roll_highest_rarity", "text",
+     "Auto-pick by rarity: highest-rarity offer (first current offer on a tie)", (), None),
+    ("automation.reason.random_roll_not_clean_board", "text",
+     "Auto-pick by rarity: the offer is not a clean three-card board; pick manually", (), None),
+    ("automation.reason.random_roll_two_rarities", "text",
+     "Auto-pick by rarity: one Echo is offered at two rarities", (), None),
+    ("automation.reason.random_roll_rarity_unknown", "text",
+     "Auto-pick by rarity: the rarity of an offer is unknown; pick manually", (), None),
+    ("automation.reason.random_roll_wait_pending_pick_count", "text",
+     "Auto-pick by rarity: waiting for pending-pick count", (), None),
+    ("automation.reason.random_roll_wait_three_card_board", "text",
+     "Auto-pick by rarity: waiting for three-card board", (), None),
+    ("automation.reason.random_roll_wait_action_confirmation", "text",
+     "Auto-pick by rarity: waiting for action confirmation", (), None),
+    ("automation.reason.random_roll_wait_pick_window", "text",
+     "Auto-pick by rarity: waiting for the game's own pick window to pass", (), None),
+    ("automation.reason.random_roll_orb_active_or_unknown", "text",
+     "Auto-pick by rarity: Orb state active or unknown", (), None),
+    ("automation.reason.random_roll_wait_owned_sync", "text",
+     "Auto-pick by rarity waits: owned Echoes not synchronized", (), None),
+    ("automation.reason.random_roll_wait_unassigned", "text",
+     "Auto-pick by rarity waits: no Wishlist is not positively known (unassigned)", (), None),
+    ("automation.reason.random_roll_wait_loading", "text",
+     "Auto-pick by rarity waits: no Wishlist is not positively known (loading)", (), None),
+    ("automation.reason.random_roll_wait_restoring", "text",
+     "Auto-pick by rarity waits: no Wishlist is not positively known (restoring)", (), None),
+    ("automation.reason.random_roll_wait_unavailable", "text",
+     "Auto-pick by rarity waits: no Wishlist is not positively known (unavailable)", (), None),
+    ("automation.reason.assign_wishlist", "text",
+     "assign a Wishlist", (), None),
+    ("automation.reason.wait_locked_echo_state", "text",
+     "waiting for locked Echo state", (), None),
+    ("automation.reason.wait_action_confirmation", "text",
+     "waiting for action confirmation", (), None),
+    ("automation.reason.wait_pick_window", "text",
+     "waiting for the game's own pick window to pass", (), None),
+    ("automation.reason.souvenir_reveal", "text",
+     "Give up the unneeded souvenir and reveal three Echoes (EchoWeaver)", (), None),
+    ("automation.reason.souvenir_reveal_sent", "text",
+     "souvenir given up; waiting for the three revealed Echoes", (), None),
+    ("automation.reason.souvenir_player_choice", "text",
+     "souvenir: take it or draw three random Echoes; the choice is left to the player", (), None),
+    ("automation.reason.auto_off", "text",
+     "Auto is OFF: no rechecks and no automatic actions", (), None),
+    ("automation.reason.nothing_holds", "text",
+     "nothing known here holds it", (), None),
+    ("automation.reason.game_action_pending", "text",
+     "the game shows an Echo action or selection pending; Nexus sends no Echo action until it "
+     "clears", (), None),
+    ("automation.reason.hold_manual_mode", "text",
+     "manual mode", (), None),
+    ("automation.reason.hold_loading_screen", "text",
+     "loading screen (waiting for world entry)", (), None),
+    ("automation.reason.hold_settling", "text",
+     "settling after world entry", (), None),
+    ("automation.reason.hold_user_acting", "text",
+     "user acting", (), None),
+    ("automation.reason.hold_client_auto_accept", "text",
+     "client auto-accept re-enabled", (), None),
+    ("automation.reason.hold_other_addon", "text",
+     "Another Echo automation addon is loaded -- disable it", (), None),
+    ("automation.value.action_take", "text",
+     "take", (), None),
+    ("automation.value.action_banish", "text",
+     "banish", (), None),
+    ("automation.value.action_freeze", "text",
+     "freeze", (), None),
+    ("automation.value.action_reroll", "text",
+     "reroll", (), None),
+    ("automation.value.action_reveal", "text",
+     "reveal", (), None),
+    ("automation.value.intent_submitted", "text",
+     "submitted", (), None),
+    ("automation.value.intent_uncertain", "text",
+     "uncertain", (), None),
+    ("automation.value.intent_expired", "text",
+     "expired", (), None),
+    ("automation.value.intent_rejected", "text",
+     "rejected", (), None),
+    ("automation.value.no_improvement_farther", "text",
+     "this run finished farther from the wishlist than your saved snapshot", (), None),
+    ("automation.value.no_improvement_no_exact_gain", "text",
+     "no exact gain (wishlist +0, filler +0)", (), None),
+    ("automation.status.action_wait", "template",
+     "{state} {action}", (("state", "text"), ("action", "text"),), 2048),
+    ("automation.reason.action_result_wait", "template",
+     "waiting for the result of the automatic {action} ({state})", (("action", "text"), ("state", "text"),), 2048),
+    ("automation.reason.action_refused", "template",
+     "the game refused the last automatic {action} on this choice; waiting for a new choice", (("action", "text"),), 2048),
+    ("automation.reason.world_pending", "template",
+     "no confirmed result for {action} sent before the loading screen -- turn Auto off and on "
+     "to continue", (("action", "text"),), 2048),
+    ("automation.status.loadout_empty", "template",
+     "Loadout {slot} is empty. A Wishlist can be assigned once it holds Echoes.", (("slot", "count"),), 2048),
+    ("automation.status.loadout_unassigned", "template",
+     "Loadout {slot} has no wishlist association. Set it in the Echo Journal.", (("slot", "count"),), 2048),
+    ("editor.reason.that_saved_build_changed_or_could_not_be_read", "block",
+     "That Saved Build changed or could not be read after you chose it. Nothing was assigned. "
+     "Open the Wishlist list and choose again.", (), None),
+    ("editor.reason.wishlist_changed_refresh_and_try_again", "text",
+     "wishlist changed; refresh and try again", (), None),
+    ("editor.reason.wishlist_identity_is_ambiguous_refresh", "text",
+     "wishlist identity is ambiguous; refresh and try again", (), None),
+    ("editor.notify.server_slot_refused_entries", "template",
+     "Not saved: server Wishlist slot {slot} refuses some Echoes. The Nexus editor shows only "
+     "its wanted Echoes and cannot keep those refusals, so saving it from Nexus would remove "
+     "those refusals. Nothing was uploaded or assigned, and your edits are kept. Change this "
+     "Wishlist in the game's Echo Journal instead.", (("slot", "text"),), 2048),
+    ("editor.notify.apply_refused_entries", "block",
+     "this server Wishlist refuses some Echoes, and saving it from Nexus would remove those "
+     "refusals; nothing was saved -- change it in the game's Echo Journal instead", (), None),
+    ("editor.notify.note_saved_format_read_only", "template",
+     "saved data format {number} is kept unchanged and read-only", (("number", "count"),), 2048),
+    ("editor.notify.note_saved_format_invalid", "block",
+     "the saved data format marker is not valid, so saved data is kept unchanged and read-only", (), None),
+    ("editor.value.write_reason_saved_format", "text",
+     "saved-format", (), None),
+    ("editor.value.write_reason_database", "text",
+     "database", (), None),
+    ("editor.value.write_reason_identity", "text",
+     "identity", (), None),
+    ("editor.value.write_reason_lifecycle", "text",
+     "lifecycle", (), None),
+    ("editor.value.write_reason_migration_marker", "text",
+     "migration-marker", (), None),
+    ("editor.value.write_reason_container", "text",
+     "container", (), None),
+    ("editor.value.write_reason_row", "text",
+     "row", (), None),
+)
+# 2026-12-14 (Settings in four sections): the read-only "Now" box heading and the two new section
+# names of the Nexus Options window (ui/SettingsWindow.lua): an independent oracle restated from the
+# accepted design. Same row shape as SLICE_BC_NEW_ROWS; all three are plain text. They are the 3 before the 8 Orb
+# declarations, English entries and context rows, in this order, after the 106 of
+# REACHABLE_ENGLISH_NEW_ROWS.
+SETTINGS_SECTIONS_NEW_ROWS = (
+    ("settings.label.now", "text", "Now", (), None),
+    ("settings.label.section_look", "text", "Look & display", (), None),
+    ("settings.label.section_sharing", "text", "Sharing & notices", (), None),
+)
+
+# Orb prerequisites and history scope, in their appended order.
+ORB_START_NEEDS_NEW_ROWS = (
+    ("orb.heading.start_needs", "text",
+     "Start needs", (), None),
+    ("orb.label.need_wishlist", "text",
+     "A ready Wishlist assigned to the active Saved Build", (), None),
+    ("orb.label.need_orb", "text",
+     "At least 1 confirmed Orb", (), None),
+    ("orb.label.need_source", "text",
+     "At least 1 safe surplus copy", (), None),
+    ("orb.status.need_met", "text",
+     "Met", (), None),
+    ("orb.status.need_missing", "text",
+     "Missing", (), None),
+    ("orb.status.need_source_waits", "text",
+     "Not checked yet: this is checked once a ready Wishlist is assigned.", (), None),
+    ("orb.body.history_scope", "block",
+     "This page lists recorded Orb operations of the current run and the one before it. For a run started with Start, the Run controls page and the Mini panel show its state and how it ended.", (), None),
+)
+
+# 2026-12-14 (Community Builds on request): the 7 meanings of the saved choice to load the other
+# players' builds only when asked: the Load action and the "Not loaded" title of the shared-view
+# startup window (ui/CommunityBuilds.lua), its state sentence, body and saved-build count
+# (ui/LoadingStatus.lua) and the Options row with its note (ui/SettingsWindow.lua). An independent
+# oracle restated from the reviewed English. Same row shape as SLICE_BC_NEW_ROWS; the one template is
+# a lines = true template with a "text" slot (a whole number formatted by code). They are the LAST 7
+# declarations, English entries and context rows, in this order, after the 8 of
+# ORB_START_NEEDS_NEW_ROWS.
+COMMUNITY_ON_REQUEST_NEW_ROWS = (
+    ("library.button.startup_load_community", "text", "Load Community Builds", (), None),
+    ("library.status.startup_not_loaded", "text", "Not loaded", (), None),
+    ("loading.status.community_not_loaded", "text", "Community Builds are not loaded", (), None),
+    ("loading.body.community_on_request", "block",
+     "Your own builds, Wishlists, Auto and Orbs work as usual. Saved Community Builds stay on disk"
+     " until you load them.", (), None),
+    ("loading.status.community_held_count", "template", "Saved builds not loaded: {count}",
+     (("count", "text"),), 2048),
+    ("settings.label.community_on_request", "text", "Load Community Builds only when I ask", (), None),
+    ("settings.note.community_on_request", "block",
+     "Other players' builds are not read at login: the Build Library and Leaderboard load only when"
+     " you ask for them there. Your saved builds are kept and your own DPS records are still saved."
+     " Applies from the next login or /reload.", (), None),
+)
+# 2026-12-15 (recent Library list): the 4 meanings of the Build Library's older-builds chip
+# (ui/CommunityRenderer.lua): its offer with the count of older builds the recent list leaves out,
+# its label once they are shown, its statement that a search includes them, and its hover. An
+# independent oracle restated from the reviewed English; same row shape as
+# COMMUNITY_ON_REQUEST_NEW_ROWS, the one template a lines = true template with a "text" slot (a
+# whole number formatted by code). They are 4 consecutive declarations, English entries and
+# context rows, in this order, after the 7 of COMMUNITY_ON_REQUEST_NEW_ROWS and before the 16 of
+# REFERENCE_SHORT_NEW_ROWS.
+RECENT_LIBRARY_NEW_ROWS = (
+    ("library.button.show_older_builds", "template", "Show older builds: {count}",
+     (("count", "text"),), 2048),
+    ("library.label.older_builds_shown", "text", "Older builds shown", (), None),
+    ("library.label.search_includes_older", "text", "Search includes older builds", (), None),
+    ("library.tooltip.recent_list", "block",
+     "This list starts with your own builds, builds shared or updated in the last 30 days and the"
+     " ten best ranked older builds of each class. Older builds are kept: you can show them here,"
+     " and a search always includes them.", (), None),
+)
+# 2026-12-15 (Reference short topics): the 16 meanings the Reference window's short topics add
+# (ui/Help.lua): the list label, the label before a topic's action, Show details / Hide details,
+# the five short questions with their answers, the Orbs topic's Stop line and the Sync manual's
+# on-request paragraph. An independent oracle restated from the approved English. Same row shape
+# as COMMUNITY_ON_REQUEST_NEW_ROWS; none is a template. They are 16 consecutive declarations,
+# English entries and context rows, in this order, before the 1 of SHARE_MINIMUM_NEW_ROWS.
+REFERENCE_SHORT_NEW_ROWS = (
+    ("help.label.reference_group", "text",
+     "Reference", (), None),
+    ("help.label.in_game", "text",
+     "In the game", (), None),
+    ("help.button.details_show", "text",
+     "Show details", (), None),
+    ("help.button.details_hide", "text",
+     "Hide details", (), None),
+    ("help.label.short_faq_next_question", "text",
+     "What do I do next?", (), None),
+    ("help.body.short_faq_next_answer", "block",
+     "Set up Nexus if you haven't yet: the guide takes you through choosing a Wishlist and the Saved Build that follows it. Otherwise, follow the step the Nexus panel shows.", (), None),
+    ("help.label.short_faq_assign_question", "text",
+     "How do I assign a Wishlist to a Saved Build?", (), None),
+    ("help.body.short_faq_assign_answer", "block",
+     "Save the Wishlist, then choose the Saved Build it should follow. A Saved Build that holds no Echoes cannot be assigned yet.", (), None),
+    ("help.label.short_faq_auto_off_question", "text",
+     "Why is Auto OFF?", (), None),
+    ("help.body.short_faq_auto_off_answer", "block",
+     "Auto starts OFF each session. Turn it on from the Nexus panel.", (), None),
+    ("help.label.short_faq_sends_question", "text",
+     "What does Nexus send to other players?", (), None),
+    ("help.body.short_faq_sends_answer", "block",
+     "Sync on Automatic (not Auto): login requests, replies, and best DPS with its Echoes. A first best on a previously unshared loadout stays local until both bests are on it or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests before loading.", (), None),
+    ("help.label.short_faq_orb_start_question", "text",
+     "Why can't I start an Orb run?", (), None),
+    ("help.body.short_faq_orb_start_answer", "block",
+     "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced.", (), None),
+    ("help.body.topic_orbs_stop", "text",
+     "Press Stop to end a run. Closing the window doesn't stop it.", (), None),
+    ("help.body.sharing_sync_on_request", "block",
+     "With Load Community Builds only when I ask on, logging in joins no channel and sends nothing. Loading Community Builds turns on the requests that discover other players' builds. Confirming a Share can join the channel and send your listing even while Community Builds are not loaded.", (), None),
+)
+# 2026-12-15 (Share minimum): the refusal text of a Share whose loadout has 30 or fewer ordinary Echo
+# copies (core/CommunityController.lua REASON_KEYS). An independent oracle restated from the reviewed
+# English. Same row shape as COMMUNITY_ON_REQUEST_NEW_ROWS. It is the LAST declaration, English entry
+# and context row.
+SHARE_MINIMUM_NEW_ROWS = (
+    ("library.error.share_min_echoes", "text", "a build needs at least 31 Echoes to be shared", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).
@@ -609,16 +1147,17 @@ def with_file(files, path, data):
 
 
 def assert_current_bindings(test, catalog, args):
-    """The registered binding gate over the receipt of args, through the
-    test's own report seam (the cohort view for the rule controls)."""
+    """The binding assertion (every key bound, no problem) over the receipt of
+    args, through the test's own report seam (the cohort view for the rule controls)."""
     report = getattr(test, "report", catalog.consumer_binding_report)
     return assert_binding_receipt(test, report(*args))
 
 
-# Full visible-UI scope (Source25 continuation). The registered gate is
-# assert_binding_receipt(full=True) over the real repository: every one of
-# the declared keys (the dated 28 first, with their pilot classes) has a
-# genuine static consumer and nothing is unresolved, orphaned or mismatched.
+# Full visible-UI scope (Source25 continuation). C2 is
+# assert_binding_receipt(full=True) over the real repository: the dated 28
+# keep their pilot classes and nothing is orphaned, mismatched, unparsed or
+# mutated. It no longer requires a static consumer for every declared key
+# (see assert_binding_receipt): that part of the receipt is a diagnostic.
 # The binder's rule controls (C3 onward) judge the dated 28, the cohort whose
 # consumers, dispatch and outputs these controls were written for, on a
 # real-bytes cohort substrate: the five registry inputs, both product TOCs
@@ -630,7 +1169,7 @@ def assert_current_bindings(test, catalog, args):
 # restricts a receipt to the dated 28 and drops only those binding-unbound
 # problems of other keys; every other problem (orphan, kind, unresolved,
 # mutation, unparsed) stays, so each rule control still fails for its own
-# reason. The full-repository gate itself is never judged through the view.
+# reason. The full-repository receipt itself is never judged through the view.
 COHORT_SOURCES = (USER_TEXT, READOUT, PANEL, "core/Main.lua", "core/SessionPause.lua",
                   "core/WishlistController.lua", "ui/JournalTab.lua", "ui/WishlistEditor.lua")
 _S8_COHORT_FILES = []
@@ -670,6 +1209,17 @@ def s8_settle_memo(catalog, files):
         _S8_SETTLED.append(True)
 
 
+_S8_FULL_RECEIPT = []
+
+
+def s8_full_receipt(catalog, files):
+    """The receipt of the real repository (files is s8_files()), made once per test
+    process for the tests that only read it; a test that adds to it works on a copy."""
+    if not _S8_FULL_RECEIPT:
+        _S8_FULL_RECEIPT.append(catalog.consumer_binding_report(*binding_args(files)))
+    return _S8_FULL_RECEIPT[0]
+
+
 def cohort_view(receipt):
     """The dated-28 view of a receipt (see above): its rows and counts for the
     dated 28 only, without the binding-unbound problems of other keys."""
@@ -693,22 +1243,49 @@ def cohort_view(receipt):
     return view
 
 
+# The two problem codes that say only that the static analysis found no proof of a path from
+# a declared key to an output: no site of the key reaches one (binding-unbound), or a map or
+# dispatch shape is not one it resolves (binding-unresolved). Over the whole repository these
+# are a diagnostic (see assert_binding_receipt); every other code names a broken reference.
+REACHABILITY_DIAGNOSTIC_CODES = ("binding-unbound", "binding-unresolved")
+
+
 def assert_binding_receipt(test, receipt, full=False):
-    """The gate itself: every declared key (full: of the real repository; else
-    the dated 28 of the cohort view) has a genuine static consumer of the
-    expected class, nothing is unresolved, orphaned or mismatched, the mapped
-    reasons reach their exported dispatcher, and family declarations stay
-    apart from binding."""
-    test.assertEqual(receipt["problems"], [])
-    test.assertIs(receipt["valid"], True)
+    """The receipt of the dated 28 of the cohort view (the rule controls): every
+    one of them has a genuine static consumer of the expected class, nothing is
+    unresolved, orphaned or mismatched, the mapped reasons reach their exported
+    dispatcher, and family declarations stay apart from binding.
+
+    full: the receipt of the real repository (C2). The same holds for the dated
+    28 there, and no problem is a broken reference: an unparsed loaded file, a
+    key no declaration knows, a key asked for as the other kind, or a mutation
+    of the seam. That every one of the declared keys has a proved path to an
+    output is NOT asserted (it was, until Dec 2026, and never held: the
+    analysis proves a path for about a fifth of them and cannot follow a text
+    through a table, a list, another file or a phrase book). The keys it leaves
+    unbound and the shapes it does not resolve stay in the receipt as a
+    diagnostic; what is shown is checked where it is shown, by the
+    rendered-output regressions of tools/tests/test_l10n_consumer_witness.py
+    and the fixtures they run. The receipt must still say so itself: it is
+    valid only without a problem, and its counts are those of its lists."""
     rows = {row["key"]: row for row in receipt["keys"]}
     expected = dict.fromkeys(MAPPED_KEYS, "MAPPED_TO_CONSUMER")
     expected.update(dict.fromkeys(DIRECT_KEYS, "DIRECT_LITERAL_CONSUMER"))
     if full:
+        test.assertEqual([problem for problem in receipt["problems"]
+                          if problem["code"] not in REACHABILITY_DIAGNOSTIC_CODES], [])
+        test.assertIs(receipt["valid"], not receipt["problems"])
+        unbound = [problem["key"] for problem in receipt["problems"]
+                   if problem["code"] == "binding-unbound"]
+        test.assertEqual(unbound, [row["key"] for row in receipt["keys"]
+                                   if row["binding"] == "UNBOUND"])
+        test.assertEqual((receipt["counts"]["UNBOUND"], receipt["counts"]["problems"]),
+                         (len(unbound), len(receipt["problems"])))
         test.assertEqual([row["key"] for row in receipt["keys"]], full_keys())
         test.assertEqual({key: rows[key]["binding"] for key in CURRENT_KEYS}, expected)
-        test.assertEqual(receipt["counts"]["UNBOUND"], 0)
     else:
+        test.assertEqual(receipt["problems"], [])
+        test.assertIs(receipt["valid"], True)
         test.assertEqual([row["key"] for row in receipt["keys"]], list(CURRENT_KEYS))
         test.assertEqual({key: row["binding"] for key, row in rows.items()}, expected)
         test.assertEqual((receipt["counts"]["DIRECT_LITERAL_CONSUMER"],

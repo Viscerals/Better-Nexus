@@ -36,7 +36,7 @@ local function TF(key, args, english)
     return text
 end
 local pages={
- {id="start",title="Getting started",titleKey="help.title.page_start",text=[[Start here: Setup / Welcome opens Guided setup at the step you left. Click it above to begin; that is the first task, and opening it never turns Auto ON. It is also in the Options menu on the Nexus panel (Options > Setup / Welcome), and Help in each Nexus window, /nexus guide, /nexus help and /nexus tutorial open it too. You do not need the rest of this page to start.
+ {id="start",title="Getting started",titleKey="help.title.page_start",text=[[Start here: Setup / Welcome opens Guided setup at the step you left. Click it in this window to begin; that is the first task, and opening it never turns Auto ON. It is also in the Options menu on the Nexus panel (Options > Setup / Welcome), and Help in each Nexus window, /nexus guide, /nexus help and /nexus tutorial open it too. You do not need the rest of this page to start.
 
 Guided setup goes one step at a time: choose or create a Wishlist, choose the Saved Build that should follow it, assign it in the Echo Journal chooser, try a SIMULATED recommendation and decide about Auto. A step is done only after Nexus reads the result back; a skipped, pending or unknown step is not done. Opening, navigating or closing the guide assigns, shares, spends and turns on nothing. It saves only its own place for this character and, when you first close the first-launch guide (Close or Escape), that it was seen, and only when saved data can be written; its steps stay as they are.
 
@@ -45,7 +45,7 @@ Assign Wishlist... opens the Echo Journal with its Wishlist chooser for the Save
 Setup information (read only), in the Options menu, under More help and windows, is the older information-only overview of these routes; it saves nothing and never turns Auto ON.
 Setup checklist (also in the Options menu) is listed there as Setup checklist and status, under More help and windows. It shows what Nexus can read now: start-up, the Saved Build Nexus would act on, its assigned Wishlist, Auto, Sync and any Orb run. A step is done only when that is true now; unknown or still loading is never shown as done, and closing the Welcome is not a setup step. Its buttons only open the same windows as here.
 
-Reference for later: the page buttons above open any page directly; Reference in a Nexus window opens its own page here.
+Reference for later: the topic list opens any page directly; Reference in a Nexus window opens its own page here.
 
 This is an experimental build. Back up your Nexus folder and WTF with WoW closed before testing. Reading this guide never spends, assigns, activates, or sends a Sync request.
 
@@ -108,9 +108,9 @@ Nexus does not keep rerolls back for later in a run. These rules are not a guara
 Reading the panel: Needed, Target already met, Not on Wishlist and Different quality from target describe the current choice. Frozen offer is a card kept by Freeze. Priority numbers in advanced diagnostics are not DPS or percentages. EXTRA COPIES are rolled copies above exact Wishlist targets. Target 2/current 5 means 3 extras. This display deletes nothing. [Guaranteed offer] means the server marks this offer guaranteed. Overlay: [X] meets the requested copy count; [~] some; [ ] none. These symbols are not network or loading states.
 
 When it is blocked: "Waiting for the game to confirm the last Echo action." means an action was sent and has no confirmed result yet. Do not choose again or reload; wait. "Auto waiting" means Auto stays ON and holds its actions for such a result, or for an action the game still shows pending. "Auto rechecking" means it also asks the game again for your granted Echoes, at a slow pace and only while that could settle the wait; a request is not an answer and nothing is resent. The game gives Nexus no receipt for an Echo selection. If the matching grant never appears, or another selection of the same Echo makes it impossible to tell which one was granted, Nexus keeps waiting until a new run. Turning Auto off and on does not end that wait. A reload ends Nexus's tracking of it without learning or cancelling the result. Point at the Auto button to see what Auto is doing now and why. "No Echo choice is showing." means only that no choice is on screen now. It does not mean the run is finished, and it is not a reason to retry. "Auto ON — paused" means Auto stays ON but is not acting; the line below it says why and what helps (the Status line of the Options button's hover has it too). When an Auto click leaves Auto OFF, the same place says why. Waiting for current Echo data means automatic choices wait for ownership confirmation; it is not Sync status. Ordinary rolling stays paused during active or unknown Orb offers.]]},
- {id="sharing",title="Shared builds and DPS",titleKey="help.title.page_sharing",text=[[1. Click Explore on the Nexus panel, then Build Library. Use the scope buttons to switch between All Shared and Mine (your Saved Builds and shared listings; not the game's My Builds page). If the Build Library is taller than your screen (for example with large text), its content scrolls: use the bar at its right edge, or the mouse wheel over the window outside the build list and the build details, which scroll on their own.
-2. Require both DPS records: when checked, only builds with both a Training Dummy and a Lich King record that this client holds are listed. When unchecked, that requirement is off; other filters still apply. A record shows what this client holds. It is not build quality, outside verification, or finished Sync. While a filter change is applied, the list says Updating results...
-3. Copy into Editor creates a draft; it does not activate, spend or share. Your own Share actions need your click: on your own Saved Build, Share Build... at the right asks you to confirm first, and the Share Build form shares when you press its Share Build button. With Sync set to Automatic, an eligible new character best for Training Dummy or Lich King may send without a click: a DPS record with your ordinary and any locked Echoes and player info, plus a separate automatic "Record Loadout" summary without the Echo list. That DPS record carries its Echo list. The DPS record does not need a request or that summary: receivers may create a viewable, copyable page from the record alone. An oversized summary is refused separately; it does not stop an otherwise admitted DPS record. Manual and Off refuse both automatic sends. Sending is not delivery: Nexus cannot confirm that anyone receives or keeps what it sent. A shared build cannot be recalled: players who receive it keep their copy. Sharing is separate from saving a Wishlist or a server Saved Build.
+ {id="sharing",title="Shared builds and DPS",titleKey="help.title.page_sharing",text=[[1. Click Explore on the Nexus panel, then Build Library. Use the + menu to add the Mine filter (your Saved Builds and shared listings; not the game's My Builds page); click that filter to take it off and return to All Shared. If the Build Library is taller than your screen (for example with large text), its content scrolls: use the bar at its right edge, or the mouse wheel over the window outside the build list and the build details, which scroll on their own.
+2. Require both DPS records: while this filter is on, only builds with both a Training Dummy and a Lich King record that this client holds are listed. Click it to take it off (the + menu puts it back); that requirement is then off, and other filters still apply. A record shows what this client holds. It is not build quality, outside verification, or finished Sync. While a filter change is applied, the list says Updating results...
+3. Copy into Editor creates a draft; it does not activate, spend or share. Your own Share actions need your click: on your own Saved Build, Share Build... at the right asks you to confirm first, and the Share Build form shares when you press its Share Build button. With Sync set to Automatic, an eligible new character best for Training Dummy or Lich King may send without a click: a DPS record with your ordinary and any locked Echoes and player info, plus a separate automatic "Record Loadout" summary without the Echo list. That DPS record carries its Echo list. The DPS record does not need a request or that summary: receivers may create a viewable, copyable page from the record alone. A first best on a loadout you have not shared before waits until both bests are on that loadout or you share it. An oversized summary is refused separately; it does not stop an otherwise admitted DPS record. Manual and Off refuse both automatic sends. Sending is not delivery: Nexus cannot confirm that anyone receives or keeps what it sent. A shared build cannot be recalled: players who receive it keep their copy. Sharing is separate from saving a Wishlist or a server Saved Build.
 
 Removing: Stop Sharing, an administrator removing a shared record, and deleting one of your builds under Mine are different actions. Read each confirmation. Stop Sharing removes the listing here; removal on other clients is not confirmed. Removing a shared listing does not delete your server build or Wishlist.
 
@@ -122,12 +122,14 @@ Leaderboard: Training Dummy, Lich King and Both records tabs. Both records ranks
 
 Sync Now asks for shared builds and records. Preparing, request sent, receiving updates, and finished are distinct. Do not flood the sharing network or send test traffic.
 
-What Sync sends: your saved Sync mode decides. To choose it, click Sync mode... beside Sync Now in the Build Library, pick Automatic, Manual or Off, and click Apply. Opening it, Cancel, X, Escape and closing the Build Library change nothing. Apply saves only your choice for this account and sends nothing by itself. After Apply Automatic, normal background Sync can start later, including a pending login request. Without a choice of yours, Sync is Automatic, except where accepted saved settings from another Nexus version (formats 3 to 5) chose Off or Manual; your own choice replaces that. A saved file this version keeps read-only cannot take a choice. The Build Library status and the Sync Now tooltips show your current mode.
-- Sync is Automatic: Nexus may send without a click. After login it asks other Nexus users for shared builds and DPS records, and it answers their requests with the shared builds and records this client holds. A Training Dummy result lasting at least 30 seconds, or a Lich King result lasting at least 20 seconds, may send a DPS record when it becomes this character's best for that encounter and passes the existing checks. A personal best for another Echo set below that encounter best stays local. The record includes your character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID. It can leave without a request, independently of its separate Record Loadout summary, and receivers may create a viewable, copyable page from the record alone. Each of these leaves only if this client admits it: a record or summary that is too large, fails its checks or finds the send queue full stays here. Refusing the summary does not refuse the separate DPS record. What leaves may still reach no one.
+What Sync sends: your saved Sync mode decides. To choose it, click ACTIONS beside Sync Now in the Build Library, then Sync mode..., pick Automatic, Manual or Off, and click Apply. Opening it, Cancel, X, Escape and closing the Build Library change nothing. Apply saves only your choice for this account and sends nothing by itself. After Apply Automatic, normal background Sync can start later, including a pending login request. Without a choice of yours, Sync is Automatic, except where accepted saved settings from another Nexus version (formats 3 to 5) chose Off or Manual; your own choice replaces that. A saved file this version keeps read-only cannot take a choice. The Build Library status and the Sync Now tooltips show your current mode.
+- Sync is Automatic: Nexus may send without a click. After login it asks other Nexus users for shared builds and DPS records, and it answers their requests with the shared builds and records this client holds. A Training Dummy result lasting at least 30 seconds, or a Lich King result lasting at least 20 seconds, may send a DPS record when it becomes this character's best for that encounter and passes the existing checks. On a loadout you have not shared before, a first best waits until both encounter bests are on the exact same loadout or you share that loadout. A loadout is sent only with at least 31 ordinary Echo copies; locked copies do not count. Records and pages already sent are not affected. A personal best for another Echo set below that encounter best stays local. The record includes your character name, realm, class, level, ordinary Echoes, any locked Echoes, encounter, DPS, duration and time and, when verified, the linked build ID. It can leave without a request, independently of its separate Record Loadout summary, and receivers may create a viewable, copyable page from the record alone. Each of these leaves only if this client admits it: a record or summary that is too large, fails its checks or finds the send queue full stays here. Refusing the summary does not refuse the separate DPS record. What leaves may still reach no one.
 - Sync is Manual: Nexus sends only what you start (Sync Now or Share).
 - Sync is Off: Nexus sends nothing. Local records are kept.
-In every mode Nexus joins its hidden Sync chat channel and can receive what others send. Changing the mode cannot recall anything already sent; work that was waiting follows the new mode when it would be sent.
+In every mode Nexus joins its hidden Sync chat channel and can receive what others send. One exception, described below: Load Community Builds only when I ask. Changing the mode cannot recall anything already sent; work that was waiting follows the new mode when it would be sent.
 When a newer best replaces an automatic Record Loadout page, Nexus removes the old page on this client only. It sends no removal, so players who already received the page keep it.
+
+With Load Community Builds only when I ask on, logging in joins no channel and sends nothing. Loading Community Builds turns on the requests that discover other players' builds. Confirming a Share can join the channel and send your listing even while Community Builds are not loaded.
 
 Sync words: queued means waiting to send. Sent means it left this client; receipt is not confirmed. Received means it arrived here. Stored means this client kept it after its checks. A listed build or record is one this client stored; it does not show which other players have it.]]},
  {id="orbs",title="Orbs / Lost Memories",titleKey="help.title.page_orbs",text=[[Before you start: Orb mode refines existing rolled Echoes toward the assigned Wishlist. It uses one Orb per replacement, then waits for the actual offer and the confirmed result. It cannot create, reorder, or replace locked Echo slots, and it stops when rolled targets are complete. Opening the window, Open Orbs... and Help spend nothing.
@@ -135,7 +137,7 @@ Sync words: queued means waiting to send. Sent means it left this client; receip
 1. Open /nexus orbs, Orbs on the Nexus panel, Orbs / Lost Memories in the Options menu under More help and windows, or Open Orbs... (shown with Orb guidance). Check the assigned Wishlist, missing rolled copies and the confirmed Orb balance. Loading or unavailable data is not a zero balance.
 2. There is no maximum to set. A maximum saved by an earlier version is kept but not used.
 3. Click Start. Nexus uses one Orb at a time on eligible surplus copies and also takes a needed Echo from a free draw. Starting leaves ordinary Automation as it is. Locked and required copies stay protected. An Orb record left from before a reload is kept as history; it does not hold a new Start.
-4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A request whose answer Nexus has not seen is waited on and never repeated. During a loading screen the run sends nothing. Stop always applies. The run also ends when no Orb is left, when no safe source copy is left, or when the game does not take a chosen Echo. Pending means an Orb was requested and its answer has not been seen yet.
+4. Watch the run. It continues after each answer the game publishes; actual owned Echoes decide completion. A spend or pick whose answer Nexus has not seen is not sent again. Only a redraw still unanswered after 20 seconds, on the same offer with the same cards and Orb count, may be sent once more, and that can spend another Orb. During a loading screen the run sends nothing. Stop always applies. The run also ends when no Orb is left, when no safe source copy is left, or when the game does not take a chosen Echo. Pending means an Orb was requested and its answer has not been seen yet.
 
 The game's auto-accept and other addons' pickers must be off. If the game has no Orb service, only Orb mode is unavailable and ordinary rolling still works. If the Orb service exists but Nexus cannot read its state, ordinary rolling waits too. Login, reconnect, new resources or reload never restart spending.
 
@@ -190,28 +192,17 @@ Local roll record: Nexus records its rolling decisions automatically, on this co
 More diagnostics: /nexus log opens the log viewer. Prepare full diagnostic report builds a paged report. Select this page and copy pages in order; it does not put every page on the clipboard.
 
 Updates: update notices come from release information shipped inside this package; the Options button then reads ! Options. Another player's client can report a newer test build; Nexus shows that only as an UNVERIFIED hint. No notice does not mean your build is the latest. Nexus never downloads or installs.]]},
- {id="about",title="About and advanced details",titleKey="help.title.page_about",text=[[Ordinary rolling and Orb decisions come from EchoWeaver, the rolling engine that Nexus maintains itself. Orb decisions use EchoWeaver's source, target and fallback rules with Nexus's exact-quality, locked-role and confirmation safeguards.
-
-EchoWeaver has no runtime dependency on another addon. Source and reuse notices are in THIRD_PARTY.md. Neither algorithm is claimed mathematically optimal or universally safe without matching client evidence.
-
-This prototype uses a compatible global ChatThrottleLib where available, otherwise its disclosed private compatibility scheduler. That is not complete official-library/native acceptance.
-
-Advanced commands are troubleshooting tools, not generic fixes. Do not experiment with them to clear a loading message. flags reads active safety assumptions; undemote clears recorded temporary assumption disablements; anchor changes the existing Adaptive Power preference; restore restores the prior host auto-accept setting; err displays the latest recorded error. Advanced diagnostics keep raw reason codes and identifiers so support can tell failures apart.
-
-/nexus prototype prints build/reference details. The installed README contains the current player guide.
-
-Known legacy compatibility and incomplete native validation remain disclosed. Offline tests are not native verification. Back up saved data and test voluntarily.]]},
  {id="faq",title="Questions (FAQ)",titleKey="help.title.page_faq",text=[[What do I do next?
-Follow the step the panel shows, or Setup / Welcome (button above): it opens the guide at the step you left. Opening it changes nothing.
+Follow the step the panel shows, or Setup / Welcome (button in this window): it opens the guide at the step you left. Opening it changes nothing.
 
 Which Wishlist is Nexus using?
-The Wishlist line on the panel is the assigned Wishlist of your active Saved Build. A Wishlist you only selected, an example, or a Community build marked Preview is not used for rolling until you assign it in the Echo Journal chooser (Assign Wishlist... above).
+The Wishlist line on the panel is the assigned Wishlist of your active Saved Build. A Wishlist you only selected, an example, or a Community build marked Preview is not used for rolling until you assign it in the Echo Journal chooser (Assign Wishlist... under Plan on the Nexus panel).
 
 What does Auto do?
-Auto OFF: Nexus only recommends and you choose. Auto ON: your enabled actions may Take, Banish, Reroll and Freeze for you, and may save a better finished run over your Saved Build. Every permission and its current value: Options > Auto explained, or the Auto tab above.
+Auto OFF: Nexus only recommends and you choose. Auto ON: your enabled actions may Take, Banish, Reroll and Freeze for you, and may save a better finished run over your Saved Build. Every permission and its current value: Options > Auto explained, or the Auto topic.
 
 Does Auto OFF stop Sync?
-No. Sync has its own mode (Automatic, Manual or Off) in Sync settings; see the Sharing tab.
+No. Sync has its own mode (Automatic, Manual or Off) in Sync settings; see the Sharing topic.
 
 Pause, hide or Auto OFF?
 Auto OFF stops automatic actions only. Hide Nexus Panel only hides the panel. Pause Nexus for this session (Options) holds Auto, Orb actions, sharing and DPS recording until you choose Resume Nexus, reload or log out. It is kept in memory only. Your windows, status and the checks on an action already sent stay available. An action already sent may still finish: pausing cancels nothing that was sent, Nexus stays loaded, and it does not stop all of its work on your computer. A reload does not decide a result that is still unknown. After Resume Nexus, Auto can continue if it was already on; an Orb run that is still ON continues, and Stop ends it.
@@ -223,13 +214,13 @@ How do I get back to what I was doing?
 Close this window (Close or Escape). Reading these pages changed no setting, assignment or Auto.
 
 Why doesn't an Echo I can see count for my Wishlist?
-A target is one exact Echo at one exact quality. A lower-quality copy does not count for a higher-quality target; on the panel, an offer at another quality can show Wrong quality. An Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies the plan asks for; locked copies count only up to its locked targets. Copies above a target are extras. See the Wishlists tab above.
+A target is one exact Echo at one exact quality. A lower-quality copy does not count for a higher-quality target; on the panel, an offer at another quality can show Wrong quality. An Echo your Wishlist does not ask for never counts. Only copies you have count, up to the copies the plan asks for; locked copies count only up to its locked targets. Copies above a target are extras. See the Wishlists topic.
 
 Does Auto ON start an Orb run, and is there a maximum?
 No. Auto never starts an Orb run. A run starts only when you open Orbs and click Start; starting it leaves ordinary Automation as it is. There is no maximum: Nexus uses one Orb per replacement and stops when your rolled targets are complete, when you press Stop, or when no Orb can be used safely.
 
 Why can't I start an Orb run, or why did it stop early?
-Open the Orb window: it shows what is blocked, then what you can do now. An Orb action from before a reload without a confirmed result is kept as history; it does not hold a new Start. A run ends when your rolled targets are complete, when no Orb or safe source is left, when you press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A reload does not settle an unknown result. Do not clear saved data. See the Orbs tab above.
+Open the Orb window: it shows what is blocked, then what you can do now. An Orb action from before a reload without a confirmed result is kept as history; it does not hold a new Start. A run ends when your rolled targets are complete, when no Orb or safe source is left, when you press Stop, or when the active loadout changes. Orb mode never changes locked Echo slots. A reload does not settle an unknown result. Do not clear saved data. See the Orbs topic.
 
 Can Auto replace a Saved Build that has Echoes I value?
 Yes, while Auto is ON. After a finished run, Nexus may save it over your active Saved Build when overall Wishlist progress is higher, or equal with cleanup. It counts Wishlist progress, not Orbs spent, so an Echo you got with Orbs can be lost. At level 80 after a finished run, turning Auto ON or changing the assigned Wishlist can lead to a replacement without a new run. Saving edits to the assigned Wishlist can also lead to a replacement without a new run. Nexus cannot undo a save, and Unassign does not restore a Saved Build. There is no separate automatic-save switch: keep Auto OFF to leave it unchanged.
@@ -238,13 +229,24 @@ Does a hidden panel stay hidden after a reload?
 Yes. Hide Nexus Panel is saved as your choice, so the panel stays hidden after a reload or login. Type /nexus panel to show it again. If Nexus's saved data is read-only, the choice lasts this session only. Hiding changes no Auto setting.
 
 Why is the Build Library empty?
-Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The class button can limit the list to your current class; click it to switch between your class and all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; uncheck it to drop that requirement. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing tab above.
+Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The Current Class Only filter can limit the list to your current class; click it to show all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; click it to drop that requirement. The + menu puts a filter back. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing topic.
 
 Something went wrong. What do I do before a reload?
-Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems tab above.
+Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.
 
 Can Nexus pick Echoes while I level without a Wishlist?
-Yes, with Random Roll, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.]]},
+Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.]]},
+ {id="about",title="About and advanced details",titleKey="help.title.page_about",text=[[Ordinary rolling and Orb decisions come from EchoWeaver, the rolling engine that Nexus maintains itself. Orb decisions use EchoWeaver's source, target and fallback rules with Nexus's exact-quality, locked-role and confirmation safeguards.
+
+EchoWeaver has no runtime dependency on another addon. Source and reuse notices are in THIRD_PARTY.md. Neither algorithm is claimed mathematically optimal or universally safe without matching client evidence.
+
+This prototype uses a compatible global ChatThrottleLib where available, otherwise its disclosed private compatibility scheduler. That is not complete official-library/native acceptance.
+
+Advanced commands are troubleshooting tools, not generic fixes. Do not experiment with them to clear a loading message. flags reads active safety assumptions; undemote clears recorded temporary assumption disablements; anchor changes the existing Adaptive Power preference; restore restores the prior host auto-accept setting; err displays the latest recorded error. Advanced diagnostics keep raw reason codes and identifiers so support can tell failures apart.
+
+/nexus prototype prints build/reference details. The installed README contains the current player guide.
+
+Known legacy compatibility and incomplete native validation remain disclosed. Offline tests are not native verification. Back up saved data and test voluntarily.]]},
 }
 H.Pages=pages
 -- Each page's text as catalog blocks, in order: {key, separator after it
@@ -330,6 +332,7 @@ local PAGE_BLOCKS = {
   {"help.body.sharing_sync_sends_4", " "},
   {"help.body.sharing_sync_sends_5", "\n"},
   {"help.body.sharing_sync_sends_6", "\n\n"},
+  {"help.body.sharing_sync_on_request", "\n\n"},
   {"help.body.sharing_sync_words", nil},
  },
  orbs = {
@@ -470,6 +473,123 @@ function H.FormatReference(title, text)
     if head=="" then return body end
     return "|cffffd100"..head.."|r\n\n"..body
 end
+-- A page's shown text without the Auto page's live lines: its blocks, as
+-- H.FormatQuestions or H.FormatReference shows them. The Localization seam
+-- answers the same text for a key for as long as its active language stands
+-- (core/Localization.lua: the base and the packs are copied at load, the
+-- active language is set once a session), so a page is resolved and formatted
+-- once and kept while the seam and its active language are the ones it was
+-- resolved with. Opening a page again then resolves none of its blocks again
+-- (a translated block is checked byte by byte on every lookup). A language
+-- set after the window was first shown resolves every page anew. H.PageText
+-- is unchanged: it reads the seam on every call.
+local shownPages={pages={}}
+local function PageDocument(p)
+    local seam=Nexus.Localization
+    local language=type(seam)=="table" and type(seam.ActiveLanguage)=="function" and (seam.ActiveLanguage()) or nil
+    if shownPages.seam~=seam or shownPages.language~=language then
+        shownPages={seam=seam,language=language,pages={}}
+    end
+    local text=shownPages.pages[p.id]
+    if not text then
+        text=PageText(p)
+        -- Questions (FAQ), owner-approved readability (issue #169): each
+        -- group's first line is its question, drawn in the Nexus heading gold;
+        -- the answer keeps the white body font, and the groups are one more
+        -- blank line apart. The wording is unchanged. Every other page opens
+        -- with its own title in the same gold (v23, H.FormatReference); its
+        -- complete text and every command are unchanged.
+        if p.id=="faq" then text=H.FormatQuestions(text)
+        else text=H.FormatReference(PageTitle(p),text) end
+        shownPages.pages[p.id]=text
+    end
+    return text
+end
+-- Each topic as it opens (menu design A, the approved short Reference): a few
+-- lines and, for a topic with a screen, one Open action to that screen
+-- (H.OpenTopic). Questions opens as five short answers: its lines are a
+-- question, its answer, the next question and so on. The page's complete text
+-- (pages above: every permission, command and recovery step) stays on the
+-- same page under Show details. Opening a screen assigns, spends, sends and
+-- turns on nothing.
+local topics={
+ start={title="Getting started",titleKey="help.heading.topic_start",open="Open Setup guide",openKey="help.button.topic_start",route=function() return H.OpenGuide() end,
+  lineKeys={"help.body.topic_start_1","help.body.topic_start_2"},lines={
+  "Choose a Wishlist, assign it to a Saved Build, then read your first recommendation.",
+  "Opening the setup guide changes nothing."}},
+ wishlists={title="Wishlists",titleKey="help.heading.topic_wishlists",open="Open Wishlist Editor",openKey="help.button.topic_wishlists",route=function() return H.OpenEditor() end,
+  lineKeys={"help.body.topic_wishlists_1","help.body.topic_wishlists_2"},lines={
+  "A Wishlist holds up to 79 rolled Echoes and 6 locked Echoes. Use Create & assign to link it to a Saved Build.",
+  "If the Saved Build is empty, save the Wishlist unassigned and link it later."}},
+ rolling={title="Auto",titleKey="help.heading.topic_rolling",open="Open Automation settings",openKey="help.button.topic_rolling",route=function() return H.OpenSettings("automation") end,
+  lineKeys={"help.body.topic_rolling_1","help.body.topic_rolling_2"},lines={
+  "Auto starts off each session. Turn it on from the Nexus panel.",
+  "Auto can overwrite your active Saved Build. That can't be undone. Auto never starts an Orb run."}},
+ sharing={title="Sync",titleKey="help.heading.topic_sharing",open="Open Sync settings",openKey="help.button.topic_sharing",route=function() return H.OpenSettings("sync") end,
+  lineKeys={"help.body.topic_sharing_1","help.body.topic_sharing_2"},lines={
+  "Automatic can send requests, replies, and eligible DPS records with their Echoes. Manual sends only what you start. Off sends nothing.",
+  "Sharing can't be undone on another player's copy."}},
+ orbs={title="Orbs",titleKey="help.heading.topic_orbs",open="Open Orbs / Lost Memories",openKey="help.button.topic_orbs",route=function() return H.OpenOrbs() end,
+  lineKeys={"help.body.topic_orbs_stop","help.body.topic_orbs_2"},lines={
+  "Press Stop to end a run. Closing the window doesn't stop it.",
+  "Start spends Orbs until the Wishlist is complete, the run can't continue, or you press Stop. Redraws can cost extra Orbs."}},
+ troubleshooting={title="Support",titleKey="help.heading.topic_troubleshooting",open="Open Support report",openKey="help.button.topic_troubleshooting",route=function() return H.OpenSupport() end,
+  lineKeys={"help.body.topic_troubleshooting_1","help.body.topic_troubleshooting_2"},lines={
+  "Type /nexus report before reloading, then choose Copy summary.",
+  "Send report files privately."}},
+ faq={title="Questions",titleKey="help.heading.topic_faq",questions=true,
+  lineKeys={"help.label.short_faq_next_question","help.body.short_faq_next_answer",
+   "help.label.short_faq_assign_question","help.body.short_faq_assign_answer",
+   "help.label.short_faq_auto_off_question","help.body.short_faq_auto_off_answer",
+   "help.label.short_faq_sends_question","help.body.short_faq_sends_answer",
+   "help.label.short_faq_orb_start_question","help.body.short_faq_orb_start_answer"},lines={
+  "What do I do next?",
+  "Set up Nexus if you haven't yet: the guide takes you through choosing a Wishlist and the Saved Build that follows it. Otherwise, follow the step the Nexus panel shows.",
+  "How do I assign a Wishlist to a Saved Build?",
+  "Save the Wishlist, then choose the Saved Build it should follow. A Saved Build that holds no Echoes cannot be assigned yet.",
+  "Why is Auto OFF?",
+  "Auto starts OFF each session. Turn it on from the Nexus panel.",
+  "What does Nexus send to other players?",
+  "Sync on Automatic (not Auto): login requests, replies, and best DPS with its Echoes. A first best on a previously unshared loadout stays local until both bests are on it or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests before loading.",
+  "Why can't I start an Orb run?",
+  "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced."}},
+ about={installed=true,title="About",titleKey="help.heading.topic_about",open="Open Log viewer",openKey="help.button.topic_about",route=function() return H.OpenLogs() end,
+  lineKeys={"help.body.topic_about_1","help.body.topic_about_2"},lines={
+  "Your installed Nexus version and build:",
+  "The Log viewer shows what Nexus recorded. Opening it changes nothing."}},
+}
+H.Topics=topics
+-- Short labels of the topic list's entries, by page id.
+local TAB_LABELS={start="Start",wishlists="Wishlists",rolling="Auto",sharing="Sharing & Sync",orbs="Orbs",
+ troubleshooting="Problems & reports",faq="FAQ",about="About"}
+local TAB_KEYS={start="help.tab.start",wishlists="help.tab.wishlists",rolling="help.tab.rolling",
+ sharing="help.tab.sharing",orbs="help.tab.orbs",troubleshooting="help.tab.troubleshooting",
+ about="help.tab.about",faq="help.tab.faq"}
+-- About's own line: the exact installed build, channel and label, as /nexus
+-- update words it (Updates.Status reads only). Without it, the version.
+local function InstalledLine()
+    local updates=Nexus.Updates
+    if updates and type(updates.Status)=="function" then
+        local ok,status=pcall(updates.Status)
+        if ok and type(status)=="table" and type(status.installedLine)=="string" then return status.installedLine end
+    end
+    return "Nexus "..tostring(Nexus.VERSION)
+end
+-- A topic as it opens: its lines as paragraphs, or its questions in the
+-- heading gold (H.FormatQuestions). A "|" is written "||" as in
+-- H.FormatReference.
+local function ShortArticle(p)
+    local t=topics[p.id]
+    local shown={}
+    for i,line in ipairs(t.lines) do shown[i]=(T(t.lineKeys[i],line):gsub("|","||")) end
+    if t.questions then
+        local groups={}
+        for i=1,#shown,2 do groups[#groups+1]=shown[i].."\n"..shown[i+1] end
+        return H.FormatQuestions(table.concat(groups,"\n\n"))
+    end
+    if t.installed then shown[1]=shown[1].."\n"..(InstalledLine():gsub("|","||")) end
+    return table.concat(shown,"\n\n")
+end
 -- v28 r3 (native test.163033, one English session: H.PageText gave the Orbs
 -- page as 8452 bytes and its formatted text as 8486 before SetText, but the
 -- one body FontString stored 8189, so the tail and its final sentence were
@@ -524,16 +644,19 @@ local function DocumentBound(p)
         if sum>bound then bound=sum end
     end
     bound=bound+2*math.max(#p.title,textMax)+14
+    -- The short article before it: a block a line, and About's installed line.
+    bound=bound+#topics[p.id].lines*(2*(blockMax or 1024)+16)+2*(resultMax or 0)
     if p.id=="rolling" then bound=bound+AutoNowBound() end
     return bound
 end
 -- Parts the pool needs for the largest page: packing keeps any two
 -- neighbouring parts above PART_BUDGET together, so at most
--- 2 x ceil(bound / PART_BUDGET) + 1. Made once, when the window is made.
+-- 2 x ceil(bound / PART_BUDGET) + 1, and one more for the short article's own
+-- last part. Made once, when the window is made.
 local function DocumentPoolSize()
     local most=0
     for _,p in ipairs(pages) do most=math.max(most,DocumentBound(p)) end
-    return 2*math.ceil(most/PART_BUDGET)+1
+    return 2*math.ceil(most/PART_BUDGET)+2
 end
 -- The colour code still open at the end of a part's text, or nil ('||' is a
 -- shown pipe, never a code).
@@ -609,14 +732,22 @@ local function SplitDocument(text,budget)
     end
     return parts
 end
+-- Part i stands under the part before it, `gap` lower (the Show details row
+-- between the short article and the details). The pool may end before part i.
+local function PlacePart(i,gap)
+    local fs=frame.parts[i]
+    if not fs then return end
+    fs:ClearAllPoints();fs:SetPoint("TOPLEFT",frame.parts[i-1],"BOTTOMLEFT",0,gap)
+end
 -- One document part: like the body, under the content frame, standing under
 -- the part before it, hidden until used.
 local function NewPart(i)
     local fs=frame.content:CreateFontString(nil,"OVERLAY","GameFontHighlight")
-    fs:SetPoint("TOPLEFT",frame.parts[i-1],"BOTTOMLEFT",0,0)
+    frame.parts[i]=fs;PlacePart(i,0)
     fs:SetWidth(585);fs:SetJustifyH("LEFT");fs:SetJustifyV("TOP");fs:SetWordWrap(true)
     fs:Hide()
-    frame.parts[i]=fs
+    -- A Russian session's face (LayoutMetrics.ApplySessionFace).
+    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.ApplySessionFace then Nexus.LayoutMetrics.ApplySessionFace(fs) end
     return fs
 end
 -- v29 document height (native test.163034-8b3a5409: HG allocated/native
@@ -631,9 +762,10 @@ end
 -- above 0, infinite, or fewer rows than its own line breaks). The pass ends
 -- after SETTLE_FRAMES frames at most, then lays the document out once and
 -- removes itself; a page change or hiding the window cancels it. The
--- document is the parts plus DOCUMENT_PAD, and at least the viewport; the
--- scroll offset is kept within the new range. The text is never changed.
-local PART_PAD,DOCUMENT_PAD,SETTLE_FRAMES=2,24,10
+-- document is the parts, the Show details row (DETAILS_ROW) and DOCUMENT_PAD,
+-- and at least the viewport; the scroll offset is kept within the new range.
+-- The text is never changed.
+local PART_PAD,DOCUMENT_PAD,SETTLE_FRAMES,DETAILS_ROW=2,24,10,40
 local function TextModel()
     local metrics=Nexus.LayoutMetrics
     if metrics and metrics.TextRows and metrics.ConservativeText then
@@ -653,15 +785,21 @@ end
 local function Wrapped(v,breaks,line)
     return v and v>=(breaks+1)*math.max(1,(line or 17)*0.4) and v or nil
 end
-local function PlaceDocument(heights,count)
-    local total=0
-    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+-- The scroll child for parts of that total height: the parts plus
+-- DOCUMENT_PAD, at least the viewport, the scroll offset within the range.
+local function FitContent(total)
     local view=tonumber(frame.scroll:GetHeight()) or 0
     local height=math.max(view,total+DOCUMENT_PAD)
     frame.content:SetHeight(height)
     local at=tonumber(frame.scroll:GetVerticalScroll()) or 0
     local range=math.max(0,height-view)
     if at>range then frame.scroll:SetVerticalScroll(range) end
+end
+local function PlaceDocument(heights,count)
+    local total=DETAILS_ROW
+    for i=1,count do frame.parts[i]:SetHeight(heights[i]);total=total+heights[i] end
+    FitContent(total)
+    return total
 end
 local SettleStep
 local function StopSettle()
@@ -687,16 +825,35 @@ SettleStep=function(self,elapsed)
         end
     end
     if pending==0 or s.frames>=SETTLE_FRAMES then
-        PlaceDocument(s.heights,s.count)
+        local total=PlaceDocument(s.heights,s.count)
+        -- Every part settled: the document keeps this layout, with what it
+        -- was measured under (KeepLayout). A pass that ran out of frames
+        -- keeps none.
+        if pending==0 then
+            s.drawing.total=total
+            s.document.settled=s.drawing
+        end
         StopSettle()
     end
 end
--- Lays out the shown parts now (each at least its text model) and starts the
--- settle pass for them.
-local function LayoutDocument(shownParts)
+-- What the shown parts' wrapped heights follow besides their text and their
+-- fixed width (NewPart), as the client reports it now: each part's font
+-- (file, size, flags), the scale they are drawn at, and the display size
+-- changes so far (ensure: another pixel size, which no part reports).
+local function Drawing(count)
+    local drawing={scale=frame.content:GetEffectiveScale(),display=frame.displaySizes}
+    for i=1,count do drawing[i]={frame.parts[i]:GetFont()} end
+    return drawing
+end
+-- Lays out the shown parts of `document` now (each at least its text model)
+-- and starts the settle pass for them.
+local function LayoutDocument(document)
     StopSettle()
+    document.settled=nil
+    local shownParts=document.count
     local metrics,scale,line=TextModel()
-    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0}
+    local s={count=shownParts,heights={},last={},done={},breaks={},line=line,frames=0,
+        document=document,drawing=Drawing(shownParts)}
     for i=1,shownParts do
         local fs=frame.parts[i]
         fs:SetHeight(0)
@@ -716,127 +873,97 @@ local function LayoutDocument(shownParts)
         frame:SetScript("OnUpdate",SettleStep)
     end
 end
--- Short task topics (the full-UI design's Help: Getting started, Wishlists vs
--- Saved Builds, Auto, Sync, Orbs, Support), one per page: a few lines and one
--- Open action to the real screen (H.OpenTopic). Each page's text stays below
--- its topic as the complete reference, with every warning, permission and
--- recovery step. Opening a screen assigns, spends, sends and turns on nothing.
-local topics={
- start={title="Getting started",titleKey="help.heading.topic_start",open="Open Setup guide",openKey="help.button.topic_start",
-  lineKeys={"help.body.topic_start_1","help.body.topic_start_2"},route=function() return H.OpenGuide() end,lines={
-  "Setup guide takes you one step at a time: choose a Wishlist, pick the Saved Build that follows it, assign it, then read a recommendation.",
-  "Opening, moving through or closing the guide assigns, spends, sends and turns on nothing. Skipped, unknown and unconfirmed steps are never counted as done."}},
- wishlists={title="Wishlists vs Saved Builds",titleKey="help.heading.topic_wishlists",open="Open Wishlist Editor",openKey="help.button.topic_wishlists",
-  lineKeys={"help.body.topic_wishlists_1","help.body.topic_wishlists_2"},route=function() return H.OpenEditor() end,lines={
-  "A Wishlist is the plan: the Echoes you want. A Saved Build is a server slot the game loads; each one follows one Wishlist.",
-  "Create or import a Wishlist in the editor. A draft is kept only when you save it there, and assigning by itself changes no Saved Build."}},
- rolling={title="Auto",titleKey="help.heading.topic_rolling",open="Open Automation settings",openKey="help.button.topic_rolling",
-  lineKeys={"help.body.topic_rolling_1","help.body.topic_rolling_2"},route=function() return H.OpenSettings("automation") end,lines={
-  "Auto OFF: Nexus only recommends. Auto ON: it may Take, Banish, Reroll and Freeze for you, and may replace your active Saved Build with a better finished run.",
-  "Auto starts OFF each session. Turn it ON only with the Auto button on the Nexus panel, after its warning. Automation settings shows each permission."}},
- sharing={title="Sync",titleKey="help.heading.topic_sharing",open="Open Sync settings",openKey="help.button.topic_sharing",
-  lineKeys={"help.body.topic_sharing_1","help.body.topic_sharing_2"},route=function() return H.OpenSettings("sync") end,lines={
-  "Your Sync mode decides what Nexus may send: Automatic may send without a click, Manual sends only what you start, Off sends nothing.",
-  "Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled."}},
- orbs={title="Orbs",titleKey="help.heading.topic_orbs",open="Open Orbs / Lost Memories",openKey="help.button.topic_orbs",
-  lineKeys={"help.body.topic_orbs_1","help.body.topic_orbs_2"},route=function() return H.OpenOrbs() end,lines={
-  "Start refines rolled Echoes toward the assigned Wishlist, one Orb per replacement, until the goal is met, you press Stop, or no Orb can be used safely.",
-  "Opening the window or Help spends nothing. Closing the window does not stop a run: use Stop."}},
- troubleshooting={title="Support",titleKey="help.heading.topic_troubleshooting",open="Open Support report",openKey="help.button.topic_troubleshooting",
-  lineKeys={"help.body.topic_troubleshooting_1","help.body.topic_troubleshooting_2"},route=function() return H.OpenSupport() end,lines={
-  "Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.",
-  "Prepare report file keeps the report on this computer; send that file privately, never in public. Nothing is uploaded."}},
- faq={title="Questions",titleKey="help.heading.topic_faq",open="Open Setup guide",openKey="help.button.topic_faq",
-  lineKeys={"help.body.topic_faq_1","help.body.topic_faq_2"},route=function() return H.OpenGuide() end,lines={
-  "Short answers to common questions: what to do next, which Wishlist is used, Auto, Sync, pausing or hiding.",
-  "Reading this page changes nothing. Close or Escape takes you back."}},
- about={title="About Nexus",titleKey="help.heading.topic_about",open="Open Log viewer",openKey="help.button.topic_about",
-  lineKeys={"help.body.topic_about_1","help.body.topic_about_2"},route=function() return H.OpenLogs() end,lines={
-  "Where the rolling engine comes from, compatibility notes and the advanced commands.",
-  "Advanced commands are troubleshooting tools, not generic fixes. Opening the Log viewer shows what Nexus recorded and changes nothing by itself."}},
-}
-H.Topics=topics
-local REFERENCE="Reference: every detail, warning and recovery step for this topic (scroll)."
-local REFERENCE_KEY="help.label.reference_note"
--- Short labels of the direct page buttons, by page id.
-local TAB_LABELS={start="Start",wishlists="Wishlists",rolling="Auto",sharing="Sharing",orbs="Orbs",
- troubleshooting="Problems",about="About",faq="FAQ"}
-local TAB_KEYS={start="help.tab.start",wishlists="help.tab.wishlists",rolling="help.tab.rolling",
- sharing="help.tab.sharing",orbs="help.tab.orbs",troubleshooting="help.tab.troubleshooting",
- about="help.tab.about",faq="help.tab.faq"}
--- The topic card above the reference: its title and Open action on one row,
--- its lines under them (wrapped to the text they need at the current font),
--- then the Reference label and the scrolling page text below the card.
--- Owner-approved usability item 11 (2026-10-30): the page tabs are a strip
--- (a line under them; the current page's tab carries the Theme's selected
--- mark and stays the disabled one), and the buttons that open another window
--- stand apart below it under their own heading. Labels, routes and deep links
--- are unchanged. The card starts 20 px lower to make that room.
-local TABS_TOP,TAB_RULE,WINDOWS_LABEL,WINDOWS_TOP,NOTE_TOP=-44,-67,-71,-89,-114
-local TOPIC_TOP,REFERENCE_BOTTOM,REFERENCE_MIN=-130,-485,120
--- The lines may grow until the reference keeps its minimum scroll height
--- above the bottom buttons; beyond that the card keeps its whole text on hover.
-local TOPIC_TEXT_MAX=(TOPIC_TOP-60)-REFERENCE_BOTTOM-REFERENCE_MIN
--- The client's wrapped height, never below the conservative text model at the
--- current font scale (as the guided setup coach measures its rows): one
--- reading of GetStringHeight is not trusted to have wrapped yet.
-local function topicHeight(fs,text,width)
-    local metrics=Nexus.LayoutMetrics
-    if not (metrics and metrics.WrapHeight) then fs:SetSize(width,56);return 56 end
-    local h=metrics.WrapHeight(fs,width,28)
-    if metrics.TextRows and metrics.ConservativeText then
-        local scale=metrics.RuntimeMetrics and metrics.RuntimeMetrics() or 1
-        local _,line=metrics.ConservativeText(scale)
-        h=math.max(h,metrics.TextRows(text,width,scale)*line)
+-- A document the parts still hold (refresh) keeps the heights it settled at
+-- while what it was measured under still stands (Drawing, taken when its
+-- measuring began): the same text at the same width, each part's font, the
+-- scale and the display size. No part is then given a height or measured
+-- again and no settle pass starts. These are compared, not a height read: a
+-- part's reading inside the height it has cannot show that its text has come
+-- to need more room (LayoutMetrics.WrapHeight and Overflows measure at height
+-- 0 for that reason). A document that has not settled, or any difference, is
+-- laid out again exactly as a new one.
+local function KeepLayout(document)
+    local settled=document.settled
+    if not settled or frame.content:GetEffectiveScale()~=settled.scale
+        or frame.displaySizes~=settled.display then return false end
+    for i=1,document.count do
+        local file,size,flags=frame.parts[i]:GetFont()
+        local face=settled[i]
+        if file~=face[1] or size~=face[2] or flags~=face[3] then return false end
     end
-    h=math.min(math.ceil(h),TOPIC_TEXT_MAX)
-    fs:SetHeight(h)
-    return h
+    FitContent(settled.total)
+    return true
 end
+-- Menu design A ("Topic list"): the topic list is the one way to change page.
+-- It stands at the left for the whole height (frame.tabs; the open page's
+-- entry carries the Theme's selected mark and stays the disabled one), under
+-- the one guide entry, Setup / Welcome, and the Reference label. The reading
+-- column at its right holds the route note, the topic's heading, its one Open
+-- action on the row under it, and the scrolling text down to the window's
+-- bottom edge: the short article, Show details under it, and after that click
+-- the page's complete text in the same place. Deep links (H.Show(id)) are
+-- unchanged.
+-- The list is as wide as its widest label needs when the window is made
+-- (LIST_WIDTH at least, LIST_WIDTH_MAX at most), so a longer language keeps
+-- each label inside its entry; the reading column (frame.readLeft) and the
+-- window's right edge follow that width.
+local WINDOW_HEIGHT=540
+local LIST_LEFT,LIST_WIDTH,LIST_WIDTH_MAX,LIST_GAP=20,150,210,15
+local GUIDE_TOP,LIST_RULE,GROUP_TOP,LIST_TOP,LIST_STEP=-62,-91,-98,-115,24
+local READ_WIDTH,READ_MARGIN,NOTE_TOP=615,25,-44
+local TOPIC_TOP,ACTION_TOP,REFERENCE_BOTTOM=-62,-90,-520
 local function layoutTopic(p)
-    local t=topics[p.id] or {}
-    local metrics=Nexus.LayoutMetrics
-    frame.topicOpen:SetText(t.open and T(t.openKey,t.open) or "")
-    local bw=200
-    if metrics and metrics.FitButtonWidth then bw=metrics.FitButtonWidth(frame.topicOpen,150,300) or bw
-    else frame.topicOpen:SetWidth(bw) end
-    -- One action for every topic, always shown (no hidden Help control).
-    if t.route then frame.topicOpen:Enable() else frame.topicOpen:Disable() end
-    frame.topicOpen:ClearAllPoints();frame.topicOpen:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-25,TOPIC_TOP-4)
-    frame.topicTitle:SetText(t.title and T(t.titleKey,t.title) or PageTitle(p))
-    frame.topicTitle:ClearAllPoints();frame.topicTitle:SetPoint("TOPLEFT",frame,"TOPLEFT",28,TOPIC_TOP-8)
-    frame.topicTitle:SetSize(math.max(120,600-bw-12),16)
-    local shown={}
-    for i,line in ipairs(t.lines or {}) do shown[i]=T(t.lineKeys and t.lineKeys[i],line) end
-    local lines=table.concat(shown,"\n")
-    frame.topicText:SetText(lines)
-    frame.topicText:ClearAllPoints();frame.topicText:SetPoint("TOPLEFT",frame,"TOPLEFT",28,TOPIC_TOP-32)
-    local th=topicHeight(frame.topicText,lines,600)
-    local bottom=TOPIC_TOP-32-th-6
-    frame.topicFill:ClearAllPoints();frame.topicFill:SetPoint("TOPLEFT",frame,"TOPLEFT",20,TOPIC_TOP)
-    frame.topicFill:SetSize(615,TOPIC_TOP-bottom)
-    frame.reference:ClearAllPoints();frame.reference:SetPoint("TOPLEFT",frame,"TOPLEFT",20,bottom-5)
-    frame.reference:SetSize(615,13)
-    local top=bottom-22
-    frame.scroll:ClearAllPoints();frame.scroll:SetPoint("TOPLEFT",frame,"TOPLEFT",20,top)
-    frame.scroll:SetSize(595,math.max(REFERENCE_MIN,top-REFERENCE_BOTTOM))
+    local t=topics[p.id]
+    frame.topicTitle:SetText(T(t.titleKey,t.title))
+    -- A topic with a screen shows its one action; a topic without one shows
+    -- no action row, and the text starts under the heading.
+    local bottom=TOPIC_TOP-30
+    if t.route then
+        frame.topicOpen:SetText(T(t.openKey,t.open))
+        local metrics=Nexus.LayoutMetrics
+        if metrics and metrics.FitButtonWidth then metrics.FitButtonWidth(frame.topicOpen,150,300)
+        else frame.topicOpen:SetWidth(200) end
+        -- The action stands after its label, which is as wide as its words
+        -- in the language of this render.
+        frame.inGame:SetText(T("help.label.in_game","In the game"))
+        local label=math.min(240,math.ceil(tonumber(frame.inGame:GetStringWidth()) or 0)+2)
+        frame.inGame:SetSize(label,13)
+        frame.topicOpen:ClearAllPoints()
+        frame.topicOpen:SetPoint("TOPLEFT",frame,"TOPLEFT",frame.readLeft+8+label+8,ACTION_TOP)
+        frame.inGame:Show();frame.topicOpen:Show()
+        bottom=ACTION_TOP-30
+    else
+        frame.inGame:Hide();frame.topicOpen:Hide()
+    end
+    frame.topicFill:SetSize(READ_WIDTH,TOPIC_TOP-bottom)
+    local top=bottom-8
+    frame.scroll:ClearAllPoints();frame.scroll:SetPoint("TOPLEFT",frame,"TOPLEFT",frame.readLeft,top)
+    frame.scroll:SetSize(595,top-REFERENCE_BOTTOM)
 end
-local function refresh()
-    -- The manual is named Reference everywhere (Help is the guided coach).
-    local p=pages[index]
-    frame.title:SetText(TF("help.title.window",function() return {page=PageTitle(p)} end,"Nexus Reference - "..p.title))
-    -- Issue #169: the Auto page adds what Auto may do now (Panel
-    -- .AutoDetailLines, from the last committed model and saved settings),
-    -- below the complete reference. Reading it changes nothing.
-    local text=PageText(p)
-    -- Questions (FAQ), owner-approved readability (issue #169): each group's
-    -- first line is its question, drawn in the Nexus heading gold; the answer
-    -- keeps the white body font, and the groups are one more blank line
-    -- apart. The wording is unchanged and the height is measured below.
-    -- Every other page opens with its own title in the same gold (v23,
-    -- H.FormatReference); its complete text and every command are unchanged.
-    if p.id=="faq" then text=H.FormatQuestions(text)
-    else text=H.FormatReference(PageTitle(p),text) end
+-- The window can be built, and opened, before the session's language is
+-- set (an early /nexus reference during start-up; native QA of test.9131 and
+-- test.9132, Russian, without ElvUI: every later open showed the Orbs page in
+-- the client's Latin face). It takes the session face (LayoutMetrics
+-- .ApplySessionFace) once per face: when it is built, and on each page
+-- render (an open or a topic list entry) before the parts are filled and
+-- measured; a render after the face was given only compares. Nothing is read
+-- or changed in any other language. Parts made later take it where they are
+-- made (NewPart).
+local function FaceOnce()
+    local metrics=Nexus.LayoutMetrics
+    local face=metrics and metrics.SessionFace and metrics.SessionFace() or nil
+    if frame and face and frame._nexusFaced~=face and metrics.ApplySessionFace then
+        frame._nexusFaced=face
+        metrics.ApplySessionFace(frame)
+    end
+end
+-- The page's complete text as Show details gives it (PageDocument: resolved
+-- and formatted once a session language). Issue #169: the Auto page ends with
+-- what Auto may do now (Panel.AutoDetailLines, from the last committed model
+-- and saved settings); those lines are read on every render. Reading it
+-- changes nothing.
+local function Details(p)
+    local text=PageDocument(p)
     local panel=Nexus.Panel
     if p.id=="rolling" and panel and type(panel.AutoDetailLines)=="function" then
         local ok,lines=pcall(panel.AutoDetailLines)
@@ -845,27 +972,65 @@ local function refresh()
                 ..table.concat(lines,"\n")
         end
     end
-    -- v28 r3: the document goes into the part pool (see SplitDocument);
-    -- unused parts are emptied and hidden, so a shorter page leaves no text.
+    return text
+end
+local function refresh()
+    FaceOnce()
+    -- The manual is named Reference everywhere (Help is the guided coach).
+    local p=pages[index]
+    frame.title:SetText(TF("help.title.window",function() return {page=PageTitle(p)} end,"Nexus Reference - "..p.title))
+    local short=ShortArticle(p)
+    local details=frame.detailsOpen and Details(p) or nil
+    -- v28 r3: the document goes into the part pool (see SplitDocument): the
+    -- short article's parts, then the details' parts when they are shown, with
+    -- the Show details row between them. Unused parts are emptied and hidden,
+    -- so a shorter page leaves no text.
     -- r4: a document within the contracts never needs more parts than the
     -- pool made in ensure(). One that does (outside the known contracts)
     -- still reaches whole FontStrings: the pool grows to what it needs, once,
     -- and is reused (bounded by that document; recorded in
     -- frame.documentBeyondContract), instead of anything being cut or merged.
-    local docParts=SplitDocument(text,PART_BUDGET)
-    if #docParts>#frame.parts then
-        frame.documentBeyondContract=#docParts
-        for i=#frame.parts+1,#docParts do NewPart(i) end
-    end
-    local shownParts=0
-    for i,fs in ipairs(frame.parts) do
-        local s=docParts[i]
-        if s then fs:SetText(s);fs:Show();shownParts=i else fs:SetText("");fs:Hide() end
+    -- The document the parts already hold (the window opened again on the
+    -- page it still shows, with the same "Auto right now" lines) is not split
+    -- and given to them again. For any other document, the parts it uses get
+    -- its text, and of the rest only those the earlier document used are
+    -- emptied and hidden: no other part has held text since it was made.
+    local document=frame.document
+    if not (document and document.short==short and document.details==details) then
+        local docParts=SplitDocument(short,PART_BUDGET)
+        local shortCount=#docParts
+        if details then
+            for _,s in ipairs(SplitDocument(details,PART_BUDGET)) do docParts[#docParts+1]=s end
+        end
+        if #docParts>#frame.parts then
+            frame.documentBeyondContract=#docParts
+            for i=#frame.parts+1,#docParts do NewPart(i) end
+        end
+        for i,s in ipairs(docParts) do
+            local fs=frame.parts[i]
+            fs:SetText(s);fs:Show()
+        end
+        for i=#docParts+1,document and document.count or 0 do
+            local fs=frame.parts[i]
+            fs:SetText("");fs:Hide()
+        end
+        -- The row stands under the short article's last part, and the part
+        -- after it starts under the row.
+        local after=shortCount+1
+        if document and document.shortCount+1~=after then PlacePart(document.shortCount+1,0) end
+        PlacePart(after,-DETAILS_ROW)
+        frame.details:ClearAllPoints();frame.details:SetPoint("TOPLEFT",frame.parts[shortCount],"BOTTOMLEFT",0,-10)
+        document={short=short,details=details,count=#docParts,shortCount=shortCount}
+        frame.document=document
     end
     frame.page:SetText(TF("help.label.page_position",function(seam)
         return {page=seam.Count(index),total=seam.Count(#pages)} end,"Page "..index.." / "..#pages))
+    frame.details:SetText(frame.detailsOpen and T("help.button.details_hide","Hide details")
+        or T("help.button.details_show","Show details"))
+    local metrics=Nexus.LayoutMetrics
+    if metrics and metrics.FitButtonWidth then metrics.FitButtonWidth(frame.details,120,300) end
     layoutTopic(p)
-    -- The current page's button is the disabled one and carries the selected
+    -- The open page's list entry is the disabled one and carries the selected
     -- mark (item 11; Theme repaints it with the palette); a page change
     -- clears an earlier route note.
     local theme=Nexus.Theme
@@ -875,17 +1040,50 @@ local function refresh()
     end
     if frame.note and frame.noteIndex~=index then frame.note:SetText("");frame.noteIndex=nil end
     -- v29: the shown parts' heights (LayoutDocument above): the text model
-    -- until the client's wrapped heights settle, then those heights.
-    if frame.content then LayoutDocument(shownParts) end
+    -- until the client's wrapped heights settle, then those heights. The
+    -- document the parts already held keeps its settled heights (KeepLayout).
+    if frame.content and not KeepLayout(document) then LayoutDocument(document) end
     -- v26 (native X1): while the game's "Select an Echo" control is shown in
     -- this strata above the Reference, its own frames are laid out over it
     -- (LayoutMetrics.LiftOwned; levels only, read again on each page).
-    local metrics=Nexus.LayoutMetrics
     if frame:IsShown() and metrics and type(metrics.LiftOwned)=="function" then pcall(metrics.LiftOwned,frame) end
+end
+-- Another topic opens as its short article; the open one keeps its details.
+local function turnTo(i)
+    if i~=index then index=i;frame.detailsOpen=false end
+end
+-- The columns, placed once when the window is made, after it took the session
+-- face (so a Russian session's labels are measured in the face they are drawn
+-- in): the list as wide as its widest label, then the reading column and the
+-- window's right edge.
+local function layoutColumns()
+    local metrics=Nexus.LayoutMetrics
+    local function fit(b,minimum,maximum)
+        if metrics and metrics.FitButtonWidth then return metrics.FitButtonWidth(b,minimum,maximum) end
+        b:SetWidth(minimum);return minimum
+    end
+    local listWidth=fit(frame.guide,LIST_WIDTH,LIST_WIDTH_MAX)
+    for _,t in ipairs(frame.tabs) do listWidth=math.max(listWidth,fit(t,LIST_WIDTH,LIST_WIDTH_MAX)) end
+    frame.guide:SetWidth(listWidth)
+    for _,t in ipairs(frame.tabs) do t:SetWidth(listWidth) end
+    frame.listRule:SetSize(listWidth,1)
+    frame.group:SetSize(listWidth-2,13)
+    frame.page:SetSize(listWidth,13)
+    local readLeft=LIST_LEFT+listWidth+LIST_GAP
+    local windowWidth=readLeft+READ_WIDTH+READ_MARGIN
+    frame.readLeft=readLeft
+    frame:SetSize(windowWidth,WINDOW_HEIGHT)
+    frame.columnRule:SetPoint("TOPLEFT",frame,"TOPLEFT",readLeft-8,GUIDE_TOP)
+    frame.note:SetPoint("TOPLEFT",frame,"TOPLEFT",readLeft,NOTE_TOP)
+    frame.topicFill:SetPoint("TOPLEFT",frame,"TOPLEFT",readLeft,TOPIC_TOP)
+    frame.topicTitle:SetPoint("TOPLEFT",frame,"TOPLEFT",readLeft+8,TOPIC_TOP-8)
+    frame.topicTitle:SetSize(READ_WIDTH-15,16)
+    frame.inGame:SetPoint("TOPLEFT",frame,"TOPLEFT",readLeft+8,ACTION_TOP-5)
+    frame.title:SetSize(windowWidth-LIST_LEFT-READ_MARGIN-fit(frame.close,80,160)-12,18)
 end
 local function ensure()
     if frame then return end
-    frame=Nexus.FontSupport.CreateFrame("Frame","NexusHelpWindow",UIParent);frame:SetSize(660,540);frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
+    frame=CreateFrame("Frame","NexusHelpWindow",UIParent);frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
     -- The earlier high-level Help layout rendered its parent at 129 above
     -- children at 128. Keep this band low and every child above its backdrop.
     frame:SetFrameStrata("DIALOG");frame:SetFrameLevel(HELP_LEVEL);frame:EnableMouse(true);frame:SetMovable(true)
@@ -894,13 +1092,54 @@ local function ensure()
     frame:SetScript("OnDragStop",function(self)self:StopMovingOrSizing()end)
     frame:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8",edgeFile="Interface\\Tooltips\\UI-Tooltip-Border",edgeSize=14,insets={left=4,right=4,top=4,bottom=4}})
     frame:SetBackdropColor(.035,.04,.05,1)
-    frame.title=frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");frame.title:SetPoint("TOPLEFT",20,-20)
-    local scroll=Nexus.FontSupport.CreateFrame("ScrollFrame","NexusHelpScroll",frame,"UIPanelScrollFrameTemplate")
-    -- Below the page buttons, the setup row, its one-line route note and the
-    -- page's topic card (layoutTopic places it under the card).
-    scroll:SetPoint("TOPLEFT",20,TOPIC_TOP-108);scroll:SetSize(595,267)
+    local function button(label,width,fn)
+        local f=CreateFrame("Button",nil,frame,"UIPanelButtonTemplate");f:SetSize(width,22);f:SetText(label)
+        f:SetFrameLevel(HELP_LEVEL+2);f:SetScript("OnClick",fn);return f
+    end
+    -- The guide entry: Setup / Welcome opens or resumes Guided setup
+    -- (H.OpenGuide). It only navigates, and when it cannot open it says why in
+    -- the note of the reading column.
+    frame.guide=button(T("help.button.setup_welcome","Setup / Welcome"),LIST_WIDTH,function()H.OpenGuide()end)
+    frame.guide:SetPoint("TOPLEFT",LIST_LEFT,GUIDE_TOP)
+    -- The topic list: any page in one click (deep links use H.Show(id)).
+    frame.tabs={}
+    for i,p in ipairs(pages) do
+        local t=button(T(TAB_KEYS[p.id],TAB_LABELS[p.id]),LIST_WIDTH,
+            function()turnTo(i);refresh();frame.scroll:SetVerticalScroll(0)end)
+        t:SetPoint("TOPLEFT",LIST_LEFT,LIST_TOP-(i-1)*LIST_STEP)
+        frame.tabs[i]=t
+    end
+    -- A line sets the guide entry apart from the pages below it, and another
+    -- sets the list apart from the reading column (layoutColumns sizes the
+    -- first and places the second).
+    local function rule(y,width,height)
+        local t=frame:CreateTexture(nil,"ARTWORK");t:SetTexture("Interface\\Buttons\\WHITE8X8")
+        t:SetVertexColor(.82,.62,.24,.7);t:SetPoint("TOPLEFT",frame,"TOPLEFT",LIST_LEFT,y);t:SetSize(width,height);return t
+    end
+    frame.listRule=rule(LIST_RULE,LIST_WIDTH,1)
+    -- The open page's position. With the pager gone the list itself marks
+    -- the open topic, so "Page 4 / 8" under it counted pages nobody turns:
+    -- the readout is kept in step (its text is still read by code and by
+    -- the catalog's consumer check) and is not shown.
+    frame.page=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+    frame.page:SetPoint("TOPLEFT",frame,"TOPLEFT",LIST_LEFT,LIST_TOP-#pages*LIST_STEP-4)
+    frame.page:Hide()
+    -- The list's own label, between the guide entry's line and the topics.
+    frame.group=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
+    frame.group:SetPoint("TOPLEFT",frame,"TOPLEFT",LIST_LEFT+2,GROUP_TOP);frame.group:SetJustifyH("LEFT")
+    frame.group:SetText(T("help.label.reference_group","Reference"))
+    frame.columnRule=rule(GUIDE_TOP,1,GUIDE_TOP-REFERENCE_BOTTOM)
+    -- Close stands in the title row and leaves the page at its top, as it
+    -- did; Escape closes too (UISpecialFrames below).
+    frame.close=button(T("help.button.close","Close"),100,function()frame:Hide();frame.scroll:SetVerticalScroll(0)end)
+    frame.close:SetPoint("TOPRIGHT",frame,"TOPRIGHT",-READ_MARGIN,-16)
+    frame.title=frame:CreateFontString(nil,"OVERLAY","GameFontNormalLarge");frame.title:SetPoint("TOPLEFT",LIST_LEFT,-20)
+    frame.title:SetJustifyH("LEFT")
+    local scroll=CreateFrame("ScrollFrame","NexusHelpScroll",frame,"UIPanelScrollFrameTemplate")
+    -- In the reading column, under the route note, the topic's heading and
+    -- its action row (layoutTopic places and sizes it under them).
     scroll:SetFrameLevel(HELP_LEVEL+1);frame.scroll=scroll
-    local child=Nexus.FontSupport.CreateFrame("Frame",nil,scroll);child:SetSize(590,650);scroll:SetScrollChild(child);frame.content=child
+    local child=CreateFrame("Frame",nil,scroll);child:SetSize(590,650);scroll:SetScrollChild(child);frame.content=child
     child:SetPoint("TOPLEFT",scroll,"TOPLEFT",0,0);child:SetFrameLevel(HELP_LEVEL+2)
     frame.body=child:CreateFontString(nil,"OVERLAY","GameFontHighlight");frame.body:SetPoint("TOPLEFT",0,0)
     frame.body:SetWidth(585);frame.body:SetJustifyH("LEFT");frame.body:SetJustifyV("TOP");frame.body:SetWordWrap(true)
@@ -908,72 +1147,31 @@ local function ensure()
     -- further part is like the body and stands under the one before it.
     frame.parts={frame.body}
     for i=2,DocumentPoolSize() do NewPart(i) end
-    local function b(x,w,label,fn)
-        local f=Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate");f:SetPoint("BOTTOMLEFT",x,20);f:SetSize(w,25);f:SetText(label)
-        f:SetFrameLevel(HELP_LEVEL+2)
-        f:SetScript("OnClick",function()fn();scroll:SetVerticalScroll(0)end);return f
-    end
-    b(20,90,T("help.button.previous","Previous"),function()index=math.max(1,index-1);refresh()end)
-    b(118,90,T("help.button.next","Next"),function()index=math.min(#pages,index+1);refresh()end)
-    b(430,95,T("help.button.start_page","Start page"),function()index=1;refresh()end)
-    b(533,100,T("help.button.close","Close"),function()frame:Hide()end)
-    frame.page=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");frame.page:SetPoint("BOTTOM",0,26)
-    -- Direct page buttons: any page in one click (deep links use H.Show(id)).
-    frame.tabs={}
-    -- 83 px apart while every page fits (seven pages); narrower for more.
-    local step=83
-    if 20+(#pages-1)*step+79>640 then step=math.floor(620/#pages) end
-    for i,p in ipairs(pages) do
-        local t=Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate")
-        t:SetPoint("TOPLEFT",20+(i-1)*step,TABS_TOP);t:SetSize(step-4,20);t:SetText(TAB_LABELS[p.id] and T(TAB_KEYS[p.id],TAB_LABELS[p.id]) or PageTitle(p))
-        t:SetFrameLevel(HELP_LEVEL+2)
-        t:SetScript("OnClick",function()index=i;refresh();scroll:SetVerticalScroll(0)end)
-        frame.tabs[i]=t
-    end
-    -- The tab strip's line, just under the page tabs (item 11).
-    frame.tabRule=frame:CreateTexture(nil,"ARTWORK");frame.tabRule:SetTexture("Interface\\Buttons\\WHITE8X8")
-    frame.tabRule:SetVertexColor(.82,.62,.24,.7)
-    frame.tabRule:SetPoint("TOPLEFT",frame,"TOPLEFT",20,TAB_RULE);frame.tabRule:SetSize(615,1)
-    -- The window buttons' own heading, in the gold small heading font: these
-    -- open another window, unlike the page tabs above.
-    frame.windowsLabel=frame:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
-    frame.windowsLabel:SetPoint("TOPLEFT",frame,"TOPLEFT",20,WINDOWS_LABEL);frame.windowsLabel:SetSize(615,16)
-    frame.windowsLabel:SetJustifyH("LEFT");frame.windowsLabel:SetText(T("help.heading.open_window","Open another window:"))
-    -- The primary setup path. Each button only navigates (H.OpenGuide: Setup /
-    -- Welcome opens or resumes Guided setup; H.OpenAssignment, H.OpenEditor,
-    -- H.OpenChecklist); none assigns, spends, sends or turns Auto ON, and a
-    -- route that cannot open says why in the note below.
-    local function action(x,w,label,fn)
-        local f=Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate");f:SetPoint("TOPLEFT",x,WINDOWS_TOP);f:SetSize(w,22)
-        f:SetText(label);f:SetFrameLevel(HELP_LEVEL+2);f:SetScript("OnClick",fn);return f
-    end
-    action(20,150,T("help.button.setup_welcome","Setup / Welcome"),function()H.OpenGuide()end)
-    action(176,160,T("help.button.assign_wishlist","Assign Wishlist..."),function()H.OpenAssignment()end)
-    action(342,140,T("help.button.wishlist_editor","Wishlist Editor"),function()H.OpenEditor()end)
-    frame.checklist=action(488,140,T("help.button.setup_checklist","Setup checklist"),function()H.OpenChecklist()end)
-    frame.note=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall");frame.note:SetPoint("TOPLEFT",20,NOTE_TOP)
-    frame.note:SetSize(615,13);frame.note:SetJustifyH("LEFT");frame.note:SetText("")
-    -- The page's topic card (topics above): its title, lines and one Open
-    -- action (H.OpenTopic), made once; layoutTopic fills and places it. The
-    -- one action serves every page, so no Help control is ever left hidden.
+    frame.note=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+    frame.note:SetSize(READ_WIDTH,13);frame.note:SetJustifyH("LEFT");frame.note:SetText("")
+    -- The open topic's heading and, on the row under it, its one Open action
+    -- (H.OpenTopic) after the In the game label, made once; layoutColumns
+    -- places them and layoutTopic fills them.
     frame.topicFill=frame:CreateTexture(nil,"BORDER");frame.topicFill:SetTexture("Interface\\Buttons\\WHITE8X8")
     frame.topicFill:SetVertexColor(.09,.1,.14,.85)
     frame.topicTitle=frame:CreateFontString(nil,"OVERLAY","GameFontNormal");frame.topicTitle:SetJustifyH("LEFT")
-    frame.topicText=frame:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-    frame.topicText:SetJustifyH("LEFT");frame.topicText:SetJustifyV("TOP");frame.topicText:SetWordWrap(true)
-    -- At the largest text a capped card keeps its whole lines on hover.
-    if Nexus.LayoutMetrics and Nexus.LayoutMetrics.FullTextTooltip then
-        frame.topicHit=Nexus.LayoutMetrics.FullTextTooltip(frame.topicText,frame)
-    end
-    frame.topicOpen=Nexus.FontSupport.CreateFrame("Button",nil,frame,"UIPanelButtonTemplate");frame.topicOpen:SetSize(200,22)
-    frame.topicOpen:SetFrameLevel(HELP_LEVEL+2)
-    frame.topicOpen:SetScript("OnClick",function() H.OpenTopic(pages[index].id) end)
-    frame.reference=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall")
-    frame.reference:SetJustifyH("LEFT");frame.reference:SetText(T(REFERENCE_KEY,REFERENCE))
+    frame.inGame=frame:CreateFontString(nil,"OVERLAY","GameFontDisableSmall");frame.inGame:SetJustifyH("LEFT")
+    frame.topicOpen=button("",200,function() H.OpenTopic(pages[index].id) end)
+    -- Show details / Hide details, in the text under the short article
+    -- (refresh places it): the page's complete text opens and closes in
+    -- place, and the view stays where it is.
+    frame.details=CreateFrame("Button",nil,child,"UIPanelButtonTemplate");frame.details:SetSize(140,20)
+    frame.details:SetFrameLevel(HELP_LEVEL+2)
+    frame.details:SetScript("OnClick",function() frame.detailsOpen=not frame.detailsOpen;refresh() end)
     -- Register the completed window once, including its owned navigation
     -- controls. Palette changes then repaint the same frame through Theme.
     if Nexus.Theme and Nexus.Theme.StyleWindow then Nexus.Theme.StyleWindow(frame,0.94) end
     if Nexus.Theme and Nexus.Theme.StyleTree then Nexus.Theme.StyleTree(frame) end
+    -- This window, its topic list (the open page's entry is the disabled one)
+    -- and its buttons are drawn in the client's own font objects: a Russian
+    -- session draws them in the bundled face instead (FaceOnce).
+    FaceOnce()
+    layoutColumns()
     frame:HookScript("OnHide",function()
         -- v29: a hidden Reference does no pending height work.
         StopSettle()
@@ -983,12 +1181,26 @@ local function ensure()
         local back=returnTo;returnTo=nil
         if back then pcall(back) end
     end)
+    -- A display size change (another resolution or window mode) draws the text
+    -- at another pixel size: a layout measured before it is not kept
+    -- (Drawing, KeepLayout); the next open or page measures again.
+    frame.displaySizes=0
+    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    frame:SetScript("OnEvent",function() frame.displaySizes=frame.displaySizes+1 end)
     frame:Hide();UISpecialFrames=UISpecialFrames or {};UISpecialFrames[#UISpecialFrames+1]="NexusHelpWindow"
 end
 -- onReturn (optional): see returnTo above. Without it a pending return stays.
 function H.Show(id,onReturn)
-    ensure();if id then for i,p in ipairs(pages) do if p.id==id then index=i end end end
+    ensure();if id then for i,p in ipairs(pages) do if p.id==id then turnTo(i) end end end
     if type(onReturn)=="function" then returnTo=onReturn end
+    frame:Show();refresh();return frame
+end
+-- A row that promises a topic's full details (the panel's "Auto explained
+-- (full details)" and "What Auto may do (Reference)...") opens the topic with
+-- them shown; Hide details closes them as usual.
+function H.ShowDetails(id)
+    ensure();for i,p in ipairs(pages) do if p.id==id then turnTo(i) end end
+    frame.detailsOpen=true
     frame:Show();refresh();return frame
 end
 function H.Hide()if frame then frame:Hide()end end
@@ -1013,8 +1225,8 @@ local function Leave()
     if frame then frame:Hide() end
 end
 -- The informational replay (QuickStart.ShowSetup): a secondary route kept for
--- its existing callers. Help's own Setup / Welcome button opens Guided setup
--- (H.OpenGuide).
+-- its existing callers. The Reference window's own Setup / Welcome button
+-- opens Guided setup (H.OpenGuide).
 function H.OpenSetup()
     local quick=Nexus.QuickStart
     if not (quick and type(quick.ShowSetup)=="function") then

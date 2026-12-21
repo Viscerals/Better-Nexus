@@ -6,7 +6,7 @@ function S.Boot()
  local H=dofile('tests/prototype/harness.lua')
  NexusDB=T.Profile(100,0)
  H.perks.serverBuildSlots={[102]={name='NEXUS-TEST-SHARE-GUARDS',verified=false,
-  echoes={{spellId=200001,quality=1,stacks=3}}}}
+  echoes={{spellId=200001,quality=1,stacks=31}}}}
  T.Load();H.Fire('ADDON_LOADED','Nexus');H.Fire('PLAYER_ENTERING_WORLD')
  T.Until(H,function()return Nexus.StartupStatus().state=='ready' end)
  local C=Nexus.BuildCatalog

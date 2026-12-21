@@ -574,7 +574,7 @@ local function Passive(tag,q,before)
  check(q.Count('orb-spend')==0 and q.Count('take')==0 and #q.actions==before,
   tag..': measuring and laying out take no Orb spend, take or other game action')
 end
-local NO_RUN={state='No approved Orb run',reason='Open Orbs to review a maximum and start a run.',
+local NO_RUN={state='No approved Orb run',reason='Open Orbs to start a run.',
  usage='Orbs used: no run approved this session',pending='Pending: none',
  missing='Rolled target copies missing: unavailable',note='Closing this panel does not stop the run.'}
 local function NoRunStrings(tag,mf)

@@ -168,12 +168,14 @@ local NOTIFY_PHRASES={exact={
     ["none of the pending echoes look valid"]="editor.notify.apply_no_valid_echoes",
     ["the server refused the change (are you in a state that allows editing your build?)"]="editor.notify.apply_refused",
     ["the server is busy with another build operation -- try again in a moment"]="editor.notify.apply_spacing",
+    ["this server Wishlist refuses some Echoes, and saving it from Nexus would remove those refusals; nothing was saved -- change it in the game's Echo Journal instead"]="editor.notify.apply_refused_entries",
     ["click an Echo -- either list -- to assign it to this locked slot."]="editor.notify.assign_locked_slot",
     ["Wishlist uploaded and targets saved, but assignment failed. Select a valid loadout and assign it again."]="editor.notify.assignment_failed",
     ["Associated wishlist data is unavailable."]="editor.notify.associated_unavailable",
     ["cancelled."]="editor.notify.cancelled",
     ["This confirmation was already used for a save of this draft, so nothing was sent again."]="editor.notify.confirmation_used",
     ["Copy unavailable: record validation is unavailable."]="editor.notify.copy_validation_unavailable",
+    ["the saved data format marker is not valid, so saved data is kept unchanged and read-only"]="editor.notify.note_saved_format_invalid",
     ["More than one saved locked-target design exists for these rolled contents, so no locked targets were filled in. Set this plan's locked targets here; nothing is saved until you save."]="editor.notify.design_ambiguous",
     ["Not saved: the locked-target design is invalid or no longer matches the Echo catalog. Nothing was uploaded or assigned; your edits are kept. Review the locked targets before saving again."]="editor.notify.design_invalid",
     ["Not saved: the destination named in the confirmation is not the one this editor would use now (the active or selected Saved Build changed). Nothing was uploaded or assigned; your edits are kept. Review and save again."]="editor.notify.destination_changed",
@@ -215,7 +217,9 @@ local NOTIFY_PHRASES={exact={
     {format="locked-Echo slot automation was not changed (%s).",
         key="editor.notify.auto_lock_not_changed", fields={"reason"}},
     {format="locked-Echo slot automation is %s for this session only: %s.",
-        key="editor.notify.auto_lock_session_only", fields={"state", "note"}, nested={state={["on"]="editor.notify.value_on", ["off"]="editor.notify.value_off"}}},
+        key="editor.notify.auto_lock_session_only", fields={"state", "note"}, nested={state={["on"]="editor.notify.value_on", ["off"]="editor.notify.value_off"}, note=true}},
+    {format="saved data format %d is kept unchanged and read-only",
+        key="editor.notify.note_saved_format_read_only", fields={"number"}},
     {format="%s is already locked -- it doesn't need a wishlist slot.",
         key="editor.notify.already_locked", fields={"echo"}, nested={echo={["that Echo"]="editor.notify.value_that_echo"}}},
     {format="a plan designs at most %d locked target copies -- untag one first.",
@@ -240,6 +244,8 @@ local NOTIFY_PHRASES={exact={
         key="editor.notify.label_saved_build_number", fields={"slot"}},
     {format="Not saved: Saved Build %s is empty or not loaded, so this Wishlist cannot be assigned to it. Nothing was uploaded or assigned; your assignments and your edits are kept. Add Echoes to that Saved Build and save again.",
         key="editor.notify.destination_empty", fields={"slot"}},
+    {format="Not saved: server Wishlist slot %s refuses some Echoes. The Nexus editor shows only its wanted Echoes and cannot keep those refusals, so saving it from Nexus would remove those refusals. Nothing was uploaded or assigned, and your edits are kept. Change this Wishlist in the game's Echo Journal instead.",
+        key="editor.notify.server_slot_refused_entries", fields={"slot"}},
     {format="Not saved: server Wishlist slot %s no longer holds the Wishlist this editor opened (the slot is empty or not loaded). Nothing was uploaded or assigned; your edits are kept. Close the editor and open the Wishlist again from the Echo Journal.",
         key="editor.notify.server_slot_stale_missing", fields={"slot"}},
     {format="Not saved: server Wishlist slot %s no longer holds the Wishlist this editor opened. Nothing was uploaded or assigned; your edits are kept. Close the editor and open the Wishlist again from the Echo Journal.",
@@ -380,6 +386,7 @@ local WISHLIST_REASONS={
     ["that exact plan is no longer retained"]="editor.reason.that_exact_plan_is_no_longer_retained",
     ["that loadout slot is empty or unavailable"]="editor.reason.that_loadout_slot_is_empty_or_unavailable",
     ["that plan could not be removed"]="editor.reason.that_plan_could_not_be_removed",
+    ["That Saved Build changed or could not be read after you chose it. Nothing was assigned. Open the Wishlist list and choose again."]="editor.reason.that_saved_build_changed_or_could_not_be_read",
     ["the exact plan identity is required"]="editor.reason.the_exact_plan_identity_is_required",
     ["The selected Wishlist is not currently available; refresh and reopen it"]="editor.reason.the_selected_wishlist_is_not_currently",
     ["The Wishlist has no current server slot; import it as a new plan instead"]="editor.reason.the_wishlist_has_no_current_server_slot",
@@ -390,6 +397,8 @@ local WISHLIST_REASONS={
     ["This Wishlist now provides different locked roles; reopen its current version"]="editor.reason.this_wishlist_now_provides_different_locked",
     ["typed Echo evidence is unavailable"]="editor.reason.typed_echo_evidence_is_unavailable",
     ["wishlist association failed"]="editor.reason.wishlist_association_failed",
+    ["wishlist changed; refresh and try again"]="editor.reason.wishlist_changed_refresh_and_try_again",
+    ["wishlist identity is ambiguous; refresh and try again"]="editor.reason.wishlist_identity_is_ambiguous_refresh",
     ["Wishlist identity or structure is invalid"]="editor.reason.wishlist_identity_or_structure_is_invalid",
 }
 -- WISHLIST-REASONS END
@@ -498,6 +507,8 @@ function Controller.New(options)
         createdNames = {},
         -- The identity of the draft in the editor (see NewDraftIdentity).
         draftSerial = 0,
+        -- The draft as a saved Wishlist holds it (see NoteDraftSaved).
+        savedDraft = nil,
     }
     local metrics = {
         lockedSkipped = 0,
@@ -680,6 +691,15 @@ function Controller.New(options)
             and CurrentDraftToken() ~= before then
             state.saveResult = nil
         end
+    end
+
+    -- The shown draft is what a saved Wishlist holds: one was opened, or a
+    -- save of this draft succeeded. An edit changes the draft token and a
+    -- replaced draft has another identity, so neither needs to clear it.
+    -- `names` (a new plan only): the names that save went by.
+    local function NoteDraftSaved(names)
+        state.savedDraft = {serial = state.draftSerial, names = names,
+            tokens = {[CurrentDraftToken()] = true}}
     end
 
     -- The assignment-action epoch: it changes with the Store owner, so a
@@ -1205,8 +1225,20 @@ function Controller.New(options)
         return state.scrollOffset
     end
 
-    function M.AdjustScroll(delta)
-        return M.SetScrollOffset(state.scrollOffset - (tonumber(delta) or 0) * 3)
+    -- One wheel notch. lastFull (optional): the last full window the list
+    -- was drawn with. A notch past it, from an offset already at it, keeps
+    -- the offset, so nothing is touched and the list is not drawn again for
+    -- a window that does not move (the bottom edge). Without lastFull, or
+    -- below it, the notch moves as before; ClampScroll still bounds it.
+    local function Notch(offset, delta, lastFull)
+        local target = offset - (tonumber(delta) or 0) * 3
+        lastFull = tonumber(lastFull)
+        if lastFull and target > lastFull then target = math.max(lastFull, math.min(target, offset)) end
+        return target
+    end
+
+    function M.AdjustScroll(delta, lastFull)
+        return M.SetScrollOffset(Notch(state.scrollOffset, delta, lastFull))
     end
 
     function M.ClampScroll(count, visible)
@@ -1229,8 +1261,8 @@ function Controller.New(options)
         return state.pickOffset
     end
 
-    function M.AdjustPick(delta)
-        return M.SetPickOffset(state.pickOffset - (tonumber(delta) or 0) * 3)
+    function M.AdjustPick(delta, lastFull)
+        return M.SetPickOffset(Notch(state.pickOffset, delta, lastFull))
     end
 
     function M.ClampPick(count, visible)
@@ -1500,13 +1532,16 @@ function Controller.New(options)
         -- A passive reconciliation (an Echo became locked) is not an edit: a
         -- draft a Create already sent stays that draft, so the reconciled
         -- token joins the tokens it was sent under (never a fresh copy).
-        local created = state.createdDraft
-        local before = created and CurrentDraftToken() or nil
+        -- The same holds for a draft that is as it was saved (NoteDraftSaved).
+        local created, saved = state.createdDraft, state.savedDraft
+        local before = (created or saved) and CurrentDraftToken() or nil
         state.pending, state.pendingLock, state.fulfilledDraftTargets =
             DraftModel.ReconcileLocked(state.pending, state.pendingLock,
                 state.fulfilledDraftTargets, lockedBySpell)
-        if before ~= nil and created == state.createdDraft and created.draftTokens[before] then
-            created.draftTokens[CurrentDraftToken()] = true
+        if before ~= nil then
+            local after = CurrentDraftToken()
+            if created and created.draftTokens[before] then created.draftTokens[after] = true end
+            if saved and saved.tokens[before] then saved.tokens[after] = true end
         end
         TouchPresentation()
     end
@@ -1517,6 +1552,20 @@ function Controller.New(options)
         state.applyRetry = nil
         state.candidateApplyToken = nil
         return true
+    end
+
+    -- The editor is closing, or loading something else, while a save the
+    -- player already confirmed still waits for the server's spacing: that save
+    -- is cancelled, as before, and now says so (it vanished without a word,
+    -- and the Wishlist was simply not saved). A cancel with nothing waiting,
+    -- and the confirmation's own Cancel, stay silent.
+    function M.CancelWaitingApply()
+        local waiting = state.applyRetry ~= nil
+        M.CancelApply()
+        if waiting then
+            notify("|cffff6060Nexus:|r Save cancelled: the editor changed. Review and save again.")
+        end
+        return waiting
     end
 
     function M.ResetNewWishlistDraft()
@@ -1545,6 +1594,9 @@ function Controller.New(options)
         state.candidateContext = nil
         state.candidateApplyToken = nil
         state.applyRetry = nil
+        -- Locked-slot assign mode arms the next catalogue click of the draft
+        -- it was started in; it does not carry into another draft.
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         TouchPresentation()
     end
 
@@ -1655,6 +1707,7 @@ function Controller.New(options)
         state.createTargetContext = nil
         state.awaitingWishlist = nil
         state.pendingSeeded = true
+        state.assigningLockSlot, state.replacingSpellId = false, nil
         -- The Saved Build this editor is opened for: its identity and its
         -- name are taken from ONE read of its slot, made here. The caller's
         -- name can be older than that read (a Journal chooser left open over
@@ -1723,6 +1776,7 @@ function Controller.New(options)
             end
         end
         M.LoadPendingEchoes(wishlist.echoes or {}, false,wishlist.designTargets)
+        NoteDraftSaved()
         return true
     end
 
@@ -1832,7 +1886,6 @@ function Controller.New(options)
             state.pending = ready.pending
             state.pendingLock = ready.pendingLock
             state.fulfilledDraftTargets = ready.fulfilledTargets
-            state.assigningLockSlot, state.replacingSpellId = false, nil
             consumed = true
             return true
         end}
@@ -2111,8 +2164,13 @@ function Controller.New(options)
                 if echo.locked then hasLocked=true end
             end
             if hasLocked then
-                local saved,why=Adapter.RememberWishlistRoles(designed)
-                if not saved then return false,why end
+                local saved,why,code=Adapter.RememberWishlistRoles(designed)
+                -- A full history removes nothing and adds nothing. This plan's
+                -- design is already stored above and goes on its assignment,
+                -- so the save goes on and says so; stopping here left the
+                -- Wishlist uploaded and unassigned. Any other refusal stops it.
+                if not saved and code=="limit" then notify("|cffffd200Nexus:|r "..tostring(why))
+                elseif not saved then return false,why end
             end
         end
         state.currentLockKey = nextKey
@@ -2308,9 +2366,24 @@ function Controller.New(options)
 
     M.INTENT = {SAVE_CHANGES = INTENT.SAVE_CHANGES, SAVE_AND_ASSIGN = INTENT.SAVE_AND_ASSIGN}
     function M.DefaultIntent() return AssignTarget() and INTENT.SAVE_AND_ASSIGN or INTENT.SAVE_CHANGES end
+    -- What the editor may offer to assign a new plan to. A captured Saved
+    -- Build that holds no Echoes now is not offered: a save assigned to it is
+    -- refused before anything is uploaded (EmptyDestination below), so the
+    -- editor shows "Create unassigned" alone instead of a primary action that
+    -- can only refuse. This is the offer only: DefaultIntent, the checks of
+    -- PrepareApply and TryApply and the writers still refuse a save that asks
+    -- to assign there, and nothing is ever redirected to the first-run plan.
+    -- An adapter that cannot tell is not treated as empty.
     function M.SaveAndAssignTarget()
         local target = AssignTarget()
-        return target and CopyRecord(target) or nil
+        if not target then return nil end
+        if not state.editingContext and target.kind == "savedBuild" then
+            local slot = tonumber(target.slot)
+            if slot and Adapter and Adapter.IsLoadoutPopulated and not Adapter.IsLoadoutPopulated(slot) then
+                return nil
+            end
+        end
+        return CopyRecord(target)
     end
 
     -- Whether a write the Store accepted was kept only for this session: the
@@ -3136,6 +3209,8 @@ function Controller.New(options)
             return ok, reason
         end
         if ok then
+            NoteDraftSaved(IsCreate(slot) and {[DraftModel.NameKey(name)] = true,
+                [DraftModel.NameKey(result.requestedName or name)] = true} or nil)
             local outcome = trace.outcome
             if outcome == "assigned" or outcome == "firstRun" then
                 result.kind = outcome
@@ -3602,10 +3677,38 @@ function Controller.New(options)
 
     function M.IsApplyPending() return state.applyRetry ~= nil end
 
+    -- Read-only: whether replacing the shown draft would lose work. A blank
+    -- new draft (no Echo, no typed name), a Wishlist opened and left as it
+    -- is, and a draft as its last save uploaded it have nothing unsaved; a
+    -- copied or imported draft does until it is saved. `nameText`: the name
+    -- typed now (a new plan only; an opened Wishlist keeps its saved name).
+    function M.HasUnsavedEdits(nameText)
+        local typed = DraftModel.NameKey(nameText)
+        if not state.editingContext and not state.candidateContext
+            and typed == "" and DraftUntouched() then
+            return false
+        end
+        local saved = state.savedDraft
+        if not saved or saved.serial ~= state.draftSerial
+            or not saved.tokens[CurrentDraftToken()] then
+            return true
+        end
+        return not state.editingContext and not (saved.names and saved.names[typed])
+    end
+
     -- Read-only: the name the shown new draft was already sent under (and
     -- whether an error left that send unconfirmed), or nil. The apply control
     -- says so; pressing it for this draft sends nothing (Create admission).
-    function M.SentDraft()
+    -- With `nameText` (the name typed now) the answer is the admission's own
+    -- (AlreadyCreated, as PrepareApply asks it): nil once the typed name is
+    -- one this draft was not sent under, since that press would create again.
+    function M.SentDraft(nameText)
+        if nameText ~= nil then
+            if state.editingContext then return nil end
+            local sent = AlreadyCreated(DraftModel.NameKey(nameText))
+            if not sent then return nil end
+            return sent.name, sent.uncertain == true
+        end
         local created = state.createdDraft
         if state.editingContext or not created
             or created.createTargetContext ~= state.createTargetContext

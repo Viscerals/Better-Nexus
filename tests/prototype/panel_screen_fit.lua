@@ -266,16 +266,16 @@ Render()
 -- record they show, never their scripts.
 -- The panel reads uiShowPerformance once, when the boot builds it, so the
 -- saved key set above after the boot does not show the records. They are
--- shown here through the player's own route, the Options menu's DPS records
--- row (it changes the shown state, saves the choice and refreshes), only
--- when that row says they are hidden.
+-- shown here through the DPS records row (it changes the shown state, saves
+-- the choice and refreshes), only when that row says they are hidden. The
+-- row is in the full list the Settings window reads, not on the short menu.
 local function DpsRecordsItem()
-    for _, item in ipairs(Nexus.Panel.MoreMenuItems(panel._menuBtn)) do
+    for _, item in ipairs(Nexus.Panel.MoreMenuItems(panel._menuBtn, true)) do
         if item.nexusId == 'dps_records' then return item end
     end
 end
 local hideRecords = Nexus.Localization.Text('panel.menu.dps_records_hide')
-local dpsItem = assert(DpsRecordsItem(), 'fixture: the Options menu has the DPS records row')
+local dpsItem = assert(DpsRecordsItem(), 'fixture: the full Options list has the DPS records row')
 local showedRecords = false
 if dpsItem.text ~= hideRecords then dpsItem.func(); showedRecords = true end
 assert(DpsRecordsItem().text == hideRecords, 'fixture: the DPS records are shown')

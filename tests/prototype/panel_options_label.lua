@@ -193,10 +193,11 @@ menu:GetScript('OnEnter')(menu)
 assert(not Has('Update available'),'no notice, no notice line on hover')
 print('PASS shortened label hover, notice hover')
 
--- 4. Header geometry: title, Auto (or its state words), Options and Close on
--- line 1; Build beside My Builds and Wishlist beside Change below. Every slot
--- is a right-edge offset, so the panel's own width and a wider panel keep the
--- same order.
+-- 4. Header geometry: title, Options and Close on line 1; Build beside My
+-- Builds and Wishlist beside Change below; then the Auto row (the A + B
+-- prototype: the plain state words, and the Start / Stop control at the
+-- row's right end while it is offered). Every slot of line 1 is a right-edge
+-- offset, so the panel's own width and a wider panel keep the same order.
 -- The approved compact panel: the widths are the one this render laid the
 -- panel out at (355 units at 125% text) and a forced 640. The former pair was
 -- 420, the fixed-slot panel's least width, and 640.
@@ -212,8 +213,8 @@ local function CheckHeader(W,why)
  P.UpdateContextHeader(P._lastModel)
  P.PlaceOptionsButton()
  local autoShown=f._autoBtn:IsShown()
- local auto=autoShown and f._autoBtn or f._contextAutoState
- assert(auto:IsShown(),why..': the Auto control or its state words are shown')
+ local auto=f._contextAutoState
+ assert(auto:IsShown(),why..': the Auto state words are shown')
  local r={title=Rect(f._contextTitle,W),auto=Rect(auto,W),options=Rect(f._menuBtn,W),
   close=Rect(f._closeBtn,W),build=Rect(f._contextBuild,W),switch=Rect(f._switchBtn,W),
   wishlist=Rect(f._contextWishlist,W),change=Rect(f._contextChange,W),grip=Rect(f._dragGrip,W)}
@@ -222,31 +223,39 @@ local function CheckHeader(W,why)
  assert(f._dragGrip:IsShown() and r.grip.x+r.grip.w<=r.title.x and r.grip.w>=24 and r.grip.h>=24,
   why..': the grip sits before the title as an at-least-24 x 24 UI-unit target')
  -- Distinct, spaced targets on line 1 (design: no clumped Auto/Options/X).
- assert(r.auto.x+r.auto.w+slots.gap<=r.options.x+0.001 and r.options.x+r.options.w+slots.gap<=r.close.x+0.001,
-  why..': Auto, Options and Close keep the design gap between them')
+ assert(r.title.x+r.title.w+slots.gap<=r.options.x+0.001 and r.options.x+r.options.w+slots.gap<=r.close.x+0.001,
+  why..': the title, Options and Close keep the design gap between them')
+ -- The Auto row stands under the Wishlist row; its control, while offered,
+ -- ends at the panel's right inset and the words end before it.
+ local control=autoShown and Rect(f._autoBtn,W) or nil
+ assert(r.auto.y>=r.wishlist.y+r.wishlist.h and r.auto.x>=0
+  and (not control or (control.y==r.auto.y and r.auto.x+r.auto.w<=control.x and control.x+control.w==W-Design(7))),
+  why..': the Auto row is under the Wishlist row, the words before the control at the right inset')
  -- The title starts after the drag grip (slots.titleLeft).
  assert(r.title.w==W-slots.reserved-slots.titleLeft,why..': the title keeps the rest of line 1: '..r.title.w)
  assert(r.title.x==slots.titleLeft,why..': the title starts after the grip: '..r.title.x)
  -- The compact slots, stated from the draft and the shown words (not read
  -- from the panel): after the 7-pixel inset come Close (24 pixels), Options
- -- (its shown label and its room) and the Auto control or its state words'
- -- slot (the widest of the three Auto labels, "Auto OFF", and the draft's 16
- -- pixels, never under the 12 units its label fit keeps clear), Options and
- -- the Auto slot each held to three tenths of the panel this render laid
- -- out, 6 pixels apart; the title starts 6 pixels after the 24-unit grip.
+ -- (its shown label and its room), held to three tenths of the panel this
+ -- render laid out, 6 pixels apart; the title starts 6 pixels after the
+ -- 24-unit grip. The Auto control's own width is still the widest of its
+ -- three labels (Stop, Start and "Auto --", the widest) and the draft's 16
+ -- pixels, never under the 12 units its label fit keeps clear; it is not
+ -- on line 1.
  -- EXPECT: the assertion that stood here asked for the 150 units the title
  -- had left of the fixed slots in the 420-unit panel. The title keeps what
  -- the controls' own words leave, and its own word must fit there.
  local limit=math.floor(RENDERED*0.3)
  local optionsW=math.min(limit,math.ceil(#f._menuBtn:GetText()*char)+ROOM)
- local autoW=math.min(limit,math.ceil(#'Auto OFF'*char)+math.max(Design(16),12))
- local reserved=Design(7)+Design(24)+Design(6)+optionsW+Design(6)+autoW+Design(6)
+ local autoW=math.min(limit,math.ceil(#'Auto --'*char)+math.max(Design(16),12))
+ local reserved=Design(7)+Design(24)+Design(6)+optionsW+Design(6)
  assert(slots.reserved==reserved and slots.titleLeft==Design(7)+24+Design(6) and slots.gap==Design(6)
-  and r.close.w==Design(24) and r.options.w==optionsW and r.auto.w==autoW,
+  and r.close.w==Design(24) and r.options.w==optionsW and slots.autoWidth==autoW
+  and (not control or control.w==math.max(autoW,r.switch.w)),
   why..': line 1 keeps the draft\'s slots for these words: '..tostring(slots.reserved)..' of '..reserved)
  assert(f._contextTitle:GetText()=='Nexus' and #'Nexus'*char<=r.title.w,why..': the title\'s own word fits its slot: '..r.title.w)
- assert(r.options.w==slots.optionsWidth and r.auto.w==slots.autoWidth,why..': slot widths')
- local order={'title','auto','options','close'}
+ assert(r.options.w==slots.optionsWidth,why..': slot widths')
+ local order={'title','options','close'}
  for i=1,#order-1 do
   local a,b=r[order[i]],r[order[i+1]]
   assert(a.x+a.w<=b.x,why..': '..order[i]..' ends before '..order[i+1]..' starts: '..(a.x+a.w)..' > '..b.x)
@@ -319,7 +328,7 @@ end
 assert(P.Render(Model({complete=true})) and f:GetWidth()==RENDERED,'fixture: the render lays the panel out '..RENDERED..' units wide')
 for _,W in ipairs({RENDERED,640})do
  assert(CheckHeader(W,'Auto hidden at '..W..' px')==false,'fixture: Auto is hidden for a finished build at 80')
- assert(f._contextAutoState:GetText()=='Auto OFF','the Auto state words take its slot')
+ assert(f._contextAutoState:GetText()=='|cffd9d9d9Auto OFF|r','the Auto state words keep their row, in the neutral grey')
 end
 f:SetWidth(RENDERED)
 print('PASS header line 1 order and no overlap at the panel\'s own 355 units and at 640, Auto shown and hidden')
@@ -426,11 +435,21 @@ for _,item in ipairs(top)do
  if type(item.text)=='string' and item.text:find('^Appearance: ') then appearanceItem=item;appearances=appearances+1 end
 end
 assert(top[1] and top[1].isTitle,'the menu opens with a group title')
+-- The A + B prototype's short menu: the click's list has no Appearance row.
+-- It is a row of the whole list, which the Settings window reads for its
+-- Appearance page: once, the shared Theme list, the current choice checked.
+assert(appearances==0,'the short Options menu leaves Appearance to the Settings window')
+for _,item in ipairs(P.MoreMenuItems(menu,true))do
+ if type(item.text)=='string' and item.text:find('^Appearance: ') then appearanceItem=item;appearances=appearances+1 end
+end
 assert(appearances==1 and appearanceItem.hasArrow and type(appearanceItem.menuList)=='table'
- and #appearanceItem.menuList==#Nexus.Theme.MenuItems(),'Options opens Appearance directly, once: the shared Theme list')
+ and #appearanceItem.menuList==#Nexus.Theme.MenuItems(),'the whole Options list holds Appearance once: the shared Theme list')
 local checkedRows=0
 for _,item in ipairs(appearanceItem.menuList)do if item.checked then checkedRows=checkedRows+1 end end
-assert(checkedRows>=1,'the current appearance is checked in the direct Options list')
+assert(checkedRows>=1,'the current appearance is checked in that list')
+local themeRows=0
+for _,row in ipairs(Nexus.SettingsWindow.Rows('appearance'))do if row.checked then themeRows=themeRows+1 end end
+assert(themeRows>=1,'the Appearance page of the Settings window shows the current choice checked')
 for _,text in ipairs({'Open Settings...','Hide Nexus Panel',Nexus.Updates.Status().menu or 'Open Releases page'})do
  assert(found[text] and type(found[text].func)=='function','Options offers '..text..' directly')
 end
@@ -609,14 +628,15 @@ do
   return out
  end
  -- The reviewed shipped frFR Options menu, row by row (Panel MoreMenuItems
- -- under the synthetic fixture), as independent literals.
+ -- under the synthetic fixture), as independent literals. The A + B
+ -- prototype's short menu: without the Appearance, DPS records, HUD choice
+ -- (no game HUD is detected here) and Update notices rows, which the
+ -- Settings window keeps.
  local FRENCH_MENU={'Aide et configuration','Questions (FAQ)','Configuration / Bienvenue',
   "L'Auto expliqu\195\169 (d\195\169tails complets)","Plus d'aide et de fen\195\170tres",'Param\195\168tres',
-  'Apparence : Nexus Vista, Nexus Am\195\169thyste','Ouvrir les param\195\168tres...',"Param\195\168tres d'automatisation",
-  'Langue : Fran\195\167ais','Afficher les records de DPS (masqu\195\169s)',
-  'Utiliser le HUD difficult\195\169 / Soul Ash du serveur (HUD du jeu non d\195\169tect\195\169)','Avis',
-  'Version et mises \195\160 jour : aucune info de mise \195\160 jour v\195\169rifi\195\169e',
-  'Avis de mise \195\160 jour : activ\195\169s, stables + builds de test','Session',
+  'Ouvrir les param\195\168tres...',"Param\195\168tres d'automatisation",
+  'Langue : Fran\195\167ais','Avis',
+  'Version et mises \195\160 jour : aucune info de mise \195\160 jour v\195\169rifi\195\169e','Session',
   'Mettre Nexus en pause pour cette session',
   "Met en pause l'Auto, les actions d'Orb, le partage et l'enregistrement du DPS.",
   'Une action d\195\169j\195\160 envoy\195\169e peut encore se terminer.','Panneau',
@@ -825,21 +845,23 @@ do
  -- is the Auto state text the header shows (nil while the control is shown).
  -- EXPECT: every control and the state words had the one 22-pixel height
  -- whatever their words (slot = auto = state; the label box the control's).
- local function Slots(W,own,shown,title,stated)
+ -- The A + B prototype: the Auto control (labelled Stop, Start or the
+ -- unknown mark) and the state words are not on line 1, whose title reaches
+ -- Options; they have the header's Auto row, the words `stateW` wide.
+ local function Slots(W,own,shown,title,stated,stateW)
   local L=Nexus.Localization
   local edge,close,gap,high=Design(7),Design(24),Design(6),Design(22)
   local grip=math.max(24,Design(24))
   local row=math.max(Design(22),grip-2*Design(1))
   local top=Design(5)+math.floor((row-high)/2)
   local limit=math.floor(own*0.3)
-  local autoWords={(L.Text('panel.button.auto_on')),(L.Text('panel.button.auto_off')),(L.Text('panel.button.auto_unknown'))}
+  local autoWords={(L.Text('orb.button.stop')),(L.Text('orb.button.start')),(L.Text('panel.button.auto_unknown'))}
   local widest=math.max(Wide(autoWords[1]),Wide(autoWords[2]),Wide(autoWords[3]))
   local options=math.min(limit,Wide(shown)+math.max(Design(14),14))
   local auto=math.min(limit,widest+math.max(Design(16),12))
   local closeLeft=W-edge-close
   local optionsLeft=closeLeft-gap-options
-  local autoLeft=optionsLeft-gap-auto
-  local titleLeft,titleRight=edge+grip+gap,autoLeft-gap
+  local titleLeft,titleRight=edge+grip+gap,optionsLeft-gap
   local titleHigh=math.max(row,G.Rows(title,titleRight-titleLeft,G.model.char)*G.model.line)
   local gripTop=Design(5)-math.floor((grip-row)/2)
   local pad=Design(3)
@@ -853,12 +875,11 @@ do
    autoHigh=math.max(high,math.max(Lines(autoWords[1],auto-12),Lines(autoWords[2],auto-12),Lines(autoWords[3],auto-12))+2*pad)
   end
   local stateHigh=high
-  if stated and G.Length(G.Visible(stated))*G.model.char>auto then stateHigh=math.max(high,Lines(stated,auto)) end
+  if G.Length(G.Visible(stated))*G.model.char>stateW then stateHigh=math.max(high,Lines(G.Visible(stated),stateW)) end
   return {options={optionsLeft,top,optionsLeft+options,top+optionsHigh},
    label={optionsLeft+6,labelTop,optionsLeft+options-6,labelTop+labelHigh},
-   close={closeLeft,top,W-edge,top+high},auto={autoLeft,top,autoLeft+auto,top+autoHigh},
-   state={autoLeft,top,autoLeft+auto,top+stateHigh},grip={edge,gripTop,edge+grip,gripTop+grip},
-   title={titleLeft,Design(5),titleRight,Design(5)+titleHigh},optionsWidth=options,high=high,gap=gap,
+   close={closeLeft,top,W-edge,top+high},grip={edge,gripTop,edge+grip,gripTop+grip},
+   title={titleLeft,Design(5),titleRight,Design(5)+titleHigh},optionsWidth=options,autoWidth=auto,edge=edge,high=high,gap=gap,
    optionsWraps=optionsWraps,optionsHigh=optionsHigh,labelHigh=labelHigh,autoHigh=autoHigh,stateHigh=stateHigh}
  end
  -- W: a width forced on the panel for this check, or nil for the width its
@@ -876,7 +897,8 @@ do
   check(menu:GetText()==shown and label and label:GetText()==shown,
    why..': the actual Options control and its FontString show the admitted text exactly ('..tostring(menu:GetText())..')')
   local autoShown=f._autoBtn:IsShown()
-  local slots=Slots(W,own,shown,f._contextTitle:GetText() or '',not autoShown and f._contextAutoState:GetText() or nil)
+  local state=f._contextAutoState
+  local slots=Slots(W,own,shown,f._contextTitle:GetText() or '',state:GetText() or '',state:GetWidth())
   -- EXPECT: Options kept its fixed 92x22 slot and a one-line 80x22 label and
   -- did not grow. It is as wide as its label and its room, up to three
   -- tenths of the panel and never past that, in the draft's 22-pixel
@@ -896,21 +918,31 @@ do
     ..tostring(menu:GetWidth())..'x'..tostring(menu:GetHeight())..' of '..slots.optionsWidth..'x'..slots.optionsHigh
     ..', label '..tostring(label:GetHeight())..' of '..slots.labelHigh..')')
   local r={options=G.Rect(menu,f),label=G.Rect(label,f),close=G.Rect(f._closeBtn,f),
-   auto=G.Rect(autoShown and f._autoBtn or f._contextAutoState,f),grip=G.Rect(f._dragGrip,f),title=G.Rect(f._contextTitle,f)}
+   auto=G.Rect(state,f),grip=G.Rect(f._dragGrip,f),title=G.Rect(f._contextTitle,f)}
   check(same(r.options,slots.options) and same(r.label,slots.label) and same(r.close,slots.close)
-   and same(r.auto,autoShown and slots.auto or slots.state) and same(r.grip,slots.grip) and same(r.title,slots.title),
-   why..': header line 1 keeps the draft\'s slots for these words: Options '..G.Text(r.options)..', label '..G.Text(r.label)..', Auto '..G.Text(r.auto)
+   and same(r.grip,slots.grip) and same(r.title,slots.title),
+   why..': header line 1 keeps the draft\'s slots for these words: Options '..G.Text(r.options)..', label '..G.Text(r.label)
     ..', Close '..G.Text(r.close)..', grip '..G.Text(r.grip)..', title '..G.Text(r.title))
+  -- The Auto row, where the layout laid it: the state words, as tall as
+  -- their lines; the control, while offered, at the panel\'s right inset in
+  -- the row buttons\' column (or its own labels\' width where that is more),
+  -- as tall as its labels need; the words end before it.
+  local rowTop=f._responsiveLayout.headerAutoY
+  local control=autoShown and G.Rect(f._autoBtn,f) or nil
+  check(r.auto[2]==rowTop and r.auto[4]-r.auto[2]==slots.stateHigh
+   and (not control or (control[2]==rowTop and control[3]==W-slots.edge and control[4]-control[2]==slots.autoHigh
+    and control[3]-control[1]==math.max(slots.autoWidth,f._switchBtn:GetWidth()) and r.auto[3]<=control[1])),
+   why..': the Auto row holds the state words '..G.Text(r.auto)..(control and (' and the control '..G.Text(control)) or '')..' at '..tostring(rowTop))
   check(G.Inside(r.label,{r.options[1]+6,r.options[2],r.options[3]-6,r.options[4]}),why..': the label stays inside Options less its end caps')
   -- (EXPECT: the gaps were 8 units; they are the draft's 6 pixels.)
-  check(r.auto[3]+slots.gap<=r.options[1] and r.options[3]+slots.gap<=r.close[1] and r.grip[3]<=r.title[1] and r.title[3]<=r.auto[1],
-   why..': grip, title, Auto, Options and Close stay in order with the draft\'s 6-pixel gaps')
+  check(r.title[3]+slots.gap<=r.options[1] and r.options[3]+slots.gap<=r.close[1] and r.grip[3]<=r.title[1],
+   why..': grip, title, Options and Close stay in order with the draft\'s 6-pixel gaps')
   local names={'options','close','auto','grip','title'}
   for i=1,#names do for j=i+1,#names do
    check(G.Apart(r[names[i]],r[names[j]]),why..': '..names[i]..' and '..names[j]..' do not overlap')
   end end
   check(G.Inside(r.options,{0,0,W,f:GetHeight()}) and G.Inside(r.close,{0,0,W,f:GetHeight()}),why..': line 1 stays inside the panel')
-  check(G.Visible(autoShown and f._autoBtn:GetText() or f._contextAutoState:GetText())==Words().autoOff,
+  check(G.Visible(state:GetText())==Words().autoOff,
    why..': Auto reads exactly the active language\'s reviewed Auto OFF words ('..Words().autoOff..')')
   -- (v9: a label whose own line is wider than its room is the one that
   -- wraps, and it is whole there, as checked above; it is not shortened.
@@ -1026,7 +1058,16 @@ do
   -- independent literal, never read from the loader or the table.)
   -- (v47, 2026-11-19: one more reviewed meaning, Orb and Tome checkbox added, obsolete Tome row retired: 4117.)
   local keys=#L.Keys()
-  check(keys==4117 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4117-key catalog ('..keys..')')
+  -- (2026-11-27: the 15 meanings of the auto-pick hover, whose English that hover already showed: 4132.)
+  -- (2026-11-28: the 43 meanings of the auto-pick choice and the /nexus leveling lines, likewise: 4175.)
+  -- (2026-11-30: 106 texts a session in another language showed in English (95 driven, 11 unreached Orb fallback siblings): 4281.)
+  -- (2026-12-02: the 2 meanings of the retired "I already have a Saved Build" Welcome row: 4279.)
+  -- Six unused changelog keys were retired in the 9906 review, leaving 4272;
+  -- Settings added three and retired four; Orbs added eight; Reference retired eight (4271);
+  -- the seven of Community Builds on request make 4278; the four of the
+  -- recent Library list make 4282; the Reference's short topics retire 3
+  -- and add 16: 4295; the Share minimum text makes 4296.
+  check(keys==4296 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4296-key catalog ('..keys..')')
   -- v11 (Root's disposition, required 2 and 3): the loader's frFR row is
   -- asked for the hook's own count of the entries it handed over
   -- (shippedFacts.supplied, counted before the loader ran): every one of
@@ -1227,8 +1268,8 @@ do
   check(type(supplied)=='number' and supplied==shippedFacts.count,
    'SETUP '..tag..': the hook handed the loader as many entries as the shipped frFR holds, the bad candidate in place of its Options entry ('
     ..tostring(supplied)..' of '..tostring(shippedFacts and shippedFacts.count)..')')
-  -- (v45/v47: the same independent literal as above, 4117 English keys.)
-  check(keys==4117 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
+  -- (v45/v47, 2026-11-27, 2026-11-28: the same independent literal as above, 4175 English keys.)
+  check(keys==4296 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
    tag..': the loader refused the one overwritten entry, kept the other '..(supplied-1)..' and Options falls back to English ('
     ..tostring(reason)..', accepted '..tostring(row and row.accepted)..', rejected '..tostring(row and row.rejected)..')')
   check(shipped.frFR.entries[KEY]=='Options' and shipped.frFR.entries[KEY]==shippedFacts.options,

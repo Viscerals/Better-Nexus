@@ -38,8 +38,8 @@ local WORLD_LOADING="A loading screen is in progress. Wait until the world is re
 local WORLD_SETTLING="The world just loaded. Wait a moment before Orb spending."
 -- Continue is a bounded class, not an exit for every unresolved receipt.
 local KEPT=" The record and its spending exposure are kept."
-local NO_EXIT=" For the original no-choice class, Continue is available only after a reload for a client-observed spend with no usable recorded choice and no open offer, after a read-only check. Separately, a stopped attribution-ambiguous action needs its fresh distinct chosen gain actually owned. Both exits require a quiet read-only check and your confirmation. Open /nexus orbs for this record's eligibility and explanation. Nexus never continues by itself."
-local UNOBSERVED=" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. Continue does not apply to this record. Start, Resume and reload cannot reconstruct the missing history; Recheck can collect current facts but cannot promise to settle it. Preserve the record; do not repeat the spend or clear its exposure."
+local NO_EXIT=" If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block. Nexus starts no run by itself."
+local UNOBSERVED=" This record contains no retained observation of one Orb fewer with this action's offer. That does not prove that the server spent nothing. A new run started with Start keeps this record as history and ends this block. Start and reload cannot reconstruct the missing history. Preserve the record; do not repeat the spend or clear its exposure."
 -- The game's lifecycle as this owner's frame saw it (local facts only; they say
 -- nothing about the server). epoch counts every loading transition (leave or
 -- enter). phase: "l" between leaving and entering a world, "r" from entering (and
@@ -141,18 +141,18 @@ end
 -- display says; the text and everything that compares, records, logs or
 -- sends it are unchanged. At most 16 texts; a text noted again with other
 -- values has no facts (ambiguous).
+local function sameValue(a,b)
+    if type(a)~=type(b) then return false end
+    if type(a)~="table" then return a==b end
+    for k,v in pairs(a) do if not sameValue(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
 local displayFacts={order={},byText={}}
 local function noteDisplayFacts(text,facts)
-    local function same(a,b)
-        if type(a)~=type(b) then return false end
-        if type(a)~="table" then return a==b end
-        for k,v in pairs(a) do if not same(v,b[k]) then return false end end
-        for k in pairs(b) do if a[k]==nil then return false end end
-        return true
-    end
     local known=displayFacts.byText[text]
     if known~=nil then
-        if known~=false and not same(known,facts) then displayFacts.byText[text]=false end
+        if known~=false and not sameValue(known,facts) then displayFacts.byText[text]=false end
         return
     end
     displayFacts.order[#displayFacts.order+1]=text
@@ -202,13 +202,6 @@ local function writeRefusal(status)
     if status.mode=="loading" and key=="lifecycle" then key="lifecycle_loading" end
     return "Local character data is not ready: "..(WRITE_REASON[key] or WRITE_REASON.lifecycle).." No Orb action will be sent."
 end
-local function sameValue(a,b)
-    if type(a)~=type(b) then return false end
-    if type(a)~="table" then return a==b end
-    for k,v in pairs(a) do if not sameValue(v,b[k]) then return false end end
-    for k in pairs(b) do if a[k]==nil then return false end end
-    return true
-end
 local function write(data,admission)
     local status=writeStatus()
     if status.mode~="durable" then return nil,writeRefusal(status) end
@@ -257,7 +250,7 @@ local function init()
     -- genuinely absent (or unusable) one starts a draft that follows the
     -- confirmed balance. Nothing is written here.
     draft={tracking=config.maxOrbs==nil};preparedFor=nil
-    run={state="IDLE",reason="Choose a maximum, then Start to use safe surplus copies for the assigned Wishlist.",running=false,spent=0,reserved=0,limit=0,recent={}}
+    run={state="IDLE",reason="Press Start to use safe surplus copies for the assigned Wishlist.",running=false,spent=0,reserved=0,limit=0,recent={}}
     if type(config.pending)=="table" then
         run.pending=copy(config.pending);run.pending.restored=true;run.pending.since=now()
         run.pending.refreshRequested=false;run.pending.baselineStamp=nil;run.pending.recoverySerial=nil;run.pending.recoveryMatched=nil
@@ -808,6 +801,16 @@ local function inspect(display)
     local sources=P.Sources(targets,s,config.excluded)
     return {targets=targets,s=s,progress=prog,sources=sources,assignment=assignment}
 end
+-- The first rolled target still missing that a read cannot offer (no live
+-- catalog row, one marked unavailable, or another quality), as its sentence;
+-- nil when every missing rolled target can be offered. Pure.
+function M._UnavailableTarget(items,catalog)
+    for _,t in ipairs(items) do
+        local r=catalog[t.spellId]
+        if t.role=="rolled" and t.missing>0 and (not r or not r.available or r.quality~=t.quality) then return "A missing target is currently unavailable: "..(r and r.name or t.spellId)..". "..(r and r.availabilityReason or "") end
+    end
+    return nil
+end
 -- `m` may be the read that the same display refresh already made. Actions
 -- (Prepare, Confirm) always pass nothing and read fresh.
 local function preflight(automatic,m,display)
@@ -827,10 +830,8 @@ local function preflight(automatic,m,display)
         return nil,m.progress.permanentMissing>0 and "Rolled targets are complete. Remaining locked Echo targets cannot be changed by Orbs; no spend will start."
             or "All rolled targets are already complete. No Orbs are needed."
     end
-    for _,t in ipairs(m.progress.items) do
-        local r=m.s.catalog[t.spellId]
-        if t.role=="rolled" and t.missing>0 and (not r or not r.available or r.quality~=t.quality) then return nil,"A missing target is currently unavailable: "..(r and r.name or t.spellId)..". "..(r and r.availabilityReason or "") end
-    end
+    local unavailable=M._UnavailableTarget(m.progress.items,m.s.catalog)
+    if unavailable then return nil,unavailable end
     if m.s.charges<1 then return nil,"No confirmed Orbs are available." end
     if m.s.autoAccept then return nil,"Turn off the game's automatic Echo acceptance first." end
     -- The same condition as before; the refusal names each cause that is
@@ -2226,7 +2227,6 @@ function RC.check(s,p,rc,a)
     if rc.binding and not sameValue(rc.binding,binding(a)) then return "receipt_changed" end
     return nil
 end
-local function refusalOf(reason) return reason end
 -- One step of the check. Called by the passive recovery pass; never sends anything but the
 -- read-only refresh.
 local function advanceStep(s,p,a)
@@ -2951,31 +2951,31 @@ local RECOVERY_TEXT={
     OFFER_OPEN_BLIND="The earlier Orb offer is still open, but this client cannot observe a manual choice. If you choose in the game, Nexus cannot confirm the earlier action afterwards."..KEPT..NO_EXIT,
     OFFER_OPEN_PROPOSED="The earlier Orb offer is still open. Before the reload Nexus proposed %s for it, and that call was refused before it reached the game. Nexus can confirm this action only if you choose that same Echo in the game's offer window. If you choose a different Echo, Nexus cannot confirm the action."..KEPT..NO_EXIT.." Nexus will not choose or spend.",
     OFFER_UNMATCHED="An Orb offer is open, but the Orb balance or rolled Echoes do not match the saved record of the earlier action. Nexus cannot confirm the earlier action from this offer. Resolve the offer in the game."..KEPT..NO_EXIT,
-    WAIT_RESULT="A choice for the earlier Orb action is recorded. Nexus is waiting for a fresh ownership response that matches it exactly. Recheck requests one. Nothing will be sent.",
+    WAIT_RESULT="A choice for the earlier Orb action is recorded. Nexus is waiting for a fresh ownership response that matches it exactly. Nothing will be sent.",
     WAIT_OFFER="The earlier Orb action is unresolved and no Orb offer is open. If the game opens an offer that matches the saved record and you choose in the game's offer window, Nexus records that choice at the moment you make it, unless another game action is in flight at that moment. Nexus cannot tell whether the game refused the spend."..KEPT,
     WAIT_OFFER_BLIND="The earlier Orb action is unresolved and no Orb offer is open. This client cannot observe a manual choice, so Nexus cannot confirm the earlier action if its offer opens later."..KEPT..NO_EXIT,
     PERMANENT_CHANGED="Locked Echoes changed since the earlier Orb action. Nexus cannot confirm that action."..KEPT..NO_EXIT,
     LOADOUT="The original loadout of the earlier Orb action cannot be verified. Nexus cannot confirm that action."..KEPT..NO_EXIT,
     LOADOUT_UNKNOWN="An earlier Orb action is unresolved. The game has not yet sent this character's build-slot data since it loaded, so Nexus cannot check the original loadout yet. Nexus is waiting, read-only, and records nothing until then: if an Orb offer is open, a choice made in it now cannot be recorded for the earlier action. Nothing will be sent.",
-    UNOBSERVABLE="The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it, and Recheck cannot settle it. The record, its spending exposure, and the block on new Orb runs and ordinary rolling are kept. Nothing is retried, refunded or deleted.",
+    UNOBSERVABLE="The earlier Orb action could not be linked to an observed result. The game gives no record of which choice belonged to it, so Nexus cannot confirm it. The record and its spending exposure are kept. Nothing is retried, refunded or deleted.",
 }
 -- WAIT_RESULT names the settlement requirement that the last read did not
 -- meet (run.settleGate), so the text does not promise that a fresh ownership
 -- response settles an action that something else holds.
 local WAIT_RESULT_GATE={
-    attribution="Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. Stop, then open Orbs for the explicit checked Continue exit, or use that exit during passive recovery after reload. No spending restarts.",
-    ownership="A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Recheck requests one. Nothing will be sent.",
+    attribution="Your Echoes show the recorded gain, but an earlier unconfirmed attempt could have caused it. This action cannot be confirmed. Its record and exposure are kept. After a reload, a new run started with Start keeps this record as history. Nexus starts no run by itself.",
+    ownership="A choice for the earlier Orb action is recorded. Echo ownership does not show the chosen Echo yet. Nexus is waiting for an ownership response that shows it. Nothing will be sent.",
     -- %s: the recorded Echo. Only that Echo can confirm the action, so the
     -- text names it while the recorded offer is open (for example after the
     -- /reload that ended a held game choice).
     offer="A choice for the earlier Orb action is recorded: %s. The game still reports its Orb offer as open. If you have not chosen in the game's offer window since the reload, choose %s there; a different Echo cannot confirm this action. Nexus then waits, read-only, for the matching result. Nexus will not choose or spend.",
     host="A choice for the earlier Orb action is recorded. Another game action is still in flight. Nexus is waiting, read-only, until it ends. Nothing will be sent.",
-    board="A choice for the earlier Orb action is recorded, but an Echo choice is open in the game. Nexus checks the result only while no Echo choice is open; Recheck cannot close it. Taking an Echo from that choice changes your Echoes, and Nexus then cannot confirm the earlier action."..KEPT,
-    charges="A choice for the earlier Orb action is recorded, but the Orb balance shown is %s and the record requires %s (one Orb less than before the action). Recheck asks the game for the current balance. While the balance differs, Nexus cannot confirm the action."..KEPT,
+    board="A choice for the earlier Orb action is recorded, but an Echo choice is open in the game. Nexus checks the result only while no Echo choice is open. Taking an Echo from that choice changes your Echoes, and Nexus then cannot confirm the earlier action."..KEPT,
+    charges="A choice for the earlier Orb action is recorded, but the Orb balance shown is %s and the record requires %s (one Orb less than before the action). While the balance differs, Nexus cannot confirm the action."..KEPT,
 }
 -- The first ownership read after a reload already showed the recorded choice,
 -- and recovery asked the game once for a newer response (see M.Pump).
-local WAIT_FRESH_ASKED="A choice for the earlier Orb action is recorded, and Echo ownership already shows the chosen Echo. Nexus needs an ownership response newer than its first read after the reload, and asked the game once for one. Recheck requests one more. No Orb and no choice will be sent."
+local WAIT_FRESH_ASKED="A choice for the earlier Orb action is recorded, and Echo ownership already shows the chosen Echo. Nexus needs an ownership response newer than its first read after the reload, and asked the game once for one. No Orb and no choice will be sent."
 local function recoveryReason(kind,observing,s,p,proposed)
     local gate=run.settleGate
     if kind=="WAIT_RESULT" and gate and gate.gate=="fresh" and gate.detail and gate.detail.exact and run.autoRefreshAt then
@@ -3017,15 +3017,22 @@ local CAN_PROGRESS={CHECKING=true,UNREADABLE=true,WAIT_RESULT=true,LOADOUT_UNKNO
 local CAN_PROGRESS_OBSERVING={OFFER_OPEN=true,WAIT_OFFER=true}
 function M.BlockReason(subject)
     subject=type(subject)=="string" and subject or "This action"
+    local owned=subject.." is paused: Orb refinement owns the current action."
     -- A Start/Stop run's own request awaits the game's answer: that is the
     -- wait (the same sentence as the earlier runtime's own run), not an older
     -- receipt's state, which is history and does not cause it.
     local auto=Nexus.OrbAuto
     if auto and auto.Active() and auto.OrdinaryOpen and not auto.OrdinaryOpen() then
-        return subject.." is paused: Orb refinement owns the current action."
+        return owned
     end
     if not run then return nil end
     local p=run.pending
+    -- A Start/Stop run that is ON holds the change itself; a restored receipt
+    -- is history by then, and its sentences would name an exit (a new Start,
+    -- or the hidden Continue) for what is under way.
+    if p and p.restored and not run.running and auto and auto.Active() then
+        return owned
+    end
     if p and run.snap and run.snap.attribution then
         local refusal=RC.archiveExitRefusal()
         if refusal then
@@ -3033,16 +3040,16 @@ function M.BlockReason(subject)
                 ..refusal..KEPT
         end
         local nextStep=run.running and "Stop this Orb run first, then open" or "Open"
-        return subject.." is blocked: the observed gain cannot be attributed to this action. "..nextStep.." /nexus orbs for its explicit checked Continue exit. The record is kept until that check passes and you confirm; no spending restarts."
+        return subject.." is blocked: the observed gain cannot be attributed to this action. "..nextStep.." /nexus orbs: after a reload, a new run started with Start keeps the record as history and ends this block. Nexus starts no run by itself."
     end
     if p and p.restored and not run.running then
         local r=run.recovery or {}
         if CAN_PROGRESS[r.kind] or (CAN_PROGRESS_OBSERVING[r.kind] and r.observing) then
-            return subject.." is blocked: an earlier Orb action is unresolved after a reload. Nexus only observes it and sends nothing. The block ends when that action is confirmed or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when Continue's read-only check passes and you confirm it. Open /nexus orbs for the current instruction."
+            return subject.." is blocked: an earlier Orb action is unresolved after a reload. Nexus only observes it and sends nothing. The block ends when that action is confirmed or, if this record retains an observation of this spend and has no usable recorded choice, and no offer is open, when you start a new run with Start in /nexus orbs, which keeps the record as history. Open /nexus orbs for the current instruction."
         end
-        return subject.." is blocked: an earlier Orb action cannot be confirmed. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, Continue in /nexus orbs ends this block after its read-only check passes and your confirmation; Nexus does not clear it by itself. Open /nexus orbs for details."
+        return subject.." is blocked: an earlier Orb action cannot be confirmed. If this record retains an observation of this spend and has no usable recorded choice, and no offer is open, a new run started with Start in /nexus orbs keeps the record as history and ends this block; Nexus does not clear it by itself. Open /nexus orbs for details."
     end
-    if run.running then return subject.." is paused: Orb refinement owns the current action." end
+    if run.running then return owned end
     if p then return subject.." is blocked: a submitted Orb action is unresolved. Finish its offer in the game; Nexus confirms it only from the matching result. If it cannot be confirmed, reload the game: Continue in /nexus orbs may then apply." end
     if run.state=="PAUSED" or run.state=="LIMIT" then return subject.." is blocked: an Orb run is paused. Press Stop in /nexus orbs to end that run." end
     return nil
@@ -3712,6 +3719,59 @@ function M.BlocksOrdinary()
     end
     return receiptBlocks()
 end
+-- A restored receipt with no check of this session under way, a current state
+-- that was readable, and the live Orb service in a known state with no Orb
+-- offer (IDLE, or no Orb service).
+local function restoredQuiet()
+    local p=run and run.pending
+    if not (p and p.restored==true) or run.running then return false end
+    if run.recovery and run.recovery.kind=="UNREADABLE" then return false end
+    local stage=run.rc and run.rc.stage
+    if stage=="checking" or stage=="ready" then return false end
+    local okS,_,status=pcall(B.ServiceState)
+    return okS and (status=="IDLE" or status=="ABSENT")
+end
+-- A restored receipt with no exit. Two things end its hold on loadout, lock
+-- and upload changes: its own action settles, or a Start keeps it as history.
+-- Neither can happen for the class Continue was made for, decided by what the
+-- receipt itself records and not by the last recovery kind (a kind changes
+-- with later reads; these facts do not): its spend was observed with its
+-- offer, no choice was sent or observed for it, and that
+-- offer is gone (restoredQuiet) -- while a Start has nothing it could do (no
+-- Orbs, a complete Wishlist, no safe source). The hold then returned in every
+-- session. A receipt whose offer was never seen may still be owed one, and a
+-- receipt with a recorded choice is owed its result: both hold, as do an Orb
+-- offer, an unknown state, a check under way and a run that is ON. A receipt
+-- this build cannot bind to the character of the last read (another
+-- character's, or a receipt format it does not read) is not judged by its
+-- fields at all: it holds.
+local function restoredNoExit()
+    if not restoredQuiet() then return false end
+    local p,snap=run.pending,run.snap
+    local owner=receiptGuid(p)
+    if owner==nil or type(snap)~="table" or owner~=snap.guid then return false end
+    -- A choice flag holds on its own: a record of a sent choice that is
+    -- incomplete is not a record of none.
+    if p.spendConfirmed~=true or p.choiceMayHaveBeenSent==true or p.choiceObserved==true then return false end
+    -- Start's own admission on a display read: refused, and by its normal end alone.
+    local can,_,ended=Nexus.OrbAuto.CanStart()
+    return can==false and ended==true
+end
+-- The gate of a loadout, lock or upload change (GameAdapter). It changes
+-- nothing: no receipt state, nothing saved, nothing sent.
+function M.BlocksOrdinaryChange()
+    return M.BlocksOrdinary() and not restoredNoExit()
+end
+-- The same question asked again when such a change has passed every other
+-- refusal and is about to be sent (GameAdapter): false refuses it. A receipt
+-- with no exit is kept as history first, as a Start would, so nothing the
+-- change causes is recorded against it. Memory only; nothing is saved or sent.
+function M.AdmitOrdinaryChange()
+    if not M.BlocksOrdinary() then return true end
+    if not restoredNoExit() then return false end
+    M.MarkHistorical()
+    return true
+end
 -- Ordinary rolling only (the Auto toggles and the ordinary-board gate). Every
 -- BlocksOrdinary case blocks it too except one: a receipt restored after a
 -- reload, whose spend this client observed with its offer, or whose first Orb
@@ -3744,13 +3804,7 @@ function M.BlocksOrdinaryRolling()
     -- offer, an unknown state or a current read that failed (UNREADABLE) still
     -- blocks here and at the ordinary gate. The loadout, lock and upload blocks
     -- (BlocksOrdinary) are unchanged.
-    if not run.running and not (run.recovery and run.recovery.kind=="UNREADABLE") then
-        local stage=run.rc and run.rc.stage
-        if stage~="checking" and stage~="ready" then
-            local okS,_,status=pcall(B.ServiceState)
-            if okS and (status=="IDLE" or status=="ABSENT") then return false end
-        end
-    end
+    if restoredQuiet() then return false end
     -- Its spend observed with its offer, or the first Orb offer seen after its
     -- request recorded as its own before the balance showed the spend (not proof
     -- that it was this action's reply: a later Orb offer blocks again below and at
@@ -4032,6 +4086,9 @@ function M.Status(detail)
     else why=err end
     r.canStart=not run.running and not run.pending and run.state~="PAUSED" and run.state~="LIMIT" and can~=nil
     r.startReason=why
+    -- Display only, for the Start/Stop window: the same sentence from the same
+    -- read, whatever this check refused first.
+    if m and m.progress and m.s then r.targetWarning=M._UnavailableTarget(m.progress.items,m.s.catalog) end
     if can and #can.history>0 then
         r.historyCount=#can.history;r.historyRisk=RC.HISTORY_RISK;r.historyReview=RC.review(can)
     end
@@ -4113,18 +4170,18 @@ local loadingUntil=0
 local function now() return (GetTime and GetTime()) or 0 end
 local function sessionPaused() return Nexus.SessionPause and Nexus.SessionPause.IsPaused()==true end
 local function setState(state,reason) run.state=state;run.reason=reason end
-local function choiceRef()
+-- One raw field of the game's Perks table, or nil when there is no such table.
+local function perkField(key)
     local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
-    return type(perks)=="table" and rawget(perks,"currentChoice") or nil
+    if type(perks)~="table" then return nil end
+    return rawget(perks,key)
 end
+local function choiceRef() return perkField("currentChoice") or nil end
 -- The game's own pending-pick flag (Perks.pendingSelectSpellId). The client
 -- sets it when it sends a pick and clears it only when the pick's result
 -- arrives; a refused result leaves the same published choice table (and an
 -- Orb offer) standing (client reference perks_service.lua). Memory only.
-local function pickPending()
-    local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
-    return type(perks)=="table" and rawget(perks,"pendingSelectSpellId")~=nil
-end
+local function pickPending() return perkField("pendingSelectSpellId")~=nil end
 -- A request this session already sent whose answer was not seen when its run
 -- ended (Stop, a slot switch, a game refusal of another request). Ending a run
 -- ends every future action; it does not erase this knowledge: a new Start
@@ -4158,12 +4215,15 @@ local function timingEnd(f,how)
 end
 -- f was answered (responded): by a new choice table, or by the choice being cleared.
 local function timingAnswered(f) timingEnd(f,choiceRef()~=nil and "seen" or "cleared") end
-local function finish(state,reason)
+-- `ended`: how the run ended, as a state code the passive surfaces already
+-- have words for (M.SurfaceView); a run that ended any other way is Stopped.
+local function finish(state,reason,ended)
     local b=B()
     if run.token and b then b.Release(run.token) end
     if run.inflight then carried=run.inflight end
     run.token=nil;run.on=false;run.inflight=nil
     setState(state,reason)
+    run.ended=ended or "STOPPED"
 end
 -- Read-only: whether the game answered request f, by the same signals as
 -- before: a pick's refused result (its flag cleared, the same choice kept), the
@@ -4181,6 +4241,12 @@ local function responded(f)
     end
     return not rawequal(choiceRef(),f.ref)
 end
+-- Whether the request a stopped run left behind (carried) was answered. Not
+-- decided while the game is loading or settling after it (loadingUntil, the
+-- window the running pass waits for): the published choice is cleared for a
+-- moment there, and that is not the request's answer. Reading it as one made
+-- a later Start send a second request instead of rejoining this one.
+local function carriedAnswered() return now()>=loadingUntil and responded(carried) end
 function M.Active() return run.on==true end
 -- Read-only: a run is ON and none of its requests awaits the game's answer, so
 -- the ordinary path may act on a free draw (GameAdapter.OrdinaryBoardAllowed).
@@ -4189,12 +4255,32 @@ function M.Status()
     return {on=run.on==true,state=run.state,reason=run.reason,
         inflight=run.inflight and run.inflight.kind or nil,actions=run.actions or 0}
 end
+-- Passive, memory only: this session's Start/Stop run for the surfaces that
+-- describe a run without operating it (the Orbs hub hover, the setup
+-- checklist, the mini panel), in the shape and state codes of
+-- OrbRuntime.ReasonView, whose translated words those surfaces already hold.
+-- While ON: what the run waits on (an Orb offer after a spend or a redraw,
+-- the result after a choice, otherwise its next step). After it: how it
+-- ended, and `pending` while a request the run sent is still carried without
+-- a seen answer (Stop ends every future action, not that request): ended and
+-- unresolved, never running. The carried request is only looked at here; the
+-- run's own pass (ensureFrame) is what settles and clears it. nil when no run
+-- was started this session. Reads, pumps and sends nothing; no check or
+-- action of the run uses it.
+function M.SurfaceView()
+    if run.on then
+        local kind=run.inflight and run.inflight.kind or nil
+        return {observed=true,run=true,running=true,pending=kind~=nil,restored=false,
+            state=(kind=="spend" or kind=="redraw") and "WAIT_OFFER" or kind and "WAIT_RESULT" or "READY"}
+    end
+    if run.state=="OFF" then return nil end
+    return {observed=true,run=true,running=false,pending=carried~=nil,restored=false,state=run.ended or "STOPPED"}
+end
 -- What the client showed for an Orb request of the run: at its send (sent)
 -- and at the run's last read (seen). Memory only; never saved or sent.
 local function clientFacts(s)
-    local pe=_G.ProjectEbonhold;local perks=type(pe)=="table" and rawget(pe,"Perks") or nil
     return {offer=s and s.offerPending==true or false,charges=s and s.charges or nil,cards=s and s.boardKey or nil,
-        redrawFlag=type(perks)=="table" and rawget(perks,"pendingOrbReroll")~=nil or false}
+        redrawFlag=perkField("pendingOrbReroll")~=nil}
 end
 -- Read-only diagnostic for a stalled wait (9107 field report): the request in
 -- flight (or carried by Stop) compared between its send and the last read.
@@ -4252,7 +4338,7 @@ local function ensureFrame()
             -- already sent is still observed on the same pass cadence, so a
             -- later Start does not rejoin a request that was answered (and
             -- perhaps resolved) while the run was stopped.
-            if carried then lastPass=t;if responded(carried) then timingAnswered(carried);carried=nil end end
+            if carried then lastPass=t;if carriedAnswered() then timingAnswered(carried);carried=nil end end
             return
         end
         lastPass=t;M.Pump()
@@ -4266,7 +4352,10 @@ local function ensureFrame()
 end
 -- What a run on this state would do at once: nil when it has work, or the
 -- normal end (no Orbs, a complete Wishlist, no eligible source). An open Orb
--- offer is work even without Orbs (a needed Echo may be on it).
+-- offer is work even without Orbs (a needed Echo may be on it), but not for
+-- a complete Wishlist: no card on it can be needed, and the only action left
+-- would be a paid redraw. The second result is true for the normal end on a
+-- clear table: nothing is in flight and a Start has no work.
 local function nothingToDo(list,s)
     -- A current-state safeguard, not a history rule: Start waits for a clear
     -- table, and for an Orb action of this session that is still unresolved.
@@ -4277,9 +4366,10 @@ local function nothingToDo(list,s)
     end
     -- A request an earlier run of this session sent and the game has not yet
     -- answered: Start rejoins it (its answer is the next pass's work).
-    if carried and not responded(carried) then return nil end
+    if carried and not carriedAnswered() then return nil end
     if s.hostPending or s.selectInFlight~=nil then return "Resolve the current Echo action first." end
-    if s.offerPending and #s.board==3 then return nil end
+    local complete=P.Progress(list,s).rolledMissing==0 and "All rolled targets are already complete. No Orbs are needed." or nil
+    if s.offerPending and #s.board==3 then return complete end
     -- A free (ordinary) draw is work only when it holds a needed Echo (taken
     -- through the ordinary Take); otherwise it is left to the ordinary flow.
     if #s.board>0 then
@@ -4288,9 +4378,9 @@ local function nothingToDo(list,s)
         end
         return nil
     end
-    if P.Progress(list,s).rolledMissing==0 then return "All rolled targets are already complete. No Orbs are needed." end
-    if s.charges<1 then return "No confirmed Orbs are available." end
-    if #P.Sources(list,s,nil)==0 then return "No safe surplus copies are available. Required and locked copies remain protected." end
+    if complete then return complete,true end
+    if s.charges<1 then return "No confirmed Orbs are available.",true end
+    if #P.Sources(list,s,nil)==0 then return "No safe surplus copies are available. Required and locked copies remain protected.",true end
     return nil
 end
 -- The existing saved-data safeguard of Orb mode: local character data that
@@ -4304,7 +4394,8 @@ local function savedDataRefusal()
     return nil
 end
 -- Read-only: whether Start would start now, and why not. The same checks as
--- Start, on a display read; Start reads again itself.
+-- Start, on a display read; Start reads again itself. The third result is
+-- true when the only refusal is the normal end (nothingToDo).
 function M.CanStart()
     if run.on then return false,"Orb automation is running." end
     if sessionPaused() then return false,"Nexus is paused for this session. Resume Nexus first." end
@@ -4318,7 +4409,10 @@ function M.CanStart()
     if not s then return false,err end
     if b.IsOwned() then return false,"Orb mode already owns an operation." end
     if s.autoAccept then return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
-    local done=nothingToDo(list,s);if done then return false,done end
+    local done,ended=nothingToDo(list,s);if done then return false,done,ended end
+    -- Start's last refusal (the adapter's AcquireRun), said before the click.
+    local A=Nexus.GameAdapter
+    if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
     return true
 end
 function M.Start()
@@ -4328,7 +4422,7 @@ function M.Start()
     local saved=savedDataRefusal();if saved then return nil,saved end
     local list,why=targets();if not list then return nil,why end
     local s,err=b.Read();if not s then return nil,err end
-    if carried and responded(carried) then timingAnswered(carried);carried=nil end
+    if carried and carriedAnswered() then timingAnswered(carried);carried=nil end
     local done=nothingToDo(list,s);if done then return nil,done end
     local token,e=b.AcquireRun();if not token then return nil,e end
     -- Ordinary Auto and its settings are left as they are: the ordinary flow
@@ -4461,8 +4555,14 @@ function M.Pump()
             -- eligible pick, an overdue redraw may be sent once more
             -- (retryRedraw).
             if not (f.kind=="redraw" and s.offerPending and #s.board==3) then return end
-            local list=targets()
-            local decision=list and P.Decide(s.board,P.Progress(list,s),s,false,nil)
+            -- The retry is a paid redraw: it is sent only for a readable
+            -- Wishlist that still needs a rolled Echo. Otherwise the run ends
+            -- as on its ordinary pass; the redraw stays the pending request.
+            local list,why=targets()
+            if not list then return finish("STOPPED",why) end
+            local progress=P.Progress(list,s)
+            if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+            local decision=P.Decide(s.board,progress,s,false,nil)
             if not decision then return retryRedraw(f,s) end
             if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
             run.sentRef=choiceRef();run.sentState=s
@@ -4503,7 +4603,9 @@ function M.Pump()
             if ok and run.inflight then run.inflight.boardKey=s.boardKey end
             return
         end
-        if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.") end
+        -- A complete Wishlist pays for no redraw: the offer is left to the player.
+        if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+        if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
         local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
         if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
             return finish("DONE",reason.." The Orb offer is left to you.")
@@ -4533,10 +4635,10 @@ function M.Pump()
         end
         return wait("An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.")
     end
-    if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.") end
-    if s.charges<1 then return finish("DONE","No Orbs remain. New resources will not restart this run automatically.") end
+    if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+    if s.charges<1 then return finish("DONE","No Orbs remain. New resources will not restart this run automatically.","OUT_OF_ORBS") end
     local sources=P.Sources(list,s,nil)
-    if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.") end
+    if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.","NO_SOURCES") end
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
     local ok,code,reason,fixed=b.Spend(run.token,sources[1].key,s,nil,function() return b.RunAdmission("spend") end)

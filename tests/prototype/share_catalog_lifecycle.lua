@@ -49,7 +49,7 @@ H.perks.serverBuildSlots[102].name='Later source name'
 H.Notify();Nexus.GameAdapter.Poll()
 T.Until(H,function()return Nexus.CommunityBuilds.ShareStatus(id).localSaved end)
 local record=assert(C.Get(id))
-assert(record.echoes[1].stacks==3 and record.title=='NEXUS-TEST-SHARE-GUARDS' and record.description=='Approved immutable test description','pending Share preserves the approved exact content snapshot')
+assert(record.echoes[1].stacks==31 and record.title=='NEXUS-TEST-SHARE-GUARDS' and record.description=='Approved immutable test description','pending Share preserves the approved exact content snapshot')
 assert(H.putCalls[id]==1 and #H.shareCalls==1 and H.shareCalls[1].id==id,'source changes cause no duplicate local record or broadcast')
 assert(H.perks.serverBuildSlots[102].echoes[1].stacks==4 and #H.actions==0,'sharing does not replace or upload the changed source')
 local orb=Nexus.OrbRuntime.Status()

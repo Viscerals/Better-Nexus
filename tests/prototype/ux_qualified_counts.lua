@@ -14,6 +14,7 @@
 -- terminology consumers use). Real TOC boot; synthetic host services only.
 local V=dofile('tests/prototype/view_regression_support.lua')
 local F=dofile('tests/prototype/format5_support.lua')
+local LF=dofile('tests/prototype/library_filter_support.lua')
 local C=V.Checker('ux_qualified_counts')
 local H,A
 local E2={{spellId=201175,quality=0,stacks=1}}
@@ -122,19 +123,16 @@ C.scenario('Q3 met rolled copies with no locked target outstanding stay complete
 end)
 
 C.scenario('Q4 the plan count says copies, not Echoes',function()
- -- The real ... menu item turns the DPS records view on (its own handler).
+ -- The real row turns the DPS records view on (its own handler).
  -- Owner-approved item 9 (#165): the row keeps its action words and adds the
  -- current value, so while records are hidden it reads (now hidden).
- local captured
- EasyMenu=function(items) captured=items end
+ -- The A + B prototype: the row is on the Settings window's Display page,
+ -- not on the short Options menu.
  CloseDropDownMenus=CloseDropDownMenus or function() end
- local button=NexusPanel and NexusPanel._menuBtn
- if button then button:GetScript('OnClick')(button) end
  local show
- -- A direct Options choice (native QA test.163008).
- for _,item in ipairs(captured or {}) do if item.text=='Show DPS records (now hidden)' then show=item end end
- C.setup(show~=nil and type(show.func)=='function','Q4: fixture: the menu offers Show DPS records (now hidden)')
- if show then show.func() end
+ for _,row in ipairs(Nexus.SettingsWindow.Rows('display')) do if row.text=='Show DPS records (now hidden)' then show=row end end
+ C.setup(show~=nil and type(show.action)=='function','Q4: fixture: the menu offers Show DPS records (now hidden)')
+ if show then show.action() end
  -- Approved panel cleanup (absent DPS sections are hidden completely, the
  -- heading and the plan count beside it included): without any record the
  -- section is not there, so the plan count's words are read from a section
@@ -197,20 +195,7 @@ end
 local PAST_SCOPE_AND_CLASS={['missing Dummy and Lich King records']=true,['missing Dummy record']=true,
  ['missing Lich King record']=true,['qualification unavailable']=true}
 
--- First run (checks/m4-initial-new-01 and the accepted-M3 control): the card
--- list was empty on both runtimes. Source trace (DIAGNOSIS_BEFORE_EDITS.md):
--- the Build Library's documented default filter "Require both DPS records"
--- (on unless explicitly turned off; it also applies under the Mine scope,
--- community_dps_filter.lua) leaves out a Saved Build with no DPS record, and
--- this fixture has none. The scenario now turns that filter off with its own
--- check box, as a player does. Its preconditions are checked through the
--- Build Library's own rules: the mirror is this character's verified Saved
--- Build (IsOwnBuild) and, under the default filters, it passes the Mine scope
--- and class rules and stops at the DPS-record stage. "qualification
--- unavailable" at that stage is an unknown DPS-record verdict, not by itself
--- proof that missing records alone excluded the card; the card itself decides.
--- Timing: the original single card wait (Until 2000) is kept and now starts
--- after the last real control (the check box); no extra settle wait is added.
+-- Opt in before choosing Mine. A Saved Build without paired DPS records must still appear.
 C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Saved Build',function()
  Nexus=nil;NexusDB=nil;WishlistRealizerDB=nil;SlashCmdList=nil;NexusCommunityBuildsFrame=nil;NexusPanel=nil
  H=F.Boot(F.Database(),function(h)
@@ -227,24 +212,21 @@ C.scenario('Q5 the Saved Build card counts the Wishlist copies found in that Sav
  C.setup(mirror.id~=nil and CB.IsOwnBuild(mirror.id)==true,
   'Q5: fixture: the mirror is this character\'s verified Saved Build (the Build Library\'s own ownership rule)',tostring(mirror.id))
  local frame=NexusCommunityBuildsFrame
- local scope=frame and frame._myBuildsBtn
- if scope then scope:Click() end
+ if frame then LF.Set(frame,'qualified',true);LF.Set(frame,'mine',true) end
  C.setup(Diag().filterScope=='mine' and not Diag().filterSearchActive,'Q5: fixture: the window lists the Mine scope with no search',tostring(Diag().filterScope))
  local why=Explain(mirror.id)
- print('OBSERVED','Q5 default filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
- C.setup(Diag().filterQualifiedOnly==true and PAST_SCOPE_AND_CLASS[why]==true,
-  'Q5: fixture: under the default filters the mirror passes the Mine scope and class rules and stops at the DPS-record stage',why)
- local box=frame and frame._qualifiedBtn
- if box and box:IsVisible() and box:IsEnabled() then
-  -- The client flips a check box's own check before its OnClick runs.
-  box:SetChecked(not box:GetChecked());box:Click()
- end
- C.setup(Diag().filterQualifiedOnly==false,'Q5: fixture: the real check box turned "Require both DPS records" off')
+ print('OBSERVED','Q5 selected filters: qualifiedOnly='..tostring(Diag().filterQualifiedOnly)..' explanation='..why)
+ -- Mine does not apply the DPS-records requirement (it left Mine empty until
+ -- both records existed) and shows no chip for it, so the mirror is listed
+ -- with the requirement still ticked.
+ C.setup(Diag().filterQualifiedOnly==true and not PAST_SCOPE_AND_CLASS[why],
+  'Q5: fixture: with "Require both DPS records" still ticked the mirror is not stopped at the DPS-record stage in Mine',why)
+ C.guard(frame~=nil and not LF.InForce(frame,'qualified'),'Q5: the DPS-records chip is not shown under Mine')
  -- The original card wait and budget, after the last real control.
  Until(2000,function() return LibraryLine('Assigned Wishlist:')~=nil end)
  local line=LibraryLine('Assigned Wishlist:') or ''
  local d=Diag()
- print('OBSERVED','Q5 after the check box: explanation='..Explain(mirror.id)..' current='..tostring(d.projectionCurrent)
+ print('OBSERVED','Q5 in Mine: explanation='..Explain(mirror.id)..' current='..tostring(d.projectionCurrent)
   ..' pending='..tostring(d.projectionPending)..' blocked='..tostring(d.blockedReason)..' results='..tostring(d.resultCount))
  print('OBSERVED','Q5 card='..line)
  C.setup(line:find('Gen plan',1,true)~=nil,'Q5: fixture: the Mine scope shows the mirror card for Gen plan',line)
@@ -268,8 +250,8 @@ end)
 
 C.scenario('Q6 Help gives the same count words',function()
  if Nexus.Help and Nexus.Help.Show then Nexus.Help.Show('start') end
- -- The whole shown Start page (all of Help's parts, V.HelpShown).
- local body=NexusHelpWindow and V.HelpShown(NexusHelpWindow) or ''
+ -- The whole shown Start page (its complete text after Show details, V.HelpShown).
+ local body=NexusHelpWindow and V.HelpShown(V.HelpExpand(NexusHelpWindow)) or ''
  C.expect(body:find('Unavailable is not 0',1,true)~=nil and body:find('Echo families represented counts a family once',1,true)~=nil
   and body:find('rolled copies this run',1,true)~=nil,'Q6: Help names the count units and that unavailable is not 0',body:sub(-500))
 end)
@@ -309,7 +291,7 @@ local function Heard(fn)
  return V.Plain(table.concat(heard,' / '))
 end
 C.scenario('Q7 the editor footer and the save notice say planned rolled copies',function()
- NexusWishlistNameInput=nil;NexusWishlistEditorSwitchButton=nil;NexusActiveWishlistSelector=nil
+ NexusWishlistNameInput=nil;NexusWishlistEditorRail=nil;NexusActiveWishlistSelector=nil
  NexusWishlistOnlyPicker=nil;NexusWishlistAssignNowButton=nil;NexusWishlistEditorLoadoutMenu=nil
  NexusWishlistSaveOnlyButton=nil
  Boot()

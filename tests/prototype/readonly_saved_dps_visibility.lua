@@ -2,7 +2,7 @@
 -- (future format, unverified format 5, malformed marker) still shows the DPS
 -- records it has saved, from an existing authority bundle or from the saved
 -- dpsCapture with no bundle, through the DPS lookups, the Leaderboard view and
--- the Build Library's default qualified view. Nothing is written into the
+-- the Build Library's opt-in qualified view. Nothing is written into the
 -- saved root and received records are still refused. Saved data the catalog
 -- refuses, an occupied bundle without DPS data, the older per-player
 -- leaderboard shape and a saved graph outside the session copy bound show no
@@ -51,7 +51,7 @@ local function View(H,cat)
 end
 local function Qualified(H)
  local P=Nexus.ViewProjections
- local filters={currentClassOnly=false,scope='all',sortMode='title',page=1}
+ local filters={currentClassOnly=false,qualifiedOnly=true,scope='all',sortMode='title',page=1}
  for _=1,4000 do
   local rows,summary=P.RequestBuilds(filters)
   if rows then return #rows,summary.qualifying end

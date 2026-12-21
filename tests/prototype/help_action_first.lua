@@ -15,27 +15,20 @@ end
 local actions,sent=#H.actions,#H.sent
 local auto=Nexus.RecomputeStats().autoEnabled
 
--- Pages, ids and order are the existing ones (entry points depend on them);
--- issue #169 appended Questions (FAQ) last.
+-- Pages and ids are the existing ones (entry points open a page by its id);
+-- issue #169 added Questions (FAQ). The Reference's short topics (2026-12-15)
+-- list Questions before About, the approved order.
 local ids={}
 for _,p in ipairs(Nexus.Help.Pages) do ids[#ids+1]=p.id end
-check(table.concat(ids,',')=='start,wishlists,rolling,sharing,orbs,troubleshooting,about,faq','page ids and order unchanged: '..table.concat(ids,','))
--- v28 r4 representation (read seam only): a page's shown document is the
--- visible FontStrings under the Reference scroll child (NexusHelpWindow.content),
--- in creation order, each read as it stores its text (GetText), joined at part
--- boundaries by a line break.
+check(table.concat(ids,',')=='start,wishlists,rolling,sharing,orbs,troubleshooting,faq,about','page ids, in the approved order: '..table.concat(ids,','))
+-- A page opens as its short article; its complete text is shown in place by
+-- the topic's Show details button. Page(id) is that complete text as the
+-- player reaches it (V.HelpExpand: the Show details click; V.HelpDocument: the
+-- shown detail parts in pool order, joined at part boundaries by a line break).
+local V=dofile('tests/prototype/view_regression_support.lua')
 local function Page(id)
  Nexus.Help.Show(id)
- local out={}
- local function walk(o)
-  if o.kind=='FontString' then
-   local ok,vis=pcall(function() return o:IsVisible() end)
-   if ok and vis then out[#out+1]=o:GetText() or '' end
-  end
-  for _,c in ipairs(type(o.children)=='table' and o.children or {}) do walk(c) end
- end
- walk(NexusHelpWindow.content)
- return table.concat(out,'\n')
+ return V.HelpDocument(V.HelpExpand(NexusHelpWindow))
 end
 local start,wishlists,rolling,sharing,orbs,trouble=Page('start'),Page('wishlists'),Page('rolling'),Page('sharing'),Page('orbs'),Page('troubleshooting')
 local file=assert(io.open('README-PROTOTYPE.md','rb'));local guide=file:read('*a');file:close()
@@ -179,14 +172,19 @@ for _,p in ipairs(Nexus.Help.Pages) do
 end
 
 -- 8. Reading every page, through every entry point, changes nothing.
--- /nexus reference reopens the reference pages on the page last shown; Start
--- page returns to Getting started (existing behaviour). /nexus help opens the
+-- /nexus reference reopens the reference pages on the page last shown; the
+-- first topic list entry returns to Getting started. /nexus help opens the
 -- guided setup coach instead (help.lua).
 SlashCmdList.NEXUS('reference');check(NexusHelpWindow:IsShown(),'/nexus reference opens the reference pages')
-local startButton
-for _,x in ipairs(H.frames) do if x:GetParent()==NexusHelpWindow and x.kind=='Button' and x:GetText()=='Start page' then startButton=x end end
-startButton:Click();check(NexusHelpWindow.page:GetText()=='Page 1 / 8','Start page returns to Getting started')
-for i=1,#ids do check(#NexusHelpWindow.body:GetText()>300,'page '..i..' has its text');Nexus.Help.Show(ids[i]) end
+local startEntry=NexusHelpWindow.tabs[1]
+check(startEntry:GetText()=='Start' and #NexusHelpWindow.tabs==8,'the topic list leads with Start and lists eight pages')
+startEntry:Click()
+check(not startEntry:IsEnabled() and NexusHelpWindow.title:GetText()=='Nexus Reference - Getting started','the first topic returns to Getting started')
+-- Each page has its short article and, under Show details, its complete text.
+for i=1,#ids do
+ check(#V.HelpShort(NexusHelpWindow)>60 and #V.HelpDocument(V.HelpExpand(NexusHelpWindow))>300,'page '..i..' has its short article and its text')
+ Nexus.Help.Show(ids[i])
+end
 check(#H.actions==actions and #H.sent==sent and Nexus.RecomputeStats().autoEnabled==auto,'reading Help sends, acts and changes nothing')
 
 -- 9. /nexus anchor (B-04): only an exact positive integer is set. Any other
@@ -204,6 +202,11 @@ for _,value in ipairs({'abc','1.5','-1','0','1e309','-1e309','nan','inf'}) do
  local said=table.concat(H.chat,'\n',mark)
  check(settings.anchorSpellId==200001,'anchor '..value..' keeps the previous anchor: '..tostring(settings.anchorSpellId))
  check(has(said,ANCHOR_USAGE) and not has(said,'preference set to'),'anchor '..value..' says the usage, not a new value: '..said)
+end
+for _,line in ipairs({'anchorr','anchor off now','anchor 200002 extra'}) do
+ settings.anchorSpellId=200001
+ SlashCmdList.NEXUS(line)
+ check(settings.anchorSpellId==200001,line..' preserves the previous anchor')
 end
 settings.anchorSpellId=200001
 local anchorMark=#H.chat+1

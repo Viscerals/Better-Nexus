@@ -310,9 +310,10 @@ local function Prepare(state)
     if memoryStage then
         -- Souvenir stage (updated provider). Taking any other card, or asking
         -- for the three hidden random cards, gives the souvenir up for the
-        -- climb; Nexus never makes that sacrifice. The one automatic action
-        -- is a Take of exactly one visible souvenir that a Wishlist target
-        -- still needs; everything else is the player's choice.
+        -- climb. Two actions are automatic: a Take of exactly one visible
+        -- souvenir that a Wishlist target still needs, and the reveal below
+        -- of a lone unneeded souvenir while a target is still missing.
+        -- Everything else is the player's choice.
         local index
         for i,c in ipairs(board.cards) do
             if c.isGuaranteed==true then

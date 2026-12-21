@@ -30,7 +30,7 @@ local H,M,A,O
 local PLAN={{spellId=410002,quality=2,stacks=14}}
 local CARDS={{spellId=410002,quality=2},{spellId=410003,quality=0},{spellId=410008,quality=1}}
 local EXPLAIN='Pauses Auto, Orb actions, sharing and DPS recording. An action already sent may still finish.'
-local RESUME_NOTE='Auto can continue if it was already on. Orb runs stay paused.'
+local RESUME_NOTE='Auto can continue if it was already on. An Orb run that is still ON continues, and Stop ends it.'
 
 -- Read-only native-menu observer: what the real Options opener passes.
 local menu={opens=0}
@@ -65,8 +65,8 @@ local function Title() return V.Plain(NexusPanel._contextTitle:GetText() or '') 
 local function Heading() return V.Plain(NexusPanel._rollStatus:GetText() or '') end
 local function HelpText()
  local w=_G.NexusHelpWindow
- -- The window title and the whole shown page (all of Help's parts, V.HelpShown).
- return w and w:IsShown() and (V.Plain(w.title:GetText() or '')..'\n'..V.HelpShown(w)) or ''
+ -- The window title and the whole shown page (its complete text after Show details, V.HelpShown).
+ return w and w:IsShown() and (V.Plain(w.title:GetText() or '')..'\n'..V.HelpShown(V.HelpExpand(w))) or ''
 end
 local function Has(text,s) return tostring(text or ''):find(s,1,true)~=nil end
 local function Run()

@@ -16,6 +16,9 @@
 -- flexible_plan_editor_handoff. Native StaticPopup pooling,
 -- return handling, timing and game behaviour are NOT_RUN.
 local F=dofile('tests/prototype/format5_support.lua')
+-- The editor's Plan alternatives is a row of its Options menu (the A + B
+-- prototype): the real Options button, then the row's own click.
+local Options=dofile('tests/prototype/editor_options_support.lua')
 local passed,failed=0,0
 local function check(ok,label)
     if ok then passed=passed+1 else failed=failed+1;print('FAIL '..label) end
@@ -181,7 +184,7 @@ check(opened==0 and #H.actions==actions,'reload Load opens no draft and performs
 -- MAIN PRESENTATION (#151 visible controls and readback). Actual TOC boots
 -- with two literal Echoes seeded through F.Boot's before hook (so the catalog
 -- scan sees them), the real editor entry (NewWishlist, then
--- NexusFlexiblePlanEntry) and the rendered controls only: Add/Set, the
+-- Options > Plan alternatives) and the rendered controls only: Add/Set, the
 -- Save pool / Load saved buttons, Reset and the identity-aware popup host
 -- above. Stored data is read from NexusDB, counts from rendered pool rows and
 -- the persistence status from the fixed line at (22,-66). The font models are
@@ -245,7 +248,7 @@ do
         H=boot;InstallHost()
         owner=Nexus.FlexiblePlanStore.New({store=Nexus.Store}).Read().ownerKey
         Nexus.WishlistEditor.NewWishlist()
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         return Effects()
     end
     local function Record(counts)
@@ -346,7 +349,7 @@ do
     local frames=#H.frames
     NexusFlexiblePlanHide:Click()
     check(not root:IsShown() and Persisted()==T.SAVED,'Hide keeps the status')
-    NexusFlexiblePlanEntry:Click()
+    Options.Choose('Plan alternatives')
     local reused=0
     for _,f in ipairs(H.frames) do if f._nexusText==persist then reused=reused+1 end end
     check(NexusFlexiblePlanChooser==root and root:IsShown() and Rendered(A)==3 and Rendered(B)==1
@@ -567,7 +570,7 @@ do
         local retryEchoes=held.echoes
         Need(attempts==2 and lastWhy=='spacing' and #H.actions==spacerActions,
             'COEXIST CONTROL the confirmed Save makes one real upload attempt, refused by the spacing before the host')
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         Need(NexusFlexiblePlanChooser:IsShown() and Deep(PoolCounts(),Pool({[X2]=2,[X3]=1})) and Persisted()==T.UNSAVED,
             'COEXIST setup the reopened chooser keeps the dirty pool')
         Need(Count(X2,1) and Count(X3,2) and Deep(PoolCounts(),Pool({[X2]=1,[X3]=2})) and PoolStatus()=='',
@@ -629,7 +632,7 @@ do
         local cleanupUploads=attempts
         editor.NewWishlist()
         editor._PumpApplyRetry()
-        NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+        Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
         NexusFlexiblePlanSearch:SetText('')
         Need(ctl.PendingApply()==nil and not editor.IsApplyPending() and editor.DebugPendingCount()==0
             and NexusWishlistNameInput:GetText()=='' and Popup.shown[CREATE]==nil and Popup.shown[REPLACE]==nil
@@ -652,7 +655,7 @@ do
         Need(Add(X2) and Add(X5) and Count(X2,1) and Count(X5,4),'COEXIST setup a second choice 410002x1 410005x4 through real Add and Set')
         NexusFlexiblePlanOpen:Click()
         if Popup.shown[REPLACE] then Click(Popup.shown[REPLACE],1) end
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         NexusWishlistNameInput:SetText(SAVE2)
         create=CreateButton()
         Need(create~=nil,'COEXIST setup the visible Create unassigned control for the second draft')
@@ -718,7 +721,7 @@ do
             and upload[1]=='upload' and upload[2]==0 and upload[3]==SAVE2 and Deep(Literal(upload[4]),DRAFT2)
             and ctl.PendingApply()==nil and F.Serialize(Raw())==savedRoot,
             'COEXIST CONTROL the surviving Save confirmation still saves: one real upload of its exact draft reaches the host; the saved pool is unchanged')
-        editor.NewWishlist();NexusFlexiblePlanEntry:Click();NexusFlexiblePlanReset:Click()
+        editor.NewWishlist();Options.Choose('Plan alternatives');NexusFlexiblePlanReset:Click()
         NexusFlexiblePlanSearch:SetText('')
         Nexus.GameAdapter.UploadWishlist=realUpload
         check(Nexus.GameAdapter.UploadWishlist==realUpload and ctl.PendingApply()==nil and Popup.shown[CREATE]==nil
@@ -818,7 +821,7 @@ do
         check(rejected and reads.n==0 and Rendered(A)==3 and Rendered(B)==1 and PoolStatus()=='' and Persisted()==R.MATCHES
             and rawequal(Raw(),held) and F.Serialize(NexusDB)==db,
             'BOUNDED typing, a rejected and a restored Set, search, scroll and hover read no saved pool and write nothing')
-        NexusFlexiblePlanEntry:Click();local shown=reads.n
+        Options.Choose('Plan alternatives');local shown=reads.n
         NexusFlexiblePlanLoad:Click();local loaded=reads.n
         NexusFlexiblePlanReset:Click();local reset=reads.n
         check(shown==1 and loaded==2 and reset==3 and Persisted()==T.UNSAVED_EMPTY and rawequal(Raw(),held)
@@ -874,7 +877,7 @@ do
         check(NexusDB~=realRoot and F.Serialize(NexusDB)==rootText
             and (foreign.mode~='durable' or foreign.root~=base.root or foreign.ownerKey~=base.ownerKey),
             'CONTEXT CONTROL a byte-identical copy of the saved root is another root for the real data owner')
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         local current=Persisted()
         NexusFlexiblePlanSave:Click()
         local refused,copyText=Starts('Not saved: '),F.Serialize(NexusDB)
@@ -896,7 +899,7 @@ do
         foreign=probe.Read()
         check(ask~=nil and (foreign.mode~='durable' or foreign.ownerKey~=base.ownerKey),
             'CONTEXT CONTROL another character name makes the real data owner read another owner')
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         if ask then Click(ask,1) end
         local lateLoad=Starts('Not loaded: the pool or the saved pool changed after you asked. Your pool is kept. '..R.CHANGED)
         NexusFlexiblePlanSave:Click()
@@ -1155,7 +1158,7 @@ do
         local newerRecord,newerText=Raw(),Literal({B},{1},{3},{9},{3})
         check(newer.state=='saved' and F.Serialize(newerRecord)==newerText,'RAISED setup the real data owner then saves a newer exact pool 310002x3')
         reads=fault.reads
-        NexusFlexiblePlanEntry:Click()
+        Options.Choose('Plan alternatives')
         check(fault.reads==reads+1 and Persisted()==MAYBE..' Unsaved changes. '..STALE and Rendered(A)==2 and Rendered(B)==1
             and rawequal(Raw(),newerRecord),
             'RAISED CONTROL once an explicit Show reads the newer saved pool, the status adds that it changed elsewhere; nothing is written')

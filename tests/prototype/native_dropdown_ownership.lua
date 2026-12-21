@@ -12,7 +12,7 @@
 --    no cap), and DropDownList1 gets one opaque BACKGROUND fill of its own,
 --    over the stock MenuBackdrop's background area and under every row, with
 --    the list's stock surface, size, anchors, strata and level unchanged;
--- M2 its submenus (Appearance, Language) reuse DropDownList2 with the same
+-- M2 its submenus (Automation settings, Language) reuse DropDownList2 with the same
 --    root identity: filled while shown, unfilled when a plain row closes it;
 -- M3 a dynamically created third level, the stock row click (handler and its
 --    arguments, checked state), tooltip ownership through the stock row hover,
@@ -80,6 +80,9 @@ do
   return t
  end
  RM.SetVertexColor=function(self,r,g,b,a) self._vertex={r,g,b,a==nil and 1 or a} end
+ -- The client's screen clamp, as its 1/nil answer (M11).
+ RM.SetClampedToScreen=function(self,on) self._clamped=on and true or false end
+ RM.IsClampedToScreen=function(self) return self._clamped and 1 or nil end
 end
 
 ------------------------------------------------------------------------
@@ -398,12 +401,12 @@ end)
 
 C.scenario('M2 Options submenus reuse DropDownList2 with the root identity; filled while shown',function()
  local before=Effects()
- local appearance=Row(1,'Appearance: ')
- if not C.setup(appearance~=nil and appearance.hasArrow and type(appearance.menuList)=='table','M2: fixture: the Appearance row opens a list') then return end
- appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if not C.setup(automation~=nil and automation.hasArrow and type(automation.menuList)=='table','M2: fixture: the Automation settings row opens a list') then return end
+ automation:GetScript('OnEnter')(automation)
  local list2=List(2)
- if not C.setup(list2:IsShown(),'M2: fixture: hovering Appearance shows DropDownList2') then return end
- C.guard(UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu and list2.parent==List(1) and RowsMatch(2,appearance.menuList),
+ if not C.setup(list2:IsShown(),'M2: fixture: hovering Automation settings shows DropDownList2') then return end
+ C.guard(UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu and list2.parent==List(1) and RowsMatch(2,automation.menuList),
   'M2: the submenu keeps the root identity, its stock parent link and its own rows and handlers')
  Opaque(2,'M2')
  Stock(2,'MENU','M2')
@@ -481,10 +484,10 @@ C.scenario('M4 another addon and a game menu reuse the lists: no fill, their own
  local before=Effects()
  local btn=NexusPanel._menuBtn
  btn:GetScript('OnClick')(btn)
- local appearance=Row(1,'Appearance: ')
- if not C.setup(appearance~=nil,'M4: fixture: the Options menu shows') then return end
- appearance:GetScript('OnEnter')(appearance)
- C.setup(FillShown(1) and FillShown(2),'M4: fixture: the Options menu and its Appearance list are filled')
+ local automation=Row(1,'Automation settings')
+ if not C.setup(automation~=nil,'M4: fixture: the Options menu shows') then return end
+ automation:GetScript('OnEnter')(automation)
+ C.setup(FillShown(1) and FillShown(2),'M4: fixture: the Options menu and its Automation settings list are filled')
  local regions1,regions2=#List(1).regions,#List(2).regions
  local other=CreateFrame('Frame','FixtureOtherAddonMenu',UIParent)
  local otherGot={}
@@ -582,9 +585,9 @@ C.scenario('M7 the Options button toggles its own shown menu; any other state op
  click(btn)
  C.expect(OptionsShown() and FillShown(1) and RowsMatch(1,D.easy[#D.easy].list) and #D.easy[#D.easy].list==#items,
   'M7: a third click opens it again with every row and handler and its fill')
- local appearance=Row(1,'Appearance: ')
- if C.setup(appearance~=nil,'M7: fixture: the Appearance row') then
-  appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if C.setup(automation~=nil,'M7: fixture: the Automation settings row') then
+  automation:GetScript('OnEnter')(automation)
   C.setup(List(2):IsShown() and UIDROPDOWNMENU_MENU_LEVEL==2,'M7: fixture: its submenu shows (menu level 2)')
   click(btn)
   C.expect(not List(1):IsShown() and not List(2):IsShown() and not FillShown(1) and not FillShown(2),
@@ -635,9 +638,9 @@ C.scenario('M8 ordinary HUD renders between Options clicks keep the toggle; a fo
   'M8: closed, open, closed, open with a render before and after each click; one EasyMenu per opening',
   table.concat(seq,' ')..' opens='..(#D.easy-opens))
  click(btn)
- local appearance=Row(1,'Appearance: ')
- if C.setup(appearance~=nil,'M8: fixture: the Appearance row') then
-  appearance:GetScript('OnEnter')(appearance)
+ local automation=Row(1,'Automation settings')
+ if C.setup(automation~=nil,'M8: fixture: the Automation settings row') then
+  automation:GetScript('OnEnter')(automation)
   P.Render(Model())
   C.guard(List(2):IsShown() and FillShown(1) and FillShown(2),'M8: a render keeps an open submenu and both fills')
   click(btn)
@@ -732,6 +735,40 @@ C.scenario('M10 under 1/nil widget answers a second Options click still closes i
  H.SetClientBooleans('lua')
  C.setup(ok,'M10: fixture: the scenario ran',err)
  C.guard(Effects()==before,'M10: the clicks changed no saved data, Auto, action or send',Effects())
+end)
+
+-- Private 9907 playtest: the Automation settings submenu opened to the left
+-- of its row and ran past the screen's left edge, the start of every row cut
+-- off. A list is kept on screen while it shows a Nexus menu, and only then.
+C.scenario('M11 a list is clamped to the screen while it shows a Nexus menu and gets its earlier answer back',function()
+ local before=Effects()
+ CloseDropDownMenus()
+ local other=_G.FixtureEarlyAddonMenu
+ List(2):SetClampedToScreen(true)
+ C.setup(List(1):IsClampedToScreen()==nil and List(2):IsClampedToScreen()==1,
+  'M11: fixture: the root list is not clamped by the client, the second level already is')
+ local btn=NexusPanel._menuBtn
+ btn:GetScript('OnClick')(btn)
+ if not C.setup(List(1):IsShown() and UIDROPDOWNMENU_OPEN_MENU==_G.NexusPanelMoreMenu,'M11: fixture: the Options menu shows') then return end
+ C.expect(List(1):IsClampedToScreen()==1,'M11: the root list is kept on screen while it shows the Options menu')
+ local automation
+ for i=1,D.maxButtons do
+  local row=_G['DropDownList1Button'..i]
+  if row and row:IsShown() and row.hasArrow and type(row.menuList)=='table' and #row.menuList>10 then automation=row;break end
+ end
+ if C.setup(automation~=nil,'M11: fixture: the Automation settings row opens the long list') then
+  automation:GetScript('OnEnter')(automation)
+  C.expect(List(2):IsShown() and List(2):IsClampedToScreen()==1,'M11: its submenu is kept on screen too')
+ end
+ CloseDropDownMenus()
+ C.expect(List(1):IsClampedToScreen()==nil,'M11: closed, the root list is not clamped again')
+ C.guard(List(2):IsClampedToScreen()==1,'M11: a list that was already clamped stays clamped')
+ btn:GetScript('OnClick')(btn)
+ EasyMenu({{text='Other one'},{text='Other two'}},other,'cursor',0,0)
+ C.setup(UIDROPDOWNMENU_OPEN_MENU==other and List(1):IsShown(),'M11: fixture: another addon\'s menu reused the root list')
+ C.expect(List(1):IsClampedToScreen()==nil,'M11: another owner\'s menu gets the list as the client left it')
+ CloseDropDownMenus()
+ C.guard(Effects()==before,'M11: nothing here changed saved data, Auto, an action or a send',Effects())
 end)
 
 Nexus.DisableOrdinaryAutomation()

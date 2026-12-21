@@ -101,7 +101,33 @@ class ProvenanceTests(unittest.TestCase):
                           self.release["packProvenance"]["contractVersion"]),
                          ("nexus.l10n.pack_provenance", 1))
         # Retiring the unused Tome row leaves 4117 English keys and 4077
-        # draft entries per pack (24462 total, 40 missing per pack).
+        # draft entries per pack (24462 total, 40 missing per pack). Since
+        # 2026-11-27 ruRU alone holds a draft entry for each of those 40
+        # (4117 entries; 24502 in all, the other five packs unchanged). The
+        # 15 meanings of the auto-pick hover follow the same day: 4132 English
+        # keys, ruRU alone holds a draft entry for each (4132 entries; 24517
+        # in all), the other five packs unchanged at 4077 (55 missing each).
+        # 2026-11-28 (all languages): each of those five gains a draft entry
+        # for its 55 missing keys, so every pack holds 4132 (24792 in all).
+        # The 43 meanings of the auto-pick choice follow the same day, with a
+        # draft entry in every pack: 4175 each (25050 in all).
+        # 2026-11-30 (reachable English): 106 more meanings, each with a draft
+        # entry in every pack: 4281 each (25686 in all).
+        # 2026-12-02 (one setup route in the coach's Welcome): the 2 meanings
+        # of the retired "I already have a Saved Build" row leave the English
+        # and every pack: 4279 each (25674 in all); 2026-12-05:
+        # guide.body.wishlist_more leaves too: 4278 each (25668 in all).
+        # Six unused Changelog strings then retire: 4272 each (25632 in all).
+        # 2026-12-14 (Settings in four sections): 3 more meanings, each with a
+        # draft entry in every pack: 4275 each (25650 in all); the 4 meanings
+        # only the paged window showed retire: 4271 each. The eight Orb draft entries
+        # then make 4279 each (25674 in all).
+        # 2026-12-14: eight labels of the Reference window's removed pager,
+        # window row and FAQ action retire: 4271 each (25626 in all).
+        # 2026-12-15 (private integration): the 7 entries of Community Builds on request: 4278 each (25668 in all).
+        # 2026-12-15 (recent Library list): the 4 entries of the older-builds chip: 4282 each (25692 in all).
+        # 2026-12-15 (Reference short topics): 3 entries retire and 16 are added: 4295 each (25770 in all).
+        # 2026-12-15 (Share minimum): its 1 entry: 4296 each (25776 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -111,8 +137,10 @@ class ProvenanceTests(unittest.TestCase):
         # acceptance facts below stay as they were.
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
-        self.assertEqual([row["entriesPresent"] for row in report["products"]], [4077] * 6)
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 24462)
+        self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
+                         [("frFR", 4296), ("deDE", 4296), ("esES", 4296), ("plPL", 4296),
+                          ("ptBR", 4296), ("ruRU", 4296)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25776)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

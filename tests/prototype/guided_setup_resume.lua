@@ -203,7 +203,9 @@ C.scenario('S1 the kept place outlasts a reload for its own character; every res
  local quiet=Quiet()
  Nexus.GuidedSetupUI.Show()
  C.expect(Kept()=='saved','S1: a durable saved root of this character keeps the place',Kept())
- Press(Opt('I already have'));Press(Btn('Continue'));Press(Opt('W-Free'));Press(Btn('Continue'))
+ -- The setup route (one row since the existing-build row was retired; the
+ -- journey is the same seven steps).
+ Press(Opt('Set up Nexus'));Press(Btn('Continue'));Press(Opt('W-Free'));Press(Btn('Continue'))
  Press(Opt('Fire PvE'));Press(Btn('Continue'))
  if not C.setup(Step()=='assign' and Press(Btn('Open the Wishlist chooser')),
   'S1: fixture: W-Free and Saved Build 2 chosen; the real chooser opened',Step()) then return end
@@ -218,7 +220,7 @@ C.scenario('S1 the kept place outlasts a reload for its own character; every res
   'S1: fixture: at the summary, set up, Auto kept OFF',Step()) then return end
  local _,place,mirrored=Rest(owner)
  C.expect(OnlyPlace(place) and Fields(place)=='path,skipped,step,target,version,wishlist' and place.version==1
-  and place.step=='summary' and place.path=='existing' and place.skipped=='manual' and place.wishlist==key and place.target==2,
+  and place.step=='summary' and place.path=='new' and place.skipped=='manual' and place.wishlist==key and place.target==2,
   'S1: the kept place is the step, the path, the skipped step and the two choices; no request, receipt, read back or Keep Auto',Ser(place))
  C.guard(mirrored==nil or Ser(mirrored)==Ser(place),'S1: the authority bundle mirror holds this same record and nothing else',Ser(mirrored))
  C.guard(Writes()==1 and Quiet()==quiet,'S1: besides the player\'s one assignment nothing was written, acted, sent, spent or toggled',Effects())
@@ -233,7 +235,7 @@ C.scenario('S1 the kept place outlasts a reload for its own character; every res
  local before,rest=Effects(),Rest(owner)
  Nexus.GuidedSetupUI.Show()
  local s=G.State()
- C.expect(Kept()=='saved' and Step()=='summary' and s.path=='existing' and s.skipped.manual==true,
+ C.expect(Kept()=='saved' and Step()=='summary' and s.path=='new' and s.skipped.manual==true,
   'S1: reopening after the reload resumes at the kept step on the kept path, the skipped step still skipped',Step())
  C.expect(s.wishlist~=nil and s.wishlist.key==key and s.target~=nil and s.target.destination==2,
   'S1: the kept Wishlist and Saved Build are taken again from what Nexus lists now')
@@ -424,6 +426,20 @@ C.scenario('S6 a record of another version is never read or written; a version-1
  local s=G.State()
  C.expect(Kept()=='saved' and Step()=='welcome' and s.path=='existing' and s.skipped.manual==true and s.skipped.welcome==nil
   and s.manualAck==false and s.wishlist==nil and s.target==nil,'S6: invalid values in a version-1 record are dropped, never applied',Step())
+ -- A path kept as 'existing' (from before the two setup rows became one)
+ -- shows the one setup row, Set up Nexus, chosen; the record keeps it as
+ -- written until the player moves on.
+ local radios={}
+ for _,c in ipairs(Guide().children) do
+  if c.kind=='Button' and c.radio and c:IsShown() and c.radio:IsShown() then
+   radios[#radios+1]=V.Plain(c:GetText() or '')..'='..tostring(c.radio:GetChecked()==true)
+  end
+ end
+ table.sort(radios)
+ C.expect(table.concat(radios,'; ')=='Just look around=false; Set up Nexus=true',
+  'S6: Welcome offers two rows and shows Set up Nexus chosen for a kept existing-build path',table.concat(radios,'; '))
+ C.expect(Ser(Place(owner))==Ser(odd) and Place(owner).path=='existing',
+  'S6: reading and showing the kept existing-build place does not rewrite it',Ser(Place(owner)))
  Press(Btn('Continue'))
  local place=Place(owner)
  C.expect(type(place)=='table' and place.version==1 and place.step=='wishlist' and place.path=='existing'
@@ -483,7 +499,7 @@ C.scenario('S8 a kept Wishlist key that several listed Wishlists share is chosen
  local GT=Nexus.UserText.Guide
  local owner=Nexus.Store.CurrentOwnerKey()
  Nexus.GuidedSetupUI.Show()
- Press(Opt('I already have'));Press(Btn('Continue'))
+ Press(Opt('Set up Nexus'));Press(Btn('Continue'))
  local free,copy
  for _,c in ipairs(G.WishlistOptions() or {}) do
   if c.name=='W-Free' then free=c elseif c.name=='W-Copy' then copy=c end

@@ -1184,6 +1184,19 @@ function Evidence.PlanLimits()
         total=PLAN_LIMITS.total}
 end
 
+-- A build is shared, by its owner or automatically, only with at least this
+-- many ordinary Echo copies (more than 30). Counted as SemanticEnvelope
+-- counts them: every stack copy of a row that is not locked, once.
+local SHARE_MINIMUM_ORDINARY = 31
+
+function Evidence.ShareMinimum() return SHARE_MINIMUM_ORDINARY end
+
+function Evidence.MeetsShareMinimum(rows)
+    local envelope = Evidence.SemanticEnvelope(rows)
+    return envelope.reason ~= "malformed"
+        and envelope.ordinary >= SHARE_MINIMUM_ORDINARY, envelope.ordinary
+end
+
 -- Count stack copies by role. Rows are `{spellId, quality, stacks, locked}`
 -- shapes or `{count}` aliases; every stack copy counts once, so duplicate
 -- segmentation cannot change the total. A locked row is also held to the

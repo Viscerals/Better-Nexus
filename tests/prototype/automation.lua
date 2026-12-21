@@ -146,7 +146,7 @@ do
 end
 -- RANDOM_ROLL_SHOWN: the panel model's display-only randomRoll fact and the
 -- Play header's Wishlist line that words it, from the real runtime, Main and
--- panel. The fact is exactly true only while Random Roll is what picks now
+-- panel. The fact is exactly true only while Auto-pick by rarity is what picks now
 -- (the exact option, Auto ON, autoPick, no Wishlist, levels 2-79, nothing
 -- pausing or holding it) and absent otherwise; it changes nothing that is taken.
 -- The line says "Auto-pick by rarity (ON)" only from that fact. While the
@@ -228,8 +228,8 @@ do
  L.Advance(.5)
  check(Line()==Mode('Auto OFF'),'Random rolling shown, Auto OFF again, later: '..tostring(Line()))
  check(#L.actions==0,'Random rolling shown: no action without a board')
- -- A board: Random Roll's recommendation with Auto OFF is a recommendation
- -- only; with Auto ON it is Random Roll's own Take, from the prepared beat.
+ -- A board: Auto-pick by rarity's recommendation with Auto OFF is a recommendation
+ -- only; with Auto ON it is Auto-pick by rarity's own Take, from the prepared beat.
  L.Board(LBOARD);L.Notify();L.Advance(.5)
  Is(false,'a board with Auto OFF (a recommendation only)',Mode('Auto OFF'))
  SlashCmdList.NEXUS('auto');L.Advance(.25)
@@ -239,7 +239,7 @@ do
  local ids=TakeIds(L)
  check(#ids==1 and ids[1]==200004 and #L.actions==1,'Random rolling shown: the same one Take of the highest rarity, nothing else')
 end
--- A board Random Roll refuses, an assigned Wishlist and the level limits.
+-- A board Auto-pick by rarity refuses, an assigned Wishlist and the level limits.
 do
  local ACTIVE='Auto-pick by rarity (ON)'
  local function Shown() local m=Nexus.Panel._lastModel;return type(m)=='table' and m.randomRoll or nil end
@@ -812,7 +812,7 @@ do -- A11: an explicitly fulfilled Wishlist is still a valid assignment.
  local L=LBoot(10,function(h)Counted(h);h.granted={['Echo 5']={{spellId=200005}}} end)
  check(Nexus.GameAdapter.SetFirstLoadoutWishlistIdentity('Fulfilled',{{spellId=200005,quality=1,stacks=1}}),'fixture: fulfilled plan assigned')
  local a=Nexus.GameAdapter.AssignedWishlist()
- check(a.knownUnassigned==nil,'A11: a fulfilled Wishlist never grants Random Roll authority: '..tostring(a.state))
+ check(a.knownUnassigned==nil,'A11: a fulfilled Wishlist never grants Auto-pick by rarity authority: '..tostring(a.state))
 end
 do -- A13: a throwing or malformed assignment read grants no fallback.
  for _,bad in ipairs({{'throwing read',function()error('synthetic assignment failure')end},
@@ -1872,8 +1872,8 @@ end
 -- F05 (complete26 rows A17/A18/A20; requirement v2): the GENUINE Orb owned/pending
 -- lifecycle through the existing, unchanged tests/prototype/orbs_support.lua harness.
 -- The ONLY Orb spend in this fixture is the separate MANUAL Orb approval made with
--- Random Roll OFF and Auto OFF (Orb mode's own flow: a safety setup, not Random
--- Roll behaviour and not a Wishlist prerequisite). Random Roll is enabled only
+-- Auto-pick by rarity OFF and Auto OFF (Orb mode's own flow: a safety setup, not Random
+-- Roll behaviour and not a Wishlist prerequisite). Auto-pick by rarity is enabled only
 -- afterwards and must be refused by the genuine gate; Auto refusal alone could mask
 -- a zero-Take result, so the REAL OrdinaryBoardAllowed is observed through a
 -- passthrough inside the REAL A.Take and asserted outside any swallowed callback.
@@ -1890,17 +1890,17 @@ do
  check(type(M)=='table' and type(M.BlocksOrdinary)=='function' and type(M.Status)=='function' and type(A.Orbs)=='table' and type(A.Orbs.IsOwned)=='function',
   label..': genuine Orb runtime and adapter present (precondition)')
  check(UnitLevel('player')==10,label..': live level 10')
- check(Nexus.Store.Settings().autoPickLeveling==nil and not Nexus.RecomputeStats().autoEnabled,label..': Random Roll absent (OFF) and Auto OFF before the manual setup')
+ check(Nexus.Store.Settings().autoPickLeveling==nil and not Nexus.RecomputeStats().autoEnabled,label..': Auto-pick by rarity absent (OFF) and Auto OFF before the manual setup')
  check(L.O.offer==false and L.attempts==0 and L.Count('orb-spend')==0,label..': no offer, no attempt, no spend before the setup')
  check(A.Orbs.IsOwned()==false and M.BlocksOrdinary()==false and A.OrdinaryBoardAllowed()==true,label..': known idle service: ordinary rolling allowed (A17)')
- -- P1: the separate MANUAL Orb approval (Orb mode's own flow; Random Roll OFF).
+ -- P1: the separate MANUAL Orb approval (Orb mode's own flow; Auto-pick by rarity OFF).
  L.OrbPlan();local receipt=L.Approve(2,false,true)
  check(type(receipt)=='table',label..': the manual approval returned its receipt')
  if L.Count('orb-spend')==0 then L.Advance(.1) end
  local st=M.Status(false)
  check(A.Orbs.IsOwned()==true and st.running==true and st.pending==true,label..': actual owned and pending status after the manual approval: '..tostring(st.state))
  local baseSpend,baseSpends,baseCharges=L.Count('orb-spend'),L.O.spends,L.O.charges
- check(baseSpend==1 and baseSpends==1 and (L.O.source==410001 or L.O.source==410003),label..': exactly one manual setup spend, made with Random Roll OFF: '..tostring(baseSpend))
+ check(baseSpend==1 and baseSpends==1 and (L.O.source==410001 or L.O.source==410003),label..': exactly one manual setup spend, made with Auto-pick by rarity OFF: '..tostring(baseSpend))
  check(L.attempts==0 and #TakeIds(L)==0,label..': the manual setup made no native Select attempt')
  check(M.BlocksOrdinary()==true and A.OrdinaryBoardAllowed()==false,label..': the genuine pending run blocks ordinary rolling')
  check(not Nexus.RecomputeStats().autoEnabled,label..': Auto stays OFF after Confirm')
@@ -1922,9 +1922,9 @@ do
   label..': the pending operation stays owned and paused after the assignment change: '..tostring(st.state))
  check(M.BlocksOrdinary()==true and A.OrdinaryBoardAllowed()==false,label..': still blocked by the genuine state')
  check(L.Count('orb-spend')==baseSpend and L.O.spends==baseSpends and L.attempts==0,label..': the unassignment spent nothing and selected nothing')
- -- P3: Random Roll ON, Auto requested, an ordinary board offered.
+ -- P3: Auto-pick by rarity ON, Auto requested, an ordinary board offered.
  SlashCmdList.NEXUS('leveling on')
- check(Nexus.Store.Settings().autoPickLeveling==true,label..': Random Roll ON only after the separate setup')
+ check(Nexus.Store.Settings().autoPickLeveling==true,label..': Auto-pick by rarity ON only after the separate setup')
  SlashCmdList.NEXUS('auto')
  check(not Nexus.RecomputeStats().autoEnabled,label..': Auto refused while the Orb run blocks ordinary rolling (refusal alone could mask a zero Take)')
  L.Board(LBOARD);L.Notify();L.Advance(3)
@@ -1947,7 +1947,7 @@ do
  check(L.attempts==0 and L.Count('orb-spend')==baseSpend and A.Orbs.IsOwned()==true and M.Status(false).pending==true,label..': later time adds nothing; the pending operation remains')
 end
 -- F05 matched positive: the same genuine known-idle OrbService (orbs_support, NO
--- OrbPlan/Approve), no Wishlist, Random Roll ON: exactly one ordinary highest-rarity
+-- OrbPlan/Approve), no Wishlist, Auto-pick by rarity ON: exactly one ordinary highest-rarity
 -- Select, captured ordinal/run/baseline, the same ordinal settled once by the real
 -- R8 latch/grant sequence, no replay, zero Orb mutations.
 do

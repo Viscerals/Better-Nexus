@@ -1,7 +1,11 @@
 -- M2 (UX-17 quick work, UX-06): Help opens any page directly and leads with
--- a primary setup path (Setup / Welcome, Assign Wishlist..., Wishlist
--- Editor); it works during loading, where the routes that need start-up say
--- so instead of opening; and every "assign" route opens the Echo Journal
+-- the guide entry (Setup / Welcome). Menu design A (private preview) took the
+-- Assign Wishlist..., Wishlist Editor and Setup checklist buttons out of the
+-- window; their routes stay (Help.OpenAssignment for the panel and Welcome
+-- callers, the Wishlists topic's own Open action for the editor) and are
+-- driven here directly. Help works during loading, where the routes that
+-- need start-up say so instead of opening; and every "assign" route opens
+-- the Echo Journal
 -- with its existing Wishlist chooser already open and titled with the target
 -- it assigns to. Opening, closing or refusing a route assigns, uploads,
 -- activates, spends and sends nothing; only a chooser row click assigns,
@@ -86,56 +90,56 @@ C.scenario('H1 Help during loading: direct pages; setup routes say why they wait
  local f=NexusHelpWindow
  C.setup(f and f:IsShown(),'H1: fixture: Help opens before start-up')
  C.setup(type(Nexus.StartupStatus)~='function' or not Nexus.StartupStatus().coreReady,'H1: fixture: start-up is not ready')
- local labels={'Start','Wishlists','Auto','Sharing','Orbs','Problems','About'}
+ local labels={'Start','Wishlists','Auto','Sharing & Sync','Orbs','Problems & reports','FAQ','About'}
  local found=0
  for _,label in ipairs(labels) do if HelpButton(label) then found=found+1 end end
- C.expect(found==7,'H1: Help offers one direct button per page',found)
+ C.expect(found==8,'H1: Help offers one direct button per page',found)
  local orbs=HelpButton('Orbs')
  if orbs then
   orbs:Click()
-  C.expect(f.title:GetText():find('Orbs / Lost Memories',1,true)~=nil and f.page:GetText()=='Page 5 / 8'
+  C.expect(f.title:GetText():find('Orbs / Lost Memories',1,true)~=nil and V.HelpOpenPage(f)=='orbs'
    and not orbs:IsEnabled(),'H1: a page button opens its page directly and shows it as current',f.title:GetText())
   HelpButton('Start'):Click()
   -- Accepted v23 form: the page opens with its own title as the gold
   -- heading, then a blank line; the setup path is the first body text, at
-  -- the very next byte of the shown document (V.HelpDocument, all parts).
+  -- the very next byte of the page's complete text, which Show details
+  -- gives in place (V.HelpExpand clicks it; V.HelpDocument reads the detail parts).
   local L=Nexus.Localization
   local title=L and L.Text and L.Text('help.title.page_start') or 'Getting started'
   local head='|cffffd100'..title..'|r\n\n'
-  local ok,doc=pcall(V.HelpDocument,f)
+  local ok,doc=pcall(function() return V.HelpDocument(V.HelpExpand(f)) end)
   doc=ok and doc or ''
-  C.expect(f.page:GetText()=='Page 1 / 8' and doc:sub(1,#head)==head and doc:find('Start here',1,true)==#head+1,
+  C.expect(V.HelpOpenPage(f)=='start' and doc:sub(1,#head)==head and doc:find('Start here',1,true)==#head+1,
    'H1: the Start page leads with the setup path, right under its title',doc:sub(1,80))
  end
- local assign,editor,setup=HelpButton('Assign Wishlist...'),HelpButton('Wishlist Editor'),HelpButton('Setup / Welcome')
- C.expect(assign~=nil and editor~=nil and setup~=nil,'H1: the setup row offers Setup / Welcome, Assign Wishlist... and Wishlist Editor')
- if assign then
-  local said=Heard(function() assign:Click() end)
-  C.expect(f:IsShown() and Note():find('after start-up finishes',1,true)~=nil and said:find('Nothing was opened or assigned',1,true)~=nil,
-   'H1: Assign Wishlist waits for start-up and says so in Help',Note())
+ C.expect(HelpButton('Setup / Welcome')~=nil,'H1: the window offers the guide entry, Setup / Welcome')
+ local gone=0
+ for _,label in ipairs({'Assign Wishlist...','Wishlist Editor','Setup checklist','Previous','Next','Start page'}) do
+  if HelpButton(label) then gone=gone+1 end
  end
- if editor then
-  editor:Click()
-  C.expect(f:IsShown() and Note():find('after start-up finishes',1,true)~=nil
-   and not (NexusEditorFrame and NexusEditorFrame:IsShown()),'H1: the Wishlist Editor waits for start-up and says so',Note())
- end
+ C.expect(gone==0 and f.page~=nil and f.page:GetObjectType()=='FontString' and not f.page:IsShown(),
+  'H1: no window-button row, pager or page counter beside the topic list',gone)
+ local said=Heard(function() Nexus.Help.OpenAssignment() end)
+ C.expect(f:IsShown() and Note():find('after start-up finishes',1,true)~=nil and said:find('Nothing was opened or assigned',1,true)~=nil,
+  'H1: Assign Wishlist waits for start-up and says so in Help',Note())
+ HelpButton('Wishlists'):Click()
+ C.guard(V.HelpOpenPage(f)=='wishlists' and Note()=='','H1: the topic list still navigates, and a page change clears the route note',Note())
+ f.topicOpen:Click()
+ C.expect(f:IsShown() and Note():find('after start-up finishes',1,true)~=nil
+  and not (NexusEditorFrame and NexusEditorFrame:IsShown()),'H1: the Wishlist Editor waits for start-up and says so',Note())
  C.guard(#H.actions==actions and #H.sent==sent,'H1: Help and its routes during loading act and send nothing')
- HelpButton('Next'):Click()
- C.guard(f.page:GetText()=='Page 2 / 8' and (not HelpButton('Wishlists') or not HelpButton('Wishlists'):IsEnabled()),
-  'H1: Next still navigates, and the page buttons follow it',f.page:GetText())
 end)
 
-C.scenario('H2 Help Assign Wishlist... opens the Journal chooser for the target; nothing is assigned',function()
+C.scenario('H2 Help\'s assignment route opens the Journal chooser for the target; nothing is assigned',function()
  Boot({[1]={name='One',verified=true,echoes=E1},[107]={name='W-Free',verified=false,echoes=E1}},1)
  local journal=JournalHost()
  Nexus.Help.Show('rolling')
  Nexus.WishlistEditor.Show()
  C.setup(NexusEditorFrame and NexusEditorFrame:IsShown(),'H2: fixture: the Wishlist editor is open too')
  local actions,sent,auto=#H.actions,#H.sent,Auto()
- local assign=HelpButton('Assign Wishlist...')
- C.expect(assign~=nil,'H2: Help offers Assign Wishlist...')
- if not assign then return end
- assign:Click()
+ C.expect(HelpButton('Assign Wishlist...')==nil and type(Nexus.Help.OpenAssignment)=='function',
+  'H2: the Reference shows no Assign Wishlist... button and Help keeps the route')
+ Nexus.Help.OpenAssignment()
  local shown,title=Chooser()
  print('OBSERVED','H2 chooser',tostring(shown),title)
  C.expect(not NexusHelpWindow:IsShown() and not NexusEditorFrame:IsShown() and journal:IsShown(),
@@ -151,15 +155,10 @@ end)
 C.scenario('H3 no Character Progression button: said first; nothing is closed',function()
  Boot({[1]={name='One',verified=true,echoes=E1}},1)
  Nexus.Help.Show('start')
- local assign=HelpButton('Assign Wishlist...')
  C.setup(_G.EchoJournalMicroButton==nil,'H3: fixture: the game button is absent')
- if assign then
-  local said=Heard(function() assign:Click() end)
-  C.expect(NexusHelpWindow:IsShown() and Note():find('Character Progression button was not found',1,true)~=nil,
-   'H3: Help stays open and says the route cannot open',Note()..' | '..said)
- else
-  C.expect(false,'H3: Help offers Assign Wishlist...')
- end
+ local said=Heard(function() Nexus.Help.OpenAssignment() end)
+ C.expect(NexusHelpWindow:IsShown() and Note():find('Character Progression button was not found',1,true)~=nil,
+  'H3: Help stays open and says the route cannot open',Note()..' | '..said)
  -- The main panel's Assign Wishlist keeps the open editor when the route cannot open.
  Nexus.Panel.Show()
  Nexus.WishlistEditor.Show()
@@ -185,28 +184,39 @@ C.scenario('H4 the panel and Welcome routes open the chooser; the empty Saved Bu
  C.guard(journal:IsShown(),'H4: Assign Wishlist opens the Echo Journal')
  C.expect(shown and title=='Assign to: One','H4: the panel route opens the chooser titled with its target',title)
  C.guard(Writes()==0 and #H.actions==actions and #H.sent==sent,'H4: and assigns, acts and sends nothing')
- -- The informational Welcome's "Set up current build": the same route. (The
- -- chooser is closed first; the synthetic Journal does not hide children.)
+ -- The informational Welcome (design A: Set up Nexus and Close only) has
+ -- no route of its own to the chooser; with it open, Help's route is the
+ -- same one. (The chooser is closed first; the synthetic Journal does not
+ -- hide children.)
  if Chooser() then NexusActiveWishlistSelector:Click() end
  journal:Hide()
  local quick=Nexus.QuickStart
  local opened=quick and quick.ShowSetup and quick.ShowSetup()
  local seen=rawget(NexusDB,'hasSeenQuickStart')
  if opened then
-  for _,c in ipairs(NexusQuickStart.children) do if c.kind=='Button' and c:GetText()=='Set up current build' then c:Click() end end
+  local labels={}
+  for _,c in ipairs(NexusQuickStart.children) do if c.kind=='Button' and c:IsShown() then labels[#labels+1]=tostring(c:GetText()) end end
+  table.sort(labels)
+  C.expect(table.concat(labels,' | ')=='Close | Set up Nexus','H4: the informational Welcome offers Set up Nexus and Close only',table.concat(labels,' | '))
+  Nexus.Help.OpenAssignment()
   shown,title=Chooser()
   C.expect(journal:IsShown() and shown and title=='Assign to: One' and rawget(NexusDB,'hasSeenQuickStart')==seen,
-   'H4: Set up current build opens the chooser; the replay records nothing',title)
+   'H4: with the Welcome open, Help\'s Assign Wishlist opens the chooser; nothing is recorded',title)
  else
-  C.expect(false,'H4: the informational Welcome opens for Set up current build')
+  C.expect(false,'H4: the informational Welcome opens')
  end
  -- An empty selected Saved Build: the chooser says assigning is refused, and a pick is refused.
  local rows=H.Clone(H.perks.serverBuildSlots);rows[2]={name='Empty two',verified=true,echoes={}}
  H.perks.serverBuildSlots=rows;H.perks.serverActiveSlot=2;H.Notify();A.Poll();H.Advance(1)
  if Chooser() then NexusActiveWishlistSelector:Click() end
  journal:Hide()
- button=PanelButton('Assign Wishlist')
- if button then button:Click() end
+ -- Private 9907 playtest: there the panel's setup button led a new player to
+ -- a chooser that could only refuse. Over an empty Saved Build it is now the
+ -- game's My Builds page (empty_saved_build_assignment_status pins that
+ -- button); the assignment route itself, which the Plan hub also offers,
+ -- still opens the chooser that says so.
+ C.expect(PanelButton('Assign Wishlist')==nil,'H4: over an empty Saved Build the panel shows no Assign Wishlist button')
+ Nexus.Panel.OpenAssignment()
  shown,title=Chooser()
  C.expect(shown and title=='Empty Saved Build: assigning is refused','H4: an empty Saved Build\'s chooser says assigning is refused',title)
  local row
