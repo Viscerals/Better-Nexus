@@ -9,6 +9,10 @@ from __future__ import annotations
 import argparse, ctypes.util, hashlib, json, os, pathlib, shutil, subprocess, sys, time
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 NAMES=['parse','boot','wishlist','lock_evidence','ownership','typed_hash','transport','automation','manual_sync','diagnostics','features','echoweaver_planner','startup','startup_evidence','startup_failure','startup_validation','startup_drift','startup_budget','startup_persistence','startup_source_change','role_selection','role_boundaries','role_persistence','role_export','current_locks','loading_status','loading_local','current_locks_reload','current_locks_exact','orbs','orbs_controls','orbs_ambiguity','orbs_same_echo','orbs_prerequisites','orbs_reload','echoweaver_orb_policy','orbs_ui','orbs_context','orbs_permanent','orbs_loading','help','terminology']
+# Post-retention loadoutEvidence garbage collection: automatic bounded reclamation after committed removals, dry-run zero-orphan guard, busy retry recovery, SessionPause guard, and no scheduling on zero-removal runs.
+NAMES += ['retention_evidence_gc']
+# Successor fixtures: a paused cleanup stays owed and holds no uncommitted transaction, retry exhaustion is recorded, stats show the outcome; a key-only raw DPS row the served recovery still reads keeps its evidence.
+NAMES += ['retention_evidence_gc_pause','retention_evidence_gc_legacy_dps']
 NAMES += ['support_tome_permission']
 NAMES += ['tome_late_discovery']
 NAMES += ['tome_observation_workflow','tome_observation_gates','tome_observation_bounds','tome_observation_parity']
@@ -757,10 +761,6 @@ NAMES += ['community_share_minimum']
 NAMES += ['community_auto_share_public_best']
 # Stop Sharing of a held page is a local, pending-then-removed removal; the pair on a page made again is shared from its one save.
 NAMES += ['community_auto_share_stop_held']
-# Post-retention loadoutEvidence garbage collection: automatic bounded reclamation after committed removals, dry-run zero-orphan guard, busy retry recovery, SessionPause guard, and no scheduling on zero-removal runs.
-NAMES += ['retention_evidence_gc']
-# Successor fixtures: a paused cleanup stays owed and holds no uncommitted transaction, retry exhaustion is recorded, stats show the outcome; a key-only raw DPS row the served recovery still reads keeps its evidence.
-NAMES += ['retention_evidence_gc_pause','retention_evidence_gc_legacy_dps']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
