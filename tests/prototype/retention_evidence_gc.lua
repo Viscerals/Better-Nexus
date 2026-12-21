@@ -12,7 +12,8 @@
 -- chain on Nexus.Scheduler ("data-retention.evidence-gc"). It first checks a
 -- read-only dry run so no catalog transaction is opened when zero entries are
 -- orphaned, yields between slices, retries with bounded exponential backoff on
--- busy/drift responses, and stops if SessionPause is active.
+-- busy/drift responses, and stays owed while SessionPause is active (see
+-- retention_evidence_gc_pause for pause, exhaustion and reported outcome).
 --
 -- Real TOC boot, compaction, catalog, scheduler, retention and evidence pool;
 -- single-slice pacing; synthetic data only.

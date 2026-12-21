@@ -1054,9 +1054,14 @@ local function ScanReferences(value, references, seen, poolEntries, providerMode
 end
 
 -- Preserved top-level legacy locations replaced by authorityBundle once
--- occupied (BuildCatalog BUNDLE_PAYLOAD_FIELDS). Never used as fallback after
--- bundle occupancy, so ReferenceSnapshot must not let frozen legacy rows pin
--- evicted loadoutEvidence entries forever.
+-- occupied (BuildCatalog BUNDLE_PAYLOAD_FIELDS). They are not a fallback once
+-- the bundle is occupied, so ReferenceSnapshot does not let frozen legacy
+-- rows pin evicted loadoutEvidence entries forever. One reader remains: the
+-- served DPS recovery (LegacyDataMigration, F-S1-1) copies rows of the raw
+-- dpsCapture into the served payload at start-up while the served payload
+-- still holds rows of the older leaderboard map. While it says so
+-- (ReadsLegacyDpsV1), the raw dpsCapture counts as a reference source, so a
+-- row it copies later never names a reclaimed entry.
 local BUNDLE_LEGACY_FIELDS = {
     communityBuilds=true,
     syncTombstones=true,
@@ -1090,10 +1095,15 @@ function Evidence.ReferenceSnapshot(database)
     end
     if type(bundle) == "table" then
         seen[root] = true
+        local migration = Nexus and Nexus.LegacyDataMigration
+        local legacyDpsRead = migration
+            and type(migration.ReadsLegacyDpsV1) == "function"
+            and migration.ReadsLegacyDpsV1(root) == true
         for key, child in pairs(root) do
             if key == "evidenceKey" or key == "lockedEvidenceKey" then
                 AddReference(references, child)
-            elseif not BUNDLE_LEGACY_FIELDS[key] then
+            elseif not BUNDLE_LEGACY_FIELDS[key]
+                or (key == "dpsCapture" and legacyDpsRead) then
                 ScanReferences(child, references, seen, entries, false)
             end
         end

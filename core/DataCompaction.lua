@@ -1098,6 +1098,22 @@ function Compaction.CollectGarbage(database, dryRun)
     return {blocked=true, reason=why or "CANDIDATE_FAILED", removed=0}
 end
 
+-- Session pause: releases an evidence garbage collection that has not
+-- submitted its commit, through the catalog's own cancel, so no maintenance
+-- transaction or evidence candidate stays open while the cleanup waits.
+-- Returns true when nothing is held afterwards. A commit already submitted
+-- is the catalog's: it is left alone and false is returned, and the next
+-- CollectGarbage call reads its result.
+function Compaction.ReleaseGarbageCollection(database)
+    database = AuthorityDatabase(database)
+    local job = type(database) == "table" and garbageJobs[database] or nil
+    if not job then return true end
+    if job.ticket then return false end
+    job.catalog.CancelMaintenance(job.handle)
+    garbageJobs[database] = nil
+    return true
+end
+
 function Compaction.Stats(database)
     database = AuthorityDatabase(database) or {}
     if active and active.database == database then

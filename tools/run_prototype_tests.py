@@ -759,6 +759,8 @@ NAMES += ['community_auto_share_public_best']
 NAMES += ['community_auto_share_stop_held']
 # Post-retention loadoutEvidence garbage collection: automatic bounded reclamation after committed removals, dry-run zero-orphan guard, busy retry recovery, SessionPause guard, and no scheduling on zero-removal runs.
 NAMES += ['retention_evidence_gc']
+# Successor fixtures: a paused cleanup stays owed and holds no uncommitted transaction, retry exhaustion is recorded, stats show the outcome; a key-only raw DPS row the served recovery still reads keeps its evidence.
+NAMES += ['retention_evidence_gc_pause','retention_evidence_gc_legacy_dps']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.
