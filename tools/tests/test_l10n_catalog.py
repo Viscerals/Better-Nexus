@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("6fb2aa541fa2f58712b2219d2e8bd59afef74e00363d0c8ac3461e79204ed74b", 3501776),
-        "blob": "eaef6bf92a2872cf0c2b4e30dca1c8b670c70c28",
+        "canonical": ("877d039257f41ff417f7d4a80afa29427d215e9996a98e127e5959299c0e275d", 3502488),
+        "blob": "7583a14cdd17370944b947190bc3005f69628b95",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -448,8 +448,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "f6c0b627..., canonical cfd3c40b..., 3487154 bytes) all six packs gain their "
                        "7 draft entries of OR_BETTER_NEW_KEYS, appended last; then (2026-12-20, was blob "
                        "13325cd4..., canonical 8dc20e34..., 3493604 bytes) all six packs gain their "
-                       "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last",
-        "physical": ("1dbde9a607ce8371108d44fc3c94707a5a9f1d776b00a72f90fe520c913ff871", 3527681)},
+                       "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last; then (2026-12-21, was blob eaef6bf9..., canonical 6fb2aa54..., 3501776 "
+                       "bytes) help.body.faq_before_reload_answer in every pack states the manual copy"
+                       " after Copy summary: click in the box, select all, copy, and the words the "
+                       "pasted text starts with (draft translations)",
+        "physical": ("2cbd805e805a593f138ba0dc34ae732c042be09be41de61f53a99d4eaad762dd", 3528393)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -597,13 +600,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-16: 7 per-Echo or-better draft entries appended to all six packs.
 # Previous value-map prefixes: 8d76ff8f, 6ec6d0a3, f5d42581, 39ed09ad, 84bcf93f, d727baf0.
 # 2026-12-20: 3 Or better save-line draft entries appended to all six packs.
+# 2026-12-21: help.body.faq_before_reload_answer was updated in every pack.
+# Previous value-map prefixes: 3ab68237, 09863534, 2e23736b, b4585e74, 0398da95, 6ae7b0a9.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "3ab682370b1d3ee144d56945f63ea24990be3da346eea6d2d1b0fabef3c51b03",
-    "deDE": "098635345146b53455c5ce2599930de99893da7250b9e7504a63ef89cfc9d787",
-    "esES": "2e23736b6dca37ed5796a5cf77dfab9e7e8a708a1b32fa143c53a38c576549d9",
-    "plPL": "b4585e74c33925b47c3eab1db3348f4ccb6e8e32b7012d1bbb35617e68463d7b",
-    "ptBR": "0398da9538786eee9586f0ea203f5683effa349ce28ccc7d92a13a3eb2849ba8",
-    "ruRU": "6ae7b0a955618f842b66a398f56e249675dd8c095d7df3b7642492e4d126ed2e",
+    "frFR": "a316f4776d4a315f9dfa987c8583973d9d9ae3867f634184a3ae9e6840f55dc8",
+    "deDE": "b827eaf59e7878a41f5241ff8b9921c55b446ac460134e919ea83bc035c7b410",
+    "esES": "b1521161613e3da0860767790aa33cf3edbf54ce1f1db36b234dce80d9c8f840",
+    "plPL": "94a9d6edbc778d88d913566c33d7521238b79e2d977c09b1675619a4da772744",
+    "ptBR": "f2cb7afffde2ac0fcb637b709822e4d15389c0d0645d66c2b180fbd1349faae6",
+    "ruRU": "1fb2d81e60e8dad5c654f2c5e9a063925874c94a670fc64c0d6c49eca8708dd4",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

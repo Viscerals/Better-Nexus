@@ -52535,7 +52535,7 @@
     {
       "key": "help.body.faq_before_reload_answer",
       "kind": "block",
-      "english": "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste it into your report. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.",
+      "english": "Do not reload, relog or change builds first. Type /nexus report and click Copy summary. Click in the box that opens, press Ctrl+A, then Ctrl+C, and paste the text into your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "FAQ answer: report before any reload with /nexus report and Copy summary, add the build and what happened, never post the report file publicly. Commands are never translated; 'Copy summary' and 'Not prepared' quote the Support report. Accepted FAQ r3 group 7.",

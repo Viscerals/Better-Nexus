@@ -207,8 +207,9 @@ SLICE_BC_NEW_ROWS = (
     ("help.label.faq_before_reload_question", "text",
      "Something went wrong. What do I do before a reload?", (), None),
     ("help.body.faq_before_reload_answer", "block",
-     "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste "
-     "it into your report. Add your exact build (/nexus update shows it), what happened versus what "
+     "Do not reload, relog or change builds first. Type /nexus report and click Copy summary. Click "
+     "in the box that opens, press Ctrl+A, then Ctrl+C, and paste the text into your report; it "
+     "starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what "
      "you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what "
      "you have. Never post the report file in public. See the Problems topic.", (), None),
     ("help.label.faq_random_roll_leveling_question", "text",
