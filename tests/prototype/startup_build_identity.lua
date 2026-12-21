@@ -21,7 +21,7 @@ for _,case in ipairs(cases)do
   for _,line in ipairs(H.chat)do
    if line:find(' -- type /nexus for commands.',1,true)then
     count=count+1
-    check(line:find('v1.20.0-beta.1 build='..case.expected..' -- type /nexus for commands.',1,true),'exact loaded stamp and hint')
+    check(line:find('v'..Nexus.Release.version..' build='..case.expected..' -- type /nexus for commands.',1,true),'exact loaded stamp and hint')
    end
   end
   return count

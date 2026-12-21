@@ -327,6 +327,10 @@ check(notice==PREFIX..S.OPEN..'Community catalog full: new shared builds are ref
 -- update_notices.lua does it.
 local function UpdateBoot(mode)
  LoadBoot(mode,nil,function()
+  -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+  -- stable release version since 1.20.1, and a test series is what this file is about
+  -- (tests/prototype/release_stable_identity.lua covers the source version).
+  Nexus.Release.version='1.20.0-beta.1';Nexus.VERSION='1.20.0-beta.1'
   Nexus.Release.buildLabel='test.9027-3f1cd20';Nexus.Release.channel='public-test'
   Nexus.Release.availableVersion='1.20.0-beta.1+test.9029'
  end)

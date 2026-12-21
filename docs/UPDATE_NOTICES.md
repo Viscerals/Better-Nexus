@@ -31,7 +31,7 @@ Changing `published`, a label or a parser flag would not have fixed any of these
 
 | Item | Rule | Example |
 |---|---|---|
-| Release series | `version` in `data/Release.lua` | `1.20.0-beta.1` |
+| Release series | `version` in `data/Release.lua` (the examples in this table are from the `1.20.0-beta.1` test series) | `1.20.0-beta.1` |
 | Package label | `test.<N>-<commit>`, given to `tools/build_package.py --label` | `test.9028-abcdef0` |
 | Order inside a series | the number `N`, compared numerically. The commit suffix names the source and never orders. | 9 < 10 < 9999 < 10000 |
 | Git tag | `v<version>-test.<N>` | `v1.20.0-beta.1-test.9028` |
@@ -52,7 +52,28 @@ It makes one more declared substitution, in `Nexus.toc`, so that the addon list 
 | `public-test` | package built with `--public` for a public test release | yes |
 | `stable` | stable release | no (plain version) |
 
-No tool writes the `stable` channel yet. A stable release needs that one declared substitution added to `tools/build_package.py` when it is planned.
+## Stable release (since 1.20.1)
+
+The source version is a plain stable version (`1.20.1`). A stable release takes no label and no test number; test numbers name test packages only.
+
+| Item | Rule | Example |
+|---|---|---|
+| Version | `version` in `data/Release.lua`, plain `X.Y.Z` | `1.20.1` |
+| Package | `python tools/build_package.py --stable` | |
+| Git tag | `v<version>` | `v1.20.1` |
+| Release asset | `Better-Nexus-<version>.zip` | `Better-Nexus-1.20.1.zip` |
+| Announced to peers, shown in game, `Nexus.toc` Version | `<version>` | `1.20.1` |
+
+`--stable` makes one declared substitution: the channel `development` becomes `stable`. `buildLabel` stays `source` and `Nexus.toc` is unchanged, so the start-up line and `/nexus status` read `build=source`. `--stable` is refused with `--label` or `--public`, and for a version that is not a plain `X.Y.Z`. `tools/release_check.py --stable` derives the tag and asset from the version, requires the packaged channel `stable` and label `source`, and, because no label names the commit, compares every packaged file with the checked-out commit. `--require-newer` refuses an existing `v<version>` tag and a version that is not above every existing stable tag.
+
+Test packages of this version keep their identities: `v1.20.1-test.<N>`, `Better-Nexus-test.<N>-<commit>.zip`, `1.20.1+test.<N>` (public test), `1.20.1+internal`, `1.20.1+dev`.
+
+Limits, offline-verified in `tests/prototype/release_stable_identity.lua`:
+
+- A client of the earlier public test series (`1.20.0-beta.1 test.<N>`) accepts a request that states `1.20.1` and keeps it as a session observation (`reported = "stable"`). It shows no hint and no notice: a hint exists only for a higher test number in its own series. Those users learn of the stable release outside the game (Releases page, Discord). No bridge release is made for them.
+- A stable installation defaults to stable-only notices and is never notified by a peer.
+- A hint needs the shape `X.Y.Z-<alpha|beta|rc>.<n>+test.<N>`. A public test package of a stable version states `X.Y.Z+test.<N>`, which is neither release shape, so test packages of the `1.20.1` series get no hint about each other.
+- Sync is unchanged: the same version field, the same protocol. A stable client and a released test.9049 peer exchange builds in both directions in the paired offline test. That is not native evidence.
 
 ## How a client learns about a newer build
 

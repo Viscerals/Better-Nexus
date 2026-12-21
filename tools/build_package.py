@@ -5,6 +5,7 @@ Python 3.9+ and git. Run from a clean checkout:
 
     python tools/build_package.py --label test.9999-abcdef0      # internal package: dist/Nexus-<label>.zip
     python tools/build_package.py --label test.9999-abcdef0 --public   # package meant for a public test release
+    python tools/build_package.py --stable                       # stable release package: dist/Better-Nexus-<version>.zip
     python tools/build_package.py --check                        # content checks only; writes nothing
 
 The archive is built from the blobs of HEAD (not from working files, so the checkout's
@@ -36,6 +37,12 @@ Two declared substitutions in data/Release.lua, and one in Nexus.toc, nothing el
     label the addon displays (test.<number>-<hex>) is stamped; a test. label of any other
     form is refused; any other label runs as "source", and the TOC keeps the plain version. The repository copy stays build-neutral:
     its Version must equal Release.lua's version, on exactly one Version line.
+A stable release package (--stable) is the other explicit form. It takes no label and no test
+number: test numbers name test packages only. It needs a plain release version in
+data/Release.lua (X.Y.Z, no prerelease and no build metadata) and makes ONE declared substitution:
+  * channel "development" -> "stable".
+buildLabel stays "source" and the Nexus.toc Version stays the plain version, so the package
+announces and shows exactly <version>. Its asset is Better-Nexus-<version>.zip and its tag v<version>.
 Only a "public-test" package states its test number to peers (as <version>+test.<N>), so an
 internal or review package can never announce itself as a public update. tools/release_check.py
 verifies that label, version, tag, asset name and announced identity agree.
@@ -78,8 +85,12 @@ FONT_SUFFIXES = {'.ttf', '.otf', '.ttc'}
 LABEL =re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$')
 SOURCE_LABEL = b'buildLabel = "source"'
 SOURCE_CHANNEL = b'channel = "development"'
+STABLE_CHANNEL = b'channel = "stable"'
 RUNTIME_LABEL = re.compile(r'test\.([1-9]\d{0,9})-[0-9a-f]{7,12}')   # used with fullmatch
 MAX_TEST = 2147483647
+# A stable release version, as data/Release.lua's ReleaseIdentity and
+# logic/Version.lua read one: three plain numbers, nothing after them.
+STABLE_VERSION = re.compile(r'(0|[1-9]\d{0,9})\.(0|[1-9]\d{0,9})\.(0|[1-9]\d{0,9})')   # used with fullmatch
 
 
 def git(*args: str) -> bytes:
@@ -137,6 +148,16 @@ def runtime_label(label: str | None) -> bool:
     data/Release.lua's RuntimeBuildLabel and ReleaseIdentity rules."""
     m = RUNTIME_LABEL.fullmatch(label or '')
     return bool(m) and int(m.group(1)) <= MAX_TEST
+
+
+def stable_version(version: str | None) -> bool:
+    """True for exactly the versions the addon runs as a stable release."""
+    m = STABLE_VERSION.fullmatch(version or '')
+    return bool(m) and all(int(part) <= MAX_TEST for part in m.groups())
+
+
+def stable_asset(version: str) -> str:
+    return f'Better-Nexus-{version}.zip'
 
 
 def release_version(release: bytes) -> str | None:
@@ -319,10 +340,13 @@ def main() -> int:
     ap.add_argument('--label', help='display build label, for example test.9999-abcdef0')
     ap.add_argument('--check', action='store_true', help='content checks only; no archive is written')
     ap.add_argument('--public', action='store_true', help='mark the package as a public test build (it will state its test number to peers)')
+    ap.add_argument('--stable', action='store_true', help='build the stable release package of the data/Release.lua version (no label, no test number)')
     ap.add_argument('--allow-dirty', action='store_true', help='package HEAD although the working tree has changes')
     ns = ap.parse_args()
-    if not ns.check and not ns.label:
-        ap.error('give --label, or --check')
+    if ns.stable and (ns.label or ns.public):
+        ap.error('--stable takes no --label and no --public: a stable release has no test number')
+    if not ns.check and not ns.label and not ns.stable:
+        ap.error('give --label, --stable, or --check')
     if ns.label and not LABEL.fullmatch(ns.label):
         ap.error('label: letters, digits, dot, underscore and hyphen; at most 48 characters')
     # A test label the addon would read differently from this tool (a leading
@@ -342,6 +366,11 @@ def main() -> int:
     print(f'package content: {len(files)} files from commit {git("rev-parse", "HEAD").decode().strip()}')
     if problems:
         return 1
+    version = release_version(files['data/Release.lua'])
+    if ns.stable and not stable_version(version):
+        print(f'PACKAGE PROBLEM: --stable needs a plain release version X.Y.Z in data/Release.lua; found {version}. '
+              'A prerelease is packaged with --label test.<N>-<commit>.')
+        return 1
     if ns.check:
         print('content checks passed; no archive was written')
         return 0
@@ -349,19 +378,23 @@ def main() -> int:
         print('The working tree has uncommitted changes. The archive is built from HEAD; commit first or pass --allow-dirty.')
         return 1
 
-    out = ROOT / 'dist' / (f'Better-Nexus-{ns.label}.zip' if ns.public else f'Nexus-{ns.label}.zip')
+    if ns.stable:
+        out = ROOT / 'dist' / stable_asset(version)
+    else:
+        out = ROOT / 'dist' / (f'Better-Nexus-{ns.label}.zip' if ns.public else f'Nexus-{ns.label}.zip')
     if out.exists():
         print(f'Refusing to overwrite {out}')
         return 1
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, data in files.items():
-            if name == 'data/Release.lua':
+            if name == 'data/Release.lua' and ns.stable:
+                data = data.replace(SOURCE_CHANNEL, STABLE_CHANNEL)
+            elif name == 'data/Release.lua':
                 data = data.replace(SOURCE_LABEL, f'buildLabel = "{ns.label}"'.encode())
                 channel = 'public-test' if ns.public else 'internal'
                 data = data.replace(SOURCE_CHANNEL, f'channel = "{channel}"'.encode())
             if name == 'Nexus.toc' and runtime_label(ns.label):
-                version = release_version(files['data/Release.lua'])
                 data = stamp_toc_version(data, toc_version(version, ns.label, ns.public))
             if name.startswith(COMPANION_DIR + '/'):
                 archive_name = COMPANION_ADDON + '/' + name[len(COMPANION_DIR) + 1:]

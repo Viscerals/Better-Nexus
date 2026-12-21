@@ -31,10 +31,11 @@ Before release:
 
 1. verify the source commit is reviewed and clean;
 2. build with `python tools/build_package.py --label test.<N>-<commit> --public` and run `python tools/release_check.py --label ... --zip ... --tag ... --sums ... --require-newer` (see `docs/UPDATE_NOTICES.md`);
+   For a stable release (a plain `X.Y.Z` version, no test number) build with `python tools/build_package.py --stable` and run `python tools/release_check.py --stable --zip ... --tag v<version> --sums ... --require-newer` instead;
 3. record commit, artifact SHA-256, and validation outcome in the release-specific notes. Write them after the build in a notes file outside the checkout, and check that file with `tools/check_release_notes.py` (public release checklist, step 2);
 4. publish only as an explicit human-authorized step. No workflow reacts to a tag, a release, a branch push or an archive tag. After publication verify that it is a published release, not a draft or prerelease, the tag target, the asset name and the downloaded checksum, and check the persisted release body (public release checklist, step 2).
 
-Only a package built with `--public` announces its test number to other clients. Internal and review packages must never be built with `--public`.
+Only a package built with `--public` announces its test number to other clients. Internal and review packages must never be built with `--public`. Only a package built with `--stable` runs as a stable release; it announces the plain version and no test number.
 
 ## Public release checklist
 

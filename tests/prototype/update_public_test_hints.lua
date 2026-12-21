@@ -17,6 +17,10 @@ local function Boot(db,mode)
   NexusDB.settings.syncMode=mode
  end
  T.Load()
+ -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+ -- stable release version since 1.20.1, and a test series is what this file is about
+ -- (tests/prototype/release_stable_identity.lua covers the source version).
+ Nexus.Release.version='1.20.0-beta.1';Nexus.VERSION='1.20.0-beta.1'
  Nexus.Release.buildLabel=PUBLIC.label;Nexus.Release.channel=PUBLIC.channel
  Nexus.Release.availableVersion=nil
  popup=nil

@@ -46,7 +46,11 @@ local function Boot(opts)
  T.Load()
  Nexus.Release.buildLabel=opts.label or 'source'
  Nexus.Release.channel=opts.channel or 'development'
- if opts.version then Nexus.Release.version=opts.version;Nexus.VERSION=opts.version end
+ -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+ -- stable release version since 1.20.1, and a test series is what this file is about
+ -- (tests/prototype/release_stable_identity.lua covers the source version).
+ local version=opts.version or '1.20.0-beta.1'
+ Nexus.Release.version=version;Nexus.VERSION=version
  state={build=opts.build,dps=opts.dps or Buckets(FULL),calls={},fullQueue=opts.fullQueue}
  if opts.build then Nexus.BuildHashCache.Delta=function()return state.build end end
  Nexus.DpsCapture.GetSyncHash=function()return state.dps end
