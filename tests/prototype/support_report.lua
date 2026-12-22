@@ -752,7 +752,7 @@ do
   check(contextRows+(tonumber(omittedNote) or 0)>=11,
    'poisoned '..owner..': every other incident is either listed or declared omitted: '
    ..contextRows..'+'..tostring(omittedNote))
-  check(omittedNote==nil or summaryText:find('use Prepare private report',1,true)~=nil,
+  check(omittedNote==nil or summaryText:find('use Prepare private report file',1,true)~=nil,
    'poisoned '..owner..': and the omission says where the whole report is')
   -- A retained tuple flag is a boolean, whatever the caller handed over.
   local retainedTuple=support.Latest() and (support.Latest().affected or {})[1]

@@ -298,6 +298,15 @@ local function ensure()
     end)
     frame.copyScroll:SetScrollChild(frame.copyBox)
 
+    -- The existing viewer (/nexus log), in this page's place: both windows are
+    -- in the DIALOG strata and this one is the higher. The page keeps its
+    -- incident, prepared file and copy text for the next /nexus report. With no
+    -- viewer yet (start-up unfinished or failed) the page stays and says why.
+    button(frame, 20, -552, 220, T("support.button.view_diagnostic_logs"), function()
+        local opened, why = Nexus.Help.OpenLogs()
+        if opened then frame:Hide(); return end
+        frame.prepared:SetText(why .. (lastPrepared and "\n" .. lastPrepared or ""))
+    end)
     button(frame, 500, -552, 100, T("support.button.clear_focus"), function() frame.copyBox:ClearFocus() end)
     button(frame, 605, -552, 85, T("support.button.close"), function() frame:Hide() end)
     frame:SetScript("OnShow", function() refresh() end)

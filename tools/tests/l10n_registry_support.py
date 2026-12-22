@@ -140,7 +140,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # last (4306 active); the bounded limit stays 5120.
 # 2026-12-22 (support copy): the 3 meanings of SUPPORT_COPY_NEW_ROWS below are appended last
 # (4309 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4309
+# 2026-12-22 (one support entry): the View diagnostic logs button joins those rows; the Log viewer
+# rows of Options and Settings and the About topic's own action retire (4307 active).
+CURRENT_FULL_UI_KEYS = 4307
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -775,6 +777,7 @@ SUPPORT_COPY_NEW_ROWS = (
     ("support.status.private_copy_note", "template",
      "No file was prepared, so this is a longer private copy: press Ctrl+C and send it privately, not "
      "in a public channel. {bytes} bytes.", (("bytes", "text"),), 800),
+    ("support.button.view_diagnostic_logs", "text", "View diagnostic logs", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

@@ -506,7 +506,7 @@ end
 do
  local entries=S.PseudoEntries()
  local removed={'help.button.close','help.body.start_first_task','help.tab.faq','guide.button.next',
-  'settings.button.log_viewer','setup.button.reference','workspace.tab.plan','guide.label.kicker'}
+  'settings.button.support_report','setup.button.reference','workspace.tab.plan','guide.label.kicker'}
  for _,k in ipairs(removed) do check(entries[k]~=nil,'P4 SETUP '..k..' is a catalog key');entries[k]=nil end
  local H=Boot(nil,entries)
  Nexus.Help.Show('start')
@@ -530,8 +530,8 @@ do
  Nexus.SettingsWindow.Show('support')
  local missing,translated=false,false
  for _,t in ipairs(S.VisibleTexts(_G.NexusSettingsWindow)) do
-  if t.text=='Log viewer' then missing=true end
-  if t.text==P('Support report') then translated=true end
+  if t.text=='Support report' then missing=true end
+  if t.text==P('Guided setup') then translated=true end
  end
  check(missing and translated,'P4 Settings: a missing key shows exact English beside translated rows')
  Nexus.SettingsWindow.Hide()

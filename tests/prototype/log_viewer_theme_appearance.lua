@@ -65,7 +65,7 @@ for _,child in ipairs({frame:GetChildren()})do
  if child:GetObjectType()=='Button' and not child.stockArt then close=child end
 end
 local expected={'Recent choices','Manual overrides','Wishlist','Locked Echoes','Status','Sync','DPS','Slot actions','Performance','Roll trace','Errors','Advanced peer',
- 'Select this page','Refresh','< Page','Page >','Start','Stop','Clear Log','Prepare full diagnostic report'}
+ 'Select this page','Refresh','< Page','Page >','Start','Stop','Clear Log','Prepare paged log export'}
 for _,label in ipairs(expected)do
  local b=buttons[label]
  check(b~=nil,'Owned control exists: '..label)

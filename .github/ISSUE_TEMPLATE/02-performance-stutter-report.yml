@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Performance reports require StutterAlert evidence and `/nexus perf` output. Capture both near the reported event before submitting this form.
+        Performance reports require StutterAlert evidence and the reviewed summary from `/nexus report`. Capture both near the reported event before submitting this form. Keep the complete `/nexus perf` output for a private report.
 
   - type: input
     id: nexus-build
@@ -49,8 +49,8 @@ body:
   - type: textarea
     id: nexus-perf-output
     attributes:
-      label: /nexus perf output
-      description: Paste the complete `/nexus perf` output captured near the reported event.
+      label: Reviewed Nexus summary
+      description: Paste the reviewed **Copy Discord summary** text from `/nexus report`, captured near the reported event. You may add the few `/nexus perf` timing lines that show it. Do not paste the complete output or attach log pages; say if you kept them so a private route can be agreed.
       render: shell
     validations:
       required: true
@@ -123,5 +123,5 @@ body:
           required: true
         - label: I searched existing issues and did not find a duplicate report.
           required: true
-        - label: I captured both StutterAlert evidence and `/nexus perf` output for this report.
+        - label: I captured StutterAlert evidence and a reviewed Nexus summary, and posted no private report file or complete logs.
           required: true

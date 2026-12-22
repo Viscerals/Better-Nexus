@@ -425,7 +425,7 @@ local top=opened.list
 -- design/current "Nexus Main Panel - Compact Redesign": Appearance is a
 -- top-level Options entry, the shared Theme list with the current choice
 -- checked. Native QA test.163008: there is no Manage submenu. Owner-approved
--- item 2 (#165): the optional windows (Log viewer... among them) are one
+-- item 2 (#165): the optional windows (Support report... among them) are one
 -- list down, under More help and windows.
 local appearanceItem,appearances=nil,0
 local found={}
@@ -454,10 +454,13 @@ for _,text in ipairs({'Open Settings...','Hide Nexus Panel',Nexus.Updates.Status
  assert(found[text] and type(found[text].func)=='function','Options offers '..text..' directly')
 end
 local moreRow=found['More help and windows']
-local logs
-for _,item in ipairs(moreRow and moreRow.menuList or {})do if item.text=='Log viewer...' then logs=item end end
-assert(moreRow and moreRow.hasArrow and logs and type(logs.func)=='function' and not found['Log viewer...'],
- 'Options offers Log viewer... under More help and windows')
+local support
+for _,item in ipairs(moreRow and moreRow.menuList or {})do
+ assert(item.text~='Log viewer...','the log viewer is no second support entry')
+ if item.text=='Support report...' then support=item end
+end
+assert(moreRow and moreRow.hasArrow and support and type(support.func)=='function' and not found['Support report...'],
+ 'Options offers Support report... under More help and windows')
 -- No stock row cap is asserted: the 3.3.5a dropdown export starts at 8 rows
 -- and grows them per item; whether the menu fits the screen is native NOT_RUN.
 local labelled=0
@@ -1067,8 +1070,8 @@ do
   -- the seven of Community Builds on request make 4278; the four of the
   -- recent Library list make 4282; the Reference's short topics retire 3
   -- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303;
-  -- its three save lines make 4306; the support copy adds 3: 4309.
-  check(keys==4309 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4309-key catalog ('..keys..')')
+  -- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307.
+  check(keys==4307 and L.Diagnostics().base.accepted==keys,tag..': the English base holds the 4307-key catalog ('..keys..')')
   -- v11 (Root's disposition, required 2 and 3): the loader's frFR row is
   -- asked for the hook's own count of the entries it handed over
   -- (shippedFacts.supplied, counted before the loader ran): every one of
@@ -1270,7 +1273,7 @@ do
    'SETUP '..tag..': the hook handed the loader as many entries as the shipped frFR holds, the bad candidate in place of its Options entry ('
     ..tostring(supplied)..' of '..tostring(shippedFacts and shippedFacts.count)..')')
   -- (v45/v47, 2026-11-27, 2026-11-28: the same independent literal as above, 4175 English keys.)
-  check(keys==4309 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
+  check(keys==4307 and text=='Options' and source=='base' and reason=='missing_candidate' and row.accepted==supplied-1 and row.rejected==1,
    tag..': the loader refused the one overwritten entry, kept the other '..(supplied-1)..' and Options falls back to English ('
     ..tostring(reason)..', accepted '..tostring(row and row.accepted)..', rejected '..tostring(row and row.rejected)..')')
   check(shipped.frFR.entries[KEY]=='Options' and shipped.frFR.entries[KEY]==shippedFacts.options,

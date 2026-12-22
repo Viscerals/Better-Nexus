@@ -26,8 +26,8 @@ audit exists.
   setup, Settings, Notices, Logs, Also on the panel footer, Panel). Earlier
   entries keep their labels and destinations; Hide also prints confirmation
   in chat. The new entries are
-  **Support report...** (`/nexus report`'s page) and **Log viewer...**
-  (`/nexus log`). **Hide Nexus Panel** says in chat that hiding does not turn
+  **Support report...** (`/nexus report`'s page), whose **View diagnostic
+  logs** button opens the log viewer (`/nexus log`). **Hide Nexus Panel** says in chat that hiding does not turn
   Nexus off or change Auto, and how the panel comes back.
 - **Footer** (`ui/Panel.lua`, `LayoutFooter`): **Auto** keeps its place and
   size and stands apart. After it come three hubs. **Plan** opens a stock

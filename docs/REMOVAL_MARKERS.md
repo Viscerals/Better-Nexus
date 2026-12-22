@@ -64,7 +64,7 @@ expire, the budget is consumed for the life of the profile:
   Library and the Leaderboard stay usable (`catalog_saturation`).
 
 The count is visible as `removal markers N/2048` in the support report
-(`/nexus report`, Prepare private report) and as `tombstoneCount` / `tombstoneLimit` in
+(`/nexus report`, Prepare private report file) and as `tombstoneCount` / `tombstoneLimit` in
 `BuildCatalog.Status()`.
 
 ## Decision required (not implemented)

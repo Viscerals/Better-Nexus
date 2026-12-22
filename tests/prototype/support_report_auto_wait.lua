@@ -205,7 +205,7 @@ scenario('the file route and the page keep working; the copy field is focused an
   if name~='NexusSupport' then return false end
   dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
  end
- local prepared=assert(Nexus.SupportReportUI.PrepareFile(false),'Prepare private report still prepares the file')
+ local prepared=assert(Nexus.SupportReportUI.PrepareFile(false),'Prepare private report file still prepares the file')
  check(type(NexusSupportDB)=='table' and has(table.concat(NexusSupportDB.report.chunks),'Select unresolved: local #1'),
   'and the stored report carries the Select evidence')
  check(prepared.checksum==M.Checksum(NexusSupportDB.report.chunks) and has(page.prepared:GetText(),'not yet verified on disk'),

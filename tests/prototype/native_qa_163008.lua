@@ -193,7 +193,7 @@ end
 
 -- Owner-approved item 2 (#165): the optional windows, one list down.
 local MORE_WINDOWS={'Reference (full manual)','Setup information (read only)','Setup checklist and status',
- 'Support report...','Log viewer...','Orbs / Lost Memories','Wishlist Editor'}
+ 'Support report...','Orbs / Lost Memories','Wishlist Editor'}
 
 C.scenario('N2 Options keeps every route, direct or under More help and windows, with Appearance, inside the dropdown limits',function()
  Close()

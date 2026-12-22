@@ -879,8 +879,8 @@ do
 -- the seven of Community Builds on request make 4278; the four of the
 -- recent Library list make 4282; the Reference's short topics retire 3
 -- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303;
--- its three save lines make 4306; the support copy adds 3: 4309.
-check(#englishKeys==4309 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4309 keys, each with English')
+-- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307.
+check(#englishKeys==4307 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4307 keys, each with English')
  local penv={};local pchunk=setfenv and setfenv(assert(loadfile('data/LocalizationPacks.lua')),penv) or assert(loadfile('data/LocalizationPacks.lua','t',penv));pchunk()
  local packData=penv.Nexus and penv.Nexus.LocalizationPacks
  check(count(penv)==1 and count(penv.Nexus)==1 and type(packData)=='table' and getmetatable(packData)==nil and count(packData)==6,'the pack data file sets one plain table of six packs and calls nothing')

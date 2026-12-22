@@ -388,7 +388,7 @@ COVERED = {
         'editor.menu.rarity_mode', 'panel.label.auto_state_off', 'panel.menu.auto_explained',
         'panel.menu.language_active', 'panel.menu.language_automatic', 'panel.menu.language_in_use',
         'panel.menu.language_row_pending', 'panel.menu.language_saved_after_reload',
-        'panel.menu.language_title', 'panel.menu.log_viewer', 'panel.menu.open_settings',
+        'panel.menu.language_title', 'panel.menu.open_settings',
         'panel.menu.reference', 'panel.menu.reset_position', 'panel.menu.section_help',
         'panel.menu.section_notices', 'panel.menu.section_panel', 'panel.menu.section_session', 'panel.menu.setup_checklist',
         'panel.menu.setup_information', 'panel.menu.size_larger', 'panel.menu.size_reset',
@@ -969,9 +969,9 @@ class RenderedOutputRegressionTests(unittest.TestCase):
                 self.assertEqual(list(keys), sorted(set(keys)))
                 self.assertLessEqual(set(keys), set(declared))
         self.assertEqual({output: len(keys) for output, keys in COVERED.items()},
-                         {'widget': 37, 'chat': 3, 'menu': 35})
-        self.assertEqual(len(set().union(*COVERED.values())), 75)
-        # Stated limit: these are 75 of the declared keys, not all of them.
+                         {'widget': 37, 'chat': 3, 'menu': 34})
+        self.assertEqual(len(set().union(*COVERED.values())), 74)
+        # Stated limit: these are 74 of the declared keys, not all of them.
         self.assertGreater(len(declared), 4000)
 
     def test_a_text_read_and_discarded_or_never_handed_on_fails_the_same_check(self):

@@ -254,14 +254,11 @@ function M.Rows(category)
         out[#out+1] = Route(T("settings.button.welcome_information", "Welcome information"), function()
             if Nexus.QuickStart and Nexus.QuickStart.ShowSetup then Nexus.QuickStart.ShowSetup() end
         end, T("settings.note.welcome_information", "Secondary information-only Welcome; the guided coach is the separate row above."))
-        -- The two diagnostic views stand under their own short title.
-        local support = T("settings.tab.support", "Support")
+        -- The one support entry stands under its own short title; its page
+        -- opens the diagnostic logs.
         out[#out+1] = Route(T("settings.button.support_report", "Support report"), function()
             if Nexus.SupportReportUI and Nexus.SupportReportUI.Show then Nexus.SupportReportUI.Show() end
-        end, nil, support)
-        out[#out+1] = Route(T("settings.button.log_viewer", "Log viewer"), function()
-            if Nexus.LogViewer and Nexus.LogViewer.Show then Nexus.LogViewer.Show() end
-        end, nil, support)
+        end, nil, T("settings.tab.support", "Support"))
     end
     if #out == 0 then
         out[1] = {text=T("settings.status.not_available", "This setting is not available yet."), disabled=true,

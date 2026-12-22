@@ -41,7 +41,7 @@ local function Bounded(check,body,meta,label)
  check(Nexus.Identity.ValidUtf8(body)==true,label..': valid UTF-8')
  check(body:sub(1,21)=='Nexus support summary',label..': starts with the documented words')
  local last=Lines(body);last=last[#last]
- local count=last:match('^%[(%d+) line%(s%) left out or shortened; Prepare private report keeps the full record%]$')
+ local count=last:match('^%[(%d+) line%(s%) left out or shortened; Prepare private report file keeps the full record%]$')
  check(tonumber(count)==meta.omitted,label..': the last line counts what is missing: '..last)
 end
 
@@ -171,7 +171,7 @@ scenario('the private report: one file, the previous one kept, a private copy wh
  local reloads=0;ReloadUI=function() reloads=reloads+1 end
  SlashCmdList.NEXUS('report');local page=NexusSupportReport;local box=page.copyBox
  LoadAddOn=function() return false end
- button(H,'Prepare private report',page):Click()
+ button(H,'Prepare private report file',page):Click()
  check(has(page.prepared:GetText(),'Not prepared: ') and box:GetText()==M.Summary() and box:HasFocus(),'no component: the long copy is selected instead')
  check(has(page.copyNote:GetText(),'send it privately') and #box:GetText()<=M.SUMMARY_MAX_BYTES,'and is labelled private: '..page.copyNote:GetText())
  LoadAddOn=function(name)
@@ -179,7 +179,7 @@ scenario('the private report: one file, the previous one kept, a private copy wh
   dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
  end
  button(H,'Copy Discord summary',page):Click();local discord=box:GetText()
- button(H,'Prepare private report',page):Click()
+ button(H,'Prepare private report file',page):Click()
  local stored=assert(NexusSupportDB and NexusSupportDB.report,'the report is stored')
  check(box:GetText()==discord and has(page.prepared:GetText(),'not yet verified on disk'),'a prepared file leaves the copy field alone and claims no file on disk')
  local text=table.concat(stored.chunks)

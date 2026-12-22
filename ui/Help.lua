@@ -65,7 +65,7 @@ Saving and loading Saved Builds: in the game's own build window, loading a Saved
 
 Words: A Wishlist is a desired plan, not proof that you own its Echoes. Saved Builds are server slots. Active Loadout is the selected server loadout. Nexus treats no future random Echo roll as guaranteed.
 
-Counts: planned copies (the plan), rolled copies this run, the Wishlist's copies in a Saved Build and locked targets are different counts, and Echo families represented counts a family once. Unavailable is not 0, and a plan is not a finished build. Best known: the best shared DPS record this client holds for the exact same Echoes; it is not a complete or server-wide ranking. My Builds is the game's page of your Saved Builds; in Build Library, the Mine scope lists your Saved Builds and shared listings. Options: the Options button on the Nexus panel header opens a short menu: Questions (FAQ), Setup / Welcome, Auto explained, Appearance, settings, notices, the session pause and panel actions. Its More help and windows list opens Reference (the full manual), the setup information and checklist, the support report, the log viewer, Orbs and the Wishlist Editor. Point at Options for the current status.]]},
+Counts: planned copies (the plan), rolled copies this run, the Wishlist's copies in a Saved Build and locked targets are different counts, and Echo families represented counts a family once. Unavailable is not 0, and a plan is not a finished build. Best known: the best shared DPS record this client holds for the exact same Echoes; it is not a complete or server-wide ranking. My Builds is the game's page of your Saved Builds; in Build Library, the Mine scope lists your Saved Builds and shared listings. Options: the Options button on the Nexus panel header opens a short menu: Questions (FAQ), Setup / Welcome, Auto explained, Appearance, settings, notices, the session pause and panel actions. Its More help and windows list opens Reference (the full manual), the setup information and checklist, the support report, Orbs and the Wishlist Editor. Point at Options for the current status.]]},
  {id="wishlists",title="Wishlists and locked targets",titleKey="help.title.page_wishlists",text=[[Before you edit: a plan holds up to 79 rolled copies and 6 locked Echo copies (85 total). Counts are copies, not names or rows. Each quality is a different target; a lower-quality copy does not count for a higher-quality target.
 
 1. Open the Wishlist Editor (/nexus editor). Import opens a draft; nothing is kept until you click Create & assign or Create unassigned (new plan) or Save changes (existing Wishlist).
@@ -161,7 +161,7 @@ Report a problem. No report/logs or requested details = your support request wil
 2. Click Copy Discord summary. The text is selected: press Ctrl+C and paste it into your report. If it is not selected, click in the text and press Ctrl+A first.
 3. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. Provide any additional logs requested.
 
-Report file (private): click Prepare private report and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:
+Report file (private): click Prepare private report file and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:
 WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua
 To find it: click Copy folder path, press Win+R, Ctrl+V and Enter, and search for NexusSupport.lua.
 It is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.
@@ -176,7 +176,7 @@ Commands:
 /nexus help or /nexus tutorial - Guided setup at your current step, also during loading
 /nexus guide - Guided setup, one step at a time; opening it changes nothing
 /nexus reference - these reference pages, also during loading
-/nexus report - support report
+/nexus report - start here for support; also opens the diagnostic logs
 /nexus editor - edit Wishlists
 /nexus orbs - open Orb mode without spending
 /nexus panel - show/hide the main panel
@@ -188,9 +188,9 @@ Commands:
 /nexus policy adaptive|released - rolling strategy
 /nexus trace - local roll record (copy and send privately)
 
-Local roll record: Nexus records its rolling decisions automatically, on this computer only. It keeps Echo ids, the offers, charges, the action chosen and sent, and the result seen. Owned and locked counts are kept for your Wishlist targets only, not for all your Echoes. It keeps no account, character, realm or Wishlist name, no chat and no credential, and it sends nothing anywhere. At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order. Send either privately, never in public. /nexus trace off or on switches recording; /nexus trace clear deletes the record.
+Local roll record: Nexus records its rolling decisions automatically, on this computer only. It keeps Echo ids, the offers, charges, the action chosen and sent, and the result seen. Owned and locked counts are kept for your Wishlist targets only, not for all your Echoes. It keeps no account, character, realm or Wishlist name, no chat and no credential, and it sends nothing anywhere. At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report file (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order. Send either privately, never in public. /nexus trace off or on switches recording; /nexus trace clear deletes the record.
 
-More diagnostics: /nexus log opens the log viewer. Prepare full diagnostic report builds a paged report. Select this page and copy pages in order; it does not put every page on the clipboard.
+More diagnostics: View diagnostic logs on the /nexus report page opens the advanced log viewer (also /nexus log) after start-up. Prepare paged log export there builds pages: use Select this page and copy pages in order; it does not put every page on the clipboard. Send logs privately, never in public.
 
 Updates: update notices come from release information shipped inside this package; the Options button then reads ! Options. Another player's client can report a newer test build; Nexus shows that only as an UNVERIFIED hint. No notice does not mean your build is the latest. Nexus never downloads or installs.]]},
  {id="faq",title="Questions (FAQ)",titleKey="help.title.page_faq",text=[[What do I do next?
@@ -554,10 +554,10 @@ local topics={
   "Sync on Automatic (not Auto): login requests, replies, and best DPS with its Echoes. A first best on a previously unshared loadout stays local until both bests are on it or you share it. Off sends nothing. With Load Community Builds only when I ask on, no requests before loading.",
   "Why can't I start an Orb run?",
   "Assign a Wishlist to the active Saved Build. You'll also need an Orb and a spare Echo that can be replaced."}},
- about={installed=true,title="About",titleKey="help.heading.topic_about",open="Open Log viewer",openKey="help.button.topic_about",route=function() return H.OpenLogs() end,
+ about={installed=true,title="About",titleKey="help.heading.topic_about",open="Open Support report",openKey="help.button.topic_troubleshooting",route=function() return H.OpenSupport() end,
   lineKeys={"help.body.topic_about_1","help.body.topic_about_2"},lines={
   "Your installed Nexus version and build:",
-  "The Log viewer shows what Nexus recorded. Opening it changes nothing."}},
+  "For a problem, start with /nexus report. View diagnostic logs there shows what Nexus recorded; opening it changes nothing."}},
 }
 H.Topics=topics
 -- Short labels of the topic list's entries, by page id.
@@ -1390,7 +1390,7 @@ function H.OpenOrbs()
     return true
 end
 -- The support page, as /nexus report opens it (also during loading). It only
--- reads until you choose Copy Discord summary or Prepare private report there.
+-- reads until you choose Copy Discord summary or Prepare private report file there.
 function H.OpenSupport()
     local ui=Nexus.SupportReportUI
     if not (ui and type(ui.Show)=="function") then
@@ -1400,7 +1400,8 @@ function H.OpenSupport()
     Leave()
     return true
 end
--- The Log viewer, as /nexus log opens it after start-up.
+-- The Log viewer, as /nexus log opens it after start-up: the Support report
+-- page's View diagnostic logs button uses this route and its refusals.
 function H.OpenLogs()
     if not LocalToolsReady() then
         return Refuse(T("help.error.logs_after_startup","The Log viewer opens after start-up finishes (see the loading panel). Nothing was opened."))

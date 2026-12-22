@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4309,
+    "declaredKeys": 4307,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -51,10 +51,12 @@
       "help.button.previous",
       "help.button.setup_checklist",
       "help.button.start_page",
+      "help.button.topic_about",
       "help.button.topic_faq",
       "help.button.wishlist_editor",
       "help.heading.open_window",
       "help.label.reference_note",
+      "panel.menu.log_viewer",
       "readout.menu.tomes",
       "release_note.body.close_keeps_run",
       "release_note.body.start_once_approves",
@@ -62,6 +64,7 @@
       "release_note.body.targets_protected",
       "release_note.body.unproven_completion_paused",
       "release_note.heading.optional_orb_refinement",
+      "settings.button.log_viewer",
       "settings.button.next",
       "settings.button.previous",
       "settings.label.long_setting",
@@ -8491,7 +8494,7 @@
     {
       "key": "help.body.start_counts_3",
       "kind": "block",
-      "english": "Its More help and windows list opens Reference (the full manual), the setup information and checklist, the support report, the log viewer, Orbs and the Wishlist Editor. Point at Options for the current status.",
+      "english": "Its More help and windows list opens Reference (the full manual), the setup information and checklist, the support report, Orbs and the Wishlist Editor. Point at Options for the current status.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 3 of 3 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8678,7 +8681,7 @@
     {
       "key": "help.body.topic_about_2",
       "kind": "block",
-      "english": "The Log viewer shows what Nexus recorded. Opening it changes nothing.",
+      "english": "For a problem, start with /nexus report. View diagnostic logs there shows what Nexus recorded; opening it changes nothing.",
       "placeholders": [],
       "group": "help",
       "meaning": "About, second paragraph: what the Log viewer button under the heading opens, and that opening it has no effect. Log viewer as the pack's own settings.button.log_viewer.",
@@ -8821,7 +8824,7 @@
     {
       "key": "help.body.troubleshooting_commands_1",
       "kind": "block",
-      "english": "Commands:\n/nexus help or /nexus tutorial - Guided setup at your current step, also during loading\n/nexus guide - Guided setup, one step at a time; opening it changes nothing\n/nexus reference - these reference pages, also during loading\n/nexus report - support report\n/nexus editor - edit Wishlists\n/nexus orbs - open Orb mode without spending\n/nexus panel - show/hide the main panel\n/nexus status - concise status",
+      "english": "Commands:\n/nexus help or /nexus tutorial - Guided setup at your current step, also during loading\n/nexus guide - Guided setup, one step at a time; opening it changes nothing\n/nexus reference - these reference pages, also during loading\n/nexus report - start here for support; also opens the diagnostic logs\n/nexus editor - edit Wishlists\n/nexus orbs - open Orb mode without spending\n/nexus panel - show/hide the main panel\n/nexus status - concise status",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 1 of 2 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8851,7 +8854,7 @@
     {
       "key": "help.body.troubleshooting_diagnostics",
       "kind": "block",
-      "english": "More diagnostics: /nexus log opens the log viewer. Prepare full diagnostic report builds a paged report. Select this page and copy pages in order; it does not put every page on the clipboard.",
+      "english": "More diagnostics: View diagnostic logs on the /nexus report page opens the advanced log viewer (also /nexus log) after start-up. Prepare paged log export there builds pages: use Select this page and copy pages in order; it does not put every page on the clipboard. Send logs privately, never in public.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8884,7 +8887,7 @@
     {
       "key": "help.body.troubleshooting_report_file",
       "kind": "block",
-      "english": "Report file (private): click Prepare private report and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:\nWTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua\nTo find it: click Copy folder path, press Win+R, Ctrl+V and Enter, and search for NexusSupport.lua.\nIt is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.",
+      "english": "Report file (private): click Prepare private report file and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:\nWTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua\nTo find it: click Copy folder path, press Win+R, Ctrl+V and Enter, and search for NexusSupport.lua.\nIt is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8939,7 +8942,7 @@
     {
       "key": "help.body.troubleshooting_roll_record_2",
       "kind": "block",
-      "english": "At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order.",
+      "english": "At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report file (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 2 of 3 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -9077,17 +9080,6 @@
       "meaning": "Opens or resumes the guided setup coach (\"Setup / Welcome\" is also the Options menu item; use the same words).",
       "consumer": "Reference window (the read-only Nexus manual), guide entry above the topic list",
       "familySurface": "guide: Reference window (the read-only Nexus manual), window buttons (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "help.button.topic_about",
-      "kind": "text",
-      "english": "Open Log viewer",
-      "placeholders": [],
-      "group": "help",
-      "meaning": "Button that opens the window for this topic. Keep window names as they are translated in their own windows.",
-      "consumer": "Reference window (the read-only Nexus manual), topic card button",
-      "familySurface": "guide: Reference window (the read-only Nexus manual), topic card (button); family coverage PENDING review",
       "cohort": "fullui:guide"
     },
     {
@@ -9864,17 +9856,6 @@
       "placeholders": [],
       "group": "settings",
       "meaning": "Row that opens the guided setup coach (step-by-step setup). The row text is compared within one session only; any wording is safe.",
-      "consumer": "Nexus Settings window, Help & Support page button",
-      "familySurface": "guide: Nexus Settings window, Help & Support page (button); family coverage PENDING review",
-      "cohort": "fullui:guide"
-    },
-    {
-      "key": "settings.button.log_viewer",
-      "kind": "text",
-      "english": "Log viewer",
-      "placeholders": [],
-      "group": "settings",
-      "meaning": "Row that opens the Log viewer (read-only). The row text is compared within one session only; any wording is safe.",
       "consumer": "Nexus Settings window, Help & Support page button",
       "familySurface": "guide: Nexus Settings window, Help & Support page (button); family coverage PENDING review",
       "cohort": "fullui:guide"
@@ -13200,7 +13181,7 @@
     {
       "key": "log.button.prepare_full_report",
       "kind": "text",
-      "english": "Prepare full diagnostic report",
+      "english": "Prepare paged log export",
       "placeholders": [],
       "group": "log",
       "meaning": "Imperative button label: build the complete diagnostic report (larger than the support summary). Help quotes it by name.",
@@ -13233,7 +13214,7 @@
     {
       "key": "support.button.prepare_report_file",
       "kind": "text",
-      "english": "Prepare private report",
+      "english": "Prepare private report file",
       "placeholders": [],
       "group": "support",
       "meaning": "Imperative button label: prepare the report as a file in the Nexus Support companion's storage. Help quotes it by name.",
@@ -27685,17 +27666,6 @@
       "cohort": "fullui:panel"
     },
     {
-      "key": "panel.menu.log_viewer",
-      "kind": "text",
-      "english": "Log viewer...",
-      "placeholders": [],
-      "group": "panel",
-      "meaning": "Row: opens the log viewer window.",
-      "consumer": "Options menu (header Options button dropdown) > More help and windows menu",
-      "familySurface": "panel: Options menu (header Options button dropdown) > More help and windows (menu); family coverage PENDING review",
-      "cohort": "fullui:panel"
-    },
-    {
       "key": "panel.menu.more_windows",
       "kind": "text",
       "english": "More help and windows",
@@ -29869,7 +29839,7 @@
     {
       "key": "panel.tooltip.more_windows_body",
       "kind": "text",
-      "english": "The full manual, the read-only setup overview and checklist, the support report, the log viewer, and the Orb and Wishlist windows. Opening a window changes nothing.",
+      "english": "The full manual, the read-only setup overview and checklist, the support report, and the Orb and Wishlist windows. Opening a window changes nothing.",
       "placeholders": [],
       "group": "panel",
       "meaning": "Lists what the submenu holds.",
@@ -33698,7 +33668,7 @@
     {
       "key": "log.tooltip.prepare_report_title",
       "kind": "text",
-      "english": "Prepare the retained diagnostic report",
+      "english": "Paged log export (share privately)",
       "placeholders": [],
       "group": "log",
       "meaning": "Hover title of the report button.",
@@ -33852,7 +33822,7 @@
     {
       "key": "support.label.advanced_private",
       "kind": "text",
-      "english": "Advanced: full retained report (private)",
+      "english": "Include extra detail in private file",
       "placeholders": [],
       "group": "support",
       "meaning": "Label of the checkbox that makes Prepare report file include the full retained report. 'private' warns that it carries the character's identity and more detail.",
@@ -34232,7 +34202,7 @@
     {
       "key": "support.status.storage_not_loaded",
       "kind": "text",
-      "english": "Support storage: not loaded. Prepare private report loads it on demand.",
+      "english": "Support storage: not loaded. Prepare private report file loads it on demand.",
       "placeholders": [],
       "group": "support",
       "meaning": "Storage line before the separate NexusSupport storage component is loaded. 'Prepare report file' is the button name (support.button.prepare_file); keep them consistent. Reading the page does not load it.",
@@ -55166,6 +55136,14 @@
         }
       ],
       "resultLimitBytes": 800
+    },
+    {
+      "key": "support.button.view_diagnostic_logs",
+      "kind": "text",
+      "english": "View diagnostic logs",
+      "cohort": "fullui:support_copy",
+      "meaning": "Secondary button at the bottom of the Support report window: open the existing diagnostic log viewer (/nexus log) in its place. Before start-up finishes there is no viewer: the button says so and the report stays open. Help quotes it by name.",
+      "placeholders": []
     }
   ],
   "currentAdoption": {
@@ -55536,7 +55514,6 @@
         "panel.menu.language_saved_after_reload",
         "panel.menu.language_title",
         "panel.menu.leaderboard",
-        "panel.menu.log_viewer",
         "panel.menu.more_windows",
         "panel.menu.my_builds_game_page",
         "panel.menu.notices_announce",
@@ -57462,7 +57439,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4309,
+    "totalKeys": 4307,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

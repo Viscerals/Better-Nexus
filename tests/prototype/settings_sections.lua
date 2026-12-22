@@ -255,7 +255,7 @@ check(Offered('display',{P.HudModeMenuItem(),P.PanelSizeMenuItem()})>=9,'the HUD
 check(Offered('notices',{P.UpdateNoticesMenuItem()})==5,'every update notice choice is kept')
 local support={}
 for i,row in ipairs(S.Rows('support')) do support[i]=row.text end
-check(table.concat(support,'|')=='Guided setup|Welcome information|Support report|Log viewer' and Marked('support',nil)==0,
+check(table.concat(support,'|')=='Guided setup|Welcome information|Support report' and Marked('support',nil)==0,
  'the four support routes are kept: '..table.concat(support,'|'))
 check(S.Rows('sync')[2].text==L.Text('settings.button.open_library_sync') and S.Rows('sync')[2].action~=nil,
  'the Build Library / Sync route is kept')
@@ -266,8 +266,8 @@ check(Has(titles,'Sync') and Has(titles,'Notices') and not Has(titles,'Share & S
 S.Select('help')
 local at={}
 for _,line in ipairs(Shown(Content())) do at[line._nexusFullLabel:GetText()]=-select(5,line:GetPoint(1)) end
-check(at['Support'] and at['Welcome information']<at['Support'] and at['Support']<at['Support report'] and at['Support report']<at['Log viewer'],
- 'the Help page titles the Support report and the Log viewer Support, below the two setup routes')
+check(at['Support'] and at['Welcome information']<at['Support'] and at['Support']<at['Support report'] and at['Log viewer']==nil,
+ 'the Help page titles the Support report, its one support entry, Support, below the two setup routes')
 check(F.Serialize(NexusDB)==baseline and #H.actions==actions and #H.sent==sends,
  'opening every page and reading every row writes, performs and sends nothing')
 

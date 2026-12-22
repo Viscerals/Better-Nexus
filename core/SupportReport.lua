@@ -1144,7 +1144,7 @@ function M.Summary(selection)
         return "[" .. lines .. " context line(s) omitted to keep this summary under "
             .. SUMMARY_MAX_BYTES .. " bytes" .. (rows > 0
                 and ("; " .. rows .. " of them the oldest other incidents") or "")
-            .. "; use Prepare private report for the full retained report]"
+            .. "; use Prepare private report file for the full retained report]"
     end
     -- Room is kept for the longest note this context can need.
     local room = SUMMARY_MAX_BYTES - #omission(#context, #context) - 1
@@ -1191,7 +1191,7 @@ function M.Summary(selection)
     while true do
         local text = table.concat(out, "\n")
         local note = "\n[summary shortened to stay under " .. SUMMARY_MAX_BYTES
-            .. " bytes; use Prepare private report for everything retained]"
+            .. " bytes; use Prepare private report file for everything retained]"
         if #text + (cut and #note or 0) <= SUMMARY_MAX_BYTES or #out <= 3 then
             if cut then text = text .. note end
             return text, {bytes = #text, incidents = #incidents,
@@ -1850,7 +1850,7 @@ function M.DiscordSummary(selection)
         for _, line in ipairs(startupLines) do put(line, 3) end
     end
     local function note(count)
-        return "[" .. count .. " line(s) left out or shortened; Prepare private report keeps the full record]"
+        return "[" .. count .. " line(s) left out or shortened; Prepare private report file keeps the full record]"
     end
     local used, omitted, kept = #note(#lines), 0, {}
     for when, bound in ipairs({DISCORD_MAX_BYTES, DISCORD_MAX_BYTES, DISCORD_TARGET_BYTES}) do

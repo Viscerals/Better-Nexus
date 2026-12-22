@@ -767,6 +767,8 @@ NAMES += ['per_echo_or_better']
 NAMES += ['support_report_auto_wait']
 # The Discord copy (one message, at most 1800 bytes of valid UTF-8), the private report and its fallback, and the copyable folder path.
 NAMES += ['support_discord_summary']
+# /nexus report as the one advertised support entry, its View diagnostic logs button (also without a viewer), and every older command.
+NAMES += ['support_entry_point']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

@@ -178,10 +178,10 @@ class RegistryParserTests(unittest.TestCase):
         # 2026-11-27) follow those two, and the 43 of the auto-pick choice
         # (RARITY_CHOICE_NEW_ROWS, 2026-11-28) follow those.
         tail = ["orb.status.run_until_goal", "readout.menu.auto_manage_tomes"]
-        self.assertEqual(list(declarations)[-238:-218], keys, "the 20 are the last declarations before these two keys, in order")
-        self.assertEqual(list(english)[-238:-218], keys, "the 20 are the last English entries before these two keys, in order")
-        self.assertEqual([row.get("key") for row in rows[-238:-218]], keys, "the 20 are the last context rows before these two keys, in order")
-        self.assertEqual((list(declarations)[-218:-216], list(english)[-218:-216], [row.get("key") for row in rows[-218:-216]]),
+        self.assertEqual(list(declarations)[-239:-219], keys, "the 20 are the last declarations before these two keys, in order")
+        self.assertEqual(list(english)[-239:-219], keys, "the 20 are the last English entries before these two keys, in order")
+        self.assertEqual([row.get("key") for row in rows[-239:-219]], keys, "the 20 are the last context rows before these two keys, in order")
+        self.assertEqual((list(declarations)[-219:-217], list(english)[-219:-217], [row.get("key") for row in rows[-219:-217]]),
                          (tail, tail, tail), "the Orb and Tome meanings follow in declarations, English and context")
         for key, kind, text, slots, limit in SLICE_BC_NEW_ROWS:
             with self.subTest(key=key):
@@ -241,8 +241,8 @@ class RegistryParserTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in RARITY_TOOLTIP_NEW_ROWS]
-        self.assertEqual((list(declarations)[-216:-201], list(english)[-216:-201],
-                          [row.get("key") for row in rows[-216:-201]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-217:-202], list(english)[-217:-202],
+                          [row.get("key") for row in rows[-217:-202]]), (keys, keys, keys),
                          "the 15 are the last before the 43 in declarations, English and context, in order")
         for key, kind, text, slots, limit in RARITY_TOOLTIP_NEW_ROWS:
             with self.subTest(key=key):
@@ -298,8 +298,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in RARITY_CHOICE_NEW_ROWS]
         self.assertEqual(len(set(keys)), 43)
-        self.assertEqual((list(declarations)[-201:-158], list(english)[-201:-158],
-                          [row.get("key") for row in rows[-201:-158]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-202:-159], list(english)[-202:-159],
+                          [row.get("key") for row in rows[-202:-159]]), (keys, keys, keys),
                          "the 43 are the last before the 106 in declarations, English and context, in order")
         for key, kind, text, slots, limit in RARITY_CHOICE_NEW_ROWS:
             with self.subTest(key=key):
@@ -362,8 +362,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in REACHABLE_ENGLISH_NEW_ROWS]
         self.assertEqual(len(set(keys)), 106)
-        self.assertEqual((list(declarations)[-158:-52], list(english)[-158:-52],
-                          [row.get("key") for row in rows[-158:-52]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-159:-53], list(english)[-159:-53],
+                          [row.get("key") for row in rows[-159:-53]]), (keys, keys, keys),
                          "the 106 precede the last 18 in declarations, English and context, in order")
         for key, kind, text, slots, limit in REACHABLE_ENGLISH_NEW_ROWS:
             with self.subTest(key=key):
@@ -421,8 +421,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in SETTINGS_SECTIONS_NEW_ROWS]
         self.assertEqual(len(set(keys)), 3)
-        self.assertEqual((list(declarations)[-52:-49], list(english)[-52:-49],
-                          [row.get("key") for row in rows[-52:-49]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-53:-50], list(english)[-53:-50],
+                          [row.get("key") for row in rows[-53:-50]]), (keys, keys, keys),
                          "the 3 precede Orbs in declarations, English and context, in order")
         for key, kind, text, slots, limit in SETTINGS_SECTIONS_NEW_ROWS:
             with self.subTest(key=key):
@@ -461,8 +461,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in ORB_START_NEEDS_NEW_ROWS]
         self.assertEqual(len(set(keys)), 8)
-        self.assertEqual((list(declarations)[-49:-41], list(english)[-49:-41],
-                          [row.get("key") for row in rows[-49:-41]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-50:-42], list(english)[-50:-42],
+                          [row.get("key") for row in rows[-50:-42]]), (keys, keys, keys),
                          "the 8 precede the 7 of COMMUNITY_ON_REQUEST_NEW_ROWS in declarations, English and context, in order")
         for key, kind, text, slots, limit in ORB_START_NEEDS_NEW_ROWS:
             with self.subTest(key=key):
@@ -506,8 +506,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in COMMUNITY_ON_REQUEST_NEW_ROWS]
         self.assertEqual(len(set(keys)), 7)
-        self.assertEqual((list(declarations)[-41:-34], list(english)[-41:-34],
-                          [row.get("key") for row in rows[-41:-34]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-42:-35], list(english)[-42:-35],
+                          [row.get("key") for row in rows[-42:-35]]), (keys, keys, keys),
                          "the 7 precede the 4 of RECENT_LIBRARY_NEW_ROWS in declarations, English and context, in order")
         for key, kind, text, slots, limit in COMMUNITY_ON_REQUEST_NEW_ROWS:
             with self.subTest(key=key):
@@ -564,8 +564,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in RECENT_LIBRARY_NEW_ROWS]
         self.assertEqual(len(set(keys)), 4)
-        self.assertEqual((list(declarations)[-34:-30], list(english)[-34:-30],
-                          [row.get("key") for row in rows[-34:-30]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-35:-31], list(english)[-35:-31],
+                          [row.get("key") for row in rows[-35:-31]]), (keys, keys, keys),
                          "the 4 precede the 16 of REFERENCE_SHORT_NEW_ROWS in declarations, English and context, in order")
         for key, kind, text, slots, limit in RECENT_LIBRARY_NEW_ROWS:
             with self.subTest(key=key):
@@ -623,8 +623,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in REFERENCE_SHORT_NEW_ROWS]
         self.assertEqual(len(set(keys)), 16)
-        self.assertEqual((list(declarations)[-30:-14], list(english)[-30:-14],
-                          [row.get("key") for row in rows[-30:-14]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-31:-15], list(english)[-31:-15],
+                          [row.get("key") for row in rows[-31:-15]]), (keys, keys, keys),
                          "the 16 are the last before the 1 of SHARE_MINIMUM_NEW_ROWS, in order")
         for key, kind, text, slots, limit in REFERENCE_SHORT_NEW_ROWS:
             with self.subTest(key=key):
@@ -679,14 +679,14 @@ class RegistryParserTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         rows = [row for row in context["keys"] if type(row) is dict]
         (key, kind, text, slots, limit), = SHARE_MINIMUM_NEW_ROWS
-        self.assertEqual((list(declarations)[-14], list(english)[-14], rows[-14].get("key")), (key, key, key))
+        self.assertEqual((list(declarations)[-15], list(english)[-15], rows[-15].get("key")), (key, key, key))
         self.assertEqual((kind, slots, limit), ("text", (), None))
         self.assertEqual(declarations.get(key), {"kind": "text"})
         self.assertEqual(english.get(key), text)
         self.assertLessEqual(len(text.encode("utf-8")), 256)
         for forbidden in ("|", chr(10), "{"):
             self.assertNotIn(forbidden, text)
-        row = rows[-14]
+        row = rows[-15]
         self.assertEqual((row.get("kind"), row.get("english"), row.get("cohort"), row.get("placeholders")),
                          ("text", text, "fullui:share_minimum", []))
         self.assertIs(type(row.get("meaning")), str)
@@ -702,8 +702,8 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in OR_BETTER_NEW_ROWS]
         self.assertEqual(len(set(keys)), 7)
-        self.assertEqual((list(declarations)[-13:-6], list(english)[-13:-6],
-                          [row.get("key") for row in rows[-13:-6]]), (keys, keys, keys),
+        self.assertEqual((list(declarations)[-14:-7], list(english)[-14:-7],
+                          [row.get("key") for row in rows[-14:-7]]), (keys, keys, keys),
                          "the 7 per-Echo or-better keys are the last before the 3 of OR_BETTER_SAVE_NEW_ROWS, in order")
         for key, kind, text, slots, limit in OR_BETTER_NEW_ROWS:
             with self.subTest(key=key):
@@ -725,7 +725,7 @@ class RegistryParserTests(unittest.TestCase):
 
     def test_or_better_save_meanings_are_the_last_declared_english_and_context_rows(self):
         # 2026-12-20. The 3 save lines are the last declarations, English entries
-        # and context rows before the 3 of SUPPORT_COPY_NEW_ROWS, in OR_BETTER_SAVE_NEW_ROWS order: each a
+        # and context rows before the 4 of SUPPORT_COPY_NEW_ROWS, in OR_BETTER_SAVE_NEW_ROWS order: each a
         # one-line template (lines = true) with the planned-copies count, at
         # most 1024 bytes of English, with no '|' or line break.
         self.assertEqual(len(OR_BETTER_SAVE_NEW_ROWS), 3)
@@ -735,9 +735,9 @@ class RegistryParserTests(unittest.TestCase):
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in OR_BETTER_SAVE_NEW_ROWS]
         self.assertEqual(len(set(keys)), 3)
-        self.assertEqual((list(declarations)[-6:-3], list(english)[-6:-3],
-                          [row.get("key") for row in rows[-6:-3]]), (keys, keys, keys),
-                         "the 3 Or better save lines are the last before the 3 of SUPPORT_COPY_NEW_ROWS, in order")
+        self.assertEqual((list(declarations)[-7:-4], list(english)[-7:-4],
+                          [row.get("key") for row in rows[-7:-4]]), (keys, keys, keys),
+                         "the 3 Or better save lines are the last before the 4 of SUPPORT_COPY_NEW_ROWS, in order")
         for key, kind, text, slots, limit in OR_BETTER_SAVE_NEW_ROWS:
             with self.subTest(key=key):
                 self.assertEqual((kind, slots, limit), ("template", (("count", "count"),), 2048))
@@ -766,10 +766,10 @@ class RegistryParserTests(unittest.TestCase):
         context = json.loads((ROOT / INPUTS[2]).read_text(encoding="utf-8"))
         rows = [row for row in context["keys"] if type(row) is dict]
         keys = [key for key, _, _, _, _ in SUPPORT_COPY_NEW_ROWS]
-        self.assertEqual((list(declarations)[-3:], list(english)[-3:],
-                          [row.get("key") for row in rows[-3:]]), (keys, keys, keys),
-                         "the 3 support copy keys are the last in order")
-        for row, (key, kind, text, slots, limit) in zip(rows[-3:], SUPPORT_COPY_NEW_ROWS):
+        self.assertEqual((list(declarations)[-4:], list(english)[-4:],
+                          [row.get("key") for row in rows[-4:]]), (keys, keys, keys),
+                         "the 4 support copy keys are the last in order")
+        for row, (key, kind, text, slots, limit) in zip(rows[-4:], SUPPORT_COPY_NEW_ROWS):
             with self.subTest(key=key):
                 expected = {"kind": kind}
                 if limit is not None:
@@ -1418,16 +1418,20 @@ class DiagnosticTests(unittest.TestCase):
         # window row and FAQ action join them.
         # 2026-12-15: three more Reference meanings join them: the scroll
         # hint and the two lines of the Questions summary.
+        # 2026-12-22: the two Log viewer rows and the About topic's own action join
+        # them: /nexus report is the one support entry.
         retired = ["guide.body.welcome_paths_existing_desc", "guide.body.wishlist_more",
                    "guide.title.welcome_paths_existing_title", "help.body.topic_faq_1",
                    "help.body.topic_faq_2", "help.button.assign_wishlist", "help.button.next",
                    "help.button.previous", "help.button.setup_checklist", "help.button.start_page",
-                   "help.button.topic_faq", "help.button.wishlist_editor", "help.heading.open_window",
-                   "help.label.reference_note", "readout.menu.tomes",
+                   "help.button.topic_about", "help.button.topic_faq", "help.button.wishlist_editor",
+                   "help.heading.open_window", "help.label.reference_note", "panel.menu.log_viewer",
+                   "readout.menu.tomes",
                    "release_note.body.close_keeps_run", "release_note.body.start_once_approves",
                    "release_note.body.target_change_pauses", "release_note.body.targets_protected",
                    "release_note.body.unproven_completion_paused",
-                   "release_note.heading.optional_orb_refinement", "settings.button.next",
+                   "release_note.heading.optional_orb_refinement", "settings.button.log_viewer",
+                   "settings.button.next",
                    "settings.button.previous", "settings.label.long_setting",
                    "settings.note.hover_explanation"]
         self.assertEqual(context["retiredKeys"]["keys"], retired)

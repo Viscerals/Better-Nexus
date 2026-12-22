@@ -427,7 +427,7 @@ local function NewAIExportCoroutine()
 end
 
 local function LogText_AIExport()
-    return "Press Prepare full diagnostic report. Large reports may take a moment. Select this page and copy each page in order; one page is not the complete report."
+    return "Press Prepare paged log export. Large exports may take a moment. Select this page and copy each page in order; one page is not the complete export. Send them privately, never in public."
 end
 
 local function LogText_Mismatch()

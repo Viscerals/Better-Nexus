@@ -20,7 +20,7 @@ it assigns, saves, shares and spends nothing. The **Options** button on the
 panel header opens a menu grouped into help and setup, settings, notices, the
 session pause and panel actions. Its **More help and windows** list opens
 **Reference (full manual)**, the setup information and checklist, the support
-report, the log viewer, Orbs and the Wishlist Editor.
+report, Orbs and the Wishlist Editor.
 
 ## Install and roll back
 
@@ -371,9 +371,9 @@ builds to recreate it. Do not clear logs or reset saved data.
 2. Click **Copy Discord summary**. The text is selected: press Ctrl+C and paste
    it. If it is not selected, click in the text and press Ctrl+A first.
 3. Add your exact build (`/nexus update` shows it), what happened versus what you
-   expected, and Auto ON or OFF. Provide any additional logs requested.
+   expected, and Auto ON or OFF. Send any additional logs requested privately.
 
-Report file (private): click **Prepare private report** and wait until it says the
+Report file (private): click **Prepare private report file** and wait until it says the
 report is prepared. WoW writes the file only when you reload, log out or exit.
 `/reload` only when no action is active or pending. Then send this file
 privately; never post it publicly:
@@ -406,7 +406,8 @@ full SavedVariables or account details publicly.
   under **More help and windows**, and
   **Reference** in the setup window and the setup checklist): the in-game
   Help reference pages, also during loading.
-- `/nexus report`: support report.
+- `/nexus report`: start here for support. Its **View diagnostic logs** button
+  opens the advanced log viewer after start-up.
 - `/nexus editor`: Wishlist Editor.
 - `/nexus orbs`: Orb window; does not spend.
 - `/nexus panel`: show or hide the panel. Hiding does not turn Nexus off. To
@@ -416,9 +417,9 @@ full SavedVariables or account details publicly.
 - `/nexus status`, `/nexus update`, `/nexus sync`, `/nexus log errors`,
   `/nexus perf` (timing, not DPS), `/nexus prototype` (build details).
 
-**Prepare full diagnostic report** (in the log viewer, `/nexus log`) builds a
-paged report:
-**Select this page**, then copy pages in order. Advanced commands (flags,
+**Prepare paged log export** (in the advanced log viewer: **View diagnostic
+logs** on the `/nexus report` page, or `/nexus log`) builds pages: **Select this
+page**, then copy pages in order. Send them privately, never in public. Advanced commands (flags,
 undemote, anchor, restore, err) are troubleshooting tools, not generic fixes.
 
 Update notices come from release information shipped in this package (the
