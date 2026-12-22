@@ -224,4 +224,46 @@ scenario('the private report: one file, the previous one kept, a private copy wh
  check(UI.PrepareFile(false)==nil and not box:HasFocus(),'a hidden page takes no keyboard focus')
  check(reloads==0,'and nothing reloads the client')
 end)
+
+scenario('Inspect prepared report after a reload loads the component for that click and reads the kept report',function(check)
+ NexusSupportDB,NexusSupportStorage=nil,nil
+ local H,page,loads
+ local function Lazy(name)
+  loads=loads+1
+  if name~='NexusSupport' then return false end
+  dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
+ end
+ -- A new session: only the saved table is left; the component is not loaded.
+ local function Session(load)
+  NexusSupportStorage=nil;H=R.Boot();loads=0;LoadAddOn=load or Lazy
+  SlashCmdList.NEXUS('report');page=NexusSupportReport
+ end
+ local function Saved() return Nexus.Codec.JSONEncode(NexusSupportDB or {}) end
+ local function Inspect() button(H,'Inspect prepared report',page):Click();return page.prepared:GetText() end
+ local ABSENT='No prepared report is stored for this account.'
+ Session()
+ local text=Inspect()
+ check(text==ABSENT and loads==1 and NexusSupportDB.report==nil,'nothing stored: says so after looking: '..text)
+ local meta=assert(Nexus.SupportReportUI.PrepareFile(false),'fixture: a report is stored')
+ local kept=Saved()
+ Session()
+ check(loads==0 and NexusSupportStorage==nil and has(page.storage:GetText(),'not loaded'),'opening the page after the reload loads nothing')
+ text=Inspect()
+ check(loads==1 and has(text,'Stored report '..meta.id..': ') and has(text,'checksum '..meta.checksum) and has(text,'matches its own checksum'),
+  'the click reads the kept report: '..text)
+ check(has(page.storage:GetText(),'report '..meta.id),'and the storage line agrees: '..page.storage:GetText())
+ check(Inspect()==text and loads==1 and Saved()==kept,'a second click loads nothing more; the saved report is unchanged')
+ Session(function() loads=loads+1;return nil,'DISABLED' end)
+ text=Inspect()
+ check(text=='Support storage: left untouched (the NexusSupport component is not installed or is disabled).' and Saved()==kept,'a disabled component is not an absent report: '..text)
+ Session();LoadAddOn=nil;text=Inspect()
+ check(has(text,'this client cannot load the support component on demand') and not has(text,ABSENT),'nor is a client that cannot load it: '..text)
+ Session(function() return true end);text=Inspect()
+ check(has(text,'did not register its storage') and not has(text,ABSENT),'nor a component without its storage: '..text)
+ Session();NexusSupportDB.format=2;kept=Saved();text=Inspect()
+ check(has(text,'left untouched (the saved data was written by a newer version (2))') and Saved()==kept,'data of a newer version is named and kept: '..text)
+ Session(function() NexusSupportStorage={Status=function() error('x') end};return true end);text=Inspect()
+ check(has(text,'the support component did not answer') and not has(text,ABSENT),'a component that does not answer is named: '..text)
+ NexusSupportDB,NexusSupportStorage=nil,nil
+end)
 finish()

@@ -1,8 +1,9 @@
 -- Nexus: ui/SupportReport.lua
 -- One support page: read an incident, copy the Discord summary, or prepare the
--- private report file. Reading is passive. Only the explicitly labelled preparation
--- touches the isolated NexusSupport storage, and even that writes nothing into
--- NexusDB, no receipt, no assignment and no gameplay state.
+-- private report file. Reading is passive; Inspect may load the isolated
+-- NexusSupport storage to read it. Only the explicitly labelled preparation
+-- stores a report there, and even that writes nothing into NexusDB, no receipt,
+-- no assignment and no gameplay state.
 --
 -- The window never reloads, logs out or closes the client, and it never claims
 -- a file exists on disk: WoW writes SavedVariables at its own save boundary.
@@ -253,12 +254,25 @@ local function ensure()
     frame.advanced:SetSize(22, 22); frame.advanced:SetPoint("TOPLEFT", 246, -346)
     text(frame, 272, -350, 420, 20, T("support.label.advanced_private"))
     button(frame, 20, -348, 220, T("support.button.inspect_prepared"), function()
-        -- Through the builder, like every other component read on this page.
+        -- After a reload the component is not loaded yet, so this click loads
+        -- it, as Prepare does. The read itself goes through the builder, like
+        -- every other component read on this page.
         local builder = report()
-        local latest = builder and type(builder.StoredReport) == "function"
-            and builder.StoredReport() or nil
+        if not builder then frame.prepared:SetText(storageLine()); return end
+        local loaded, why = ensureStorage()
+        frame.storage:SetText(storageLine())
+        local latest = type(builder.StoredReport) == "function" and builder.StoredReport() or nil
         if not latest then
-            frame.prepared:SetText(T("support.status.no_prepared_report"))
+            -- Only a ready component can say that no report is stored.
+            local said = storageLine()
+            if not loaded then
+                local reason = builder.Escape(ReasonText(why))
+                said = TF("support.status.storage_left_untouched", {reason = reason},
+                    "Support storage: left untouched (" .. reason .. ").")
+            elseif builder.StorageStatus().ready then
+                said = T("support.status.no_prepared_report")
+            end
+            frame.prepared:SetText(said)
             return
         end
         -- One whole sentence for each checksum outcome (not compared, the
