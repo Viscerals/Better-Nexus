@@ -793,6 +793,12 @@ local function PrepareMetadata(source, summary, now, changed, firstSeen)
     return meta
 end
 
+local RequestEvidenceGc
+-- What the evidence cleanup that followed the last committed removal did:
+-- {removed, blocked}. Session-only and shown by Retention.Stats; the saved
+-- summary is not rewritten for it, so after a reload Stats shows the saved 0
+-- again.
+local evidenceGcOutcome = setmetatable({}, {__mode="k"})
 -- publicationGuard (optional, ranked runs): see Catalog.CommitMaintenance. A
 -- publication it refuses (PUBLICATION_SOURCE_CHANGED) writes nothing; the
 -- bounded retry in ScheduleRetention prepares the run again from the current
@@ -800,10 +806,16 @@ end
 local function FinishEnforcement(database, catalog, transaction, summary,
                                  changed, overrides, publicationGuard)
     local function Finish()
-        if changed and (summary.characterBestRemoved or 0)
+        local dpsRemoved = (summary.characterBestRemoved or 0)
             + (summary.personalRemoved or 0)
-            + (summary.buildBestRemoved or 0) > 0 then
+            + (summary.buildBestRemoved or 0)
+        if changed and dpsRemoved > 0 then
             BumpDpsAndViews(summary.reason)
+        end
+        if changed then evidenceGcOutcome[database] = nil end
+        if changed and catalog and (dpsRemoved > 0 or (summary.overlayRemoved or 0) > 0)
+            and RequestEvidenceGc then
+            RequestEvidenceGc()
         end
         local result = Copy(summary)
         result.pending = false
@@ -1202,6 +1214,120 @@ ScheduleRetention = function(scheduler, reason, delay, busyAttempts)
     end)
 end
 
+local EVIDENCE_GC_KEY = "data-retention.evidence-gc"
+local EVIDENCE_GC_DELAY = 3
+local EVIDENCE_GC_SLICE_DELAY = 0.05
+local EVIDENCE_GC_BUSY_DELAY, EVIDENCE_GC_BUSY_MAX_DELAY, EVIDENCE_GC_BUSY_LIMIT = 5, 60, 16
+local ScheduleEvidenceGc
+local function RecordEvidenceGc(removed, blocked)
+    local database = AuthorityDatabase(nil)
+    if type(database) == "table" then
+        evidenceGcOutcome[database] = {removed=tonumber(removed) or 0,
+            blocked=blocked == true}
+    end
+end
+-- A busy cleanup is tried again with the growing delay below. A chain that
+-- stops at the limit (1 + 16 busy runs, about 13 minutes) is not silent: it
+-- shows as blocked in Retention.Stats and records one "retention-deferred"
+-- support incident, like the retention chain above. Nothing was removed; the
+-- next committed removal requests the cleanup again.
+local function RetryEvidenceGc(scheduler, attempts, reason)
+    if attempts < EVIDENCE_GC_BUSY_LIMIT then
+        return ScheduleEvidenceGc(scheduler, math.min(EVIDENCE_GC_BUSY_MAX_DELAY,
+            EVIDENCE_GC_BUSY_DELAY * 2 ^ attempts), attempts + 1, false)
+    end
+    RecordEvidenceGc(0, true)
+    local support = Nexus and Nexus.SupportIncidents
+    if support and type(support.Record) == "function" then
+        pcall(support.Record, "retention-deferred", {
+            reason=reason, producer="data retention",
+            operation="evidence cleanup retry chain", committed=false,
+            scope="evidence cleanup not run after " .. (attempts + 1)
+                .. " attempts; saved data unchanged; the next retention"
+                .. " removal requests it again",
+        })
+    end
+end
+-- After a committed retention run removes builds or DPS rows, reclaim any
+-- unreferenced loadoutEvidence entries in a separate bounded, sliced
+-- DataCompaction.CollectGarbage() chain. Before opening a catalog transaction,
+-- avoid contending with pending retention/compaction or an open evidence
+-- candidate, and run a read-only dry-run so shared loadouts with zero orphans
+-- never copy loadoutEvidence or open an empty transaction.
+--
+-- Session pause (issue #171), checked on every turn, also between slices: a
+-- paused cleanup stays owed. It calls nothing in the collector or the
+-- catalog; DataCompaction releases a transaction it has not committed yet;
+-- and this task only reads the barrier again every EVIDENCE_GC_BUSY_DELAY
+-- seconds, which does not count as a busy attempt. After Resume a released
+-- cleanup starts again from its guards and dry run. A commit already
+-- submitted when the pause began stays with the catalog, which admits nothing
+-- while paused (as for every other catalog writer); its result is collected
+-- on the first turn after Resume.
+ScheduleEvidenceGc = function(scheduler, delay, busyAttempts, started)
+    return scheduler.After(EVIDENCE_GC_KEY, delay, function()
+        local compaction = Nexus and Nexus.DataCompaction
+        if not (compaction and type(compaction.CollectGarbage) == "function") then
+            return
+        end
+        local attempts = busyAttempts or 0
+        local pause = Nexus and Nexus.SessionPause
+        if pause and type(pause.IsPaused) == "function" and pause.IsPaused() then
+            if started and type(compaction.ReleaseGarbageCollection) == "function"
+                and compaction.ReleaseGarbageCollection() then
+                started = false
+            end
+            ScheduleEvidenceGc(scheduler, EVIDENCE_GC_BUSY_DELAY, attempts, started)
+            return
+        end
+        if not started then
+            local evidence = Nexus and Nexus.LoadoutEvidence
+            local pending = type(scheduler.Pending) == "function"
+            local busy = pending and scheduler.Pending("data-retention.enforce")
+                and "RETENTION_PENDING"
+                or pending and scheduler.Pending("data-compaction")
+                and "COMPACTION_PENDING"
+                or evidence and type(evidence.CandidateOpen) == "function"
+                and evidence.CandidateOpen() and "EVIDENCE_CANDIDATE_OPEN"
+            if busy then
+                RetryEvidenceGc(scheduler, attempts, busy)
+                return
+            end
+            local dryOk, dry = pcall(compaction.CollectGarbage, nil, true)
+            if not dryOk or type(dry) ~= "table" or dry.blocked == true
+                or (tonumber(dry.providerFailures) or 0) > 0
+                or (tonumber(dry.candidates) or 0) <= 0 then
+                return
+            end
+        end
+        local ok, result = pcall(compaction.CollectGarbage)
+        if not ok or type(result) ~= "table" then return end
+        if result.pending == true then
+            ScheduleEvidenceGc(scheduler, EVIDENCE_GC_SLICE_DELAY, attempts, true)
+        elseif result.blocked == true and (result.reason == "ROOT_MUTATION_PENDING"
+            or result.reason == "ROOT_ADMISSION_PENDING"
+            or result.reason == "compaction already active"
+            or result.reason == "SOURCE_DRIFT") then
+            RetryEvidenceGc(scheduler, attempts, result.reason)
+        else
+            RecordEvidenceGc(result.removed, result.blocked == true)
+        end
+    end)
+end
+
+RequestEvidenceGc = function(delay)
+    local scheduler = Nexus and Nexus.Scheduler
+    if not (scheduler and scheduler.IsInitialized and scheduler.IsInitialized()
+        and type(scheduler.After) == "function") then
+        return false, "scheduler unavailable"
+    end
+    if type(scheduler.Pending) == "function"
+        and scheduler.Pending(EVIDENCE_GC_KEY) then
+        return true
+    end
+    return ScheduleEvidenceGc(scheduler, tonumber(delay) or EVIDENCE_GC_DELAY, 0, false)
+end
+
 function Retention.Request(reason)
     local scheduler = Nexus and Nexus.Scheduler
     if not (scheduler and scheduler.IsInitialized and scheduler.IsInitialized()
@@ -1256,7 +1382,13 @@ end
 function Retention.Stats(database)
     database = AuthorityDatabase(database)
     local meta = DurablePayload(database, "dataRetention")
-    return type(meta) == "table" and Copy(meta.last) or nil
+    if type(meta) ~= "table" then return nil end
+    local last = Copy(meta.last)
+    local outcome = type(database) == "table" and evidenceGcOutcome[database]
+    if outcome then
+        last.evidenceRemoved, last.evidenceGcBlocked = outcome.removed, outcome.blocked
+    end
+    return last
 end
 
 -- Read-only: when the next default-mode run is due, the later of the saved

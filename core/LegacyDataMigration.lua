@@ -1187,6 +1187,13 @@ function Served.RecoveryInput(database)
     return live, raw
 end
 
+-- Read-only: whether a start-up of this build would still read the raw
+-- legacy dpsCapture (the recovery input above). LoadoutEvidence asks before
+-- it reclaims entries, so a row the recovery copies keeps its evidence.
+function Migration.ReadsLegacyDpsV1(database)
+    return type(database) == "table" and Served.RecoveryInput(database) ~= nil
+end
+
 function Served.NewRecovery(database, restarts)
     local live, raw = Served.RecoveryInput(database)
     if not live then return nil end
