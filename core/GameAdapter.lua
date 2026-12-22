@@ -257,7 +257,7 @@ local awaitingGrant = nil
 -- `outcomes` keeps the last few resolved ones. `ordinal` counts this
 -- session's own submissions: local provenance, never a server token. A
 -- watchdog expiry, a loading screen, a cleared latch or any board is not its
--- result (ConfirmAwaitingGrant). The RECHECK fields pace the read-only
+-- result (ConfirmAwaitingGrant). `choice` is the choice table it was sent for. The RECHECK fields pace the read-only
 -- granted refreshes the runtime asks for while Auto is ON and the world has
 -- settled (A.RecheckSelect): an early burst, then a slow cadence.
 local selectRecovery = { ordinal = 0, record = nil, outcomes = {},
@@ -265,9 +265,9 @@ local selectRecovery = { ordinal = 0, record = nil, outcomes = {},
     MAX_OUTCOMES = 4 }
 
 -- Ends the own Select's wait and keeps its facts in `outcomes`: "proven"
--- (ConfirmAwaitingGrant saw its exact grant) or "voided" (a run boundary
--- ended it with its result unknown). There is no "refused": no supported
--- signal proves a refusal.
+-- (ConfirmAwaitingGrant saw its exact grant), "voided" (a run boundary
+-- ended it with its result unknown) or "refused" (the client's own refused
+-- result: selectRecovery.NoteResult).
 local function FinishOwnSelect(outcome)
     local own = selectRecovery.record
     if not own then return end
@@ -277,6 +277,30 @@ local function FinishOwnSelect(outcome)
     local outcomes = selectRecovery.outcomes
     outcomes[#outcomes + 1] = own
     while #outcomes > selectRecovery.MAX_OUTCOMES do table.remove(outcomes, 1) end
+end
+-- The client's answer to the own Select, from its selection-result handler
+-- (perks_service.lua, source sha256 301446e2...). Its SelectPerk sends nothing
+-- while pendingSelectSpellId is set, and only that handler clears it, so the
+-- first result after the own send is the own Select's. Accepted: it clears the
+-- choice and calls EchoJournal.NotifyNewEcho (its only caller). Refused: it
+-- keeps the same choice table and calls PerkUI.ResetSelection, which it also
+-- calls for a failed Banish or Freeze. An own Select that overlapped one of
+-- those, or another Select, takes no result (`mixed`, `competing`). Called from
+-- those two post-hooks, before any later client code runs; memory only.
+-- Accepted is a fact for the report and settles nothing: the grant is still
+-- the only proof of ownership.
+selectRecovery.NoteResult = function(result, perks)
+    local own = selectRecovery.record
+    if not own or own.phase ~= "latch" or own.receipt ~= nil
+        or own.mixed or (own.competing or 0) > 0 or type(perks) ~= "table"
+        or rawget(perks, "pendingSelectSpellId") ~= nil then
+        return
+    end
+    if result == "refused" and (selectRecovery.choice == nil
+        or not rawequal(rawget(perks, "currentChoice"), selectRecovery.choice)) then
+        return
+    end
+    own.receipt = result
 end
 local ownedProjectionRevision = 0
 local lockedProjectionRevision = 0
@@ -5349,6 +5373,11 @@ end
 local function ConfirmAwaitingGrant()
     local own = selectRecovery.record
     if not own then return end
+    if own.receipt == "refused" and own.phase == "grant" then
+        FinishOwnSelect("refused")
+        boardDirty = true
+        return
+    end
     local count, now = GrantedCountOf(own.spellId), GetTime()
     own.count, own.sampledAt = count, now
     if now - own.sentAt >= selectRecovery.RECHECK_AFTER then own.overdue = true end
@@ -5497,7 +5526,7 @@ function A.SelectUnresolved()
 end
 
 -- Memory only: what became of the own Select with this local ordinal --
--- "unresolved", "proven" or "voided" -- or nil when unknown here.
+-- "unresolved", "proven", "refused" or "voided" -- or nil when unknown here.
 function A.SelectOutcome(ordinal)
     local own = selectRecovery.record
     if own and own.ordinal == ordinal then return "unresolved" end
@@ -6227,8 +6256,13 @@ function A.Take(spellId, expect)
         selectRecovery.record = { ordinal = selectRecovery.ordinal,
             spellId = spellId, quality = tonumber(found.quality),
             baseline = baseline, count = baseline, run = ownedGeneration,
+            level = tonumber(A.Level()) or 0,
             sentAt = GetTime(), phase = "latch", wait = "latch",
             competing = 0, entries = 0, rechecks = 0, early = 0 }
+        local sent = PerksTbl()
+        selectRecovery.choice = sent and rawget(sent, "currentChoice")
+        selectRecovery.record.mixed = sent and (sent.pendingBanishIndex ~= nil
+            or sent.pendingFreezeIndex ~= nil) or nil
         if expect ~= nil then
             -- R6 (R5-SPEC-01): one granted read right after the send. A count
             -- that already differs from the captured baseline cannot be
@@ -6857,7 +6891,11 @@ end
 function A.Level() return UnitLevel("player") or 0 end
 
 -- A new Echo run is authoritative only after this session has observed the
--- previous run at level 80 and then observes a live lower level. The sticky
+-- previous run at level 80 and then observes a live lower level -- or, while
+-- an own Select is unresolved, a live level below the one it was sent at. An
+-- accepted death resets the character to level 1 at any level, and the client
+-- itself starts a new run at any level drop (perks_service.lua,
+-- GetPerkPicksMade). Death, a loading screen or time is not a drop. The sticky
 -- generation survives event coalescing until AutomationRuntime consumes it;
 -- PLAYER_LEVEL_UP arguments are deliberately not trusted as live state.
 local function ObserveRunBoundary()
@@ -6869,7 +6907,12 @@ local function ObserveRunBoundary()
         levelBurstStatus.runBoundaryArmed = true
         return false
     end
-    if not levelBurstStatus.runBoundaryArmed then return false end
+    local own = selectRecovery.record
+    if not levelBurstStatus.runBoundaryArmed then
+        -- Once: the record stays until the runtime consumes the generation.
+        if not own or own.runEnded or level >= own.level then return false end
+        own.runEnded = true
+    end
     levelBurstStatus.runBoundaryArmed = false
     levelBurstStatus.runBoundaryGeneration =
         levelBurstStatus.runBoundaryGeneration + 1
@@ -7737,6 +7780,20 @@ local function InstallHooks()
         end)
         uiHooksInstalled.UpdateSinglePerk = true
     end
+    if pe.PerkUI and type(pe.PerkUI.ResetSelection) == "function"
+        and not uiHooksInstalled.ResetSelection then
+        hooksecurefunc(pe.PerkUI, "ResetSelection", function()
+            pcall(selectRecovery.NoteResult, "refused", PerksTbl())
+        end)
+        uiHooksInstalled.ResetSelection = true
+    end
+    if pe.EchoJournal and type(pe.EchoJournal.NotifyNewEcho) == "function"
+        and not uiHooksInstalled.NotifyNewEcho then
+        hooksecurefunc(pe.EchoJournal, "NotifyNewEcho", function()
+            pcall(selectRecovery.NoteResult, "accepted", PerksTbl())
+        end)
+        uiHooksInstalled.NotifyNewEcho = true
+    end
     if pe.EchoJournal and type(pe.EchoJournal.OnDataChanged) == "function"
         and not uiHooksInstalled.OnDataChanged then
         hooksecurefunc(pe.EchoJournal, "OnDataChanged", function()
@@ -7764,6 +7821,11 @@ local function InstallHooks()
                     local id = tonumber(arg1)
                     if id == nil or id == own.spellId then
                         own.competing = (own.competing or 0) + 1
+                    else
+                        -- Its flag set now means the own result already came
+                        -- unread: the next result is not the own Select's.
+                        local p = PerksTbl()
+                        if p and tonumber(p.pendingSelectSpellId) == id then own.mixed = true end
                     end
                 end
                 -- A call that is not the adapter's own (selfCalling) is the
@@ -7789,6 +7851,7 @@ local function InstallHooks()
         hooksecurefunc(svc, "BanishPerk", function(arg1)
             pcall(function()
                 boardDirty = true
+                if selectRecovery.record then selectRecovery.record.mixed = true end
                 if not selfCalling and (not inFlightKind
                     or (inFlightKind == "select" and deadLatch.select)) then
                     externalActionSeen = true
@@ -7804,6 +7867,7 @@ local function InstallHooks()
         hooksecurefunc(svc, "FreezePerk", function(arg1)
             pcall(function()
                 boardDirty = true
+                if selectRecovery.record then selectRecovery.record.mixed = true end
                 if not selfCalling and (not inFlightKind
                     or (inFlightKind == "select" and deadLatch.select)) then
                     externalActionSeen = true

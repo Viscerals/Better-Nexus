@@ -305,7 +305,7 @@ function S.LockPerk(id) H.actions[#H.actions+1]={'lock',id};return true end
 function S.UnlockPerk(id) H.actions[#H.actions+1]={'unlock',id};return true end
 function S.ToggleTomeEcho(id) H.actions[#H.actions+1]={'toggle',id};return true end
 local EJ={OnDataChanged=function() end,NotifyNewEcho=function() end}
-local PU={Show=function() end,UpdateSinglePerk=function() end}
+local PU={Show=function() end,UpdateSinglePerk=function() end,ResetSelection=function() end}
 ProjectEbonhold={PerkDatabase=H.db,PerkService=S,Perks=P,PerkUI=PU,EchoJournal=EJ,
  PlayerRunService={GetCurrentData=function() return H.run end},Constants={ENABLE_BANISH_SYSTEM=true}}
 local opts={autoAcceptLoadoutEchoes=false}

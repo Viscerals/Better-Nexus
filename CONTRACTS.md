@@ -1103,13 +1103,21 @@ run-boundary, self-check demotion hook).
   the client's flag for the adapter's own Select clears, the adapter records,
   like-for-like by `idSignature`, whether the board stayed the same, moved on or
   went away. That is a diagnostic fact only: no board outcome is that Select's
-  result (no supported signal says refused or granted). The Select stays in
+  result. The Select stays in
   flight, never owned, until its exact grant: that spell's granted count above
   the pre-send count, in the same run, with a readable `Perks` table showing no
   Select flag and no outside Select of that spell seen (any such Select makes
-  every later rise ambiguous). Otherwise it waits until a run boundary voids it,
-  or a `/reload` drops the tracking with the result unknown. The game gives no
-  receipt for a selection, so this wait can last the run. Auto off and on does
+  every later rise ambiguous). The client's own refused result ends it as
+  `refused`: its selection-result handler (`perks_service.lua`) clears the flag,
+  keeps the same choice table and calls `PerkUI.ResetSelection`; an accepted one
+  clears the choice and calls `EchoJournal.NotifyNewEcho`. Post-hooks on those two
+  calls note the first result after the own send, unless a Banish, a Freeze or
+  another Select overlapped it. A refused choice is not answered again; a new
+  choice is a fresh decision. `accepted` is a report fact and settles nothing.
+  Offline characterization (`select_result_receipt`), not native evidence.
+  Otherwise it waits until a run boundary voids it,
+  or a `/reload` drops the tracking with the result unknown. A result may never
+  arrive, so this wait can last the run. Auto off and on does
   not end it.
 - **`Ratchet.Dominates` filler axis is COUNT-based**, not set-subset: every board
   forces a take, so per-run filler sets always differ and subset never holds; the
@@ -1129,7 +1137,9 @@ run-boundary, self-check demotion hook).
   `pendingSelectSpellId == nil`, checked before the client is called (as a dead
   Freeze flag keeps Freeze closed). Nothing writes a client field.
 - Run boundary (`A.RunBoundaryReset`, called once this session has seen level 80
-  and then a live lower level): recorded picks void; owned-sync trust suspended
+  and then a live lower level, or while an own Select is unresolved and the live
+  level is below the one it was sent at -- an accepted death resets to level 1 at
+  any level): recorded picks void; owned-sync trust suspended
   until the client-reported owned set CHANGES from its at-reset snapshot (dead-run
   ghost protection). The own unresolved Select is voided (its result unknown, never
   proven). If a Select flag is still set then, or `Perks` cannot be read, the

@@ -2901,6 +2901,12 @@ local function ResolveActionIntent(board)
     local outcome = intent.action.type == "take" and intent.selectOrdinal
         and Adapter.SelectOutcome and Adapter.SelectOutcome(intent.selectOrdinal) or nil
     local sent = intent.state == "submitted" or intent.state == "uncertain"
+    if outcome == "refused" and (sent or intent.state == "expired") then
+        -- The client's own refused result. That choice stays blocked, as after
+        -- a Take the client refuses at once; a new choice is a new decision.
+        FinishActionIntent("rejected", "refused", true)
+        sent = false
+    end
     if type(board) ~= "table" or board.signature ~= intent.boardSignature then
         local gone = type(board) ~= "table"
         if intent.state == "prepared" then
@@ -4356,12 +4362,19 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
     -- that spell seen (GameAdapter ConfirmAwaitingGrant). A rise alone, a
     -- cleared flag alone or a player's latch is not. Checked here, before
     -- every level path, so the hold and its intent end together.
+    -- The client's own refused result ends it too; the crossed intent then
+    -- blocks only the choice it was sent for (ResolveActionIntent).
     local held = actionHold.worldPending
-    if held and held.ordinal and Adapter.SelectOutcome
-        and Adapter.SelectOutcome(held.ordinal) == "proven" then
+    local settled = held and held.ordinal and Adapter.SelectOutcome
+        and Adapter.SelectOutcome(held.ordinal)
+    if settled == "proven" or settled == "refused" then
         actionHold.worldPending = nil
         if actionIntent and actionIntent.crossedWorld then
-            FinishActionIntent("confirmed", "grant_observed", false)
+            if settled == "proven" then
+                FinishActionIntent("confirmed", "grant_observed", false)
+            else
+                actionIntent.crossedWorld = nil
+            end
         end
     end
     -- Only a single crossed, own reroll can use the adapter's same-run

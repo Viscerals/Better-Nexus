@@ -1602,7 +1602,8 @@ end
 local SELECT_PHASES = codeSet({"latch", "grant"})
 local SELECT_WAITS = codeSet({"latch", "latch_after_grant", "latch_unknown",
     "grant", "ambiguous", "unread", "run"})
-local SELECT_OUTCOMES = codeSet({"proven", "voided"})
+local SELECT_OUTCOMES = codeSet({"proven", "refused", "voided"})
+local SELECT_RECEIPTS = codeSet({"accepted", "refused"})
 local SELECT_BOARDS = codeSet({"same", "moved", "missing"})
 local EFFECTIVE_STATES = codeSet({"off", "paused", "waiting", "rechecking", "ready"})
 -- The effective reason states a whole wait (the missing receipt, the run-long
@@ -1630,6 +1631,8 @@ local function selectRow(label, row)
         .. " board at flag clear=" .. (row.board == nil and "none"
             or factCode(row.board, SELECT_BOARDS))
         .. " watchdog expired=" .. factFlag(row.latchDeadAt ~= nil)
+        .. " client result=" .. (row.receipt == nil and "not seen"
+            or factCode(row.receipt, SELECT_RECEIPTS))
         .. " outside same-spell Selects=" .. factCount(row.competing)
         .. " world entries=" .. factCount(row.entries)
         .. " rechecks requested for it=" .. factCount(row.rechecks)

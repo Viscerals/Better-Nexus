@@ -491,6 +491,22 @@ for _,kind in ipairs({'orb','free'}) do
  end
 end
 
+-- 25b. The client's own result handler for an ordinary free-draw Take of the
+-- run: a refused result followed at once by another choice ends the run with
+-- the same reason; an accepted one without a grant keeps it waiting. No Orb.
+do
+ local H,M,A,O=World()
+ H.Board(OFFER_HIT);check(M.Start(),'25b: Start');Pass(H)
+ H.perks.pendingSelectSpellId=nil;ProjectEbonhold.PerkUI.ResetSelection();H.Board(OFFER_MISS);H.Notify();Pass(H,30)
+ check(not M.Active() and M.Status().reason:find('did not take the chosen Echo',1,true)~=nil,'25b: refused: the run ends: '..tostring(M.Status().reason))
+ check(H.Count('take')==1 and H.Count('orb-spend')==0 and O.redraws==0,'25b: refused: nothing is sent again, no Orb')
+ H,M,A,O=World()
+ H.Board(OFFER_HIT);check(M.Start(),'25b: Start');Pass(H)
+ H.perks.pendingSelectSpellId=nil;H.perks.currentChoice=nil;ProjectEbonhold.EchoJournal.NotifyNewEcho();H.Board(OFFER_MISS);H.Notify();Pass(H,30)
+ check(M.Active() and M.Status().reason=='Waiting for the chosen Echo.' and H.Count('take')==1 and H.Count('orb-spend')==0 and O.redraws==0,
+  '25b: accepted without a grant: the run waits as before, no Orb: '..tostring(M.Status().reason))
+end
+
 -- 26. Stop, then an immediate Start, while a request this session sent is
 -- still unanswered: Stop ends every further action at once, but the request
 -- is not forgotten. The new run rejoins it: no second Orb, choice or pick is
