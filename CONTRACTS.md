@@ -1112,7 +1112,7 @@ run-boundary, self-check demotion hook).
   keeps the choice and calls `PerkUI.ResetSelection` (as every Banish answer
   does, never a Freeze); an accepted one clears the choice and calls
   `EchoJournal.NotifyNewEcho`. Post-hooks on those two calls note the first
-  result after the own send, unless a Banish or another Select overlapped it.
+  result after the own send, unless a Banish or another Echo's Select overlapped it.
   Auto does not answer a refused choice again while the game publishes that same
   choice table. Once the game has answered, another table is a new offer and a
   fresh decision, also with the same cards; the client asks for one only after an
@@ -1121,6 +1121,9 @@ run-boundary, self-check demotion hook).
   Orb. An unanswered Select is never sent again. `accepted` proves no ownership.
   If a newer granted list still does not show the Echo 10 seconds after the
   acceptance, the Select ends as `accepted`, not owned, and holds nothing.
+  Its Echo then still counts as missing: it can be picked again, and an Orb run
+  can spend further Orbs on it. This is chosen over a wait that never ends; how
+  often the game accepts a pick and never lists it is unknown.
   An accepted pick, the player's too, holds Echo actions until the client's next
   granted list, for at most 10 seconds, because the counts read low until then.
   Offline characterization (`select_result_receipt`), not native evidence.

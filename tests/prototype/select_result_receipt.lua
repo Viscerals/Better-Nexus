@@ -79,11 +79,11 @@ scenario('control: another Select\'s refusal is not attributed to the own one',f
  Result(H,'');assert(H.service.SelectPerk(R.Z));Result(H,'0');H.Advance(30)
  check(A.SelectUnresolved()==1 and H.selectAttempts==2,'the own result stays unknown')
 end)
-scenario('a refusal after the choice was republished; control: a same-Echo overlap',function(check)
+scenario('a refusal after the choice was republished, or after a second click on its card',function(check)
  local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);H.Board(R.next);Result(H,'0');H.Advance(8)
  check(A.SelectOutcome(1)=='refused' and H.Count(R.X)==1 and H.Count(R.Y)==1,'the first result after the send is its own; the new choice is decided once')
  H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);H.service.SelectPerk(R.X);Result(H,'0');H.Advance(30)
- check(A.SelectUnresolved()==1,'an outside Select of the same Echo stays ambiguous')
+ check(A.SelectOutcome(1)=='refused' and #H.actions==1,'the client sends nothing for a click while its own pick is pending: '..tostring(A.SelectOutcome(1)))
 end)
 
 -- The same cards again. A choice is blocked as long as the game publishes
@@ -171,6 +171,36 @@ end)
 scenario('a Banish click the client did not send does not hide the refusal',function(check)
  local H,A=Plan(1,Souvenir(1));H.service.BanishPerk(0);Result(H,'0');H.Advance(1)
  check(A.SelectOutcome(1)=='refused','refused: '..tostring(A.SelectOutcome(1)))
+end)
+-- The choice a level-up asks for comes later than the level-up itself, so its
+-- own notification has to wake the decision.
+scenario('refused: a level-up offers the same cards a moment later, one send each',function(check)
+ for _,delay in ipairs({.05,.2,.5,1.5}) do
+  local H=Plan(1,R.initial);Result(H,'0');H.Advance(60)
+  for n=1,2 do
+   H.playerLevel=66+n;H.Fire('PLAYER_LEVEL_UP',66+n);H.Advance(delay,.05);H.Board(R.initial);H.Advance(3)
+   check(H.selectAttempts==1+n,'reply '..delay..' s, level-up '..n..': '..H.selectAttempts-1)
+   if H.perks.pendingSelectSpellId then Result(H,'0') end;H.Advance(60)
+   check(H.selectAttempts==1+n,'reply '..delay..' s, level-up '..n..', no second send: '..H.selectAttempts-1)
+  end
+ end
+end)
+scenario('control: an unanswered pick is not sent again after a level-up or a loading screen',function(check)
+ for _,delay in ipairs({.05,.5,1.5}) do
+  local H,A=Plan(1,R.initial);H.playerLevel=67;H.Fire('PLAYER_LEVEL_UP',67);H.Advance(delay,.05);H.Board(R.initial);H.Advance(30)
+  H.Fire('PLAYER_LEAVING_WORLD');H.Advance(3);H.Fire('PLAYER_ENTERING_WORLD');H.Advance(delay,.05);H.Board(R.initial);H.Advance(30)
+  check(H.selectAttempts==1 and A.SelectUnresolved()==1,'reply '..delay..' s: held, one send: '..H.selectAttempts)
+ end
+end)
+scenario('the player clicks the same card before the answer: Auto continues',function(check)
+ for _,late in ipairs({.1,3}) do
+  local H,A=Plan(1,R.initial);assert(H.service.SelectPerk(R.X)==false,'the client refuses the second click');H.Advance(.1)
+  Result(H,'1');H.Board(R.next);H.Advance(late,.05);List(H,1);H.Advance(15)
+  check(H.Count(R.Y)==1 and H.Count(R.X)==1,'accepted, list '..late..' s later: Y='..H.Count(R.Y))
+  check(A.SelectOutcome(1)=='accepted' and A.Owned().bySpell[R.X]==1,'the list alone shows the copy, its rise is not credited: '..tostring(A.SelectOutcome(1)))
+ end
+ local H,A=Plan(1,R.initial);H.service.SelectPerk(R.X);H.Advance(60)
+ check(#H.actions==1 and A.SelectUnresolved()==1,'control: before any answer it sends and ends nothing')
 end)
 scenario('a refused choice is tried once more per republished offer, never on its own',function(check)
  local H=Plan(1,R.initial);Result(H,'0');H.Advance(120)

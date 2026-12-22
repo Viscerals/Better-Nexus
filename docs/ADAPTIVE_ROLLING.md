@@ -160,7 +160,7 @@ the gap shows even when a loading boundary was written first.) `fate=interrupted
 `:run` marks a loading screen or run reset. Boundaries recorded: `session`,
 `run`, `world_leave`, `world_enter`, `auto`, `policy`, `select_recovery`. A
 `select_recovery` row notes an own Select that was resolved only after its
-watchdog, a world entry or a read refresh: outcome (`proven` or `voided`), `L#`
+watchdog, a world entry or a read refresh: outcome (`proven`, `refused`, `accepted` or `voided`), `L#`
 local ordinal (provenance in this session, not a server token), spell, pre-send
 and last granted count, world entries (`e`) and refreshes requested (`r`, not
 server answers). Fields are whole; when one does not fit the detail limit it is

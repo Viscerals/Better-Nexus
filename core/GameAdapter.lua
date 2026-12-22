@@ -289,13 +289,13 @@ end
 -- choice and calls EchoJournal.NotifyNewEcho (its only caller). Refused: it
 -- keeps the choice and calls PerkUI.ResetSelection, which it also calls for
 -- every Banish answer (never for a Freeze). An own Select that overlapped a
--- Banish or another Select takes no result (`mixed`, `competing`). Called from
+-- Banish or another Echo's Select takes no result (`mixed`). Called from
 -- those two post-hooks, before any later client code runs; memory only.
 -- Accepted is no ownership: the grant is still the only proof of that.
 selectRecovery.NoteResult = function(result, perks)
     local own = selectRecovery.record
     if not own or own.phase ~= "latch" or own.receipt ~= nil
-        or own.mixed or (own.competing or 0) > 0 or type(perks) ~= "table"
+        or own.mixed or type(perks) ~= "table"
         or rawget(perks, "pendingSelectSpellId") ~= nil then
         return
     end
@@ -929,7 +929,11 @@ local function ReconcilePendingBoardState()
     local svc = PS()
     local choice = svc and SafeCall(svc.GetCurrentChoice)
     local signature = BoardFingerprint(choice)
-    if signature == nil or signature ~= lastBoardSig then
+    -- The same cards in another table after a refused pick are a new offer
+    -- (A.SelectOutcome), so they wake the decision that choice blocked.
+    local answer, offeredAgain = A.SelectOutcome(selectRecovery.ordinal)
+    if signature == nil or signature ~= lastBoardSig
+        or (answer == "refused" and offeredAgain) then
         boardDirty = true
         lastBoardSig = signature
     else
