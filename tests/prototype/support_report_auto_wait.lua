@@ -211,8 +211,9 @@ scenario('the file route and the page keep working; the copy field is focused an
  check(prepared.checksum==M.Checksum(NexusSupportDB.report.chunks) and has(page.prepared:GetText(),'not yet verified on disk'),
   'with its checksum, and still without claiming a file on disk')
  NexusSupportDB=nil;NexusSupportStorage=nil;LoadAddOn=function() return false end
- check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Use Copy Discord summary instead'),
-  'a missing component still points back at Copy Discord summary')
+ check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Nothing was changed.')
+  and box:GetText()==M.Summary() and has(page.copyNote:GetText(),'is private'),
+  'a missing component selects the private copy and says so')
 end)
 
 -- Synthetic incidents: `rows` of them, the last one (the selected one) with

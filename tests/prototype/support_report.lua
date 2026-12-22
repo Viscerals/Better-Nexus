@@ -166,6 +166,9 @@ check(NexusSupportDB.report.meta.id=='theirs',
 check(page.prepared:GetText():find('kept',1,true)~=nil or
  page.prepared:GetText():find('untouched',1,true)~=nil,
  'the page says the existing data was left alone: '..page.prepared:GetText())
+check(page.prepared:GetText():find('Discord',1,true)==nil and page.storage:GetText():find('Discord',1,true)==nil
+ and page.copyBox:GetText()==builder.Summary() and page.copyNote:GetText():find('is private',1,true)~=nil,
+ 'and no line names the public copy beside the selected private one: '..page.storage:GetText())
 local fallback=builder.Summary()
 check(#fallback>0,'and the copy summary still works as the fallback: '..#fallback..' bytes')
 
@@ -175,8 +178,11 @@ LoadAddOn=function() return false end
 local missing,missingWhy=Nexus.SupportReportUI.PrepareFile(false)
 check(missing==nil and tostring(missingWhy):find('not installed',1,true)~=nil,
  'a missing component is reported plainly: '..tostring(missingWhy))
-check(page.prepared:GetText():find('Use Copy Discord summary instead',1,true)~=nil,
- 'and the page offers the copy route: '..page.prepared:GetText())
+check(page.prepared:GetText():find('Nothing was changed.',1,true)~=nil and page.prepared:GetText():find('Discord',1,true)==nil,
+ 'and the page does not name the public copy: '..page.prepared:GetText())
+check(page.copyBox:GetText()==builder.Summary() and page.copyBox:HasFocus() and page.copyNote:GetText():find('is private',1,true)~=nil
+ and page.copyNote:GetText():find('not in a public channel',1,true)~=nil and page.copyNote:GetText():find('Ctrl+A',1,true)~=nil,
+ 'beside the selected longer copy, which its note calls private: '..page.copyNote:GetText())
 button('Copy Discord summary',page):Click()
 check(page.copyBox:GetText():find('Nexus support summary',1,true)~=nil,
  'which still works with no component at all')

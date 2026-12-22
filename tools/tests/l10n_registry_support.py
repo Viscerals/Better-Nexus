@@ -772,11 +772,12 @@ OR_BETTER_SAVE_NEW_ROWS = (
 SUPPORT_COPY_NEW_ROWS = (
     ("support.button.copy_folder_path", "text", "Copy folder path", (), None),
     ("support.status.copy_folder_note", "block",
-     "Folder path selected: press Ctrl+C. In Windows press Win+R, then Ctrl+V and Enter, and search "
-     "there for NexusSupport.lua. Manual installs: open WTF\\Account in the game folder.", (), None),
+     "Folder path selected: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first). In "
+     "Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: "
+     "open WTF\\Account in the game folder.", (), None),
     ("support.status.private_copy_note", "template",
-     "No file was prepared, so this is a longer private copy: press Ctrl+C and send it privately, not "
-     "in a public channel. {bytes} bytes.", (("bytes", "text"),), 800),
+     "No file was prepared. This longer copy is private: press Ctrl+C (if it is not selected, click in it "
+     "and press Ctrl+A first) and send it privately, not in a public channel. {bytes} bytes.", (("bytes", "text"),), 800),
     ("support.button.view_diagnostic_logs", "text", "View diagnostic logs", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35

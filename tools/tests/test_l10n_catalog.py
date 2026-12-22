@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("59e481f304f6e6c7d55aae4cbf7388804cf26832b17208faac71ceaecf4e1710", 3508633),
-        "blob": "d2df92cb18d9f1429f95335fe258b15dd5061685",
+        "canonical": ("3125f59a0bfa6df91cde844cfb527dd7ce2bafe2ed966b2ca685d0b6a5f07c91", 3508354),
+        "blob": "9186811176154cb571a68ad1007a427ac567462c",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -458,8 +458,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "bytes) every pack takes the one-support-entry wording (private report file, "
                        "paged log export, View diagnostic logs), gains its draft entry of "
                        "support.button.view_diagnostic_logs and loses panel.menu.log_viewer, "
-                       "settings.button.log_viewer and help.button.topic_about (draft translations)",
-        "physical": ("ddf2f64e0e7d5ee0fdb3a1da269796c6aebee6cff8e8d901de322731f47cf0d6", 3534544)},
+                       "settings.button.log_viewer and help.button.topic_about (draft translations); then (2026-12-22, was blob d2df92cb..., canonical 59e481f3..., 3508633 "
+                       "bytes) the no-file lines of the support window no longer name the public copy,"
+                       " and its private-copy and folder notes state the Ctrl+A fallback, in every "
+                       "pack (draft translations)",
+        "physical": ("26e907c2af87684b7b9a044366ad1c7fa44688feb4734e98c9328d432a851925", 3534265)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -613,13 +616,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # Previous value-map prefixes: a316f477, b827eaf5, b1521161, 94a9d6ed, f2cb7aff, 1fb2d81e.
 # 2026-12-22 (one support entry): wording updated, View diagnostic logs appended and 3 Log viewer entries retired in every pack.
 # Previous value-map prefixes: f429cb01, fc00a4b6, 2f89b9ac, 6a135449, 1688f43b, 93a754cd.
+# 2026-12-22 (private copy wording): 5 support window status entries updated in every pack.
+# Previous value-map prefixes: 44e54717, 27573146, c87e4134, 76a72a74, 0556d0f5, 2af144b3.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "44e54717f670c2d9fc6721eb5ba596646e147acf8c6c1668258d27a3882ddb8b",
-    "deDE": "27573146956a5ca25ce470ab6e138fad2357fc4640ceda8b99de9680949a39fc",
-    "esES": "c87e41347e41043edff1eb16d12b615e62043ced3430565c4a48e5db76e42622",
-    "plPL": "76a72a74dad1eb25897c50fe4bc62827ab4c36016fe125de3f233d6ba3730c36",
-    "ptBR": "0556d0f590385cc41baa5fedd58489c2af0d3a0ad0f9d419a6a80818b65dd532",
-    "ruRU": "2af144b39502548cb69248911931459192210e6c7025b53e73be850e0606eed5",
+    "frFR": "cac71880fc4dc1d5adec3208bbe40ce1cac773f3fe6458f160f06301831b7f30",
+    "deDE": "0b4752eee20f7461c889c8e40623d5672ffc8763f39df966f918f28399318779",
+    "esES": "34e9f2751ed5ea80eb63dd3fb957804f88fef1484d3dbdf8cca9365058f6682b",
+    "plPL": "5516275d9cd8deb8705dc2e236542de7abf34d4d64a8822bb06ea1a04a92407c",
+    "ptBR": "75dbd2dae0def7e4709671b0e3bfa79bb30fa5b8686a0b01bc62f34d5c7fd1bc",
+    "ruRU": "b928f3a8a91cb192ce1b8d76a4744baa497e707df9d491265e38ad9e3c429aea",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

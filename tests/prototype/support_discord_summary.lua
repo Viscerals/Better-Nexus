@@ -107,6 +107,36 @@ scenario('the selected incident, not the newest one, and an Orb action',function
  check(has(body,'\nOrb action: unresolved in this session; state=WAITING; recovery=none; waiting for=choice'),'and the Orb state')
 end)
 
+scenario('an unresolved Orb action keeps its evidence beside an unresolved Select, an incident and the newest error',function(check)
+ local H=R.Boot();Waiting(H)
+ local M,runtime=Nexus.SupportReport,Nexus.OrbRuntime;local view,runner=runtime.RecoveryView,runtime.RunnerView
+ runtime.RunnerView=function() return {initialized=true} end
+ runtime.RecoveryView=function() return {pending=true,restored=true,state='WAITING',recovery='RECHECKING',gate='choice',spendObserved=true,
+  choiceSent=true,choiceObserved=true,selectedKey=R.X..':2',removed=R.W..':1',pickInFlight=false,loadoutChanged=false,autoRefresh=true} end
+ local orb=M.OrbLines()
+ local body,meta=M.DiscordSummary();Bounded(check,body,meta,'Orb and Select')
+ check(has(body,'\nSelect unresolved: local #1 ') and has(body,'\n'..orb[1]..'\n'..orb[2]..'\n') and has(orb[2],'spend=yes; choice=sent,observed; selected='..R.X..':2; source='..R.W..':1'),
+  'the spend, the choice, the selected Echo and the source: '..body)
+ Nexus.SupportIncidents.Record('catalog-refusal',{reason=string.rep('R',150),producer='p',counts={ordinary=80,locked=6,total=86},committed=false})
+ Nexus.Errors.Record('synthetic','NEWEST'..string.rep('e',400))
+ body,meta=M.DiscordSummary()
+ runtime.RecoveryView,runtime.RunnerView=view,runner
+ Bounded(check,body,meta,'with an incident and an error')
+ check(has(body,'\nSelect unresolved: local #1 ') and has(body,orb[2]) and has(body,'\nIncident: ') and has(body,'NEWESTeee'),'an incident and the newest error take nothing from it: '..body)
+end)
+
+scenario('a failed start-up keeps the newest error before the general explanations',function(check)
+ R.Boot();local M,snapshot=Nexus.SupportReport,Nexus.SupportReport.StartupSnapshot
+ for i=1,3 do Nexus.SupportIncidents.Record('catalog-refusal',{reason=string.rep('R',150),producer=string.rep('p',60),detail=string.rep('d',400),counts={ordinary=80,locked=6,total=86},committed=false}) end
+ Nexus.Errors.Record('synthetic','NEWEST'..string.rep('e',400))
+ M.StartupSnapshot=function() return {state='failed',coreReady=false,reason='SOURCE_KEY_WIDTH_EXCEEDED',failure={stage='migration',detail=string.rep('d',64),
+  keyWidth={path='communityBuilds',depth=2,keyType='string',keyBytes=300,limit=128,exception='none'}}} end
+ local body,meta=M.DiscordSummary();M.StartupSnapshot=snapshot
+ Bounded(check,body,meta,'failed start-up under pressure')
+ check(has(body,'STARTUP FAILED') and has(body,'refused key: ') and has(body,'NEWESTeee'),'the failure facts and the newest error stay: '..body)
+ check(not has(body,'is a business rule') and not has(body,'(the key, the character'),'and the explanations give way: '..body)
+end)
+
 scenario('Cyrillic, emoji and broken bytes stay valid under pressure; the cap holds',function(check)
  local H=R.Boot();Waiting(H)
  local M,support,errors=Nexus.SupportReport,Nexus.SupportIncidents,Nexus.Errors
@@ -133,7 +163,7 @@ end)
 scenario('a line that was shortened and then left out is counted once',function(check)
  local H=R.Boot();Waiting(H);local M,orb=Nexus.SupportReport,Nexus.SupportReport.OrbLines
  local _,before=M.DiscordSummary()
- M.OrbLines=function() return {'Orb action: none unresolved',string.rep('w',5000)} end
+ M.OrbLines=function() return {'Orb action: none unresolved','  evidence',string.rep('w',5000)} end
  local body,after=M.DiscordSummary();M.OrbLines=orb
  check(not has(body,'www'),'fixture: the long line is over the target and left out')
  check(after.omitted==before.omitted+1,'one line, one count: '..before.omitted..' to '..after.omitted)
@@ -160,7 +190,7 @@ scenario('the page: one stable selected text, released on Escape and Close, and 
  button(H,'Copy folder path',page):Click()
  check(box:GetText()=='%LOCALAPPDATA%\\ebonhold\\WTF\\Account' and box:HasFocus() and highlights==3,'the folder path is selected alone: '..box:GetText())
  local note=page.copyNote:GetText()
- check(has(note,'Ctrl+C') and has(note,'Win+R') and has(note,'NexusSupport.lua') and has(note,'WTF\\Account'),'with the Windows steps and the manual-install folder: '..note)
+ check(has(note,'Ctrl+C') and has(note,'Ctrl+A') and has(note,'Win+R') and has(note,'NexusSupport.lua') and has(note,'WTF\\Account'),'with the Windows steps and the manual-install folder: '..note)
  button(H,'Close',page):Click()
  check(not page:IsShown() and not box:HasFocus(),'Close releases the keyboard')
 end)

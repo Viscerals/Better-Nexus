@@ -58,6 +58,7 @@ for _,cause in ipairs(S.CAUSES)do
  check(receipt.loadoutCause==e.cause and receipt.loadoutObservedSlot==e.seen and receipt.loadoutObservedAt==view.loadoutSeenAt,name..': the cause is persisted with the receipt')
  local line3,lines=Line3()
  check(#lines>=4 and lines[1]:find('waiting for=loadout',1,true) and lines[4]:find('raw picks',1,true),name..': a third support line follows the two existing ones; the raw pick line (035) is the fourth, the continuation lines follow')
+ Has('\n'..Nexus.SupportReport.DiscordSummary()..'\n','\n'..lines[1]..'\n'..lines[2]..'\n',name..': the Discord copy keeps the state and its evidence whole')
  Has(line3,'original slot='..(e.original==nil and 'not recorded' or tostring(e.original)),name)
  Has(line3,'slot now='..(e.now==nil and 'not reported' or tostring(e.now))..' ('..(e.nowKnown==true and 'data received' or e.nowKnown==false and 'data not yet received' or 'client reports no slot data')..')',name)
  Has(line3,'check=changed',name);Has(line3,'hold cause='..CAUSE_TEXT[e.cause],name)

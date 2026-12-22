@@ -124,7 +124,7 @@ local function storageLine()
     if status.incompatible then
         local reason = builder.Escape(ReasonText(status.incompatible))
         return TF("support.status.storage_left_untouched", {reason = reason},
-            "Support storage: left untouched (" .. reason .. "). Use Copy Discord summary instead.")
+            "Support storage: left untouched (" .. reason .. ").")
     end
     -- Through the builder, which owns the shape: the page never reaches into
     -- the storage component itself, whatever that component turns out to be.
@@ -348,7 +348,7 @@ function UI.PrepareFile(extended)
     if not loaded then
         local reason = builder.Escape(ReasonText(why))
         return notPrepared(TF("support.status.not_prepared_use_copy", {reason = reason},
-            "Not prepared: " .. reason .. ". Use Copy Discord summary instead; nothing was changed."), why)
+            "Not prepared: " .. reason .. ". Nothing was changed."), why)
     end
     local status = builder.StorageStatus()
     if status.incompatible then
@@ -357,7 +357,7 @@ function UI.PrepareFile(extended)
         local reason = builder.Escape(ReasonText(status.incompatible))
         return notPrepared(TF("support.status.not_prepared_left_untouched", {reason = reason},
             "Not prepared: existing support data was left untouched ("
-            .. reason .. "). Use Copy Discord summary instead."), status.incompatible)
+            .. reason .. ")."), status.incompatible)
     end
     local prepared, snapshot, failure = pcall(builder.Prepare, {
         incident = selected(), extended = extended == true,

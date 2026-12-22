@@ -34079,7 +34079,7 @@
     {
       "key": "support.status.not_prepared_left_untouched",
       "kind": "template",
-      "english": "Not prepared: existing support data was left untouched ({reason}). Use Copy Discord summary instead.",
+      "english": "Not prepared: existing support data was left untouched ({reason}).",
       "placeholders": [
         {
           "name": "reason",
@@ -34097,7 +34097,7 @@
     {
       "key": "support.status.not_prepared_use_copy",
       "kind": "template",
-      "english": "Not prepared: {reason}. Use Copy Discord summary instead; nothing was changed.",
+      "english": "Not prepared: {reason}. Nothing was changed.",
       "placeholders": [
         {
           "name": "reason",
@@ -34107,7 +34107,7 @@
       ],
       "resultLimitBytes": 1200,
       "group": "support",
-      "meaning": "Result when the support component could not be loaded: no report was prepared, nothing changed, the Copy summary route still works.",
+      "meaning": "Result when the support component could not be loaded: no report was prepared and nothing changed. The page then selects the longer private copy, with its own note.",
       "consumer": "UI.PrepareFile -> frame.prepared",
       "familySurface": "records: Support report window (/nexus support): read an incident, copy a summary, prepare a report file (status); family coverage PENDING review",
       "cohort": "fullui:records"
@@ -34184,7 +34184,7 @@
     {
       "key": "support.status.storage_left_untouched",
       "kind": "template",
-      "english": "Support storage: left untouched ({reason}). Use Copy Discord summary instead.",
+      "english": "Support storage: left untouched ({reason}).",
       "placeholders": [
         {
           "name": "reason",
@@ -34194,7 +34194,7 @@
       ],
       "resultLimitBytes": 1200,
       "group": "support",
-      "meaning": "Storage line when the stored support data has an incompatible format: Nexus leaves it exactly as it is and offers the Copy summary route. 'Copy summary' is a button name.",
+      "meaning": "Storage line when the stored support data has an incompatible format: Nexus leaves it exactly as it is.",
       "consumer": "storageLine",
       "familySurface": "records: Support report window (/nexus support): read an incident, copy a summary, prepare a report file (status); family coverage PENDING review",
       "cohort": "fullui:records"
@@ -55117,7 +55117,7 @@
     {
       "key": "support.status.copy_folder_note",
       "kind": "block",
-      "english": "Folder path selected: press Ctrl+C. In Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: open WTF\\Account in the game folder.",
+      "english": "Folder path selected: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first). In Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: open WTF\\Account in the game folder.",
       "cohort": "fullui:support_copy",
       "meaning": "Shown above the copy field after Copy folder path. Win+R is the Windows Run window; NexusSupport.lua and WTF\\Account are exact names, never translated. Manual installs: a client not kept by the Project Ebonhold launcher.",
       "placeholders": []
@@ -55125,7 +55125,7 @@
     {
       "key": "support.status.private_copy_note",
       "kind": "template",
-      "english": "No file was prepared, so this is a longer private copy: press Ctrl+C and send it privately, not in a public channel. {bytes} bytes.",
+      "english": "No file was prepared. This longer copy is private: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first) and send it privately, not in a public channel. {bytes} bytes.",
       "cohort": "fullui:support_copy",
       "meaning": "Shown above the copy field when no report file could be prepared: the field then holds a longer summary than the Discord one, for a private route only.",
       "placeholders": [

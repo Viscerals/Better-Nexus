@@ -1718,10 +1718,10 @@ end
 
 -- All lines in the file's order, then the same lines in two groups for the
 -- summary: core (the Auto state, the session pause, the run boundaries, the
--- unresolved Select)
--- and detail (the reason, the legend, the resolved rows). resolved: how many
--- resolved rows to list, newest first; four when omitted. ranks: the Discord
--- copy's rank of a line (see M.DiscordSummary), none for the legend.
+-- unresolved Select) and detail (the reason, the legend, the resolved rows).
+-- resolved: how many resolved rows to list, newest first; four when omitted.
+-- ranks: the Discord copy's rank of a line (see M.DiscordSummary), none for
+-- the legend.
 function M.SelectRecoveryLines(resolved)
     local out, core, detail, ranks = {}, {}, {}, {}
     local function put(group, line, rank)
@@ -1803,8 +1803,9 @@ end
 -- The normal copy: one Discord message, in valid UTF-8, built from the same
 -- lines as the private report and in this reading order. Rank 1 (what failed,
 -- the Auto wait, the unresolved Select, the Orb state) and then rank 2 (the
--- reason, the newest error) are fitted under the cap; rank 3 only under the
--- target. A line that does not fit is left out whole and counted.
+-- reason, the unresolved Orb action's evidence, the newest error) are fitted
+-- under the cap; rank 3 only under the target. A line that does not fit is
+-- left out whole and counted.
 local INCIDENT_FACTS = {"^No incident", "^Incident:", "^Counted at refusal:", "^Result:"}
 local DISCORD_LINE_BYTES = 320
 function M.DiscordSummary(selection)
@@ -1822,7 +1823,11 @@ function M.DiscordSummary(selection)
     local failed = type(startup) == "table" and startup.state == "failed"
     local startupLines = M.StartupLines(startup, false)
     if failed then
-        for index, line in ipairs(startupLines) do put(line, index <= 2 and 1 or 2, 160) end
+        for index, line in ipairs(startupLines) do
+            -- An explanation states no fact of this failure.
+            local note = line:find("^  A start%-up refusal") or line:find("^  %(the key")
+            put(line, note and 3 or index <= 2 and 1 or 2, 160)
+        end
     end
     for _, line in ipairs(M.IncidentLines(incident, {tuples = false})) do
         local when = 3
@@ -1836,7 +1841,7 @@ function M.DiscordSummary(selection)
     for _, line in ipairs(recovery) do
         if ranks[line] then put(line, ranks[line], ranks[line] == 2 and 220 or nil) end
     end
-    for index, line in ipairs(M.OrbLines()) do put(line, index == 1 and 1 or 3) end
+    for index, line in ipairs(M.OrbLines()) do put(line, math.min(index, 3)) end
     local errors = errorHistoryView()
     if not errors then
         put("Recorded Lua errors: not available (the error owner did not answer)", 2)
