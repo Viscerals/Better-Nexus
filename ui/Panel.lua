@@ -5106,7 +5106,8 @@ function M.MoreWindowsItems()
         func = MenuAction(function()
             if Nexus.QuickStart and Nexus.QuickStart.ShowChecklist then Nexus.QuickStart.ShowChecklist() end
         end) })
-    -- The page /nexus report opens. Opening it reads; only its own Prepare
+    -- The page /nexus report opens, the one support entry of this menu; its own
+    -- button opens the log viewer. Opening it reads; only its Prepare private
     -- report file writes, to the separate support storage.
     Add({ text = LT("panel.menu.support_report"), notCheckable = true,
         func = MenuAction(function()
@@ -5116,9 +5117,6 @@ function M.MoreWindowsItems()
                 print("|cffff6060Nexus:|r " .. LT("panel.chat.support_report_not_loaded"))
             end
         end) })
-    -- The viewer /nexus log opens; opening it changes nothing.
-    Add({ text = LT("panel.menu.log_viewer"), notCheckable = true,
-        func = MenuAction(function() if Nexus.LogViewer and Nexus.LogViewer.Show then Nexus.LogViewer.Show() end end) })
     -- The records window the Builds hub's Records tab shows, one click away.
     Add({ text = LT("workspace.tab.records"), notCheckable = true,
         tooltipTitle = LT("panel.tooltip.leaderboard_title"), tooltipText = LT("panel.tooltip.leaderboard_body"),

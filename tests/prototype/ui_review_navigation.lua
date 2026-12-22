@@ -233,17 +233,13 @@ C.scenario('V2 the ... menu is grouped and keeps every earlier label and handler
   tostring(editorRow and editorRow.tooltipText)..' / '..table.concat(stale,', '))
  C.guard((Nexus.Localization.Text('panel.tooltip.wishlist_editor_also_plan'))=='Also under Plan on the panel footer.',
   'V2: the reviewed hint "Also under Plan on the panel footer." keeps its definition')
- local support,logs=Item(more,'Support report...'),Item(more,'Log viewer...')
- C.expect(support and type(support.func)=='function' and logs and type(logs.func)=='function',
-  'V2: Support report and the log viewer are reachable from the menu, under More help and windows')
+ local support=Item(more,'Support report...')
+ C.expect(support and type(support.func)=='function' and Item(more,'Log viewer...')==nil,
+  'V2: Support report is the one support entry of the menu, under More help and windows')
  C.guard(Effects()==before,'V2: opening the menu keeps measured actions, sends, saved data, assignments and Auto unchanged',Effects())
  if support then
   local spy=Spy(Nexus.SupportReportUI,'Show',function() support.func() end)
   C.expect(spy.n==1,'V2: Support report... opens the existing support page (/nexus report)',spy.n)
- end
- if logs then
-  local spy=Spy(Nexus.LogViewer,'Show',function() logs.func() end)
-  C.expect(spy.n==1,'V2: Log viewer... opens the existing log viewer (/nexus log)',spy.n)
  end
  -- The original guided design reopens the coach itself from the menu's
  -- Setup / Welcome ("Reopen: Nexus menu > Setup / Welcome"), as Help does;
@@ -367,7 +363,7 @@ C.scenario('V2b each Options route with its owner unavailable opens nothing else
   {'Setup information (read only)',more,'QuickStart','Setup information is not available right now.'},
   {'Setup checklist and status',more,'QuickStart'},
   {'Support report...',more,'SupportReportUI','the support report view is not loaded.'},
-  {'Log viewer...',more,'LogViewer'},{'Orbs / Lost Memories',more,'OrbPanel'},{'Wishlist Editor',more,'WishlistEditor'}}
+  {'Orbs / Lost Memories',more,'OrbPanel'},{'Wishlist Editor',more,'WishlistEditor'}}
  -- Clicks row with Nexus[owner] absent; every other watched owner counts its
  -- calls and opens nothing. Returns ok, error, other calls and chat text.
  local function Unavailable(row,owner)

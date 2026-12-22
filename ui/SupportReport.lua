@@ -1,8 +1,9 @@
 -- Nexus: ui/SupportReport.lua
--- One support page: read an incident, copy a compact summary, or prepare the
--- report file. Reading is passive. Only the explicitly labelled preparation
--- touches the isolated NexusSupport storage, and even that writes nothing into
--- NexusDB, no receipt, no assignment and no gameplay state.
+-- One support page: read an incident, copy the Discord summary, or prepare the
+-- private report file. Reading is passive; Inspect may load the isolated
+-- NexusSupport storage to read it. Only the explicitly labelled preparation
+-- stores a report there, and even that writes nothing into NexusDB, no receipt,
+-- no assignment and no gameplay state.
 --
 -- The window never reloads, logs out or closes the client, and it never claims
 -- a file exists on disk: WoW writes SavedVariables at its own save boundary.
@@ -124,7 +125,7 @@ local function storageLine()
     if status.incompatible then
         local reason = builder.Escape(ReasonText(status.incompatible))
         return TF("support.status.storage_left_untouched", {reason = reason},
-            "Support storage: left untouched (" .. reason .. "). Use Copy summary instead.")
+            "Support storage: left untouched (" .. reason .. ").")
     end
     -- Through the builder, which owns the shape: the page never reaches into
     -- the storage component itself, whatever that component turns out to be.
@@ -193,18 +194,26 @@ local function selectDelta(delta)
     refresh()
 end
 
+-- The one copy field, for a summary or the folder path. Its text stays as it
+-- was shown until the next request: a refresh never touches it, and a typed
+-- key does not replace it.
 local function showCopy(body, note)
-    frame.copyNote:SetText(note or "")
-    frame.copyBox:SetText(body or "")
+    frame.copyText = body
+    frame.copyNote:SetText(note)
+    frame.copyBox:SetText(body)
     frame.copyBox:SetCursorPosition(0)
-    frame.copyScroll:Show()
+    -- Focus and a highlight of the whole text are requested, so that Ctrl+C
+    -- needs no click or Ctrl+A first. The addon cannot write the clipboard,
+    -- and the selection a 3.3.5a client keeps is not verified offline.
+    frame.copyBox:SetFocus()
+    frame.copyBox:HighlightText()
 end
 
 local function ensure()
     if frame then return end
     frame = CreateFrame("Frame", "NexusSupportReport", UIParent)
     frame:Hide()
-    frame:SetSize(720, 560)
+    frame:SetSize(720, 590)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     frame:SetFrameStrata("DIALOG"); frame:SetFrameLevel(50); frame:EnableMouse(true)
     frame:SetMovable(true); frame:SetClampedToScreen(true)
@@ -224,31 +233,46 @@ local function ensure()
     frame.incident = text(frame, 20, -124, 680, 150)
 
     frame.storage = text(frame, 20, -282, 680, 32)
-    -- Help quotes these two labels by name; help_action_first finds them as
+    -- Help quotes these labels by name; help_action_first finds them as
     -- reviewed keys bound here with the exact English.
-    button(frame, 20, -318, 130, T("support.button.copy_summary"), function()
+    button(frame, 20, -318, 220, T("support.button.copy_summary"), function()
         local builder = report()
         if not builder then return end
-        local body, meta = builder.Summary(selected())
-        local size, limit = meta.bytes .. "", builder.SUMMARY_MAX_BYTES .. ""
-        showCopy(body, TF("support.status.copy_summary_note", {bytes = size, max = limit},
-            "Select this text and copy it (Ctrl+A, Ctrl+C). " .. size .. " of " .. limit
-            .. " bytes. Nothing was sent anywhere."))
+        local body, meta = builder.DiscordSummary(selected())
+        showCopy(body, TF("support.status.copy_summary_note",
+            {bytes = tostring(meta.bytes), max = tostring(builder.DISCORD_MAX_BYTES)}))
     end)
-    button(frame, 156, -318, 160, T("support.button.prepare_report_file"), function()
+    button(frame, 246, -318, 220, T("support.button.prepare_report_file"), function()
         UI.PrepareFile(false)
+    end)
+    button(frame, 472, -318, 220, T("support.button.copy_folder_path"), function()
+        local builder = report()
+        if builder then showCopy(builder.ACCOUNT_FOLDER, T("support.status.copy_folder_note")) end
     end)
     frame.advanced = CreateFrame("CheckButton", "NexusSupportExtended", frame,
         "UICheckButtonTemplate")
-    frame.advanced:SetSize(22, 22); frame.advanced:SetPoint("TOPLEFT", 330, -316)
-    text(frame, 356, -320, 340, 20, T("support.label.advanced_private"))
-    button(frame, 20, -348, 200, T("support.button.inspect_prepared"), function()
-        -- Through the builder, like every other component read on this page.
+    frame.advanced:SetSize(22, 22); frame.advanced:SetPoint("TOPLEFT", 246, -346)
+    text(frame, 272, -350, 420, 20, T("support.label.advanced_private"))
+    button(frame, 20, -348, 220, T("support.button.inspect_prepared"), function()
+        -- After a reload the component is not loaded yet, so this click loads
+        -- it, as Prepare does. The read itself goes through the builder, like
+        -- every other component read on this page.
         local builder = report()
-        local latest = builder and type(builder.StoredReport) == "function"
-            and builder.StoredReport() or nil
+        if not builder then frame.prepared:SetText(storageLine()); return end
+        local loaded, why = ensureStorage()
+        frame.storage:SetText(storageLine())
+        local latest = type(builder.StoredReport) == "function" and builder.StoredReport() or nil
         if not latest then
-            frame.prepared:SetText(T("support.status.no_prepared_report"))
+            -- Only a ready component can say that no report is stored.
+            local said = storageLine()
+            if not loaded then
+                local reason = builder.Escape(ReasonText(why))
+                said = TF("support.status.storage_left_untouched", {reason = reason},
+                    "Support storage: left untouched (" .. reason .. ").")
+            elseif builder.StorageStatus().ready then
+                said = T("support.status.no_prepared_report")
+            end
+            frame.prepared:SetText(said)
             return
         end
         -- One whole sentence for each checksum outcome (not compared, the
@@ -263,7 +287,7 @@ local function ensure()
     end)
     frame.prepared = text(frame, 20, -378, 680, 46)
 
-    frame.copyNote = text(frame, 20, -428, 680, 20)
+    frame.copyNote = text(frame, 20, -426, 680, 36)
     -- Fixed boxes; a text longer than its box is complete in a tooltip.
     if Nexus.LayoutMetrics then
         for _, fs in ipairs({frame.incident, frame.storage, frame.prepared, frame.copyNote}) do
@@ -272,8 +296,8 @@ local function ensure()
     end
     frame.copyScroll = CreateFrame("ScrollFrame", "NexusSupportCopyScroll", frame,
         "UIPanelScrollFrameTemplate")
-    frame.copyScroll:SetPoint("TOPLEFT", 20, -448)
-    frame.copyScroll:SetSize(660, 70)
+    frame.copyScroll:SetPoint("TOPLEFT", 20, -464)
+    frame.copyScroll:SetSize(660, 80)
     frame.copyBox = CreateFrame("EditBox", nil, frame.copyScroll)
     frame.copyBox:SetMultiLine(true)
     frame.copyBox:SetMaxLetters(0)
@@ -281,19 +305,50 @@ local function ensure()
     frame.copyBox:SetFontObject(ChatFontNormal)
     frame.copyBox:SetWidth(646)
     frame.copyBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    frame.copyBox:SetScript("OnTextChanged", function(self, userInput)
+        if not userInput then return end
+        self:SetText(frame.copyText or "")
+        self:HighlightText()
+    end)
     frame.copyScroll:SetScrollChild(frame.copyBox)
 
-    button(frame, 500, -520, 100, T("support.button.clear_focus"), function() frame.copyBox:ClearFocus() end)
-    button(frame, 605, -520, 85, T("support.button.close"), function() frame:Hide() end)
+    -- The existing viewer (/nexus log), in this page's place: both windows are
+    -- in the DIALOG strata and this one is the higher. The page keeps its
+    -- incident, prepared file and copy text for the next /nexus report. With no
+    -- viewer yet (start-up unfinished or failed) the page stays and says why.
+    button(frame, 20, -552, 220, T("support.button.view_diagnostic_logs"), function()
+        local opened, why = Nexus.Help.OpenLogs()
+        if opened then frame:Hide(); return end
+        frame.prepared:SetText(why .. (lastPrepared and "\n" .. lastPrepared or ""))
+    end)
+    button(frame, 500, -552, 100, T("support.button.clear_focus"), function() frame.copyBox:ClearFocus() end)
+    button(frame, 605, -552, 85, T("support.button.close"), function() frame:Hide() end)
     frame:SetScript("OnShow", function() refresh() end)
     -- v26: a page lifted over the game's "Select an Echo" control takes its
     -- own default levels back when it hides (Close, Escape or the handoff).
     frame:SetScript("OnHide", function()
+        -- A copy button focuses the field; a hidden page gives the keyboard
+        -- back (as the Orb copy window does).
+        frame.copyBox:ClearFocus()
         local metrics = Nexus.LayoutMetrics
         if metrics and type(metrics.RestoreOwned) == "function" then pcall(metrics.RestoreOwned, frame) end
     end)
     UISpecialFrames = UISpecialFrames or {}
     UISpecialFrames[#UISpecialFrames + 1] = "NexusSupportReport"
+end
+
+-- No report file: say why, and put the long private copy in the copy field,
+-- so a missing or refusing component costs the file, not the evidence. The
+-- returned reason stays raw; only the page's sentence is looked up.
+local function notPrepared(sentence, why)
+    lastPrepared = sentence
+    refresh()
+    local builder = report()
+    local ok, body, meta = pcall(builder.Summary, selected())
+    if ok and frame:IsShown() then
+        showCopy(body, TF("support.status.private_copy_note", {bytes = tostring(meta.bytes)}))
+    end
+    return nil, why
 end
 
 -- Prepare in bounded steps, then hand the COMPLETE snapshot over. A failure or
@@ -302,62 +357,47 @@ function UI.PrepareFile(extended)
     ensure()
     local builder = report()
     if not builder then return nil, "the report builder is unavailable" end
-    if frame and frame.advanced and frame.advanced:GetChecked() then
-        extended = true
-    end
-    -- The returned reasons stay raw; only the page's sentence is looked up.
-    local ok, why = ensureStorage()
-    if not ok then
+    if frame.advanced:GetChecked() then extended = true end
+    local loaded, why = ensureStorage()
+    if not loaded then
         local reason = builder.Escape(ReasonText(why))
-        lastPrepared = TF("support.status.not_prepared_use_copy", {reason = reason},
-            "Not prepared: " .. reason .. ". Use Copy summary instead; nothing was changed.")
-        refresh()
-        return nil, why
+        return notPrepared(TF("support.status.not_prepared_use_copy", {reason = reason},
+            "Not prepared: " .. reason .. ". Nothing was changed."), why)
     end
     local status = builder.StorageStatus()
     if status.incompatible then
         -- Known before any work is done: do not build a report that cannot be
         -- stored, and leave the existing data exactly as it is.
         local reason = builder.Escape(ReasonText(status.incompatible))
-        lastPrepared = TF("support.status.not_prepared_left_untouched", {reason = reason},
+        return notPrepared(TF("support.status.not_prepared_left_untouched", {reason = reason},
             "Not prepared: existing support data was left untouched ("
-            .. reason .. "). Use Copy summary instead.")
-        refresh()
-        return nil, status.incompatible
+            .. reason .. ")."), status.incompatible)
     end
     local prepared, snapshot, failure = pcall(builder.Prepare, {
         incident = selected(), extended = extended == true,
     })
     if not prepared then
         local raw = tostring(snapshot)
-        lastPrepared = TF("support.status.not_prepared_build_failed", {error = raw},
+        return notPrepared(TF("support.status.not_prepared_build_failed", {error = raw},
             "Not prepared: the report could not be built ("
-            .. raw .. "). The previously stored report was kept.")
-        refresh()
-        return nil, snapshot
+            .. raw .. "). The previously stored report was kept."), snapshot)
     end
     if not snapshot then
         local reason = builder.Escape(ReasonText(failure))
-        lastPrepared = TF("support.status.not_prepared_kept", {reason = reason},
-            "Not prepared: " .. reason .. ". The previously stored report was kept.")
-        refresh()
-        return nil, failure
+        return notPrepared(TF("support.status.not_prepared_kept", {reason = reason},
+            "Not prepared: " .. reason .. ". The previously stored report was kept."), failure)
     end
     local ok, stored, meta = pcall(builder.Store, snapshot)
     if not ok then
         local raw = tostring(stored)
-        lastPrepared = TF("support.status.not_prepared_component_refused", {error = raw},
+        return notPrepared(TF("support.status.not_prepared_component_refused", {error = raw},
             "Not prepared: the support component refused the report ("
-            .. raw .. "). The previously stored report was kept.")
-        refresh()
-        return nil, stored
+            .. raw .. "). The previously stored report was kept."), stored)
     end
     if not stored then
         local reason = builder.Escape(ReasonText(meta))
-        lastPrepared = TF("support.status.not_prepared_kept", {reason = reason},
-            "Not prepared: " .. reason .. ". The previously stored report was kept.")
-        refresh()
-        return nil, meta
+        return notPrepared(TF("support.status.not_prepared_kept", {reason = reason},
+            "Not prepared: " .. reason .. ". The previously stored report was kept."), meta)
     end
     local partial = type(meta) == "table" and meta.partial
         and builder.Escape(meta.omissions) or nil

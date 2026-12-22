@@ -178,13 +178,13 @@ G.UseFont(G.MODELS.default)
 -- Each Open action is the real screen through its guarded route. During
 -- loading the routes that need start-up say so in Help and open nothing.
 local function Open(id) Nexus.Help.Show(id);f.topicOpen:Click() end
-for _,id in ipairs({'wishlists','rolling','sharing','about'})do
+for _,id in ipairs({'wishlists','rolling','sharing'})do
  Open(id)
  check(f:IsShown() and f.note:GetText():find('after start-up finishes',1,true),'loading: the '..id..' topic waits for start-up and says so')
 end
 check(not (_G.NexusSettingsWindow and NexusSettingsWindow:IsShown()) and not (_G.NexusEditorFrame and NexusEditorFrame:IsShown()),
  'loading: no settings or editor window opened')
-for _,route in ipairs({{'orbs','OrbPanel'},{'troubleshooting','SupportReportUI'}})do
+for _,route in ipairs({{'orbs','OrbPanel'},{'troubleshooting','SupportReportUI'},{'about','SupportReportUI'}})do
  local owner=Nexus[route[2]]
  check(owner and type(owner.Show)=='function','fixture: '..route[2]..' is loaded')
  local real,calls=owner.Show,0

@@ -1044,7 +1044,6 @@ local DECLARATIONS = {
     ["help.body.wishlists_locked_targets"] = {kind = "block"},
     ["help.button.close"] = {kind = "text"},
     ["help.button.setup_welcome"] = {kind = "text"},
-    ["help.button.topic_about"] = {kind = "text"},
     ["help.button.topic_orbs"] = {kind = "text"},
     ["help.button.topic_rolling"] = {kind = "text"},
     ["help.button.topic_sharing"] = {kind = "text"},
@@ -1114,7 +1113,6 @@ local DECLARATIONS = {
     ["help.title.page_wishlists"] = {kind = "text"},
     ["help.title.window"] = {kind = "template", fields = {"page"}, slots = {"text"}, resultLimit = 400},
     ["settings.button.guided_setup"] = {kind = "text"},
-    ["settings.button.log_viewer"] = {kind = "text"},
     ["settings.button.open_library_sync"] = {kind = "text"},
     ["settings.button.support_report"] = {kind = "text"},
     ["settings.button.welcome_information"] = {kind = "text"},
@@ -2513,7 +2511,6 @@ local DECLARATIONS = {
     ["panel.menu.language_saved_after_reload"] = {kind = "template", fields = {"language"}, slots = {"text"}, resultLimit = 800},
     ["panel.menu.language_title"] = {kind = "text"},
     ["panel.menu.leaderboard"] = {kind = "text"},
-    ["panel.menu.log_viewer"] = {kind = "text"},
     ["panel.menu.more_windows"] = {kind = "text"},
     ["panel.menu.my_builds_game_page"] = {kind = "text"},
     ["panel.menu.notices_announce"] = {kind = "text"},
@@ -4652,6 +4649,10 @@ local DECLARATIONS = {
     ["editor.notify.saved_session_only_or_better"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
     ["editor.notify.saved_or_better_not_stored"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
     ["editor.notify.saved_or_better_assignment_only"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["support.button.copy_folder_path"] = {kind = "text"},
+    ["support.status.copy_folder_note"] = {kind = "block"},
+    ["support.status.private_copy_note"] = {kind = "template", fields = {"bytes"}, slots = {"text"}, resultLimit = 800},
+    ["support.button.view_diagnostic_logs"] = {kind = "text"},
 }
 -- NEXUS-L10N-REGISTRY END
 

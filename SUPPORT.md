@@ -10,3 +10,8 @@ Use the route that matches the problem so the report requests the right evidence
 Feature requests are deferred while stability work is the priority. Existing feature discussions may remain open, but new feature work is not currently the support priority.
 
 Before submitting a report, search existing issues, confirm the exact Better Nexus build, preserve SavedVariables, and capture the diagnostics requested by the selected form.
+
+Start every report with `/nexus report`, before a reload:
+
+- **Public:** click **Copy Discord summary**, review the text, and paste it into the form or Discord.
+- **Private:** the file made by **Prepare private report file**, pages from the diagnostic logs (**View diagnostic logs** or `/nexus log`), and SavedVariables. Do not attach or paste them in a public issue. Say in the issue that you have them, and send them only through a private route agreed with the maintainer.

@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("6fb2aa541fa2f58712b2219d2e8bd59afef74e00363d0c8ac3461e79204ed74b", 3501776),
-        "blob": "eaef6bf92a2872cf0c2b4e30dca1c8b670c70c28",
+        "canonical": ("3125f59a0bfa6df91cde844cfb527dd7ce2bafe2ed966b2ca685d0b6a5f07c91", 3508354),
+        "blob": "9186811176154cb571a68ad1007a427ac567462c",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -448,8 +448,21 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "f6c0b627..., canonical cfd3c40b..., 3487154 bytes) all six packs gain their "
                        "7 draft entries of OR_BETTER_NEW_KEYS, appended last; then (2026-12-20, was blob "
                        "13325cd4..., canonical 8dc20e34..., 3493604 bytes) all six packs gain their "
-                       "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last",
-        "physical": ("1dbde9a607ce8371108d44fc3c94707a5a9f1d776b00a72f90fe520c913ff871", 3527681)},
+                       "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last; then (2026-12-21, was blob eaef6bf9..., canonical 6fb2aa54..., 3501776 "
+                       "bytes) help.body.faq_before_reload_answer in every pack states the manual copy"
+                       " after Copy summary: click in the box, select all, copy, and the words the "
+                       "pasted text starts with (draft translations); then (2026-12-22, was blob 7583a14c..., canonical 877d0392..., 3502488 "
+                       "bytes) every pack takes the Discord summary, private report and one-key copy "
+                       "wording of the support window in its Support and Help entries, and gains its 3"
+                       " draft entries of SUPPORT_COPY_NEW_KEYS, appended last (draft translations); then (2026-12-22, was blob 54f976ff..., canonical 9b8a8c33..., 3508246 "
+                       "bytes) every pack takes the one-support-entry wording (private report file, "
+                       "paged log export, View diagnostic logs), gains its draft entry of "
+                       "support.button.view_diagnostic_logs and loses panel.menu.log_viewer, "
+                       "settings.button.log_viewer and help.button.topic_about (draft translations); then (2026-12-22, was blob d2df92cb..., canonical 59e481f3..., 3508633 "
+                       "bytes) the no-file lines of the support window no longer name the public copy,"
+                       " and its private-copy and folder notes state the Ctrl+A fallback, in every "
+                       "pack (draft translations)",
+        "physical": ("26e907c2af87684b7b9a044366ad1c7fa44688feb4734e98c9328d432a851925", 3534265)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -597,13 +610,21 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-16: 7 per-Echo or-better draft entries appended to all six packs.
 # Previous value-map prefixes: 8d76ff8f, 6ec6d0a3, f5d42581, 39ed09ad, 84bcf93f, d727baf0.
 # 2026-12-20: 3 Or better save-line draft entries appended to all six packs.
+# 2026-12-21: help.body.faq_before_reload_answer was updated in every pack.
+# Previous value-map prefixes: 3ab68237, 09863534, 2e23736b, b4585e74, 0398da95, 6ae7b0a9.
+# 2026-12-22: support window and Help copy wording updated and 3 SUPPORT_COPY_NEW_KEYS drafts appended in every pack.
+# Previous value-map prefixes: a316f477, b827eaf5, b1521161, 94a9d6ed, f2cb7aff, 1fb2d81e.
+# 2026-12-22 (one support entry): wording updated, View diagnostic logs appended and 3 Log viewer entries retired in every pack.
+# Previous value-map prefixes: f429cb01, fc00a4b6, 2f89b9ac, 6a135449, 1688f43b, 93a754cd.
+# 2026-12-22 (private copy wording): 5 support window status entries updated in every pack.
+# Previous value-map prefixes: 44e54717, 27573146, c87e4134, 76a72a74, 0556d0f5, 2af144b3.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "3ab682370b1d3ee144d56945f63ea24990be3da346eea6d2d1b0fabef3c51b03",
-    "deDE": "098635345146b53455c5ce2599930de99893da7250b9e7504a63ef89cfc9d787",
-    "esES": "2e23736b6dca37ed5796a5cf77dfab9e7e8a708a1b32fa143c53a38c576549d9",
-    "plPL": "b4585e74c33925b47c3eab1db3348f4ccb6e8e32b7012d1bbb35617e68463d7b",
-    "ptBR": "0398da9538786eee9586f0ea203f5683effa349ce28ccc7d92a13a3eb2849ba8",
-    "ruRU": "6ae7b0a955618f842b66a398f56e249675dd8c095d7df3b7642492e4d126ed2e",
+    "frFR": "cac71880fc4dc1d5adec3208bbe40ce1cac773f3fe6458f160f06301831b7f30",
+    "deDE": "0b4752eee20f7461c889c8e40623d5672ffc8763f39df966f918f28399318779",
+    "esES": "34e9f2751ed5ea80eb63dd3fb957804f88fef1484d3dbdf8cca9365058f6682b",
+    "plPL": "5516275d9cd8deb8705dc2e236542de7abf34d4d64a8822bb06ea1a04a92407c",
+    "ptBR": "75dbd2dae0def7e4709671b0e3bfa79bb30fa5b8686a0b01bc62f34d5c7fd1bc",
+    "ruRU": "b928f3a8a91cb192ce1b8d76a4744baa497e707df9d491265e38ad9e3c429aea",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -729,7 +750,10 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # 2026-12-15 (Share minimum): its 1 meaning (SHARE_MINIMUM_NEW_KEYS below) is appended last (4296 active).
 # 2026-12-16 (Per-Echo or-better matching): its 7 meanings (OR_BETTER_NEW_KEYS below) are appended last (4303 active).
 # 2026-12-20 (Or better save lines): its 3 meanings (OR_BETTER_SAVE_NEW_KEYS below) are appended last (4306 active).
-CURRENT_FULL_UI_KEYS = 4306
+# 2026-12-22 (support copy): its 3 meanings (SUPPORT_COPY_NEW_KEYS below) are appended last (4309 active).
+# 2026-12-22 (one support entry): the View diagnostic logs button joins them and the two Log viewer
+# rows and the About topic's own action retire (4307 active).
+CURRENT_FULL_UI_KEYS = 4307
 
 
 def current_english_oracle():
@@ -784,7 +808,9 @@ def full_english_oracle():
 # Reference also retires eight cohort meanings.
 # 2026-12-15 (Reference short topics): three more Reference meanings leave the cohort with the
 # English and every pack (4053).
-CURRENT_PACK_COHORT_KEYS = 4053
+# 2026-12-22 (one support entry): the two Log viewer rows and the About topic's own action leave the
+# cohort with the English and every pack (4050).
+CURRENT_PACK_COHORT_KEYS = 4050
 SLICE_A_PACK_MISSING_KEYS = (
     "command.chat.reference_random_roll", "command.chat.reference_random_roll_limits",
     "command.chat.reference_random_roll_rule", "editor.button.rarity_mode",
@@ -993,22 +1019,30 @@ OR_BETTER_SAVE_NEW_KEYS = (
     "editor.notify.saved_or_better_not_stored",
     "editor.notify.saved_or_better_assignment_only",
 )
+# 2026-12-22 (support copy): 4 texts of the Support report window, appended last. Every pack holds a
+# draft entry for each (draft_unreviewed); they are outside the protected cohort.
+SUPPORT_COPY_NEW_KEYS = (
+    "support.button.copy_folder_path",
+    "support.status.copy_folder_note",
+    "support.status.private_copy_note",
+    "support.button.view_diagnostic_logs",
+)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
                                  + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
                                  + REACHABLE_ENGLISH_NEW_KEYS + SETTINGS_SECTIONS_NEW_KEYS
                                  + ORB_START_NEEDS_NEW_KEYS + COMMUNITY_ON_REQUEST_NEW_KEYS
                                  + RECENT_LIBRARY_NEW_KEYS + REFERENCE_SHORT_NEW_KEYS
                                  + SHARE_MINIMUM_NEW_KEYS + OR_BETTER_NEW_KEYS
-                                 + OR_BETTER_SAVE_NEW_KEYS))
+                                 + OR_BETTER_SAVE_NEW_KEYS + SUPPORT_COPY_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 253 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    except the 257 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
     auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English, 3 of the Settings
     sections, 8 of the Orb window, 7 of Community Builds on request, 4 of the recent Library
     list, 16 of the Reference's short topics, 1 of the Share minimum, 7 of Per-Echo or-better
-    matching and 3 of its save lines), in English (context) order."""
+    matching, 3 of its save lines and 4 of the support copy), in English (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
@@ -1016,9 +1050,9 @@ def current_pack_cohort(oracle):
             or len(ORB_START_NEEDS_NEW_KEYS) != 8 or len(COMMUNITY_ON_REQUEST_NEW_KEYS) != 7
             or len(RECENT_LIBRARY_NEW_KEYS) != 4 or len(REFERENCE_SHORT_NEW_KEYS) != 16
             or len(SHARE_MINIMUM_NEW_KEYS) != 1 or len(OR_BETTER_NEW_KEYS) != 7
-            or len(OR_BETTER_SAVE_NEW_KEYS) != 3
-            or len(missing) != 253 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 253 distinct current English keys")
+            or len(OR_BETTER_SAVE_NEW_KEYS) != 3 or len(SUPPORT_COPY_NEW_KEYS) != 4
+            or len(missing) != 257 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 257 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))
@@ -1068,7 +1102,7 @@ def pack_entry_count(pack_id):
 # meanings of ui/Theme.lua (a path of this family) next to their theme.*
 # siblings, in the sorted position of the 166 (HUD_OPACITY_PLACEMENT), so the
 # family adopted 573. The Tome checkbox replaced the obsolete Tome info row
-# without moving other keys, so there are still 573. The Help family stays [],
+# without moving other keys, so there were still 573; the retired Log viewer row leaves 572. The Help family stays [],
 # so the 16 FAQ meanings belong to no family. Adoption is not coverage: the
 # new meanings have no pack entry, and every family status stays PENDING.
 HUD_FULL_UI_ADOPTED_KEYS = [
@@ -1196,7 +1230,7 @@ HUD_PANEL_ADOPTED_KEYS = [
     "panel.menu.hud_use_server_undetected", "panel.menu.language", "panel.menu.language_active",
     "panel.menu.language_automatic", "panel.menu.language_in_use", "panel.menu.language_row",
     "panel.menu.language_row_pending", "panel.menu.language_saved_after_reload",
-    "panel.menu.language_title", "panel.menu.leaderboard", "panel.menu.log_viewer",
+    "panel.menu.language_title", "panel.menu.leaderboard",
     "panel.menu.more_windows", "panel.menu.my_builds_game_page", "panel.menu.notices_announce",
     "panel.menu.notices_announce_when_on", "panel.menu.notices_off", "panel.menu.notices_on",
     "panel.menu.notices_row_off", "panel.menu.notices_row_on_stable",
@@ -1319,18 +1353,18 @@ HUD_OPACITY_PLACEMENT = (
     ("theme.menu.unknown_colour", ("theme.menu.unknown_opacity",)),
     ("theme.tooltip.appearance_help", ("theme.tooltip.opacity",)),
 )
-HUD_ADOPTED_BEFORE_OPACITY = 568
-HUD_ADOPTED_KEYS_NOW = 573
+HUD_ADOPTED_BEFORE_OPACITY = 567
+HUD_ADOPTED_KEYS_NOW = 572
 HUD_TOME_KEY = "readout.menu.auto_manage_tomes"
 HUD_TOME_SIBLING = "readout.menu.allow_reroll"
 
 
 def hud_adoption_before_opacity():
-    """The 568 earlier HUD keys still retained before adding the new controls:
-    the dated 23, the 165 generated HUD keys and the 380 generated panel keys."""
+    """The 567 earlier HUD keys still retained before adding the new controls:
+    the dated 23, the 165 generated HUD keys and the 379 generated panel keys."""
     earlier = CURRENT_HUD_ADOPTED_KEYS + HUD_FULL_UI_ADOPTED_KEYS + HUD_PANEL_ADOPTED_KEYS
     if ((len(CURRENT_HUD_ADOPTED_KEYS), len(HUD_FULL_UI_ADOPTED_KEYS), len(HUD_PANEL_ADOPTED_KEYS))
-            != (23, 165, 380) or len(earlier) != HUD_ADOPTED_BEFORE_OPACITY
+            != (23, 165, 379) or len(earlier) != HUD_ADOPTED_BEFORE_OPACITY
             or len(set(earlier)) != len(earlier)):
         raise AssertionError("the earlier HUD adoption oracle holds %d keys, %d distinct"
                              % (len(earlier), len(set(earlier))))
@@ -1338,7 +1372,7 @@ def hud_adoption_before_opacity():
 
 
 def current_hud_adoption_oracle():
-    """The HUD family's adopted keys now: exactly the surviving earlier 568, unmoved,
+    """The HUD family's adopted keys now: exactly the surviving earlier 567, unmoved,
     plus the 4 opacity keys and the Tome checkbox, after their siblings."""
     earlier = hud_adoption_before_opacity()
     follows = dict(HUD_OPACITY_PLACEMENT)
@@ -2006,7 +2040,7 @@ class KeyContextContract(unittest.TestCase):
         self.assertLessEqual(adopted, set(self.keys))
 
     def test_hud_adopts_earlier_keys_plus_opacity_and_tome_controls(self):
-        # The HUD family keeps the earlier 568 surviving keys in order,
+        # The HUD family keeps the earlier 567 surviving keys in order,
         # adds the 4 opacity meanings beside their theme.* siblings, and
         # adds the Tome checkbox next to the other automation controls. The
         # literal oracle and the JSON document are independent.

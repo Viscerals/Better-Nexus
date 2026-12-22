@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Sync reports are most useful when both players run the same exact build and provide Peer Test / Sync diagnostics from both clients.
+        Sync reports are most useful when both players run the same exact build and provide the reviewed summary from `/nexus report` on both clients. Peer Test and Sync log pages can name characters: keep them for a private report.
 
   - type: input
     id: player-a-build
@@ -61,8 +61,8 @@ body:
   - type: textarea
     id: peer-sync-diagnostics
     attributes:
-      label: Peer Test / Sync diagnostics from both players
-      description: Paste the complete Peer Test and Sync diagnostics from Player A and Player B. If one side is unavailable, explain why and identify which side is missing.
+      label: Reviewed Nexus summaries from both players
+      description: Paste the reviewed **Copy Discord summary** text from `/nexus report` for Player A and Player B. Do not paste Peer Test or Sync log pages; say who kept them so a private route can be agreed. If one side is unavailable, explain why and identify which side is missing.
       placeholder: |
         Player A:
         ...
@@ -123,5 +123,5 @@ body:
           required: true
         - label: I provided exact build information for both clients or explained why one side is unavailable.
           required: true
-        - label: I included Peer Test / Sync diagnostics from both players where possible.
+        - label: I included reviewed summaries from both players where possible, and posted no private report file or complete logs.
           required: true

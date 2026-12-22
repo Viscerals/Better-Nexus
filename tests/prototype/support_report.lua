@@ -83,9 +83,9 @@ check(page.incident:GetText():find('SEMANTIC_ENVELOPE',1,true)~=nil,
  'it shows the retained incident: '..page.incident:GetText():sub(1,60))
 local actionsBefore=#H.actions
 local dbBefore=NexusDB.communityBuilds and #NexusDB.communityBuilds or 0
-button('Copy summary',page):Click()
+button('Copy Discord summary',page):Click()
 check(page.copyBox:GetText():find('Nexus support summary',1,true)~=nil,
- 'Copy summary fills the copy field')
+ 'Copy Discord summary fills the copy field')
 check(page.copyBox:GetMaxLetters()==0,'the copy field has no letter limit')
 check(page.copyNote:GetText():find('Nothing was sent anywhere',1,true)~=nil,
  'and states that nothing was sent: '..page.copyNote:GetText())
@@ -166,6 +166,9 @@ check(NexusSupportDB.report.meta.id=='theirs',
 check(page.prepared:GetText():find('kept',1,true)~=nil or
  page.prepared:GetText():find('untouched',1,true)~=nil,
  'the page says the existing data was left alone: '..page.prepared:GetText())
+check(page.prepared:GetText():find('Discord',1,true)==nil and page.storage:GetText():find('Discord',1,true)==nil
+ and page.copyBox:GetText()==builder.Summary() and page.copyNote:GetText():find('is private',1,true)~=nil,
+ 'and no line names the public copy beside the selected private one: '..page.storage:GetText())
 local fallback=builder.Summary()
 check(#fallback>0,'and the copy summary still works as the fallback: '..#fallback..' bytes')
 
@@ -175,9 +178,12 @@ LoadAddOn=function() return false end
 local missing,missingWhy=Nexus.SupportReportUI.PrepareFile(false)
 check(missing==nil and tostring(missingWhy):find('not installed',1,true)~=nil,
  'a missing component is reported plainly: '..tostring(missingWhy))
-check(page.prepared:GetText():find('Use Copy summary instead',1,true)~=nil,
- 'and the page offers the copy route: '..page.prepared:GetText())
-button('Copy summary',page):Click()
+check(page.prepared:GetText():find('Nothing was changed.',1,true)~=nil and page.prepared:GetText():find('Discord',1,true)==nil,
+ 'and the page does not name the public copy: '..page.prepared:GetText())
+check(page.copyBox:GetText()==builder.Summary() and page.copyBox:HasFocus() and page.copyNote:GetText():find('is private',1,true)~=nil
+ and page.copyNote:GetText():find('not in a public channel',1,true)~=nil and page.copyNote:GetText():find('Ctrl+A',1,true)~=nil,
+ 'beside the selected longer copy, which its note calls private: '..page.copyNote:GetText())
+button('Copy Discord summary',page):Click()
 check(page.copyBox:GetText():find('Nexus support summary',1,true)~=nil,
  'which still works with no component at all')
 
@@ -752,7 +758,7 @@ do
   check(contextRows+(tonumber(omittedNote) or 0)>=11,
    'poisoned '..owner..': every other incident is either listed or declared omitted: '
    ..contextRows..'+'..tostring(omittedNote))
-  check(omittedNote==nil or summaryText:find('use Prepare report file',1,true)~=nil,
+  check(omittedNote==nil or summaryText:find('use Prepare private report file',1,true)~=nil,
    'poisoned '..owner..': and the omission says where the whole report is')
   -- A retained tuple flag is a boolean, whatever the caller handed over.
   local retainedTuple=support.Latest() and (support.Latest().affected or {})[1]
@@ -1303,7 +1309,7 @@ do
  expect(typed=='v23 kept draft','SETUP: the Share form holds the typed draft ('..tostring(typed)..')')
  expect(search==nil or search:GetText()=='v23 kept search','SETUP: the search box holds the typed search')
  Library('Show')
- UI.Show();button('Copy summary',page):Click();UI.Show()
+ UI.Show();button('Copy Discord summary',page):Click();UI.Show()
  local libBase,supBase=LibraryState(),SupportState()
  expect(supBase:find('Nexus support summary',1,true)~=nil,'SETUP: the copied summary is in this page\'s buffer')
  local acts,sent,loads=#H.actions,#H.sent,companionLoads

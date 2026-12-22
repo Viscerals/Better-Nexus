@@ -72,7 +72,7 @@ body:
     id: lua-errors
     attributes:
       label: Lua errors
-      description: Paste the complete Lua error and stack trace. If no Lua error appeared, enter "None observed."
+      description: Paste the complete Lua error and stack trace after checking it for names or private details. If no Lua error appeared, enter "None observed."
       render: shell
     validations:
       required: true
@@ -80,9 +80,9 @@ body:
   - type: textarea
     id: screenshots-diagnostics
     attributes:
-      label: Screenshots and diagnostics
-      description: Drag in relevant screenshots and paste useful Nexus diagnostics such as `/nexus status` or `/nexus log`. If evidence is unavailable, explain why.
-      placeholder: Attach screenshots or paste diagnostics here.
+      label: Screenshots and reviewed Nexus summary
+      description: Type `/nexus report` before a reload, click **Copy Discord summary**, review the text, and paste it here with relevant screenshots. Do not attach the private report file, log pages or SavedVariables; say if you have them so a private route can be agreed. If evidence is unavailable, explain why.
+      placeholder: Paste the reviewed summary and attach screenshots here.
     validations:
       required: true
 

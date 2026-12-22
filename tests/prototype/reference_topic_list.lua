@@ -38,7 +38,7 @@ local RETIRED_KEYS={'help.button.previous','help.button.next','help.button.start
  'help.button.topic_faq','help.heading.open_window'}
 -- Each topic's Open action and the route it calls.
 local ROUTES={start={'OpenGuide'},wishlists={'OpenEditor'},rolling={'OpenSettings','automation'},
- sharing={'OpenSettings','sync'},orbs={'OpenOrbs'},troubleshooting={'OpenSupport'},about={'OpenLogs'}}
+ sharing={'OpenSettings','sync'},orbs={'OpenOrbs'},troubleshooting={'OpenSupport'},about={'OpenSupport'}}
 -- The former layout: the reading area was 295 px less the topic card's
 -- lines, at most 271 px.
 local FORMER_READING=271

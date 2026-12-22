@@ -63,8 +63,8 @@ expire, the budget is consumed for the life of the profile:
   `TOMBSTONE_SET_LIMIT` (local and remote alike); existing data, the Build
   Library and the Leaderboard stay usable (`catalog_saturation`).
 
-The count is visible as `removal markers N/2048` in the support summary
-(`/nexus report`, Copy summary) and as `tombstoneCount` / `tombstoneLimit` in
+The count is visible as `removal markers N/2048` in the support report
+(`/nexus report`, Prepare private report file) and as `tombstoneCount` / `tombstoneLimit` in
 `BuildCatalog.Status()`.
 
 ## Decision required (not implemented)

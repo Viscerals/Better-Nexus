@@ -246,7 +246,7 @@ C.scenario('O1 Options: shorter, one coach entry, every distinct route reachable
  local routes={
   {'Reference (full manual)',Nexus.Help,'Show','start'},{'Setup information (read only)',Nexus.QuickStart,'ShowSetup'},
   {'Setup checklist and status',Nexus.QuickStart,'ShowChecklist'},{'Support report...',Nexus.SupportReportUI,'Show'},
-  {'Log viewer...',Nexus.LogViewer,'Show'},{'Orbs / Lost Memories',Nexus.OrbPanel,'Show'},
+  {'Orbs / Lost Memories',Nexus.OrbPanel,'Show'},
   -- (The A + B prototype: Records has a row under More help and windows.)
   {'Records',Nexus.Leaderboard,'Show'},
   {'Wishlist Editor',Nexus.WishlistEditor,'Show'},{'Questions (FAQ)',Nexus.Help,'Show','faq'},

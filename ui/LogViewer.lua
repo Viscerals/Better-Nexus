@@ -358,7 +358,7 @@ local function EnsureFrame()
     local selectAll = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     selectAll:SetSize(116, 22)
     selectAll:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -30, -82)
-    -- Help quotes "Select this page" and "Prepare full diagnostic report" by
+    -- Help quotes "Select this page" and "Prepare paged log export" by
     -- name; help_action_first finds them as reviewed keys bound here.
     selectAll:SetText(T("log.button.select_page"))
     selectAll:SetScript("OnClick", function()

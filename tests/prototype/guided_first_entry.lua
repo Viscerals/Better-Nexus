@@ -509,7 +509,7 @@ C.scenario('E15 after start-up each Help topic opens its real screen in Help\'s 
   {id='orbs',shown=function() return _G.NexusOrbPanel~=nil and NexusOrbPanel:IsShown() end,
    close=function() NexusOrbPanel:Hide() end},
   {id='troubleshooting',owner=Nexus.SupportReportUI},
-  {id='about',owner=Nexus.LogViewer},
+  {id='about',owner=Nexus.SupportReportUI},
  }
  for _,case in ipairs(cases) do
   local topic=Nexus.Help.Topics[case.id]

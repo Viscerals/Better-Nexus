@@ -146,7 +146,7 @@ check(status and status:GetText():find(' total bytes | copy pages in order (no i
 check(Button('Recent choices') and Button('Advanced peer') and Button('Clear Log') and Button('< Page'),'EN log tabs and buttons keep their English')
 NexusLogViewer:Hide()
 Nexus.SupportReportUI.Show()
-check(Texts(NexusSupportReport)['Support storage: not loaded. Prepare report file loads it on demand.'],'EN the support storage line keeps its English')
+check(Texts(NexusSupportReport)['Support storage: not loaded. Prepare private report file loads it on demand.'],'EN the support storage line keeps its English')
 check(Nexus.SupportReport.WrittenNotice({id='R-1'})=='Report R-1 is prepared in memory. WoW writes the file when you reload, log out, or exit normally. It is not yet verified on disk. Nexus does not reload or log out for you.','EN the written notice keeps its English')
 NexusSupportReport:Hide()
 
@@ -370,7 +370,7 @@ local peerTab=Button(T('log.tab.advanced_peer'),NexusLogViewer)
 check(peerTab~=nil and peerTab:GetWidth()>=56,'the translated tab is sized from its label')
 peerTab:Click();for _=1,10 do H.Advance(.05,.05) end
 Scan('log peer tab',S.VisibleTexts(NexusLogViewer),NotPayload)
-Scan('log export hover',Hover(Button('Prepare full diagnostic report',NexusLogViewer)))
+Scan('log export hover',Hover(Button('Prepare paged log export',NexusLogViewer)))
 Scan('log clear hover',Hover(Button(T('log.button.clear_log'),NexusLogViewer)))
 local pageLine=FindRegion(NexusLogViewer,function(f) return f.kind=='FontString' and tostring(f:GetText()):find(' | ',1,true) end)
 check(pageLine and S.IsPseudo(pageLine:GetText()),'the page status line is translated around code-owned separators')
@@ -383,8 +383,8 @@ Scan('support page',S.VisibleTexts(NexusSupportReport),NotSupportPayload)
 check(S.IsPseudo(NexusSupportReport.storage:GetText()) and S.IsPseudo(NexusSupportReport.status:GetText()),'the storage and incident status lines are translated')
 check(NexusSupportReport.incident:GetText()==Nexus.SupportReport.Escape(english.lines),'the incident box shows the payload lines unchanged')
 Button(T('support.button.next_incident'),NexusSupportReport):Click()
-Button('Copy summary',NexusSupportReport):Click()
-check(NexusSupportReport.copyBox:GetText()==Nexus.SupportReport.Summary(Nexus.SupportIncidents.Latest()),'the copy box holds the summary bytes unchanged')
+Button('Copy Discord summary',NexusSupportReport):Click()
+check(NexusSupportReport.copyBox:GetText()==Nexus.SupportReport.DiscordSummary(Nexus.SupportIncidents.Latest()),'the copy box holds the summary bytes unchanged')
 Scan('support copy note',{NexusSupportReport.copyNote:GetText()})
 Button(T('support.button.inspect_prepared'),NexusSupportReport):Click()
 Scan('support inspect without a report',{NexusSupportReport.prepared:GetText()})
@@ -464,7 +464,7 @@ end
 -- Explicit log actions after the passive window: export and clear.
 Nexus.LogViewer.Show('state');for _=1,10 do H.Advance(.05,.05) end
 local logEdit=Find(function(f) return f.kind=='EditBox' and f:GetParent()==NexusLogScroll end)
-Button('Prepare full diagnostic report',NexusLogViewer):Click()
+Button('Prepare paged log export',NexusLogViewer):Click()
 check(S.IsPseudo(logEdit:GetText()),'the report preparation notice in the copy box is translated')
 for _=1,400 do H.Advance(.05,.05) end
 Button(T('log.button.clear_log'),NexusLogViewer):Click()

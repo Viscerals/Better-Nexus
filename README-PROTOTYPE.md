@@ -20,7 +20,7 @@ it assigns, saves, shares and spends nothing. The **Options** button on the
 panel header opens a menu grouped into help and setup, settings, notices, the
 session pause and panel actions. Its **More help and windows** list opens
 **Reference (full manual)**, the setup information and checklist, the support
-report, the log viewer, Orbs and the Wishlist Editor.
+report, Orbs and the Wishlist Editor.
 
 ## Install and roll back
 
@@ -368,23 +368,27 @@ builds to recreate it. Do not clear logs or reset saved data.
 
 1. Type `/nexus report` when the problem happens, before any reload. Its
    incidents are kept for this session only.
-2. Click **Copy summary**, click in the text, press Ctrl+A, then Ctrl+C, and
-   paste it.
+2. Click **Copy Discord summary**. The text is selected: press Ctrl+C and paste
+   it. If it is not selected, click in the text and press Ctrl+A first.
 3. Add your exact build (`/nexus update` shows it), what happened versus what you
-   expected, and Auto ON or OFF. Provide any additional logs requested.
+   expected, and Auto ON or OFF. Send any additional logs requested privately.
 
-Report file (private): click **Prepare report file** and wait until it says the
+Report file (private): click **Prepare private report file** and wait until it says the
 report is prepared. WoW writes the file only when you reload, log out or exit.
 `/reload` only when no action is active or pending. Then send this file
 privately; never post it publicly:
 
 `WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua`
 
+To find it, click **Copy folder path**, press Win+R, Ctrl+V and Enter, and search
+for `NexusSupport.lua`. That path, `%LOCALAPPDATA%\ebonhold\WTF\Account`, is the
+launcher's; for a manual install open `WTF\Account` in the game folder.
+
 It is not the `NexusSupport.lua` inside the addon folder. Both Nexus and
 NexusSupport must be installed and enabled.
 
 If reporting fails: if the window says “Not prepared”, or logs are unavailable,
-say so and send what you have. Copy summary works without NexusSupport. You are
+say so and send what you have. Copy Discord summary works without NexusSupport. You are
 not asked for logs that a broken reporting feature cannot create. Do not post
 full SavedVariables or account details publicly.
 
@@ -402,7 +406,8 @@ full SavedVariables or account details publicly.
   under **More help and windows**, and
   **Reference** in the setup window and the setup checklist): the in-game
   Help reference pages, also during loading.
-- `/nexus report`: support report.
+- `/nexus report`: start here for support. Its **View diagnostic logs** button
+  opens the advanced log viewer after start-up.
 - `/nexus editor`: Wishlist Editor.
 - `/nexus orbs`: Orb window; does not spend.
 - `/nexus panel`: show or hide the panel. Hiding does not turn Nexus off. To
@@ -412,9 +417,9 @@ full SavedVariables or account details publicly.
 - `/nexus status`, `/nexus update`, `/nexus sync`, `/nexus log errors`,
   `/nexus perf` (timing, not DPS), `/nexus prototype` (build details).
 
-**Prepare full diagnostic report** (in the log viewer, `/nexus log`) builds a
-paged report:
-**Select this page**, then copy pages in order. Advanced commands (flags,
+**Prepare paged log export** (in the advanced log viewer: **View diagnostic
+logs** on the `/nexus report` page, or `/nexus log`) builds pages: **Select this
+page**, then copy pages in order. Send them privately, never in public. Advanced commands (flags,
 undemote, anchor, restore, err) are troubleshooting tools, not generic fixes.
 
 Update notices come from release information shipped in this package (the

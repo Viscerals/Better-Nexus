@@ -138,7 +138,11 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # appended last (4303 active); the bounded limit stays 5120.
 # 2026-12-20 (Or better save lines): the 3 meanings of OR_BETTER_SAVE_NEW_ROWS below are appended
 # last (4306 active); the bounded limit stays 5120.
-CURRENT_FULL_UI_KEYS = 4306
+# 2026-12-22 (support copy): the 3 meanings of SUPPORT_COPY_NEW_ROWS below are appended last
+# (4309 active); the bounded limit stays 5120.
+# 2026-12-22 (one support entry): the View diagnostic logs button joins those rows; the Log viewer
+# rows of Options and Settings and the About topic's own action retire (4307 active).
+CURRENT_FULL_UI_KEYS = 4307
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -207,8 +211,9 @@ SLICE_BC_NEW_ROWS = (
     ("help.label.faq_before_reload_question", "text",
      "Something went wrong. What do I do before a reload?", (), None),
     ("help.body.faq_before_reload_answer", "block",
-     "Do not reload, relog or change builds first. Type /nexus report, click Copy summary and paste "
-     "it into your report. Add your exact build (/nexus update shows it), what happened versus what "
+     "Do not reload, relog or change builds first. Type /nexus report and click Copy Discord summary. The "
+     "text is selected: press Ctrl+C (if it is not, click in it and press Ctrl+A first) and paste it into "
+     "your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what "
      "you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what "
      "you have. Never post the report file in public. See the Problems topic.", (), None),
     ("help.label.faq_random_roll_leveling_question", "text",
@@ -761,6 +766,19 @@ OR_BETTER_SAVE_NEW_ROWS = (
      "The 'Or better' choices of this save stay with this assignment, but could not be stored with the "
      "Wishlist itself; once it is no longer assigned here, reopening it uses the earlier ones, or exact "
      "rarities if there were none.", (("count", "count"),), 2048),
+)
+# 2026-12-22 (support copy): the Copy folder path button of the Support report window, its note, and
+# the note of the longer private copy shown when no report file could be prepared.
+SUPPORT_COPY_NEW_ROWS = (
+    ("support.button.copy_folder_path", "text", "Copy folder path", (), None),
+    ("support.status.copy_folder_note", "block",
+     "Folder path selected: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first). In "
+     "Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: "
+     "open WTF\\Account in the game folder.", (), None),
+    ("support.status.private_copy_note", "template",
+     "No file was prepared. This longer copy is private: press Ctrl+C (if it is not selected, click in it "
+     "and press Ctrl+A first) and send it privately, not in a public channel. {bytes} bytes.", (("bytes", "text"),), 800),
+    ("support.button.view_diagnostic_logs", "text", "View diagnostic logs", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

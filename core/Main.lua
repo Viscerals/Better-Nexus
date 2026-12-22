@@ -1552,7 +1552,7 @@ local function CommandStatus()
         if okRead and class ~= nil then Say("command.chat.session_only_note") end
     end
     -- Capacity use of the admitted shared catalog and its saturation record
-    -- (read-only, the same lines the Copy summary carries).
+    -- (read-only, the same lines the support report carries).
     local report = Nexus.SupportReport
     if report and type(report.CatalogCapacityLines) == "function" then
         local ok, lines = pcall(report.CatalogCapacityLines)
@@ -2190,9 +2190,9 @@ EnsureMainCommands = function()
             reference=function() CommandReference() end,
             -- The everyday commands (README's list), a code-owned slot.
             commandList=function() SayFormat("command.chat.reference_commands", {commands=
-                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | report"}) end,
             unknownCommand=function() SayFormat("command.chat.usage", {usage=
-                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report"}) end,
+                "/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | report"}) end,
             -- /nexus guide: the guided setup coach through Help's own route
             -- (Help.OpenGuide), which refuses in chat while an Auto warning
             -- waits. /nexus help and /nexus tutorial open the same coach

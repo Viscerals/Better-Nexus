@@ -1416,7 +1416,7 @@ T.Guide = {
                 'Sharing a build is always its own confirmed action. Sent is not delivered, and a shared build cannot be recalled.',
                 'What Sync sends depends on your saved Sync mode; with Sync Off, Nexus sends nothing. This guide never sends anything.'}},
             {page = 'troubleshooting', title = 'Problems and bug reports', paras = {
-                'Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.',
+                'Something wrong? Type /nexus report before any reload, then Copy Discord summary. Do not reload, reset or clear data to recreate it.',
                 'A prepared report file stays on this computer. Send it privately, never in public.'}}}},
     welcome = {title = 'Welcome to Nexus', titleReplay = 'Welcome back',
         body = 'A Wishlist lists the Echoes you want. A Saved Build is a slot for the Echoes you play with.',

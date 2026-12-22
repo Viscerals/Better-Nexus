@@ -18,7 +18,7 @@ local function Said(word)
  for i=from+1,#H.chat do out[#out+1]=Plain(H.chat[i]) end
  return out,(NexusHelpWindow and NexusHelpWindow:IsShown()) and true or false
 end
-local LIST='/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | log | report'
+local LIST='/nexus help | reference | editor | builds | leaderboard | status | panel | auto | orbs | report'
 local lines,window=Said('')
 print('OBSERVED','bare: '..table.concat(lines,' / ')..' window='..tostring(window))
 check(#lines==1 and lines[1]:find('Nexus reference: '..LIST,1,true)~=nil,'bare /nexus prints the command list in one line: '..table.concat(lines,' / '))
@@ -32,7 +32,9 @@ for _,word in ipairs({'statu','settings','auto maybe','banish off'}) do
 end
 print('OBSERVED','unknown: '..table.concat(lines,' / '))
 -- Every word the list names is a command: none of them gets the usage line.
-for word in LIST:gsub('^/nexus ',''):gmatch('[^| ]+') do
+-- The log viewer's own words are no longer listed (/nexus report is the one
+-- support entry) and stay commands.
+for word in (LIST:gsub('^/nexus ','')..' | log | logs'):gmatch('[^| ]+') do
  lines=Said(word)
  local usage=false
  for _,l in ipairs(lines) do if l:find('Use '..LIST,1,true) then usage=true end end
