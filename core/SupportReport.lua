@@ -1602,11 +1602,11 @@ end
 local SELECT_PHASES = codeSet({"latch", "grant"})
 local SELECT_WAITS = codeSet({"latch", "latch_after_grant", "latch_unknown",
     "grant", "ambiguous", "unread", "run"})
-local SELECT_OUTCOMES = codeSet({"proven", "refused", "voided"})
+local SELECT_OUTCOMES = codeSet({"proven", "refused", "accepted", "voided"})
 local SELECT_RECEIPTS = codeSet({"accepted", "refused"})
 local SELECT_BOARDS = codeSet({"same", "moved", "missing"})
 local EFFECTIVE_STATES = codeSet({"off", "paused", "waiting", "rechecking", "ready"})
--- The effective reason states a whole wait (the missing receipt, the run-long
+-- The effective reason states a whole wait (what may never arrive, the run-long
 -- wait, what Auto off/on and a /reload do), also behind a pause prefix such
 -- as an Orb block reason. A longer one is cut on a UTF-8 character boundary
 -- and marked " ...", within this bound.

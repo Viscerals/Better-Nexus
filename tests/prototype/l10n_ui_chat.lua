@@ -561,12 +561,12 @@ do
  local R=dofile('tests/prototype/select_recovery_support.lua')
  local KEY={seen='adapter.chat.select_unresolved_seen_competing',unseen='adapter.chat.select_unresolved_unseen_competing'}
  local CAPTION={
-  seen="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
-  unseen="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+  seen="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
+  unseen="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
  }
  local NEIGHBORS={
-  {key='adapter.chat.select_unresolved_seen',text="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. The game gives no receipt for a selection, so this wait can last until a new run."},
-  {key='adapter.chat.select_unresolved_unseen',text="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. The game gives no receipt for a selection, so this wait can last until a new run."},
+  {key='adapter.chat.select_unresolved_seen',text="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. This wait can last until a new run."},
+  {key='adapter.chat.select_unresolved_unseen',text="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. This wait can last until a new run."},
  }
  local STALE='of the same Echo'
  local function Plain(text) return text end

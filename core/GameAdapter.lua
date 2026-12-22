@@ -257,17 +257,21 @@ local awaitingGrant = nil
 -- `outcomes` keeps the last few resolved ones. `ordinal` counts this
 -- session's own submissions: local provenance, never a server token. A
 -- watchdog expiry, a loading screen, a cleared latch or any board is not its
--- result (ConfirmAwaitingGrant). `choice` is the choice table it was sent for. The RECHECK fields pace the read-only
--- granted refreshes the runtime asks for while Auto is ON and the world has
--- settled (A.RecheckSelect): an early burst, then a slow cadence.
+-- result (ConfirmAwaitingGrant). `choice` is the choice table the last one was
+-- sent for (A.SelectOutcome). `staleList` is the granted list that predates the
+-- last accepted pick, the player's or its own (selectRecovery.ListStale). The
+-- RECHECK fields pace the read-only granted refreshes the runtime asks for
+-- while Auto is ON and the world has settled (A.RecheckSelect): an early
+-- burst, then a slow cadence.
 local selectRecovery = { ordinal = 0, record = nil, outcomes = {},
     RECHECK_AFTER = 10, EARLY = 3, EARLY_SPACING = 4, SLOW_SPACING = 25,
     MAX_OUTCOMES = 4 }
 
 -- Ends the own Select's wait and keeps its facts in `outcomes`: "proven"
 -- (ConfirmAwaitingGrant saw its exact grant), "voided" (a run boundary
--- ended it with its result unknown) or "refused" (the client's own refused
--- result: selectRecovery.NoteResult).
+-- ended it with its result unknown), "refused" (the client's own refused
+-- result: selectRecovery.NoteResult) or "accepted" (the client accepted it,
+-- but its later granted lists never showed it: answered, never owned).
 local function FinishOwnSelect(outcome)
     local own = selectRecovery.record
     if not own then return end
@@ -283,12 +287,11 @@ end
 -- while pendingSelectSpellId is set, and only that handler clears it, so the
 -- first result after the own send is the own Select's. Accepted: it clears the
 -- choice and calls EchoJournal.NotifyNewEcho (its only caller). Refused: it
--- keeps the same choice table and calls PerkUI.ResetSelection, which it also
--- calls for a failed Banish or Freeze. An own Select that overlapped one of
--- those, or another Select, takes no result (`mixed`, `competing`). Called from
+-- keeps the choice and calls PerkUI.ResetSelection, which it also calls for
+-- every Banish answer (never for a Freeze). An own Select that overlapped a
+-- Banish or another Select takes no result (`mixed`, `competing`). Called from
 -- those two post-hooks, before any later client code runs; memory only.
--- Accepted is a fact for the report and settles nothing: the grant is still
--- the only proof of ownership.
+-- Accepted is no ownership: the grant is still the only proof of that.
 selectRecovery.NoteResult = function(result, perks)
     local own = selectRecovery.record
     if not own or own.phase ~= "latch" or own.receipt ~= nil
@@ -296,11 +299,10 @@ selectRecovery.NoteResult = function(result, perks)
         or rawget(perks, "pendingSelectSpellId") ~= nil then
         return
     end
-    if result == "refused" and (selectRecovery.choice == nil
-        or not rawequal(rawget(perks, "currentChoice"), selectRecovery.choice)) then
-        return
-    end
     own.receipt = result
+    if result == "accepted" then
+        own.acceptedAt, selectRecovery.acceptedList = GetTime(), selectRecovery.staleList
+    end
 end
 local ownedProjectionRevision = 0
 local lockedProjectionRevision = 0
@@ -449,6 +451,33 @@ local function SafeCall(fn, ...)
     local ok, res = pcall(fn, ...)
     if ok then return res end
     return nil
+end
+
+selectRecovery.GrantedList = function()
+    local svc = PS()
+    return svc and SafeCall(svc.GetGrantedPerks) or nil
+end
+-- The client replaces its granted list with a new table on every server
+-- answer, and an accepted pick asks for one. Until it comes, the counts read
+-- low by that pick, and the same Echo offered again would be taken once too
+-- often. So an accepted pick holds Echo actions (A.InFlight) until the list is
+-- replaced, but no longer than RECHECK_AFTER seconds: a lost answer never stops
+-- Auto. After that the counts are used as they are. PendingActions does not
+-- list it: a loading screen must not turn it into a world hold.
+selectRecovery.ListAccepted = function()
+    selectRecovery.staleList = selectRecovery.GrantedList()
+    selectRecovery.staleAt = GetTime()
+end
+selectRecovery.ListStale = function()
+    local stale = selectRecovery.staleList
+    if stale == nil then return false end
+    if GetTime() - selectRecovery.staleAt < selectRecovery.RECHECK_AFTER
+        and rawequal(selectRecovery.GrantedList(), stale) then
+        return true
+    end
+    selectRecovery.staleList = nil
+    boardDirty = true
+    return false
 end
 
 -- The time of a diagnostic sample. Never raises, so the bookkeeping cannot
@@ -1549,6 +1578,7 @@ function A.RunBoundaryReset()
     -- That flag is "a selection pending", not proof that the voided Select
     -- is the one still pending. With no own Select, a client latch is handled
     -- as before.
+    selectRecovery.staleList = nil -- the dead run's list
     if selectRecovery.record then
         FinishOwnSelect("voided")
         local p = PerksTbl()
@@ -5253,8 +5283,7 @@ local function WatchLatches()
                                 or unread and "; it cannot tell whether a later grant comes from this selection, so no grant can settle it"
                                 or seen and " for the flag to clear"
                                 or "; while Auto is ON it re-reads the granted Echoes")
-                            .. ". The game gives no receipt for a selection, so this"
-                            .. " wait can last until a new run."
+                            .. ". This wait can last until a new run."
                     elseif held then
                         text = "Select: the game still shows a selection pending after 10s"
                             .. " with no result observed; Nexus sends no Echo action until it clears."
@@ -5284,9 +5313,11 @@ end
 -- A Select stays in flight until its grant is seen, not only while the
 -- client's latch is held: pending intent blocks a duplicate Select and every
 -- dependent action (Take, Banish, Freeze, Reroll, Orb actions), and is never
--- counted as owned.
+-- counted as owned. An accepted pick also holds them, briefly, until the
+-- client's next granted list (selectRecovery.ListStale).
 function A.InFlight()
     return (inFlightKind ~= nil) or awaitingGrant ~= nil or AnyLatch()
+        or selectRecovery.ListStale()
 end
 -- Read-only: true only while this adapter itself is inside a game service
 -- call (its own Select, Banish, Freeze, Reroll or Lock), so a post-hook can
@@ -5383,6 +5414,12 @@ local function ConfirmAwaitingGrant()
     if now - own.sentAt >= selectRecovery.RECHECK_AFTER then own.overdue = true end
     local p = PerksTbl()
     local base = own.baseline or 0
+    -- Accepted by the client, and RECHECK_AFTER seconds later a newer granted
+    -- list still leaves it unproven: the game has answered, so it holds nothing
+    -- any more. It is not owned; a later rise counts as any other copy.
+    local answered = own.receipt == "accepted" and own.phase == "grant"
+        and now - own.acceptedAt >= selectRecovery.RECHECK_AFTER
+        and type(p) == "table" and p.pendingSelectSpellId == nil
     -- R11 (R10-SPEC-01/R10-STANDARDS-01): an unreadable leveling post-send
     -- read (`postsend = "unread"`) hid whether a copy of the spell already sat
     -- above the baseline. No freshness, publication or acknowledgement
@@ -5408,6 +5445,14 @@ local function ConfirmAwaitingGrant()
         FinishOwnSelect("proven")
         boardDirty = true
         dataDirty = true
+        return
+    end
+    if answered then
+        local list = selectRecovery.GrantedList()
+        if type(list) == "table" and not rawequal(list, selectRecovery.acceptedList) then
+            FinishOwnSelect("accepted")
+            boardDirty = true
+        end
     end
 end
 
@@ -5525,16 +5570,28 @@ function A.SelectUnresolved()
     return own.ordinal, own.phase, own.spellId, own.wait, own.rechecks, overdue
 end
 
--- Memory only: what became of the own Select with this local ordinal --
--- "unresolved", "proven", "refused" or "voided" -- or nil when unknown here.
+-- What became of the own Select with this local ordinal -- "unresolved",
+-- "proven", "refused", "accepted" or "voided" -- or nil when unknown here.
+-- Then, for the last one sent, whether the game answered it and now publishes
+-- another choice table (one client field read): the same cards again are then a
+-- new offer. An unanswered one never says so.
 function A.SelectOutcome(ordinal)
-    local own = selectRecovery.record
-    if own and own.ordinal == ordinal then return "unresolved" end
-    local outcomes = selectRecovery.outcomes
-    for i = #outcomes, 1, -1 do
-        if outcomes[i].ordinal == ordinal then return outcomes[i].outcome end
+    local own, outcome = selectRecovery.record, nil
+    if own and own.ordinal == ordinal then
+        outcome = "unresolved"
+    else
+        own = nil
+        local outcomes = selectRecovery.outcomes
+        for i = #outcomes, 1, -1 do
+            if outcomes[i].ordinal == ordinal then own = outcomes[i]; break end
+        end
+        if not own then return nil end
+        outcome = own.outcome
     end
-    return nil
+    local perks = ordinal == selectRecovery.ordinal
+        and (own.receipt ~= nil or outcome == "proven") and PerksTbl()
+    return outcome, type(perks) == "table"
+        and not rawequal(rawget(perks, "currentChoice"), selectRecovery.choice)
 end
 
 -- Memory only: the newest resolved own Select as ordinal, outcome, recovered
@@ -6261,8 +6318,7 @@ function A.Take(spellId, expect)
             competing = 0, entries = 0, rechecks = 0, early = 0 }
         local sent = PerksTbl()
         selectRecovery.choice = sent and rawget(sent, "currentChoice")
-        selectRecovery.record.mixed = sent and (sent.pendingBanishIndex ~= nil
-            or sent.pendingFreezeIndex ~= nil) or nil
+        selectRecovery.record.mixed = sent and sent.pendingBanishIndex ~= nil or nil
         if expect ~= nil then
             -- R6 (R5-SPEC-01): one granted read right after the send. A count
             -- that already differs from the captured baseline cannot be
@@ -7790,6 +7846,7 @@ local function InstallHooks()
     if pe.EchoJournal and type(pe.EchoJournal.NotifyNewEcho) == "function"
         and not uiHooksInstalled.NotifyNewEcho then
         hooksecurefunc(pe.EchoJournal, "NotifyNewEcho", function()
+            pcall(selectRecovery.ListAccepted)
             pcall(selectRecovery.NoteResult, "accepted", PerksTbl())
         end)
         uiHooksInstalled.NotifyNewEcho = true
@@ -7851,7 +7908,9 @@ local function InstallHooks()
         hooksecurefunc(svc, "BanishPerk", function(arg1)
             pcall(function()
                 boardDirty = true
-                if selectRecovery.record then selectRecovery.record.mixed = true end
+                -- Only a Banish the client sent gets an answer.
+                local own, p = selectRecovery.record, PerksTbl()
+                if own and p and p.pendingBanishIndex ~= nil then own.mixed = true end
                 if not selfCalling and (not inFlightKind
                     or (inFlightKind == "select" and deadLatch.select)) then
                     externalActionSeen = true
@@ -7867,7 +7926,6 @@ local function InstallHooks()
         hooksecurefunc(svc, "FreezePerk", function(arg1)
             pcall(function()
                 boardDirty = true
-                if selectRecovery.record then selectRecovery.record.mixed = true end
                 if not selfCalling and (not inFlightKind
                     or (inFlightKind == "select" and deadLatch.select)) then
                     externalActionSeen = true
@@ -8339,6 +8397,7 @@ function A.Poll()
     end
     lastAutoAcceptState, lastRivalState = autoAcceptState, rivalState
     ResolveInFlight()
+    selectRecovery.ListStale() -- its end wakes the next decision
     -- Run-data pushes do not emit an Echo-board dirty event. Detect an own
     -- reroll settlement here so a delayed server count can wake the runtime
     -- after its normal action deadline has passed. This is read-only and

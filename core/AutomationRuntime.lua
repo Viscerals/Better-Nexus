@@ -2898,16 +2898,21 @@ local function ResolveActionIntent(board)
     -- actionHold.select.take keeps it, so that a later exact grant is recorded
     -- as its result (SelectPoll). The adapter keeps its own Select tracking
     -- either way. Freeze, Banish and Reroll keep their board-change result.
-    local outcome = intent.action.type == "take" and intent.selectOrdinal
-        and Adapter.SelectOutcome and Adapter.SelectOutcome(intent.selectOrdinal) or nil
+    -- answeredGone: the game answered it and publishes another choice, so the
+    -- same cards again are a new offer, not the choice this Take blocks.
+    local outcome, answeredGone
+    if intent.action.type == "take" and intent.selectOrdinal and Adapter.SelectOutcome then
+        outcome, answeredGone = Adapter.SelectOutcome(intent.selectOrdinal)
+    end
     local sent = intent.state == "submitted" or intent.state == "uncertain"
     if outcome == "refused" and (sent or intent.state == "expired") then
         -- The client's own refused result. That choice stays blocked, as after
-        -- a Take the client refuses at once; a new choice is a new decision.
+        -- a Take the client refuses at once, until the game publishes another.
         FinishActionIntent("rejected", "refused", true)
         sent = false
     end
-    if type(board) ~= "table" or board.signature ~= intent.boardSignature then
+    if type(board) ~= "table" or board.signature ~= intent.boardSignature
+        or answeredGone then
         local gone = type(board) ~= "table"
         if intent.state == "prepared" then
             FinishActionIntent("superseded", gone and "board_unavailable_before_submit"
@@ -4362,17 +4367,19 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
     -- that spell seen (GameAdapter ConfirmAwaitingGrant). A rise alone, a
     -- cleared flag alone or a player's latch is not. Checked here, before
     -- every level path, so the hold and its intent end together.
-    -- The client's own refused result ends it too; the crossed intent then
-    -- blocks only the choice it was sent for (ResolveActionIntent).
+    -- The client's own answer (refused, or accepted and never listed) ends it
+    -- too; the crossed intent then blocks only the choice it was sent for
+    -- (ResolveActionIntent).
     local held = actionHold.worldPending
     local settled = held and held.ordinal and Adapter.SelectOutcome
         and Adapter.SelectOutcome(held.ordinal)
-    if settled == "proven" or settled == "refused" then
+    if settled == "proven" or settled == "refused" or settled == "accepted" then
         actionHold.worldPending = nil
         if actionIntent and actionIntent.crossedWorld then
             if settled == "proven" then
                 FinishActionIntent("confirmed", "grant_observed", false)
             else
+                -- Accepted: the choice it was sent for is gone, so this ends it.
                 actionIntent.crossedWorld = nil
             end
         end
@@ -4444,8 +4451,8 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
         local complete = owned and owned.synced and rolledTotal >= 79
         -- Without a board no StepRun resolves a tracked automatic Take at
         -- this level, on either path below (the final grant can fill the
-        -- 79th copy). Once the adapter has proven its Select (its exact
-        -- settlement: GameAdapter ConfirmAwaitingGrant), that is its result:
+        -- 79th copy). Once the adapter has settled its Select (proven, or
+        -- accepted and never listed: ConfirmAwaitingGrant), that is its result:
         -- the missing-board rule (ResolveActionIntent) records it once and
         -- releases the intent before either idle render (StepSave renders
         -- first), so neither the Orb guidance nor the effective state still
@@ -4454,14 +4461,15 @@ local function DispatchLevelStep(level, plan, slots, owned, flags,
         -- loading screen keeps its hold (the check above), and an
         -- unresolved or voided Select keeps its existing handling.
         local intent = actionIntent
-        local proven = intent and not intent.crossedWorld
+        local settled = intent and not intent.crossedWorld
             and intent.action.type == "take" and intent.selectOrdinal
             and (intent.state == "submitted" or intent.state == "uncertain"
                 or intent.state == "expired")
             and Adapter.SelectOutcome
-            and Adapter.SelectOutcome(intent.selectOrdinal) == "proven"
-        local board = (proven or not complete) and Adapter.Board() or nil
-        if proven and not board then ResolveActionIntent(nil) end
+            and Adapter.SelectOutcome(intent.selectOrdinal)
+        settled = settled == "proven" or settled == "accepted"
+        local board = (settled or not complete) and Adapter.Board() or nil
+        if settled and not board then ResolveActionIntent(nil) end
         if complete then
             StepSave(level, plan, slots, owned, static, locked)
         else
@@ -4806,7 +4814,7 @@ end
 -- own Select still holds automation, or nil; then its wait, its recheck count
 -- and whether it is overdue (GameAdapter.SelectUnresolved). It names a wait,
 -- never a result: a read refresh is not an answer, and Auto off/on is not a
--- grant. The game gives no receipt for a selection, so the text says the
+-- grant. An answer may never arrive, so the text says the
 -- wait can last the run, and names read refreshes only while they could
 -- settle it (no same-Echo overlap, its grant not visible yet:
 -- GameAdapter.RecheckSelect). A Select flag is "a selection pending", not
@@ -4832,8 +4840,8 @@ actionHold.SelectWait = function()
     local limit = (wait == "ambiguous" or wait == "unread" or wait == "run")
             and "Nexus keeps this wait until a new run"
         or wait == "latch_after_grant"
-            and "The game gives Nexus no receipt for a selection; while it shows one pending, this wait can last until a new run"
-        or "The game gives Nexus no receipt for a selection and a matching grant may never arrive, so this wait can last until a new run"
+            and "While the game shows a selection pending, this wait can last until a new run"
+        or "A matching grant may never arrive, so this wait can last until a new run"
     return "waiting for the result of the Echo selection already sent: " .. why
         .. ((wait == "grant" or wait == "latch")
             and "; Nexus re-reads the granted Echoes while Auto is ON and nothing else pauses it" or "")
@@ -5274,6 +5282,15 @@ end
             local sent = actionIntent and (actionIntent.state == "submitted"
                 or actionIntent.state == "uncertain"
                 or actionIntent.state == "expired")
+            local answer = sent and actionIntent.selectOrdinal and Adapter.SelectOutcome
+                and Adapter.SelectOutcome(actionIntent.selectOrdinal)
+            if (answer == "refused" or answer == "accepted")
+                and not actionIntent.crossedWorld then
+                -- The game answered it just before the leave: nothing of it is
+                -- pending, so it must not become a world hold.
+                ResolveActionIntent(Adapter.Board())
+                sent = false
+            end
             local sameSpellLatch = false
             for i = 1, #pendingNow do
                 local item = pendingNow[i]

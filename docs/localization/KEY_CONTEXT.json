@@ -8030,7 +8030,7 @@
     {
       "key": "help.body.rolling_blocked_2",
       "kind": "block",
-      "english": "\"Auto rechecking\" means it also asks the game again for your granted Echoes, at a slow pace and only while that could settle the wait; a request is not an answer and nothing is resent. The game gives Nexus no receipt for an Echo selection. If the matching grant never appears, or another selection of the same Echo makes it impossible to tell which one was granted, Nexus keeps waiting until a new run. Turning Auto off and on does not end that wait.",
+      "english": "\"Auto rechecking\" means it also asks the game again for your granted Echoes, at a slow pace and only while that could settle the wait; a request is not an answer and nothing is resent. If the game never answers, or another selection of the same Echo makes it impossible to tell which one was granted, Nexus keeps waiting until a new run. Turning Auto off and on does not end that wait.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 2 of 4 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -40006,7 +40006,7 @@
     {
       "key": "adapter.chat.select_unresolved_seen",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40017,7 +40017,7 @@
     {
       "key": "adapter.chat.select_unresolved_seen_competing",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40028,7 +40028,7 @@
     {
       "key": "adapter.chat.select_unresolved_unseen",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40039,7 +40039,7 @@
     {
       "key": "adapter.chat.select_unresolved_unseen_competing",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",

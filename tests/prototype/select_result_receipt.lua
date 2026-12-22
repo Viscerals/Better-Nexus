@@ -4,7 +4,9 @@
 -- (perks_service.lua, source sha256 301446e2...): it clears the pending flag;
 -- "1" clears the choice and calls EchoJournal.NotifyNewEcho; "0" keeps the
 -- same choice table and calls PerkUI.ResetSelection; any other body does
--- neither. Offline characterization, not native evidence.
+-- neither. The client republishes a choice only after an accepted pick, at a
+-- level-up or at a world entry, and every granted answer is a new list table.
+-- Offline characterization, not native evidence.
 local R=dofile('tests/prototype/select_recovery_support.lua')
 local scenario,finish=R.Checks()
 local third={{spellId=R.Z,quality=0},{spellId=R.W,quality=1},{spellId=200014,quality=2}}
@@ -51,8 +53,8 @@ scenario('a refusal that arrives after a loading screen ends the held wait',func
  H.Offer(R.next);H.Advance(8)
  check(H.Auto() and H.Count(R.Y)==1 and H.Count(R.X)==1,'the world hold ends with it: Y='..H.Count(R.Y))
 end)
-scenario('control: accepted without a visible grant stays held',function(check)
- local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'1');H.Offer(R.next);H.Advance(60)
+scenario('control: accepted without a newer granted list stays held',function(check)
+ local H,A=R.Boot();H.holdGrantedResponse=true;R.AutoSubmit(H);H.Advance(.2);Result(H,'1');H.Offer(R.next);H.Advance(60)
  check(A.SelectUnresolved()==1 and H.selectAttempts==1,'acceptance alone is no ownership and releases nothing')
  check(Row(A,1).receipt=='accepted','the receipt is kept as a fact: '..tostring(Row(A,1).receipt))
  local text=table.concat((Nexus.SupportReport.SelectRecoveryLines()),'\n')
@@ -64,26 +66,129 @@ scenario('control: a cleared flag without a readable result stays held',function
  local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'');H.Offer(R.next);H.Advance(60)
  check(A.SelectUnresolved()==1 and Row(A,1).receipt==nil and H.selectAttempts==1,'an unknown body is not a refusal')
 end)
-scenario('control: ResetSelection for another reason is not a refusal',function(check)
+scenario('control: ResetSelection for a Banish is not a refusal; a Freeze never calls it',function(check)
  local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);ProjectEbonhold.PerkUI.ResetSelection();H.Advance(1)
  check(A.SelectUnresolved()==1,'the Select flag is still set')
- H.service.FreezePerk(1);Result(H,'');H.perks.pendingFreezeIndex=nil;ProjectEbonhold.PerkUI.ResetSelection();H.Advance(30)
- check(A.SelectUnresolved()==1,'a failed player Freeze after an unreadable result is not this Select\'s refusal')
+ H.service.BanishPerk(1);Result(H,'');H.perks.pendingBanishIndex=nil;ProjectEbonhold.PerkUI.ResetSelection();H.Advance(30)
+ check(A.SelectUnresolved()==1,'a player Banish answered after an unreadable result is not this Select\'s refusal')
+ H,A=R.Boot();R.AutoSubmit(H);H.Advance(.1);H.service.FreezePerk(1);Result(H,'0');H.Advance(1)
+ check(A.SelectOutcome(1)=='refused','a Freeze that still waits does not hide the refusal')
 end)
 scenario('control: another Select\'s refusal is not attributed to the own one',function(check)
  local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2)
  Result(H,'');assert(H.service.SelectPerk(R.Z));Result(H,'0');H.Advance(30)
  check(A.SelectUnresolved()==1 and H.selectAttempts==2,'the own result stays unknown')
 end)
-scenario('control: a replaced choice or a same-Echo overlap is not a refusal',function(check)
- local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);H.Board(R.next);Result(H,'0');H.Advance(30)
- check(A.SelectUnresolved()==1 and H.selectAttempts==1,'the choice it was sent for is gone: held')
+scenario('a refusal after the choice was republished; control: a same-Echo overlap',function(check)
+ local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);H.Board(R.next);Result(H,'0');H.Advance(8)
+ check(A.SelectOutcome(1)=='refused' and H.Count(R.X)==1 and H.Count(R.Y)==1,'the first result after the send is its own; the new choice is decided once')
  H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);H.service.SelectPerk(R.X);Result(H,'0');H.Advance(30)
  check(A.SelectUnresolved()==1,'an outside Select of the same Echo stays ambiguous')
 end)
 
+-- The same cards again. A choice is blocked as long as the game publishes
+-- that very table; the game's answer plus another table is a new offer.
+local function List(H,n)
+ local g={['Echo 80']={{spellId=200080,quality=0}}}
+ if n>0 then g['Echo 10']={};for i=1,n do g['Echo 10'][i]={spellId=R.X,quality=2} end end
+ H.granted=g;H.Notify()
+end
+local function Souvenir(left) return {{spellId=R.X,quality=2,isGuaranteed=true,memoryRemaining=left}} end
+local function Plan(want,cards)
+ local H,A=R.Boot();H.holdGrantedResponse=true;H.service.GetServerActiveDesign=function() return 0 end
+ local target={{spellId=R.X,quality=2,stacks=want},{spellId=R.Y,quality=1,stacks=1}}
+ H.perks.serverBuildSlots[1].echoes=H.Clone(target)
+ assert(A.SetLoadoutWishlistIdentity(1,'Synthetic recovery plan',target),'fixture assignment')
+ H.Offer(cards or Souvenir(want));SlashCmdList.NEXUS('auto')
+ for _=1,200 do H.Advance(.05);if H.Count()>0 then break end end
+ assert(H.Count(R.X)==1,'fixture: one pick');H.Advance(.1)
+ return H,A
+end
+scenario('refused, death below 80: the new run is offered the same cards',function(check)
+ for _,cards in ipairs({R.initial,Souvenir(1)}) do
+  local H=Plan(1,cards);Result(H,'0');H.Advance(5)
+  H.Fire('PLAYER_LEAVING_WORLD');H.granted={};H.perks.currentChoice=nil;H.playerLevel=1;H.Advance(3)
+  H.Fire('PLAYER_ENTERING_WORLD');H.Advance(10);H.playerLevel=2;H.Fire('PLAYER_LEVEL_UP',2)
+  List(H,0);H.Board(cards);H.Advance(30)
+  check(H.Count(R.X)==2 and H.selectAttempts==2,'one fresh pick in the new run: '..H.Count(R.X)-1)
+ end
+end)
+scenario('refused, taken by the player: the same Souvenir comes again at once',function(check)
+ for _,gap in ipairs({0,.05,.1,.5}) do
+  local H=Plan(3);Result(H,'0');H.Advance(5);assert(H.service.SelectPerk(R.X));H.Advance(.1);Result(H,'1')
+  if gap>0 then H.Advance(gap,.01) end
+  H.Board(Souvenir(2));H.Advance(.05,.01);List(H,1);H.Advance(20)
+  check(H.Count(R.X)==3,'gap '..gap..': Auto takes the next one: '..(H.Count(R.X)-2))
+ end
+end)
+scenario('three owed stacks of one Souvenir, offered at any gap, then Y',function(check)
+ for _,gap in ipairs({0,.05,.15,.3}) do
+  local H,A=Plan(3)
+  for n=1,3 do
+   for _=1,200 do if H.Count(R.X)>=n then break end;H.Advance(.05) end
+   if H.Count(R.X)<n then break end
+   H.Advance(.1);Result(H,'1');if gap>0 then H.Advance(gap,.01) end
+   H.Board(n<3 and Souvenir(3-n) or R.next);H.Advance(.05,.01);List(H,n)
+  end
+  H.Advance(20)
+  check(H.Count(R.X)==3 and H.Count(R.Y)==1 and (A.Owned().bySpell[R.X] or 0)==3,'gap '..gap..': X='..H.Count(R.X)..' Y='..H.Count(R.Y))
+ end
+end)
+scenario('a pick already owned is not taken twice while its granted list is late',function(check)
+ for _,late in ipairs({.3,1,3,4,6,9}) do
+  local H=Plan(1);Result(H,'0');H.Advance(5);assert(H.service.SelectPerk(R.X));H.Advance(.1);Result(H,'1');H.Advance(.05,.01)
+  H.Board(Souvenir(2));H.Advance(late,.05);List(H,1);H.Advance(20)
+  check(H.Count(R.X)==2,'player\'s pick, list '..late..' s late: extra='..(H.Count(R.X)-2))
+  H=Plan(1);Result(H,'1');H.Advance(.05,.01);H.Board(Souvenir(2));H.Advance(late,.05);List(H,1);H.Advance(20)
+  check(H.Count(R.X)==1,'own pick, list '..late..' s late: extra='..(H.Count(R.X)-1))
+ end
+end)
+scenario('a player\'s pick whose granted list never comes does not stop Auto',function(check)
+ local H,A=Plan(1,R.initial);Result(H,'0');H.Advance(5);assert(H.service.SelectPerk(R.Z));H.Advance(.1);Result(H,'1')
+ H.Board(R.next);H.Advance(4);check(A.InFlight(),'the list is awaited first')
+ H.Advance(10);check(H.Count(R.Y)==1,'then Auto continues without it: Y='..H.Count(R.Y))
+end)
+scenario('accepted, but the newer granted lists never show it: Auto continues',function(check)
+ for _,board in ipairs({'before','after'}) do
+  local H,A=Plan(1,R.initial);Result(H,'1');H.Board(R.next);if board=='before' then List(H,0) end;H.Advance(5)
+  check(A.SelectUnresolved()==1 and H.selectAttempts==1,'held while a late grant is still ordinary')
+  if board=='after' then List(H,0) end
+  H.Advance(15)
+  check(A.SelectOutcome(1)=='accepted' and (A.Owned().bySpell[R.X] or 0)==0,'ended as accepted, never owned: '..tostring(A.SelectOutcome(1)))
+  check(H.Count(R.Y)==1 and H.Count(R.X)==1,'the next choice is decided once: Y='..H.Count(R.Y))
+ end
+end)
+scenario('accepted before a loading screen, never listed: the world hold ends',function(check)
+ local H,A=Plan(1,R.initial);H.Fire('PLAYER_LEAVING_WORLD');Result(H,'1');H.Advance(3);H.Fire('PLAYER_ENTERING_WORLD')
+ H.Board(R.next);List(H,0);H.Advance(20)
+ check(A.SelectOutcome(1)=='accepted' and H.Count(R.Y)==1 and H.Count(R.X)==1,'Y='..H.Count(R.Y)..' '..tostring(Nexus.AutomationEffectiveState().reason))
+end)
+scenario('an answer in the same moment as a loading screen leaves no world hold',function(check)
+ local H=Plan(1,R.initial);Result(H,'0');Nexus.GameAdapter.Poll();H.Fire('PLAYER_LEAVING_WORLD');H.Advance(3)
+ H.Fire('PLAYER_ENTERING_WORLD');H.Board(R.next);H.Advance(20)
+ check(H.Count(R.Y)==1 and H.Count(R.X)==1,'Y='..H.Count(R.Y)..' '..tostring(Nexus.AutomationEffectiveState().reason))
+end)
+scenario('a Banish click the client did not send does not hide the refusal',function(check)
+ local H,A=Plan(1,Souvenir(1));H.service.BanishPerk(0);Result(H,'0');H.Advance(1)
+ check(A.SelectOutcome(1)=='refused','refused: '..tostring(A.SelectOutcome(1)))
+end)
+scenario('a refused choice is tried once more per republished offer, never on its own',function(check)
+ local H=Plan(1,R.initial);Result(H,'0');H.Advance(120)
+ check(H.selectAttempts==1,'no send while the same choice stands')
+ for n=1,3 do
+  H.playerLevel=66+n;H.Fire('PLAYER_LEVEL_UP',66+n);H.Board(R.initial);H.Advance(3);Result(H,'0');H.Advance(60)
+  check(H.selectAttempts==1+n and #H.actions==1+n,'level-up '..n..': one send: '..H.selectAttempts)
+ end
+end)
+scenario('control: the same cards republished before any answer are not a new offer',function(check)
+ local H,A=Plan(1,R.initial);H.Board(R.initial);H.Advance(60)
+ check(H.selectAttempts==1 and A.SelectUnresolved()==1,'unanswered: held, never resent')
+ Result(H,'');H.Board(R.initial);H.Advance(60)
+ check(H.selectAttempts==1 and A.SelectUnresolved()==1,'an unreadable answer: held, never resent')
+end)
+
 scenario('a new run below level 80 voids the old run\'s Select and Auto continues',function(check)
- local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'1');H.Advance(12)
+ local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'1');H.Advance(5)
  assert(A.SelectUnresolved()==1 and A.LevelBurstStats().runBoundaryArmed==false,'setup: held, level 80 never seen')
  -- Death accepted: the client resets the character to level 1 and reloads.
  H.Fire('PLAYER_LEAVING_WORLD');H.playerLevel=1;H.granted={};H.perks.currentChoice=nil;H.Advance(3)
@@ -106,7 +211,7 @@ scenario('control: a new run with the old flag still set sends nothing',function
  check(H.selectAttempts==1 and #H.actions==1,'nothing is sent while the client shows a selection pending')
 end)
 scenario('control: death, loading, a level-up or an unreadable level end nothing',function(check)
- local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'1');H.Fire('PLAYER_DEAD');R.Travel(H)
+ local H,A=R.Boot();R.AutoSubmit(H);H.Advance(.2);Result(H,'');H.Fire('PLAYER_DEAD');R.Travel(H)
  H.playerLevel=0;H.Advance(1);H.playerLevel=67;H.Fire('PLAYER_LEVEL_UP',67);H.Offer(R.next);H.Advance(60)
  check(A.SelectUnresolved()==1 and H.selectAttempts==1,'still held')
  check(A.LevelBurstStats().runBoundaryGeneration==0,'no run boundary')

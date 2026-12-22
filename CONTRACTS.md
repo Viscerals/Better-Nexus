@@ -1109,11 +1109,20 @@ run-boundary, self-check demotion hook).
   Select flag and no outside Select of that spell seen (any such Select makes
   every later rise ambiguous). The client's own refused result ends it as
   `refused`: its selection-result handler (`perks_service.lua`) clears the flag,
-  keeps the same choice table and calls `PerkUI.ResetSelection`; an accepted one
-  clears the choice and calls `EchoJournal.NotifyNewEcho`. Post-hooks on those two
-  calls note the first result after the own send, unless a Banish, a Freeze or
-  another Select overlapped it. A refused choice is not answered again; a new
-  choice is a fresh decision. `accepted` is a report fact and settles nothing.
+  keeps the choice and calls `PerkUI.ResetSelection` (as every Banish answer
+  does, never a Freeze); an accepted one clears the choice and calls
+  `EchoJournal.NotifyNewEcho`. Post-hooks on those two calls note the first
+  result after the own send, unless a Banish or another Select overlapped it.
+  Auto does not answer a refused choice again while the game publishes that same
+  choice table. Once the game has answered, another table is a new offer and a
+  fresh decision, also with the same cards; the client asks for one only after an
+  accepted pick, at a level-up and at a world entry. An Orb run beside Auto, or a
+  new Orb Start, may send a refused pick once more on the same choice, without an
+  Orb. An unanswered Select is never sent again. `accepted` proves no ownership.
+  If a newer granted list still does not show the Echo 10 seconds after the
+  acceptance, the Select ends as `accepted`, not owned, and holds nothing.
+  An accepted pick, the player's too, holds Echo actions until the client's next
+  granted list, for at most 10 seconds, because the counts read low until then.
   Offline characterization (`select_result_receipt`), not native evidence.
   Otherwise it waits until a run boundary voids it,
   or a `/reload` drops the tracking with the result unknown. A result may never
