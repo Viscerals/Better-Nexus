@@ -158,14 +158,15 @@ Continue is no longer offered. A record left from an earlier version is kept unc
 
 Report a problem. No report/logs or requested details = your support request will be ignored until provided.
 1. Type /nexus report when the problem happens, before any reload. Its incidents are kept for this session only.
-2. Click Copy summary, click in the text, press Ctrl+A, then Ctrl+C, and paste it into your report.
+2. Click Copy Discord summary. The text is selected: press Ctrl+C and paste it into your report. If it is not selected, click in the text and press Ctrl+A first.
 3. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. Provide any additional logs requested.
 
-Report file (private): click Prepare report file and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:
+Report file (private): click Prepare private report and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:
 WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua
+To find it: click Copy folder path, press Win+R, Ctrl+V and Enter, and search for NexusSupport.lua.
 It is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.
 
-If reporting fails: if the window says "Not prepared", or logs are unavailable, say so and send what you have. Copy summary works without NexusSupport. You are not asked for logs that a broken reporting feature cannot create.
+If reporting fails: if the window says "Not prepared", or logs are unavailable, say so and send what you have. Copy Discord summary works without NexusSupport. You are not asked for logs that a broken reporting feature cannot create.
 
 Loading: the loading panel shows the current step and elapsed time; a percentage is for that step only. /nexus loading reopens it. A gray Explore control means shared views are loading or unavailable; check its tooltip or /nexus loading for the current status.
 
@@ -187,7 +188,7 @@ Commands:
 /nexus policy adaptive|released - rolling strategy
 /nexus trace - local roll record (copy and send privately)
 
-Local roll record: Nexus records its rolling decisions automatically, on this computer only. It keeps Echo ids, the offers, charges, the action chosen and sent, and the result seen. Owned and locked counts are kept for your Wishlist targets only, not for all your Echoes. It keeps no account, character, realm or Wishlist name, no chat and no credential, and it sends nothing anywhere. At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare report file (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order. Send either privately, never in public. /nexus trace off or on switches recording; /nexus trace clear deletes the record.
+Local roll record: Nexus records its rolling decisions automatically, on this computer only. It keeps Echo ids, the offers, charges, the action chosen and sent, and the result seen. Owned and locked counts are kept for your Wishlist targets only, not for all your Echoes. It keeps no account, character, realm or Wishlist name, no chat and no credential, and it sends nothing anywhere. At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order. Send either privately, never in public. /nexus trace off or on switches recording; /nexus trace clear deletes the record.
 
 More diagnostics: /nexus log opens the log viewer. Prepare full diagnostic report builds a paged report. Select this page and copy pages in order; it does not put every page on the clipboard.
 
@@ -232,7 +233,7 @@ Why is the Build Library empty?
 Check the scope: All Shared, or Mine (your Saved Builds and shared listings). The Current Class Only filter can limit the list to your current class; click it to show all classes. Require both DPS records lists only builds with both a Training Dummy and a Lich King record this client holds; click it to drop that requirement. The + menu puts a filter back. Updating results... means a filter change is still applying, and a gray Explore control means shared views are loading or unavailable (/nexus loading). The list shows only what this client has stored. See the Sharing topic.
 
 Something went wrong. What do I do before a reload?
-Do not reload, relog or change builds first. Type /nexus report and click Copy summary. Click in the box that opens, press Ctrl+A, then Ctrl+C, and paste the text into your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.
+Do not reload, relog or change builds first. Type /nexus report and click Copy Discord summary. The text is selected: press Ctrl+C (if it is not, click in it and press Ctrl+A first) and paste it into your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.
 
 Can Nexus pick Echoes while I level without a Wishlist?
 Yes, with Auto-pick by rarity, an optional mode. Type /nexus leveling on or /nexus leveling off; /nexus leveling alone shows whether it is ON or OFF. It picks only when no Wishlist is assigned, at levels 2 to 79, with Auto ON and its Take permission allowed. Turning it on does not turn Auto ON. It takes the highest-rarity Echo offered (the first offer on a tie), not a random one. If an offer's rarity is unknown, it waits: pick by hand. It never rerolls, banishes, freezes, spends, saves or uses Orbs, and it makes no new pick at level 80. An assigned Wishlist always uses the normal rules instead.]]},
@@ -535,7 +536,7 @@ local topics={
   "Start spends Orbs until the Wishlist is complete, the run can't continue, or you press Stop. Redraws can cost extra Orbs."}},
  troubleshooting={title="Support",titleKey="help.heading.topic_troubleshooting",open="Open Support report",openKey="help.button.topic_troubleshooting",route=function() return H.OpenSupport() end,
   lineKeys={"help.body.topic_troubleshooting_1","help.body.topic_troubleshooting_2"},lines={
-  "Type /nexus report before reloading, then choose Copy summary.",
+  "Type /nexus report before reloading, then choose Copy Discord summary.",
   "Send report files privately."}},
  faq={title="Questions",titleKey="help.heading.topic_faq",questions=true,
   lineKeys={"help.label.short_faq_next_question","help.body.short_faq_next_answer",
@@ -1389,7 +1390,7 @@ function H.OpenOrbs()
     return true
 end
 -- The support page, as /nexus report opens it (also during loading). It only
--- reads until you choose Copy summary or Prepare report file there.
+-- reads until you choose Copy Discord summary or Prepare private report there.
 function H.OpenSupport()
     local ui=Nexus.SupportReportUI
     if not (ui and type(ui.Show)=="function") then

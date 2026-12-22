@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4306,
+    "declaredKeys": 4309,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -4430,7 +4430,7 @@
     {
       "key": "guide.body.reference_topics_troubleshooting_paras_1",
       "kind": "block",
-      "english": "Something wrong? Type /nexus report before any reload, then Copy summary. Do not reload, reset or clear data to recreate it.",
+      "english": "Something wrong? Type /nexus report before any reload, then Copy Discord summary. Do not reload, reset or clear data to recreate it.",
       "placeholders": [],
       "group": "guide",
       "meaning": "Optional Reference view inside the coach: topic list and short articles; never shown under a step. Keep /nexus commands exact. Guided setup coach (the \"Nexus setup\" window). Opening, moving between steps or closing it assigns, saves, sends, spends and changes Auto nothing: keep such statements complete. Game terms (Echo, Wishlist, Saved Build, Echo Journal, My Builds, Orb, Lost Memories, Auto ON/OFF) follow the client's and Nexus's own wording. A leading mark (+ x ! ? * > < = v ^ -) is a code status glyph: keep it first, followed by a space. \"Nexus\" stays. Shown as one paragraph: do not add line breaks (block kind only for length room).",
@@ -8777,7 +8777,7 @@
     {
       "key": "help.body.topic_troubleshooting_1",
       "kind": "block",
-      "english": "Type /nexus report before reloading, then choose Copy summary.",
+      "english": "Type /nexus report before reloading, then choose Copy Discord summary.",
       "placeholders": [],
       "group": "help",
       "meaning": "Problems & reports, first paragraph: the command to type before reloading (/nexus report stays as written) and the button to press. Copy summary is the pack's own support.button.copy_summary label.",
@@ -8884,7 +8884,7 @@
     {
       "key": "help.body.troubleshooting_report_file",
       "kind": "block",
-      "english": "Report file (private): click Prepare report file and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:\nWTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua\nIt is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.",
+      "english": "Report file (private): click Prepare private report and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit. /reload only when no action is active or pending. Then send this file privately; never post it publicly:\nWTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua\nTo find it: click Copy folder path, press Win+R, Ctrl+V and Enter, and search for NexusSupport.lua.\nIt is not the NexusSupport.lua inside your AddOns folder. Both Nexus and NexusSupport must be installed and enabled.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8895,7 +8895,7 @@
     {
       "key": "help.body.troubleshooting_report_steps_1",
       "kind": "block",
-      "english": "Report a problem. No report/logs or requested details = your support request will be ignored until provided.\n1. Type /nexus report when the problem happens, before any reload. Its incidents are kept for this session only.\n2. Click Copy summary, click in the text, press Ctrl+A, then Ctrl+C, and paste it into your report.",
+      "english": "Report a problem. No report/logs or requested details = your support request will be ignored until provided.\n1. Type /nexus report when the problem happens, before any reload. Its incidents are kept for this session only.\n2. Click Copy Discord summary. The text is selected: press Ctrl+C and paste it into your report. If it is not selected, click in the text and press Ctrl+A first.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 1 of 2 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8917,7 +8917,7 @@
     {
       "key": "help.body.troubleshooting_reporting_fails",
       "kind": "block",
-      "english": "If reporting fails: if the window says \"Not prepared\", or logs are unavailable, say so and send what you have. Copy summary works without NexusSupport. You are not asked for logs that a broken reporting feature cannot create.",
+      "english": "If reporting fails: if the window says \"Not prepared\", or logs are unavailable, say so and send what you have. Copy Discord summary works without NexusSupport. You are not asked for logs that a broken reporting feature cannot create.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8939,7 +8939,7 @@
     {
       "key": "help.body.troubleshooting_roll_record_2",
       "kind": "block",
-      "english": "At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare report file (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order.",
+      "english": "At most 256 records are kept in your saved data and the oldest are replaced first; a record says when a part is incomplete or cut short. Recording changes no action; offline it added about 0.1 ms per board. It is not proof of the game's draw odds. To send it, use /nexus report and Prepare private report (the file then also carries the record), or /nexus trace, which opens the Roll trace tab: copy each page in order.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 2 of 3 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -13222,22 +13222,22 @@
     {
       "key": "support.button.copy_summary",
       "kind": "text",
-      "english": "Copy summary",
+      "english": "Copy Discord summary",
       "placeholders": [],
       "group": "support",
-      "meaning": "Imperative button label: show the short incident summary so the player can copy it. 'Summary' is the short text report, not the full diagnostic file. Help quotes it by name.",
-      "consumer": "button(frame, 20, -318, 130, ...)",
+      "meaning": "Imperative button label: show the short summary, sized for one Discord message, selected so the player can copy it with Ctrl+C. The addon cannot write the clipboard. Not the full private report. Help quotes it by name.",
+      "consumer": "button(frame, 20, -318, 220, ...)",
       "familySurface": "integration: Support report window (/nexus report) (button); family coverage PENDING review",
       "cohort": "fullui:integration"
     },
     {
       "key": "support.button.prepare_report_file",
       "kind": "text",
-      "english": "Prepare report file",
+      "english": "Prepare private report",
       "placeholders": [],
       "group": "support",
       "meaning": "Imperative button label: prepare the report as a file in the Nexus Support companion's storage. Help quotes it by name.",
-      "consumer": "button(frame, 156, -318, 160, ...)",
+      "consumer": "button(frame, 246, -318, 220, ...)",
       "familySurface": "integration: Support report window (/nexus report) (button); family coverage PENDING review",
       "cohort": "fullui:integration"
     },
@@ -33786,7 +33786,7 @@
     {
       "key": "support.body.copy_or_prepare",
       "kind": "text",
-      "english": "Copy a summary for a ticket, or prepare a report file WoW writes at your next reload or logout.",
+      "english": "Copy a short summary for Discord, or prepare the private report that WoW writes at your next reload or logout.",
       "placeholders": [],
       "group": "support",
       "meaning": "Intro line: two routes to hand information to support. Nexus never writes the file itself; WoW writes it at its next normal save (reload or logout). Nothing is sent.",
@@ -33980,7 +33980,7 @@
     {
       "key": "support.status.copy_summary_note",
       "kind": "template",
-      "english": "Select this text and copy it (Ctrl+A, Ctrl+C). {bytes} of {max} bytes. Nothing was sent anywhere.",
+      "english": "Text selected: press Ctrl+C, then paste it in Discord. If it is not selected, click in the box and press Ctrl+A first. {bytes} of {max} bytes. Nothing was sent anywhere.",
       "placeholders": [
         {
           "name": "bytes",
@@ -33990,7 +33990,7 @@
         {
           "name": "max",
           "type": "text",
-          "meaning": "the summary byte budget (8000), formatted by code"
+          "meaning": "the Discord summary byte cap (1800), formatted by code"
         }
       ],
       "resultLimitBytes": 800,
@@ -34109,7 +34109,7 @@
     {
       "key": "support.status.not_prepared_left_untouched",
       "kind": "template",
-      "english": "Not prepared: existing support data was left untouched ({reason}). Use Copy summary instead.",
+      "english": "Not prepared: existing support data was left untouched ({reason}). Use Copy Discord summary instead.",
       "placeholders": [
         {
           "name": "reason",
@@ -34127,7 +34127,7 @@
     {
       "key": "support.status.not_prepared_use_copy",
       "kind": "template",
-      "english": "Not prepared: {reason}. Use Copy summary instead; nothing was changed.",
+      "english": "Not prepared: {reason}. Use Copy Discord summary instead; nothing was changed.",
       "placeholders": [
         {
           "name": "reason",
@@ -34214,7 +34214,7 @@
     {
       "key": "support.status.storage_left_untouched",
       "kind": "template",
-      "english": "Support storage: left untouched ({reason}). Use Copy summary instead.",
+      "english": "Support storage: left untouched ({reason}). Use Copy Discord summary instead.",
       "placeholders": [
         {
           "name": "reason",
@@ -34232,7 +34232,7 @@
     {
       "key": "support.status.storage_not_loaded",
       "kind": "text",
-      "english": "Support storage: not loaded. Prepare report file loads it on demand.",
+      "english": "Support storage: not loaded. Prepare private report loads it on demand.",
       "placeholders": [],
       "group": "support",
       "meaning": "Storage line before the separate NexusSupport storage component is loaded. 'Prepare report file' is the button name (support.button.prepare_file); keep them consistent. Reading the page does not load it.",
@@ -52535,7 +52535,7 @@
     {
       "key": "help.body.faq_before_reload_answer",
       "kind": "block",
-      "english": "Do not reload, relog or change builds first. Type /nexus report and click Copy summary. Click in the box that opens, press Ctrl+A, then Ctrl+C, and paste the text into your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.",
+      "english": "Do not reload, relog or change builds first. Type /nexus report and click Copy Discord summary. The text is selected: press Ctrl+C (if it is not, click in it and press Ctrl+A first) and paste it into your report; it starts with Nexus support summary. Add your exact build (/nexus update shows it), what happened versus what you expected, and Auto ON or OFF. If reporting fails or says Not prepared, say so and send what you have. Never post the report file in public. See the Problems topic.",
       "placeholders": [],
       "group": "help",
       "meaning": "FAQ answer: report before any reload with /nexus report and Copy summary, add the build and what happened, never post the report file publicly. Commands are never translated; 'Copy summary' and 'Not prepared' quote the Support report. Accepted FAQ r3 group 7.",
@@ -55135,6 +55135,37 @@
       ],
       "resultLimitBytes": 2048,
       "lines": true
+    },
+    {
+      "key": "support.button.copy_folder_path",
+      "kind": "text",
+      "english": "Copy folder path",
+      "cohort": "fullui:support_copy",
+      "meaning": "Button of the Support report window: show the folder that holds the WTF account folders, selected in the copy field, so the player can copy it. It opens no folder and reads no account name. Help quotes it by name.",
+      "placeholders": []
+    },
+    {
+      "key": "support.status.copy_folder_note",
+      "kind": "block",
+      "english": "Folder path selected: press Ctrl+C. In Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: open WTF\\Account in the game folder.",
+      "cohort": "fullui:support_copy",
+      "meaning": "Shown above the copy field after Copy folder path. Win+R is the Windows Run window; NexusSupport.lua and WTF\\Account are exact names, never translated. Manual installs: a client not kept by the Project Ebonhold launcher.",
+      "placeholders": []
+    },
+    {
+      "key": "support.status.private_copy_note",
+      "kind": "template",
+      "english": "No file was prepared, so this is a longer private copy: press Ctrl+C and send it privately, not in a public channel. {bytes} bytes.",
+      "cohort": "fullui:support_copy",
+      "meaning": "Shown above the copy field when no report file could be prepared: the field then holds a longer summary than the Discord one, for a private route only.",
+      "placeholders": [
+        {
+          "name": "bytes",
+          "type": "text",
+          "meaning": "size of the copy in bytes, formatted by code"
+        }
+      ],
+      "resultLimitBytes": 800
     }
   ],
   "currentAdoption": {
@@ -57431,7 +57462,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4306,
+    "totalKeys": 4309,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

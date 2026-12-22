@@ -1,0 +1,197 @@
+-- The Discord copy, the private report and the folder path of /nexus report,
+-- driven through the real command, page, builder, runtime and adapter with
+-- synthetic data only. An offline focus/highlight check is NOT proof that a
+-- 3.3.5a client keeps the selection or of what its clipboard receives.
+local R=dofile('tests/prototype/select_recovery_support.lua')
+local scenario,finish=R.Checks()
+local function has(text,part) return text:find(part,1,true)~=nil end
+local function button(H,label,parent)
+ for _,b in ipairs(H.frames)do
+  if b.kind=='Button' and b:GetText()==label and b:GetParent()==parent then return b end
+ end
+ error('button not found: '..label)
+end
+local function Lines(text) local out={};for line in (text..'\n'):gmatch('(.-)\n') do out[#out+1]=line end;return out end
+local function Waiting(H)
+ R.AutoSubmit(H);H.Advance(20)
+ return assert(Nexus.GameAdapter.SelectRecoveryFacts().unresolved,'fixture: the own Select is unresolved')
+end
+-- Counts every client service, adapter gate and Perks read made by fn.
+local function Passive(H,A,fn)
+ local calls,service,adapter=0,{},{}
+ for name,f in pairs(H.service) do
+  if type(f)=='function' then service[name]=f;H.service[name]=function(...)calls=calls+1;return f(...)end end
+ end
+ for _,k in ipairs({'InFlight','PendingActions','UnconfirmedLatch','GrantedCount','Owned','RequestGranted','RecheckSelect',
+  'Take','Ready','RivalDetected','AutoAcceptOn','OrdinaryBoardAllowed','Board','Poll','Level','Horizon'}) do
+  local f=A[k];if type(f)=='function' then adapter[k]=f;A[k]=function(...)calls=calls+1;return f(...)end end
+ end
+ local perks=ProjectEbonhold.Perks
+ ProjectEbonhold.Perks=setmetatable({},{__index=function(_,k)calls=calls+1;return perks[k] end})
+ local ok,a,b=pcall(fn)
+ ProjectEbonhold.Perks=perks
+ for k,f in pairs(adapter) do A[k]=f end
+ for k,f in pairs(service) do H.service[k]=f end
+ assert(ok,a)
+ return a,b,calls
+end
+-- Every kept line is whole: it is a line the unbounded sources produced.
+local function Bounded(check,body,meta,label)
+ check(#body<=1800 and meta.bytes==#body and Nexus.SupportReport.DISCORD_MAX_BYTES==1800,label..': within 1800 bytes: '..#body)
+ check(Nexus.Identity.ValidUtf8(body)==true,label..': valid UTF-8')
+ check(body:sub(1,21)=='Nexus support summary',label..': starts with the documented words')
+ local last=Lines(body);last=last[#last]
+ local count=last:match('^%[(%d+) line%(s%) left out or shortened; Prepare private report keeps the full record%]$')
+ check(tonumber(count)==meta.omitted,label..': the last line counts what is missing: '..last)
+end
+
+scenario('an ordinary Auto wait fits one short message',function(check)
+ local H,A=R.Boot();local own=Waiting(H)
+ local M=Nexus.SupportReport
+ local saved,requests,attempts=Nexus.Codec.JSONEncode(NexusDB),H.grantedRequests,H.selectAttempts
+ local body,meta,calls=Passive(H,A,function() return M.DiscordSummary() end)
+ check(calls==0,'no client service, gate, getter or Perks read: '..calls)
+ check(H.grantedRequests==requests and H.selectAttempts==attempts and saved==Nexus.Codec.JSONEncode(NexusDB) and NexusSupportStorage==nil,
+  'nothing is requested, sent, saved or loaded')
+ Bounded(check,body,meta,'wait')
+ check(#body>=500 and #body<=1000,'an ordinary wait stays in the 500 to 1000 target: '..#body)
+ check(has(body,'\nBuild: '..Nexus.Release.buildLabel..'; character alias: session-'),'the exact build and the session alias')
+ check(has(table.concat(M.Prepare({}).chunks),'characterAlias='..body:match('alias: (session%-%d+)')),'the same alias ties it to the private report')
+ check(has(body,'\nAuto: selected=yes effective=rechecking ') and has(body,'\nAuto reason: waiting for the result'),'the Auto state and reason')
+ check(has(body,'\nSelect unresolved: local #1 spell='..R.X) and has(body,'pre-send count=0 last count=0') and has(body,' age at last poll='),
+  'the outstanding Select with its counts and age')
+ check(has(body,'\nSession pause: paused=no') and has(body,'\nNo incident was retained') and has(body,'\nOrb action: ') and has(body,'\nRecorded Lua errors: none'),
+  'the pause, the absent incident, the Orb state and the error state: '..body)
+ check(not has(body,'PrototypeTester'),'no character name')
+ R.Grant(H,R.X);H.perks.pendingSelectSpellId=nil;H.Advance(1)
+ body,meta=M.DiscordSummary();Bounded(check,body,meta,'resolved')
+ check(has(body,'\nSelect unresolved: none') and has(body,'\nSelect resolved: local #1 ') and has(body,'outcome=proven'),'the newest resolved Select is a recent event: '..body)
+end)
+
+scenario('unread is not unknown, and an owner that cannot answer is neither',function(check)
+ local _,A=R.Boot();local M,facts,effective=Nexus.SupportReport,A.SelectRecoveryFacts,Nexus.AutomationEffectiveState
+ local row={ordinal=7,spellId=R.X,quality=2,baseline=0,phase='grant',wait='unread',postsend='unread',competing=0,entries=0,rechecks=0,sentAt=10,sampledAt=55}
+ A.SelectRecoveryFacts=function() return {submitted=7,unresolved=row,outcomes={}} end
+ local body=M.DiscordSummary()
+ check(has(body,'Select unresolved: local #7 ') and has(body,' pre-send count=0 last count=unknown ') and has(body,' wait=unread '),
+  'the unread wait is named and the count it could not read is unknown, never 0: '..body)
+ A.SelectRecoveryFacts=function() error('PRIVATEFAILURE') end;Nexus.AutomationEffectiveState=nil
+ local ok,broken=pcall(M.DiscordSummary)
+ A.SelectRecoveryFacts,Nexus.AutomationEffectiveState=facts,effective
+ check(ok and has(broken,'Select: unavailable') and has(broken,'Auto: effective state unavailable') and not has(broken,'PRIVATEFAILURE'),
+  'failing owners read as unavailable: '..tostring(broken))
+end)
+
+scenario('a failed start-up leads the message',function(check)
+ R.Boot();local M,snapshot=Nexus.SupportReport,Nexus.SupportReport.StartupSnapshot
+ M.StartupSnapshot=function() return {state='failed',coreReady=false,reason='SOURCE_KEY_WIDTH_EXCEEDED',
+  failure={stage='migration',detail=string.rep('d',64),keyWidth={path='communityBuilds',depth=2,keyType='string',keyBytes=300,limit=128,exception='none'}}} end
+ local body,meta=M.DiscordSummary();M.StartupSnapshot=snapshot
+ Bounded(check,body,meta,'failed start-up')
+ local list=Lines(body)
+ check(list[3]:find('^STARTUP FAILED: state failed') and list[4]=='  reason: SOURCE_KEY_WIDTH_EXCEEDED','right after the build: '..list[3]..' / '..tostring(list[4]))
+ check(has(body,'stage=migration') and has(body,'refused key: communityBuilds'),'with the retained failure facts: '..body)
+end)
+
+scenario('the selected incident, not the newest one, and an Orb action',function(check)
+ R.Boot();local M,support=Nexus.SupportReport,Nexus.SupportIncidents
+ for i=1,3 do support.Record('catalog-refusal',{reason='REASON'..i,producer='p'..i,counts={ordinary=79+i,locked=i,total=79+2*i},committed=false}) end
+ local runtime=Nexus.OrbRuntime;local view,runner=runtime.RecoveryView,runtime.RunnerView
+ runtime.RunnerView=function() return {initialized=true} end
+ runtime.RecoveryView=function() return {pending=true,restored=false,state='WAITING',recovery='none',gate='choice'} end
+ local body,meta=M.DiscordSummary(support.History()[2])
+ runtime.RecoveryView,runtime.RunnerView=view,runner
+ Bounded(check,body,meta,'incident')
+ check(meta.incidentId==support.History()[2].id and has(body,'\nIncident: catalog-refusal / REASON2\n') and not has(body,'REASON3'),'the selected incident: '..body)
+ check(has(body,'\nCounted at refusal: 81 ordinary, 2 locked, 83 total') and has(body,'\nResult: this write did not commit.'),'its counts and result')
+ check(has(body,'\nOrb action: unresolved in this session; state=WAITING; recovery=none; waiting for=choice'),'and the Orb state')
+end)
+
+scenario('Cyrillic, emoji and broken bytes stay valid under pressure; the cap holds',function(check)
+ local H=R.Boot();Waiting(H)
+ local M,support,errors=Nexus.SupportReport,Nexus.SupportIncidents,Nexus.Errors
+ local cyrillic,emoji='\208\159\209\128\208\190\208\178\208\181\209\128\208\186\208\176','\240\159\152\128'
+ for shift=0,7 do
+  support.Clear()
+  local pad=string.rep('x',shift)
+  for i=1,6 do support.Record('catalog-refusal',{reason=pad..string.rep(cyrillic..emoji,20),producer=string.rep(emoji,60),
+   detail=string.rep('d',400),counts={ordinary=80,locked=6,total=86},limits={ordinary=79,locked=6,total=85},committed=false}) end
+  errors.Record('synthetic',pad..string.rep(emoji..cyrillic,40))
+  local effective=Nexus.AutomationEffectiveState
+  Nexus.AutomationEffectiveState=function() local e=effective();e.reason=pad..string.rep(cyrillic,80);return e end
+  local body,meta=M.DiscordSummary();Nexus.AutomationEffectiveState=effective
+  Bounded(check,body,meta,'pressure '..shift)
+  check(has(body,cyrillic) and has(body,emoji),'pressure '..shift..': whole characters are kept')
+  check(meta.omitted>0 and has(body,'\nSelect unresolved: local #1 ') and has(body,'\nOrb action: ') and has(body,'\nAuto: selected=yes')
+   and has(body,'\nRecorded Lua errors: '),'pressure '..shift..': every priority line outlives the detail: '..body)
+ end
+ support.Clear();support.Record('catalog-refusal',{reason='bad\255\208 tail\128 ok|pipe\1x',producer='p',counts={ordinary=1,locked=0,total=1},committed=false})
+ local body,meta=M.DiscordSummary();Bounded(check,body,meta,'broken bytes')
+ check(has(body,'/ bad?? tail? ok|pipe'),'a broken byte is one "?", a pipe stays one pipe: '..body)
+end)
+
+scenario('a line that was shortened and then left out is counted once',function(check)
+ local H=R.Boot();Waiting(H);local M,orb=Nexus.SupportReport,Nexus.SupportReport.OrbLines
+ local _,before=M.DiscordSummary()
+ M.OrbLines=function() return {'Orb action: none unresolved',string.rep('w',5000)} end
+ local body,after=M.DiscordSummary();M.OrbLines=orb
+ check(not has(body,'www'),'fixture: the long line is over the target and left out')
+ check(after.omitted==before.omitted+1,'one line, one count: '..before.omitted..' to '..after.omitted)
+end)
+
+scenario('the page: one stable selected text, released on Escape and Close, and the folder path',function(check)
+ local H,A=R.Boot();Waiting(H)
+ local M=Nexus.SupportReport
+ SlashCmdList.NEXUS('report')
+ local page=assert(NexusSupportReport,'/nexus report opens the page');local box=page.copyBox;local highlights=0
+ rawset(box,'HighlightText',function(self,from,to) if from==nil and to==nil and self:HasFocus() then highlights=highlights+1 end end)
+ local _,_,calls=Passive(H,A,function() button(H,'Copy Discord summary',page):Click() end)
+ local body=box:GetText()
+ check(calls==0 and body==M.DiscordSummary() and box:HasFocus() and highlights==1,'the click selects the whole Discord summary and reads no game state')
+ check(has(page.copyNote:GetText(),'press Ctrl+C') and has(page.copyNote:GetText(),'Ctrl+A') and has(page.copyNote:GetText(),#body..' of 1800 bytes'),
+  'the note names both keys and the size: '..page.copyNote:GetText())
+ box:Insert('typed over')
+ check(box:GetText()==body and highlights==2,'a typed key does not change the text, and it is selected again')
+ H.Advance(5);Nexus.SupportIncidents.Record('catalog-refusal',{reason='LATER',producer='p',counts={ordinary=1,locked=0,total=1},committed=false})
+ button(H,'Next',page):Click();Nexus.SupportReportUI.Show()
+ check(box:GetText()==body,'later events and a repaint leave the shown copy as it was')
+ box:GetScript('OnEscapePressed')(box)
+ check(not box:HasFocus() and page:IsShown(),'Escape releases the keyboard first')
+ button(H,'Copy folder path',page):Click()
+ check(box:GetText()=='%LOCALAPPDATA%\\ebonhold\\WTF\\Account' and box:HasFocus() and highlights==3,'the folder path is selected alone: '..box:GetText())
+ local note=page.copyNote:GetText()
+ check(has(note,'Ctrl+C') and has(note,'Win+R') and has(note,'NexusSupport.lua') and has(note,'WTF\\Account'),'with the Windows steps and the manual-install folder: '..note)
+ button(H,'Close',page):Click()
+ check(not page:IsShown() and not box:HasFocus(),'Close releases the keyboard')
+end)
+
+scenario('the private report: one file, the previous one kept, a private copy when there is none',function(check)
+ local H=R.Boot();Waiting(H)
+ local M,UI=Nexus.SupportReport,Nexus.SupportReportUI
+ local reloads=0;ReloadUI=function() reloads=reloads+1 end
+ SlashCmdList.NEXUS('report');local page=NexusSupportReport;local box=page.copyBox
+ LoadAddOn=function() return false end
+ button(H,'Prepare private report',page):Click()
+ check(has(page.prepared:GetText(),'Not prepared: ') and box:GetText()==M.Summary() and box:HasFocus(),'no component: the long copy is selected instead')
+ check(has(page.copyNote:GetText(),'send it privately') and #box:GetText()<=M.SUMMARY_MAX_BYTES,'and is labelled private: '..page.copyNote:GetText())
+ LoadAddOn=function(name)
+  if name~='NexusSupport' then return false end
+  dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
+ end
+ button(H,'Copy Discord summary',page):Click();local discord=box:GetText()
+ button(H,'Prepare private report',page):Click()
+ local stored=assert(NexusSupportDB and NexusSupportDB.report,'the report is stored')
+ check(box:GetText()==discord and has(page.prepared:GetText(),'not yet verified on disk'),'a prepared file leaves the copy field alone and claims no file on disk')
+ local text=table.concat(stored.chunks)
+ for _,line in ipairs(Lines(discord)) do
+  if line:find('^Auto') or line:find('^Select') or line:find('^Session') or line:find('^Orb action') then check(has(text,line:gsub(' %.%.%.$','')),'the file has the full line: '..line:sub(1,40)) end
+ end
+ local id=stored.meta.id
+ local prepare=M.Prepare;M.Prepare=function() error('synthetic builder failure') end
+ check(UI.PrepareFile(false)==nil and NexusSupportDB.report.meta.id==id and box:GetText()==M.Summary(),'a failed build keeps the previous report and shows the private copy')
+ M.Prepare=prepare
+ page:Hide();NexusSupportStorage=nil;LoadAddOn=function() return false end
+ check(UI.PrepareFile(false)==nil and not box:HasFocus(),'a hidden page takes no keyboard focus')
+ check(reloads==0,'and nothing reloads the client')
+end)
+finish()

@@ -1552,7 +1552,7 @@ local function CommandStatus()
         if okRead and class ~= nil then Say("command.chat.session_only_note") end
     end
     -- Capacity use of the admitted shared catalog and its saturation record
-    -- (read-only, the same lines the Copy summary carries).
+    -- (read-only, the same lines the support report carries).
     local report = Nexus.SupportReport
     if report and type(report.CatalogCapacityLines) == "function" then
         local ok, lines = pcall(report.CatalogCapacityLines)

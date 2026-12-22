@@ -21,11 +21,16 @@ Nexus.SupportReport = M
 
 local FORMAT = 1
 local SUMMARY_MAX_BYTES = 8000
+-- The Discord copy: optional lines stop at the target, no line passes the
+-- cap. A Discord message holds 2000 characters, never more than its bytes.
+local DISCORD_TARGET_BYTES = 1000
+local DISCORD_MAX_BYTES = 1800
 local CHUNK_BYTES = 8 * 1024
 local TOTAL_BYTES = 1024 * 1024
 
 M.FORMAT = FORMAT
 M.SUMMARY_MAX_BYTES = SUMMARY_MAX_BYTES
+M.DISCORD_MAX_BYTES = DISCORD_MAX_BYTES
 M.CHUNK_BYTES = CHUNK_BYTES
 M.TOTAL_BYTES = TOTAL_BYTES
 
@@ -1020,7 +1025,9 @@ function M.TargetedDiagnosticLines(summary)
     return out
 end
 
-function M.Summary(selection)
+-- The retained incidents and the one a caller selected: an incident table, an
+-- incident ID, or the newest one.
+local function selectedIncident(selection)
     local support = Nexus and Nexus.SupportIncidents
     -- Protected like every other owner read here: an incident owner that
     -- raises must not take away the start-up reason, which is the one fact a
@@ -1038,6 +1045,13 @@ function M.Summary(selection)
     else
         incident = incidents[#incidents]
     end
+    return incidents, incident
+end
+
+-- The long private copy: what the page shows when no report file could be
+-- prepared. The Discord copy is M.DiscordSummary.
+function M.Summary(selection)
+    local incidents, incident = selectedIncident(selection)
     local out = {}
     local function add(line)
         out[#out + 1] = line
@@ -1130,7 +1144,7 @@ function M.Summary(selection)
         return "[" .. lines .. " context line(s) omitted to keep this summary under "
             .. SUMMARY_MAX_BYTES .. " bytes" .. (rows > 0
                 and ("; " .. rows .. " of them the oldest other incidents") or "")
-            .. "; use Prepare report file for the full retained report]"
+            .. "; use Prepare private report for the full retained report]"
     end
     -- Room is kept for the longest note this context can need.
     local room = SUMMARY_MAX_BYTES - #omission(#context, #context) - 1
@@ -1177,7 +1191,7 @@ function M.Summary(selection)
     while true do
         local text = table.concat(out, "\n")
         local note = "\n[summary shortened to stay under " .. SUMMARY_MAX_BYTES
-            .. " bytes; use Prepare report file for everything retained]"
+            .. " bytes; use Prepare private report for everything retained]"
         if #text + (cut and #note or 0) <= SUMMARY_MAX_BYTES or #out <= 3 then
             if cut then text = text .. note end
             return text, {bytes = #text, incidents = #incidents,
@@ -1706,12 +1720,14 @@ end
 -- summary: core (the Auto state, the session pause, the run boundaries, the
 -- unresolved Select)
 -- and detail (the reason, the legend, the resolved rows). resolved: how many
--- resolved rows to list, newest first; four when omitted.
+-- resolved rows to list, newest first; four when omitted. ranks: the Discord
+-- copy's rank of a line (see M.DiscordSummary), none for the legend.
 function M.SelectRecoveryLines(resolved)
-    local out, core, detail = {}, {}, {}
-    local function put(group, line)
+    local out, core, detail, ranks = {}, {}, {}, {}
+    local function put(group, line, rank)
         out[#out + 1] = line
         group[#group + 1] = line
+        ranks[line] = rank
     end
     local ok, effective = pcall(function()
         local fn = Nexus.AutomationEffectiveState
@@ -1720,7 +1736,7 @@ function M.SelectRecoveryLines(resolved)
     if ok and type(effective) == "table" then
         put(core, "Auto: selected=" .. factFlag(effective.selected)
             .. " effective=" .. factCode(effective.state, EFFECTIVE_STATES)
-            .. " rechecks requested this session (all own Selects)=" .. factCount(effective.rechecks))
+            .. " rechecks requested this session (all own Selects)=" .. factCount(effective.rechecks), 1)
         -- safeText's conversion, then a cut that never splits a character
         -- (Identity.Utf8Prefix, loaded earlier in the TOC; a byte cut only
         -- without it, as in core/Errors.lua) and says that text was left out.
@@ -1730,16 +1746,16 @@ function M.SelectRecoveryLines(resolved)
             reason = (identity and type(identity.Utf8Prefix) == "function"
                 and identity.Utf8Prefix(reason, keep) or reason:sub(1, keep)) .. " ..."
         end
-        put(detail, "Auto reason: " .. reason)
+        put(detail, "Auto reason: " .. reason, 2)
     else
-        put(core, "Auto: effective state unavailable (the runtime did not answer)")
+        put(core, "Auto: effective state unavailable (the runtime did not answer)", 1)
     end
     -- The effective state above does not look at the whole-addon session
     -- pause (core/SessionPause.lua: memory only; its Status reads nothing).
     local pause = accessorFacts("SessionPause", "Status", {"paused", "epoch"})
     put(core, pause and ("Session pause: paused=" .. factFlag(pause.paused)
             .. " transitions=" .. factCount(pause.epoch))
-        or "Session pause: unknown (the owner did not answer)")
+        or "Session pause: unknown (the owner did not answer)", 1)
     -- The adapter's run-boundary counters for the whole session
     -- (GameAdapter.LevelBurstStats, copied; no level is read here). They are
     -- its own observations and are not tied to a Select: a count of 0 does
@@ -1752,25 +1768,107 @@ function M.SelectRecoveryLines(resolved)
             .. " level 80 seen since=" .. factFlag(run.runBoundaryArmed)
             .. " level-up events=" .. factCount(run.events)
             .. " last level-up level=" .. (run.lastLevel == 0 and "none" or factCount(run.lastLevel)))
-        or "Session run boundaries: unknown (the adapter did not answer)")
+        or "Session run boundaries: unknown (the adapter did not answer)", 3)
     local view = accessorFacts("GameAdapter", "SelectRecoveryFacts",
         {"submitted", "unresolved", "outcomes"})
     if not view then
-        put(core, "Select: unavailable (the adapter did not answer)")
-        return out, core, detail
+        put(core, "Select: unavailable (the adapter did not answer)", 1)
+        return out, core, detail, ranks
     end
     put(detail, "Select: own submissions this session=" .. factCount(view.submitted)
         .. " (a local # is provenance in this session, not a server token;"
         .. " a recheck is a read refresh sent, not a server answer)")
     put(core, view.unresolved ~= nil and selectRow("Select unresolved", view.unresolved)
-        or "Select unresolved: none")
+        or "Select unresolved: none", 1)
     if type(view.outcomes) == "table" then
         local newest = #view.outcomes
         for index = newest, math.max(newest - (resolved or 4), 0) + 1, -1 do
-            put(detail, selectRow("Select resolved", view.outcomes[index]))
+            put(detail, selectRow("Select resolved", view.outcomes[index]), 3)
         end
     end
-    return out, core, detail
+    return out, core, detail, ranks
+end
+
+-- One line of the Discord copy: a byte that is not part of a UTF-8 character
+-- becomes "?", and a longer line is cut between characters and marked.
+local function discordLine(line, limit)
+    local identity = Nexus.Identity
+    local text = safeText(line, 4096):gsub("[\128-\255][\128-\191]*", function(character)
+        return identity.ValidUtf8(character) and character or "?"
+    end)
+    if #text <= limit then return text, false end
+    return identity.Utf8Prefix(text, limit - 4) .. " ...", true
+end
+
+-- The normal copy: one Discord message, in valid UTF-8, built from the same
+-- lines as the private report and in this reading order. Rank 1 (what failed,
+-- the Auto wait, the unresolved Select, the Orb state) and then rank 2 (the
+-- reason, the newest error) are fitted under the cap; rank 3 only under the
+-- target. A line that does not fit is left out whole and counted.
+local INCIDENT_FACTS = {"^No incident", "^Incident:", "^Counted at refusal:", "^Result:"}
+local DISCORD_LINE_BYTES = 320
+function M.DiscordSummary(selection)
+    local incidents, incident = selectedIncident(selection)
+    local lines, rank, shortened = {}, {}, {}
+    local function put(line, when, limit)
+        local index = #lines + 1
+        lines[index], shortened[index] = discordLine(line, limit or DISCORD_LINE_BYTES)
+        rank[index] = when
+    end
+    put("Nexus support summary (report format " .. FORMAT .. ")", 1)
+    put("Build: " .. buildLabel() .. "; character alias: " .. alias(playerName()), 1)
+    -- A failed start-up leads; a healthy one is the last detail.
+    local startup = M.StartupSnapshot()
+    local failed = type(startup) == "table" and startup.state == "failed"
+    local startupLines = M.StartupLines(startup, false)
+    if failed then
+        for index, line in ipairs(startupLines) do put(line, index <= 2 and 1 or 2, 160) end
+    end
+    for _, line in ipairs(M.IncidentLines(incident, {tuples = false})) do
+        local when = 3
+        for _, fact in ipairs(INCIDENT_FACTS) do
+            if line:find(fact) then when = 1 end
+        end
+        put(line, when, 160)
+    end
+    if #incidents > 1 then put("Session incidents retained: " .. #incidents, 3) end
+    local recovery, _, _, ranks = M.SelectRecoveryLines(1)
+    for _, line in ipairs(recovery) do
+        if ranks[line] then put(line, ranks[line], ranks[line] == 2 and 220 or nil) end
+    end
+    for index, line in ipairs(M.OrbLines()) do put(line, index == 1 and 1 or 3) end
+    local errors = errorHistoryView()
+    if not errors then
+        put("Recorded Lua errors: not available (the error owner did not answer)", 2)
+    elseif errors.total == 0 then
+        put("Recorded Lua errors: none", 2)
+    else
+        put("Recorded Lua errors: " .. errors.total .. " (" .. errorSessionText(errors) .. "); newest: "
+            .. errorLine(errors.history[errors.total], errorOrigin(errors, 1)), 2)
+    end
+    if not failed then
+        for _, line in ipairs(startupLines) do put(line, 3) end
+    end
+    local function note(count)
+        return "[" .. count .. " line(s) left out or shortened; Prepare private report keeps the full record]"
+    end
+    local used, omitted, kept = #note(#lines), 0, {}
+    for when, bound in ipairs({DISCORD_MAX_BYTES, DISCORD_MAX_BYTES, DISCORD_TARGET_BYTES}) do
+        for index, line in ipairs(lines) do
+            if rank[index] == when then
+                kept[index] = used + #line + 1 <= bound
+                if kept[index] then used = used + #line + 1 end
+                if shortened[index] or not kept[index] then omitted = omitted + 1 end
+            end
+        end
+    end
+    local out = {}
+    for index, line in ipairs(lines) do
+        if kept[index] then out[#out + 1] = line end
+    end
+    out[#out + 1] = note(omitted)
+    local text = table.concat(out, "\n")
+    return text, {bytes = #text, omitted = omitted, incidentId = incident and incident.id or nil}
 end
 
 ------------------------------------------------------------------------
@@ -2326,5 +2424,9 @@ end
 function M.FilePathHint()
     return "WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua"
 end
+
+-- Where the Project Ebonhold launcher keeps the account folders, as Windows
+-- expands it itself. Constant text: no folder is read, no account is named.
+M.ACCOUNT_FOLDER = "%LOCALAPPDATA%\\ebonhold\\WTF\\Account"
 
 return M

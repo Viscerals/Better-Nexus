@@ -56,7 +56,7 @@ local ENGLISH={
   "Sharing can't be undone on another player's copy."},
  orbs={"Press Stop to end a run. Closing the window doesn't stop it.",
   "Start spends Orbs until the Wishlist is complete, the run can't continue, or you press Stop. Redraws can cost extra Orbs."},
- troubleshooting={'Type /nexus report before reloading, then choose Copy summary.','Send report files privately.'},
+ troubleshooting={'Type /nexus report before reloading, then choose Copy Discord summary.','Send report files privately.'},
  faq={'What do I do next?',
   "Set up Nexus if you haven't yet: the guide takes you through choosing a Wishlist and the Saved Build that follows it. Otherwise, follow the step the Nexus panel shows.",
   'How do I assign a Wishlist to a Saved Build?',

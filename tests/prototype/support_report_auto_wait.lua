@@ -189,15 +189,15 @@ scenario('the file route and the page keep working; the copy field is focused an
  rawset(box,'HighlightText',function(self,from,to) highlights[#highlights+1]={from,to,self:HasFocus()} end)
  check(not box:HasFocus(),'opening the page takes no keyboard focus')
  local attempts=H.selectAttempts
- button(H,'Copy summary',page):Click()
- check(box:GetText()==M.Summary() and has(box:GetText(),'Select unresolved: local #1'),'Copy summary fills the one copy field with the summary')
+ button(H,'Copy Discord summary',page):Click()
+ check(box:GetText()==M.DiscordSummary() and has(box:GetText(),'Select unresolved: local #1'),'Copy Discord summary fills the one copy field with the summary')
  check(box:HasFocus(),'the copy field has keyboard focus')
  check(#highlights==1 and highlights[1][1]==nil and highlights[1][2]==nil and highlights[1][3]==true,
   'and a highlight of its whole text is requested once, after the focus (the native result is not checked here)')
  check(H.selectAttempts==attempts,'the click sends no game action')
  button(H,'Clear focus',page):Click()
  check(not box:HasFocus(),'Clear focus gives the keyboard back')
- button(H,'Copy summary',page):Click();button(H,'Close',page):Click()
+ button(H,'Copy Discord summary',page):Click();button(H,'Close',page):Click()
  check(not page:IsShown() and not box:HasFocus(),'closing the page does not leave the keyboard in a hidden field')
  SlashCmdList.NEXUS('report')
  -- The private file fallback is still the explicit second button.
@@ -205,14 +205,14 @@ scenario('the file route and the page keep working; the copy field is focused an
   if name~='NexusSupport' then return false end
   dofile('companion/NexusSupport/Storage.lua');H.Fire('ADDON_LOADED','NexusSupport');return true
  end
- local prepared=assert(Nexus.SupportReportUI.PrepareFile(false),'Prepare report file still prepares the file')
+ local prepared=assert(Nexus.SupportReportUI.PrepareFile(false),'Prepare private report still prepares the file')
  check(type(NexusSupportDB)=='table' and has(table.concat(NexusSupportDB.report.chunks),'Select unresolved: local #1'),
   'and the stored report carries the Select evidence')
  check(prepared.checksum==M.Checksum(NexusSupportDB.report.chunks) and has(page.prepared:GetText(),'not yet verified on disk'),
   'with its checksum, and still without claiming a file on disk')
  NexusSupportDB=nil;NexusSupportStorage=nil;LoadAddOn=function() return false end
- check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Use Copy summary instead'),
-  'a missing component still points back at Copy summary')
+ check(Nexus.SupportReportUI.PrepareFile(false)==nil and has(page.prepared:GetText(),'Use Copy Discord summary instead'),
+  'a missing component still points back at Copy Discord summary')
 end)
 
 -- Synthetic incidents: `rows` of them, the last one (the selected one) with

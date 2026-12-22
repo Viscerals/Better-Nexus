@@ -128,6 +128,7 @@ class ProvenanceTests(unittest.TestCase):
         # 2026-12-15 (recent Library list): the 4 entries of the older-builds chip: 4282 each (25692 in all).
         # 2026-12-15 (Reference short topics): 3 entries retire and 16 are added: 4295 each (25770 in all).
         # 2026-12-15 (Share minimum): its 1 entry: 4296 each (25776 in all).
+        # 2026-12-16 and 2026-12-20 (Or better): 7 and 3 entries: 4306 each; 2026-12-22 (support copy): 3: 4309 each (25854 in all).
         # No translated entry was reviewed and no gate was upgraded. The
         # current metadata holds 539 structural entry declarations, every one
         # "legitimately_identical" with status "declared": frFR 110, deDE
@@ -138,9 +139,9 @@ class ProvenanceTests(unittest.TestCase):
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
         self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
-                         [("frFR", 4306), ("deDE", 4306), ("esES", 4306), ("plPL", 4306),
-                          ("ptBR", 4306), ("ruRU", 4306)])
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25836)
+                         [("frFR", 4309), ("deDE", 4309), ("esES", 4309), ("plPL", 4309),
+                          ("ptBR", 4309), ("ruRU", 4309)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25854)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

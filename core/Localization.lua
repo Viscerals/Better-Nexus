@@ -4652,6 +4652,9 @@ local DECLARATIONS = {
     ["editor.notify.saved_session_only_or_better"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
     ["editor.notify.saved_or_better_not_stored"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
     ["editor.notify.saved_or_better_assignment_only"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["support.button.copy_folder_path"] = {kind = "text"},
+    ["support.status.copy_folder_note"] = {kind = "block"},
+    ["support.status.private_copy_note"] = {kind = "template", fields = {"bytes"}, slots = {"text"}, resultLimit = 800},
 }
 -- NEXUS-L10N-REGISTRY END
 

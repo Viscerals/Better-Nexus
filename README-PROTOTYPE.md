@@ -368,23 +368,27 @@ builds to recreate it. Do not clear logs or reset saved data.
 
 1. Type `/nexus report` when the problem happens, before any reload. Its
    incidents are kept for this session only.
-2. Click **Copy summary**, click in the text, press Ctrl+A, then Ctrl+C, and
-   paste it.
+2. Click **Copy Discord summary**. The text is selected: press Ctrl+C and paste
+   it. If it is not selected, click in the text and press Ctrl+A first.
 3. Add your exact build (`/nexus update` shows it), what happened versus what you
    expected, and Auto ON or OFF. Provide any additional logs requested.
 
-Report file (private): click **Prepare report file** and wait until it says the
+Report file (private): click **Prepare private report** and wait until it says the
 report is prepared. WoW writes the file only when you reload, log out or exit.
 `/reload` only when no action is active or pending. Then send this file
 privately; never post it publicly:
 
 `WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua`
 
+To find it, click **Copy folder path**, press Win+R, Ctrl+V and Enter, and search
+for `NexusSupport.lua`. That path, `%LOCALAPPDATA%\ebonhold\WTF\Account`, is the
+launcher's; for a manual install open `WTF\Account` in the game folder.
+
 It is not the `NexusSupport.lua` inside the addon folder. Both Nexus and
 NexusSupport must be installed and enabled.
 
 If reporting fails: if the window says “Not prepared”, or logs are unavailable,
-say so and send what you have. Copy summary works without NexusSupport. You are
+say so and send what you have. Copy Discord summary works without NexusSupport. You are
 not asked for logs that a broken reporting feature cannot create. Do not post
 full SavedVariables or account details publicly.
 

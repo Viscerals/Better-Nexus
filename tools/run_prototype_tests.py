@@ -763,8 +763,10 @@ NAMES += ['community_auto_share_public_best']
 NAMES += ['community_auto_share_stop_held']
 # Per-Echo "or better" choice in the Wishlist editor across regular rolls, Orb rolls, progress, local persistence, export/share notices, and in-flight Orb isolation.
 NAMES += ['per_echo_or_better']
-# Copy summary alone carries an ordinary Auto wait: Auto state and reason, the own Select with its counts; the copy field is focused and highlighted.
+# The private long copy alone carries an ordinary Auto wait: Auto state and reason, the own Select with its counts; the copy field is focused and highlighted.
 NAMES += ['support_report_auto_wait']
+# The Discord copy (one message, at most 1800 bytes of valid UTF-8), the private report and its fallback, and the copyable folder path.
+NAMES += ['support_discord_summary']
 
 # Python unittest files, as POSIX paths from the repository root. They are registered here, apart
 # from NAMES, because CONTRIBUTING.md requires every new test file to be listed in this runner.

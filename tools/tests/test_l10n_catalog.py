@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("877d039257f41ff417f7d4a80afa29427d215e9996a98e127e5959299c0e275d", 3502488),
-        "blob": "7583a14cdd17370944b947190bc3005f69628b95",
+        "canonical": ("9b8a8c3385e242e97363154ee22d42a03b8bb7601561a9bc3f33e686c1237e31", 3508246),
+        "blob": "54f976ff15f860e1f52b8d29a891af07dfe60742",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -451,8 +451,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last; then (2026-12-21, was blob eaef6bf9..., canonical 6fb2aa54..., 3501776 "
                        "bytes) help.body.faq_before_reload_answer in every pack states the manual copy"
                        " after Copy summary: click in the box, select all, copy, and the words the "
-                       "pasted text starts with (draft translations)",
-        "physical": ("2cbd805e805a593f138ba0dc34ae732c042be09be41de61f53a99d4eaad762dd", 3528393)},
+                       "pasted text starts with (draft translations); then (2026-12-22, was blob 7583a14c..., canonical 877d0392..., 3502488 "
+                       "bytes) every pack takes the Discord summary, private report and one-key copy "
+                       "wording of the support window in its Support and Help entries, and gains its 3"
+                       " draft entries of SUPPORT_COPY_NEW_KEYS, appended last (draft translations)",
+        "physical": ("f0e0fd48a73c221b574c8116e4d2d9a8f51915d614073ae52d775f56d7b204b4", 3534169)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -602,13 +605,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # 2026-12-20: 3 Or better save-line draft entries appended to all six packs.
 # 2026-12-21: help.body.faq_before_reload_answer was updated in every pack.
 # Previous value-map prefixes: 3ab68237, 09863534, 2e23736b, b4585e74, 0398da95, 6ae7b0a9.
+# 2026-12-22: support window and Help copy wording updated and 3 SUPPORT_COPY_NEW_KEYS drafts appended in every pack.
+# Previous value-map prefixes: a316f477, b827eaf5, b1521161, 94a9d6ed, f2cb7aff, 1fb2d81e.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "a316f4776d4a315f9dfa987c8583973d9d9ae3867f634184a3ae9e6840f55dc8",
-    "deDE": "b827eaf59e7878a41f5241ff8b9921c55b446ac460134e919ea83bc035c7b410",
-    "esES": "b1521161613e3da0860767790aa33cf3edbf54ce1f1db36b234dce80d9c8f840",
-    "plPL": "94a9d6edbc778d88d913566c33d7521238b79e2d977c09b1675619a4da772744",
-    "ptBR": "f2cb7afffde2ac0fcb637b709822e4d15389c0d0645d66c2b180fbd1349faae6",
-    "ruRU": "1fb2d81e60e8dad5c654f2c5e9a063925874c94a670fc64c0d6c49eca8708dd4",
+    "frFR": "f429cb0140032629fce6875b7e7a442ab293c191ec0bfa565f2c3f70564f165d",
+    "deDE": "fc00a4b6ad05c760b1575f0e5baa1a705898925b2f1ed0bd706e9f8352d46ac3",
+    "esES": "2f89b9ac60b008c8fe2712b289faac968add5ed975c6aef5624132460898cea0",
+    "plPL": "6a1354498dd4ae0756fcc84b1c378d324ac32a8245cee487e0fab31dad059cb2",
+    "ptBR": "1688f43bc84614c6630cc929ba4b86ec9e5a41ef7a3386c587516a1fbff5d9c8",
+    "ruRU": "93a754cdc044c589605283e3499598e6f6524fc4d20bfdde87b079e8760d475a",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -734,7 +739,8 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # 2026-12-15 (Share minimum): its 1 meaning (SHARE_MINIMUM_NEW_KEYS below) is appended last (4296 active).
 # 2026-12-16 (Per-Echo or-better matching): its 7 meanings (OR_BETTER_NEW_KEYS below) are appended last (4303 active).
 # 2026-12-20 (Or better save lines): its 3 meanings (OR_BETTER_SAVE_NEW_KEYS below) are appended last (4306 active).
-CURRENT_FULL_UI_KEYS = 4306
+# 2026-12-22 (support copy): its 3 meanings (SUPPORT_COPY_NEW_KEYS below) are appended last (4309 active).
+CURRENT_FULL_UI_KEYS = 4309
 
 
 def current_english_oracle():
@@ -998,22 +1004,29 @@ OR_BETTER_SAVE_NEW_KEYS = (
     "editor.notify.saved_or_better_not_stored",
     "editor.notify.saved_or_better_assignment_only",
 )
+# 2026-12-22 (support copy): 3 texts of the Support report window, appended last. Every pack holds a
+# draft entry for each (draft_unreviewed); they are outside the protected cohort.
+SUPPORT_COPY_NEW_KEYS = (
+    "support.button.copy_folder_path",
+    "support.status.copy_folder_note",
+    "support.status.private_copy_note",
+)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
                                  + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
                                  + REACHABLE_ENGLISH_NEW_KEYS + SETTINGS_SECTIONS_NEW_KEYS
                                  + ORB_START_NEEDS_NEW_KEYS + COMMUNITY_ON_REQUEST_NEW_KEYS
                                  + RECENT_LIBRARY_NEW_KEYS + REFERENCE_SHORT_NEW_KEYS
                                  + SHARE_MINIMUM_NEW_KEYS + OR_BETTER_NEW_KEYS
-                                 + OR_BETTER_SAVE_NEW_KEYS))
+                                 + OR_BETTER_SAVE_NEW_KEYS + SUPPORT_COPY_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 253 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    except the 256 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
     auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English, 3 of the Settings
     sections, 8 of the Orb window, 7 of Community Builds on request, 4 of the recent Library
     list, 16 of the Reference's short topics, 1 of the Share minimum, 7 of Per-Echo or-better
-    matching and 3 of its save lines), in English (context) order."""
+    matching, 3 of its save lines and 3 of the support copy), in English (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
@@ -1021,9 +1034,9 @@ def current_pack_cohort(oracle):
             or len(ORB_START_NEEDS_NEW_KEYS) != 8 or len(COMMUNITY_ON_REQUEST_NEW_KEYS) != 7
             or len(RECENT_LIBRARY_NEW_KEYS) != 4 or len(REFERENCE_SHORT_NEW_KEYS) != 16
             or len(SHARE_MINIMUM_NEW_KEYS) != 1 or len(OR_BETTER_NEW_KEYS) != 7
-            or len(OR_BETTER_SAVE_NEW_KEYS) != 3
-            or len(missing) != 253 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 253 distinct current English keys")
+            or len(OR_BETTER_SAVE_NEW_KEYS) != 3 or len(SUPPORT_COPY_NEW_KEYS) != 3
+            or len(missing) != 256 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 256 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))

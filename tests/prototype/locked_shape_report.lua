@@ -4,7 +4,7 @@
 -- LockedShapeView (source reading).
 -- Contract: TEST_CONTRACT.md of the locked-shape tests-first phase, sections 1, 3 and 5-7.
 -- The block is taken from the real prepared report: SupportReport.Prepare, and
--- the full /nexus report page route (Prepare report file, which stores the
+-- the full /nexus report page route (Prepare private report, which stores the
 -- report in the isolated NexusSupport component, loaded on demand the way the
 -- client loads it). Collection reads Nexus.GameAdapter.LockedShapeView, looked
 -- up when the report is collected; the test replaces it with missing, failing,
@@ -147,7 +147,7 @@ T.scenario('P0 not observed, and unavailable',function()
 end)
 
 -- P1. A refused normal read, then the full page route before any Orb run:
--- /nexus report and Prepare report file. The stored report carries the block,
+-- /nexus report and Prepare private report. The stored report carries the block,
 -- equal to the accessor; the route reads nothing and changes nothing but the
 -- support component's stored report.
 T.scenario('P1 the full report file route before any Orb run',function()
@@ -168,7 +168,7 @@ T.scenario('P1 the full report file route before any Orb run',function()
   SlashCmdList.NEXUS('report')
   meta,why=Nexus.SupportReportUI.PrepareFile(false)
  end)
- guard(ok,'P1: /nexus report and Prepare report file completed',errW)
+ guard(ok,'P1: /nexus report and Prepare private report completed',errW)
  local other={}
  for k,n in pairs(calls) do if k~='LoadAddOn' then other[#other+1]=k..' x'..n end end
  table.sort(other)
@@ -188,7 +188,7 @@ T.scenario('P1 the full report file route before any Orb run',function()
   'P1: the capture is neither changed nor refreshed')
  local stored=type(NexusSupportDB)=='table' and type(NexusSupportDB.report)=='table'
   and type(NexusSupportDB.report.chunks)=='table'
- guard(meta~=nil and stored,'P1: Prepare report file stored the report in the support component',why)
+ guard(meta~=nil and stored,'P1: Prepare private report stored the report in the support component',why)
  local text=stored and table.concat(NexusSupportDB.report.chunks,'') or ''
  guard(text:find('Orb action: none unresolved',1,true)~=nil and text:find('no run in this session',1,true)~=nil,
   'P1: the stored report keeps the existing Orb lines')

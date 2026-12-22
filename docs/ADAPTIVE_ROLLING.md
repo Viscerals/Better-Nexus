@@ -10,7 +10,7 @@ test, no calibrated draw model, no claim of a gain in the live game.
 | Adaptive strategy `adaptive-0-settle-live1`, profile `group-protected-neutral-1` | `logic/EchoWeaver.lua` (`DecideNexus`), reached through `Policy.Decide` | ON (setting `rollingPolicy = "adaptive"`) |
 | Released strategy `released-nexus-1` | the same module, unchanged rules | explicit rollback: `/nexus policy released` |
 | Automatic local roll record | `core/RollRecorder.lua`, stored by `core/DiagnosticLogs.lua` (history `rollTrace`, key `rollTraceLog`) | ON (setting `rollTrace = true`) |
-| Report | `/nexus report` (Prepare report file: a `rolltrace` section), `/nexus trace` (the Roll trace tab, paged copy) | on request |
+| Report | `/nexus report` (Prepare private report: a `rolltrace` section), `/nexus trace` (the Roll trace tab, paged copy) | on request |
 
 Action execution is unchanged. Preparation, the one-beat intent, immediate
 authorization, adapter submission, uncertainty holds and authoritative
@@ -167,7 +167,7 @@ server answers). Fields are whole; when one does not fit the detail limit it is
 left out and ` ...` marks the omission. A tracked Take is `confirmed:grant_observed`
 only by that exact grant; a board change or clear alone leaves it `uncertain`.
 
-The prepared support report (`/nexus report`, Prepare report file) carries the whole record
+The prepared support report (`/nexus report`, Prepare private report) carries the whole record
 in its own section. A full ring is about 120 KiB of text typically (up to about 0.6 MiB in the worst case), and the report file is also
 stored in the companion addon's saved data, so that data holds a second copy. The report
 limit is 1 MiB. Ownership fields cover the Wishlist targets only (`tg`, `ao`), not the character's full

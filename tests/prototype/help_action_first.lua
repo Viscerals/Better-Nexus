@@ -80,8 +80,8 @@ check(has(sharing,'Owner identity not established.') and has(sharing,'It is not 
 for label,text in pairs({Help=trouble,guide=guide}) do
  check(has(text,'/nexus report'),label..': report command')
  check(has(text,'before any reload'),label..': capture before reloading')
- check(has(text,'Copy summary') and has(text,'click in the text') and has(text,'Ctrl+C'),label..': copy the summary (focus the text first)')
- check(has(text,'Prepare report file') and has(text,'only when no action is active or pending'),label..': report file after no pending action')
+ check(has(text,'Copy Discord summary') and has(text,'click in the text') and has(text,'Ctrl+C'),label..': copy the Discord summary, with the click as the fallback')
+ check(has(text,'Prepare private report') and has(text,'only when no action is active or pending'),label..': report file after no pending action')
  check(has(text,'WTF/Account/<ACCOUNT>/SavedVariables/NexusSupport.lua'),label..': report file path')
  check(has(text,'privately; never post it publicly'),label..': private file, never public')
  check(has(text,'Both Nexus and NexusSupport must be installed and enabled.'),label..': both addons required')
@@ -112,7 +112,7 @@ for _,label in ipairs({'Wishlist Editor','Create & assign','Create unassigned','
  'Confirm locked targets & edit','Build Library','All Shared','Require both DPS records','Updating results...','Copy into Editor',
  'Share Build','Stop Sharing','Sync Now','Training Dummy','Lich King','Both records','Open Orbs...','Orbs / Lost Memories',
  'Max','Start','Pause','Resume','Stop','Start new run','Confirm new run','Advanced','Recheck','Hide Nexus Panel',
- 'Copy summary','Prepare report file','Prepare full diagnostic report','Select this page','EXTRA COPIES','Different quality from target',
+ 'Copy Discord summary','Copy folder path','Prepare private report','Prepare full diagnostic report','Select this page','EXTRA COPIES','Different quality from target',
  'Needed','Target already met','Not on Wishlist','Auto ON','Auto OFF','Automation settings'}) do
  -- A string literal or a colour-coded span in the source, not any substring.
  local esc=label:gsub('%p','%%%0')

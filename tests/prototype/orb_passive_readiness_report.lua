@@ -4,7 +4,7 @@
 -- diagnosis, section 4): no read stage, no rolled/locked trust facts, no
 -- assignment state or role mode.
 -- Contract: TEST_CONTRACT.md of the tests-first review, sections 4-6. The block is taken from the
--- real prepared report (the /nexus report page's Prepare report file, and
+-- real prepared report (the /nexus report page's Prepare private report, and
 -- SupportReport.Prepare) and checked only for its documented values and its
 -- privacy rules. The rest of the report keeps its existing lines.
 -- Real TOC boot, adapter, Orb runtime/policy, Orb window, report builder and
@@ -217,7 +217,7 @@ scenario('R1 locked view unavailable through /nexus orbs and /nexus report',func
  local meta,why=Nexus.SupportReportUI.PrepareFile(false)
  local stored=type(NexusSupportDB)=='table' and type(NexusSupportDB.report)=='table'
   and type(NexusSupportDB.report.chunks)=='table'
- expect(meta~=nil and stored,'R1: Prepare report file stored the report',why)
+ expect(meta~=nil and stored,'R1: Prepare private report stored the report',why)
  if not stored then return end
  local text=table.concat(NexusSupportDB.report.chunks,'')
  local t=checkBlock('R1',text,{TRUST})
