@@ -467,11 +467,46 @@ function Model.TargetProgress(plan, catalog, family, owned)
 end
 
 -- Exact presentation progress for represented Wishlist rows. Duplicate rows
--- share one aggregate (role, spellId) quota, so reload ordering cannot decide
--- which indistinguishable row looks complete. Ordinary run ownership and
--- permanent locked ownership remain separate even when both roles request the
--- same exact tier.
-function Model.WishlistEntryProgress(entries, owned, lockedOwned)
+Model.OR_BETTER_MAX_QUALITY = 2 -- Rare (Common=0, Uncommon=1, Rare=2)
+
+function Model.CanUseOrBetter(quality, locked)
+    if locked == true then return false end
+    local q = tonumber(quality)
+    return q == 0 or q == 1
+end
+
+local function EntryFamily(id, catalog)
+    if type(catalog) ~= "table" or not id then return nil end
+    if type(catalog.familyOf) == "table" and catalog.familyOf[id] ~= nil then
+        return catalog.familyOf[id]
+    end
+    local row = type(catalog.rows) == "table" and catalog.rows[id] or nil
+    if type(row) == "table" then
+        local g = tonumber(row.groupId)
+        if g and g > 0 then return "g" .. tostring(g) end
+        if type(row.name) == "string" and row.name ~= "" then
+            return "n:" .. row.name:lower()
+        end
+    end
+    return nil
+end
+
+local function EntryQuality(id, explicitQuality, catalog)
+    local q = tonumber(explicitQuality)
+    if q ~= nil then return q end
+    local row = type(catalog) == "table" and type(catalog.rows) == "table"
+        and catalog.rows[id] or nil
+    return row and tonumber(row.quality) or nil
+end
+
+-- share one aggregate (role, spellId, matching mode) quota, so reload ordering
+-- cannot decide which indistinguishable row looks complete. Ordinary run
+-- ownership and permanent locked ownership remain separate even when both roles
+-- request the same exact tier. Locked targets always match exact spellId.
+-- Ordinary targets satisfy exact targets first, count each owned stack at most
+-- once, and let "or better" Common/Uncommon targets accept higher rarities of
+-- the same Echo family up to Rare.
+function Model.WishlistEntryProgress(entries, owned, lockedOwned, catalog, extraLocked)
     entries = type(entries) == "table" and entries or {}
     local ordinaryBySpell = type(owned) == "table"
         and type(owned.bySpell) == "table" and owned.bySpell or {}
@@ -486,7 +521,7 @@ function Model.WishlistEntryProgress(entries, owned, lockedOwned)
 
     local out = {
         rows={}, ordinaryHave=0, ordinaryWant=0,
-        lockedHave=0, lockedWant=0,
+        lockedHave=0, lockedWant=0, reservedBySpell={},
     }
     local groups = {}
     local function NonNegativeCount(value)
@@ -508,28 +543,166 @@ function Model.WishlistEntryProgress(entries, owned, lockedOwned)
             or want ~= math.floor(want) then want = 1 end
         local locked = type(entry) == "table"
             and (entry.locked == true or entry.sourceRole == "locked") or false
+        local quality = EntryQuality(id, type(entry) == "table" and entry.quality or nil, catalog)
+        local orBetter = (not locked) and type(entry) == "table"
+            and entry.orBetter == true and Model.CanUseOrBetter(quality, false) or false
         local role = locked and "locked" or "ordinary"
-        local key = role .. ":" .. tostring(id or "invalid")
+        local key = role .. ":" .. tostring(id or "invalid") .. (orBetter and ":ob" or "")
         local group = groups[key]
         if not group then
-            group = {role=role,locked=locked,spellId=id,want=0,rows={}}
+            group = {
+                role=role,locked=locked,spellId=id,quality=quality,
+                orBetter=orBetter,want=0,have=0,rows={},
+            }
             groups[key] = group
         end
         group.want = group.want + want
         group.rows[#group.rows + 1] = index
         local row = {
             index=index,spellId=id,
-            quality=type(entry) == "table" and tonumber(entry.quality) or nil,
-            locked=locked,role=role,rowWant=want,groupKey=key,
+            quality=quality,
+            locked=locked,role=role,orBetter=orBetter or nil,
+            rowWant=want,groupKey=key,
         }
         out.rows[index] = row
     end
+
+    local pool, poolIds = {}, {}
+    for rawId, rawCount in pairs(ordinaryBySpell) do
+        local id = tonumber(rawId)
+        local count = NonNegativeCount(rawCount)
+        if id and id > 0 and id == math.floor(id) and count > 0 then
+            if pool[id] == nil then poolIds[#poolIds + 1] = id end
+            pool[id] = (pool[id] or 0) + count
+        end
+    end
+    table.sort(poolIds)
+
+    local lockedGroups, exactGroups, orBetterGroups = {}, {}, {}
     for _, group in pairs(groups) do
-        local source = group.locked and lockedBySpell or ordinaryBySpell
+        if group.locked then
+            lockedGroups[#lockedGroups + 1] = group
+        elseif group.orBetter then
+            orBetterGroups[#orBetterGroups + 1] = group
+        else
+            exactGroups[#exactGroups + 1] = group
+        end
+    end
+    table.sort(exactGroups, function(a, b) return (a.spellId or 0) < (b.spellId or 0) end)
+    table.sort(orBetterGroups, function(a, b)
+        local aq, bq = tonumber(a.quality) or -1, tonumber(b.quality) or -1
+        if aq ~= bq then return aq > bq end
+        return (a.spellId or 0) < (b.spellId or 0)
+    end)
+
+    -- Locked targets always match exact locked ownership only, and any unmet
+    -- locked target reserves exact ordinary copies first (Pass 0) so no
+    -- ordinary target (exact or "or better") can double-count that copy.
+    local lockedWantBySpell, lockedOrder = {}, {}
+    local function addLockedWant(spellId, want)
+        if not spellId or want <= 0 then return end
+        if lockedWantBySpell[spellId] == nil then lockedOrder[#lockedOrder + 1] = spellId end
+        lockedWantBySpell[spellId] = (lockedWantBySpell[spellId] or 0) + want
+    end
+    for _, group in ipairs(lockedGroups) do
         local available = group.spellId and NonNegativeCount(
-            source[group.spellId] ~= nil and source[group.spellId]
-                or source[tostring(group.spellId)]) or 0
-        local have = math.min(group.want, available)
+            lockedBySpell[group.spellId] ~= nil and lockedBySpell[group.spellId]
+                or lockedBySpell[tostring(group.spellId)]) or 0
+        group.have = math.min(group.want, available)
+        addLockedWant(group.spellId, group.want)
+    end
+    if type(extraLocked) == "table" then
+        local extraWant = {}
+        if #extraLocked > 0 then
+            for _, item in ipairs(extraLocked) do
+                if type(item) == "table" then
+                    local id = tonumber(item.spellId)
+                    local copies = NonNegativeCount(item.copies or item.stacks)
+                    if id and id > 0 and id == math.floor(id) and copies > 0 then
+                        extraWant[id] = (extraWant[id] or 0) + copies
+                    end
+                end
+            end
+        else
+            for rawId, rawCopies in pairs(extraLocked) do
+                local id = tonumber(rawId)
+                local copies = NonNegativeCount(rawCopies)
+                if id and id > 0 and id == math.floor(id) and copies > 0 then
+                    extraWant[id] = (extraWant[id] or 0) + copies
+                end
+            end
+        end
+        for id, copies in pairs(extraWant) do
+            local existing = lockedWantBySpell[id] or 0
+            if copies > existing then addLockedWant(id, copies - existing) end
+        end
+    end
+    table.sort(lockedOrder)
+
+    local reserved = out.reservedBySpell
+    -- Pass 0: unmet locked targets reserve exact ordinary copies first.
+    for _, spellId in ipairs(lockedOrder) do
+        local want = lockedWantBySpell[spellId] or 0
+        local lockedHave = NonNegativeCount(
+            lockedBySpell[spellId] ~= nil and lockedBySpell[spellId]
+                or lockedBySpell[tostring(spellId)])
+        local unmet = math.max(0, want - lockedHave)
+        local avail = pool[spellId] or 0
+        if unmet > 0 and avail > 0 then
+            local take = math.min(unmet, avail)
+            pool[spellId] = avail - take
+            reserved[spellId] = (reserved[spellId] or 0) + take
+        end
+    end
+    local function AllocateFrom(group, spellId)
+        local avail = spellId and pool[spellId] or 0
+        local need = group.want - group.have
+        if avail <= 0 or need <= 0 then return end
+        local take = math.min(need, avail)
+        pool[spellId] = avail - take
+        group.have = group.have + take
+        reserved[spellId] = (reserved[spellId] or 0) + take
+    end
+
+    -- Pass 1: exact ordinary targets first.
+    for _, group in ipairs(exactGroups) do
+        AllocateFrom(group, group.spellId)
+    end
+    -- Pass 2: "or better" targets from their own exact rarity next.
+    for _, group in ipairs(orBetterGroups) do
+        AllocateFrom(group, group.spellId)
+    end
+    -- Pass 3: remaining "or better" targets from higher-rarity siblings up to Rare
+    -- (higher minimum rarity first, consuming lower eligible rarity first).
+    for _, group in ipairs(orBetterGroups) do
+        if group.have < group.want and group.spellId then
+            local fam = EntryFamily(group.spellId, catalog)
+            if fam ~= nil then
+                local candidates = {}
+                for _, sibId in ipairs(poolIds) do
+                    if (pool[sibId] or 0) > 0 and sibId ~= group.spellId
+                        and EntryFamily(sibId, catalog) == fam then
+                        local sibQ = EntryQuality(sibId, nil, catalog)
+                        if sibQ ~= nil and sibQ > group.quality
+                            and sibQ <= Model.OR_BETTER_MAX_QUALITY then
+                            candidates[#candidates + 1] = {id=sibId, q=sibQ}
+                        end
+                    end
+                end
+                table.sort(candidates, function(a, b)
+                    if a.q ~= b.q then return a.q < b.q end
+                    return a.id < b.id
+                end)
+                for _, cand in ipairs(candidates) do
+                    if group.have >= group.want then break end
+                    AllocateFrom(group, cand.id)
+                end
+            end
+        end
+    end
+
+    for _, group in pairs(groups) do
+        local have = group.have
         for ordinal, index in ipairs(group.rows) do
             local row = out.rows[index]
             row.have, row.want = have, group.want

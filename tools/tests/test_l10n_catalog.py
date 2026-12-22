@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("cfd3c40bf6e9b0795d4a1cb64e2c5af3539a10509d40ac16b0f2fc69065cf8ca", 3487154),
-        "blob": "f6c0b627792fe754e0f83cf62bac29569f341fbe",
+        "canonical": ("6fb2aa541fa2f58712b2219d2e8bd59afef74e00363d0c8ac3461e79204ed74b", 3501776),
+        "blob": "eaef6bf92a2872cf0c2b4e30dca1c8b670c70c28",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -444,8 +444,12 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "loadout not shared before waits for both bests on that exact loadout or its "
                        "Share, and a loadout is sent only with at least 31 ordinary Echo copies (draft "
                        "translations; in ruRU the neighbouring sentences of four of them are shorter so "
-                       "that each stays within the 1024-byte block)",
-        "physical": ("6b7eed2a64dbea9849cea56abcded49c5650254b0cc1999ffdba40dea7457cdd", 3512999)},
+                       "that each stays within the 1024-byte block); then (2026-12-16, was blob "
+                       "f6c0b627..., canonical cfd3c40b..., 3487154 bytes) all six packs gain their "
+                       "7 draft entries of OR_BETTER_NEW_KEYS, appended last; then (2026-12-20, was blob "
+                       "13325cd4..., canonical 8dc20e34..., 3493604 bytes) all six packs gain their "
+                       "3 draft entries of OR_BETTER_SAVE_NEW_KEYS, appended last",
+        "physical": ("1dbde9a607ce8371108d44fc3c94707a5a9f1d776b00a72f90fe520c913ff871", 3527681)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -590,13 +594,16 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # of SHARE_MINIMUM_NEW_KEYS, appended last.
 # 2026-12-16: six sharing Help and tooltip values were updated in every pack.
 # Previous value-map prefixes: 6ec6e203, 018d326b, 39306ebb, af5b1376, fb057365, 26d867af.
+# 2026-12-16: 7 per-Echo or-better draft entries appended to all six packs.
+# Previous value-map prefixes: 8d76ff8f, 6ec6d0a3, f5d42581, 39ed09ad, 84bcf93f, d727baf0.
+# 2026-12-20: 3 Or better save-line draft entries appended to all six packs.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "533f653d78939ebf9895a12482f91ec4dd43258dcbc8d786ce12a16a3509b8b2",
-    "deDE": "23bcb987eb0e7e007d5def1f5abc99d9d978f9c324e27e910fa4e188dcda029f",
-    "esES": "1c0c07ea6638279196980b512f44204f44c0d04192e375fa0a6ad8030e79f4b1",
-    "plPL": "3e12d4b361aef7f6931b94d04701d4f6b218e950a9903e3d05ad306fbe511786",
-    "ptBR": "ca834ebf6205257dcfb09f23604adc95aa467d8cc456bb7e116791e6915fbe76",
-    "ruRU": "fac6245f190ea6ab7645954a89987be1b5798d65120ca6ca059777bbe9c39e52",
+    "frFR": "3ab682370b1d3ee144d56945f63ea24990be3da346eea6d2d1b0fabef3c51b03",
+    "deDE": "098635345146b53455c5ce2599930de99893da7250b9e7504a63ef89cfc9d787",
+    "esES": "2e23736b6dca37ed5796a5cf77dfab9e7e8a708a1b32fa143c53a38c576549d9",
+    "plPL": "b4585e74c33925b47c3eab1db3348f4ccb6e8e32b7012d1bbb35617e68463d7b",
+    "ptBR": "0398da9538786eee9586f0ea203f5683effa349ce28ccc7d92a13a3eb2849ba8",
+    "ruRU": "6ae7b0a955618f842b66a398f56e249675dd8c095d7df3b7642492e4d126ed2e",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -720,7 +727,9 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # lines of the Questions summary) and the 16 of REFERENCE_SHORT_NEW_KEYS below are appended last
 # (4295 active).
 # 2026-12-15 (Share minimum): its 1 meaning (SHARE_MINIMUM_NEW_KEYS below) is appended last (4296 active).
-CURRENT_FULL_UI_KEYS = 4296
+# 2026-12-16 (Per-Echo or-better matching): its 7 meanings (OR_BETTER_NEW_KEYS below) are appended last (4303 active).
+# 2026-12-20 (Or better save lines): its 3 meanings (OR_BETTER_SAVE_NEW_KEYS below) are appended last (4306 active).
+CURRENT_FULL_UI_KEYS = 4306
 
 
 def current_english_oracle():
@@ -964,30 +973,52 @@ REFERENCE_SHORT_NEW_KEYS = (
 # 2026-12-15 (Share minimum): the refusal text of a Share below 31 ordinary Echo copies, appended
 # last. Every pack holds a draft entry for it (draft_unreviewed); it is outside the protected cohort.
 SHARE_MINIMUM_NEW_KEYS = ("library.error.share_min_echoes",)
+# 2026-12-16 (Per-Echo or-better matching): 7 meanings for the per-Echo Exact / Or better button
+# in the Wishlist editor and the local-only export/share notices, appended last. Every pack holds
+# a draft entry for each (draft_unreviewed); they are outside the protected cohort.
+OR_BETTER_NEW_KEYS = (
+    "editor.button.match_exact",
+    "editor.button.match_or_better",
+    "editor.tooltip.or_better_heading",
+    "editor.tooltip.or_better_common_body",
+    "editor.tooltip.or_better_uncommon_body",
+    "wishlist.status.export_or_better_omitted",
+    "library.status.share_or_better_omitted",
+)
+# 2026-12-20 (Or better save lines): the 3 Wishlist editor save lines about the Or better choices of
+# a save, appended last. Every pack holds a draft entry for each (draft_unreviewed); they are outside
+# the protected cohort.
+OR_BETTER_SAVE_NEW_KEYS = (
+    "editor.notify.saved_session_only_or_better",
+    "editor.notify.saved_or_better_not_stored",
+    "editor.notify.saved_or_better_assignment_only",
+)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
                                  + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
                                  + REACHABLE_ENGLISH_NEW_KEYS + SETTINGS_SECTIONS_NEW_KEYS
                                  + ORB_START_NEEDS_NEW_KEYS + COMMUNITY_ON_REQUEST_NEW_KEYS
                                  + RECENT_LIBRARY_NEW_KEYS + REFERENCE_SHORT_NEW_KEYS
-                                 + SHARE_MINIMUM_NEW_KEYS))
+                                 + SHARE_MINIMUM_NEW_KEYS + OR_BETTER_NEW_KEYS
+                                 + OR_BETTER_SAVE_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 243 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    except the 253 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
     auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English, 3 of the Settings
     sections, 8 of the Orb window, 7 of Community Builds on request, 4 of the recent Library
-    list, 16 of the Reference's short topics and 1 of the Share minimum), in English
-    (context) order."""
+    list, 16 of the Reference's short topics, 1 of the Share minimum, 7 of Per-Echo or-better
+    matching and 3 of its save lines), in English (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
             or len(REACHABLE_ENGLISH_NEW_KEYS) != 106 or len(SETTINGS_SECTIONS_NEW_KEYS) != 3
             or len(ORB_START_NEEDS_NEW_KEYS) != 8 or len(COMMUNITY_ON_REQUEST_NEW_KEYS) != 7
             or len(RECENT_LIBRARY_NEW_KEYS) != 4 or len(REFERENCE_SHORT_NEW_KEYS) != 16
-            or len(SHARE_MINIMUM_NEW_KEYS) != 1
-            or len(missing) != 243 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 243 distinct current English keys")
+            or len(SHARE_MINIMUM_NEW_KEYS) != 1 or len(OR_BETTER_NEW_KEYS) != 7
+            or len(OR_BETTER_SAVE_NEW_KEYS) != 3
+            or len(missing) != 253 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 253 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))

@@ -138,9 +138,9 @@ class ProvenanceTests(unittest.TestCase):
         report = self.catalog.registry_catalog_report(*self.inputs)
         self.assertEqual(report["denominator"]["englishKeys"], CURRENT_FULL_UI_KEYS)
         self.assertEqual([(row["productId"], row["entriesPresent"]) for row in report["products"]],
-                         [("frFR", 4296), ("deDE", 4296), ("esES", 4296), ("plPL", 4296),
-                          ("ptBR", 4296), ("ruRU", 4296)])
-        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25776)
+                         [("frFR", 4306), ("deDE", 4306), ("esES", 4306), ("plPL", 4306),
+                          ("ptBR", 4306), ("ruRU", 4306)])
+        self.assertEqual(sum(row["entriesPresent"] for row in report["products"]), 25836)
         declared = {"frFR": 110, "deDE": 108, "esES": 90, "plPL": 89, "ptBR": 92, "ruRU": 50}
         self.assertEqual(sorted(row["productId"] for row in report["products"]), sorted(declared))
         for row in report["products"]:

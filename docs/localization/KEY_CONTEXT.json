@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4296,
+    "declaredKeys": 4306,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -55031,6 +55031,110 @@
       "consumer": "core/CommunityController.lua REASON_KEYS (Share Build, Saved Build Share, Update from Wishlist)",
       "familySurface": "share minimum: the one refusal text of a Share below 31 ordinary Echo copies; family coverage PENDING review",
       "cohort": "fullui:share_minimum"
+    },
+    {
+      "key": "editor.button.match_exact",
+      "kind": "text",
+      "english": "Exact",
+      "cohort": "fullui:or_better",
+      "meaning": "Short toggle button label on a Wishlist editor row when the Echo matches only its exact rarity.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.button.match_or_better",
+      "kind": "text",
+      "english": "Or better",
+      "cohort": "fullui:or_better",
+      "meaning": "Short toggle button label on a Wishlist editor row when a Common or Uncommon Echo accepts higher rarities up to Rare.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_heading",
+      "kind": "text",
+      "english": "Rarity matching",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip heading for the per-Echo Exact / Or better button in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_common_body",
+      "kind": "text",
+      "english": "Exact matches only Common. Or better accepts Common, Uncommon, or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip body explaining Exact vs Or better for a Common Echo in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.tooltip.or_better_uncommon_body",
+      "kind": "text",
+      "english": "Exact matches only Uncommon. Or better accepts Uncommon or Rare of this Echo. Local to this character; not included in exported or shared builds.",
+      "cohort": "fullui:or_better",
+      "meaning": "Tooltip body explaining Exact vs Or better for an Uncommon Echo in the Wishlist editor.",
+      "placeholders": []
+    },
+    {
+      "key": "wishlist.status.export_or_better_omitted",
+      "kind": "text",
+      "english": "Local 'or better' choices are not included in exported codes; imported copies use exact rarities",
+      "cohort": "fullui:or_better",
+      "meaning": "Notice shown in the Wishlist Export popup and chat when exporting a Wishlist that uses local per-Echo or-better matching.",
+      "placeholders": []
+    },
+    {
+      "key": "library.status.share_or_better_omitted",
+      "kind": "text",
+      "english": "Local 'or better' choices are not included when sharing; shared builds use exact rarities.",
+      "cohort": "fullui:or_better",
+      "meaning": "Notice shown in the Community Share preview and edit chat when sharing a Wishlist that uses local per-Echo or-better matching.",
+      "placeholders": []
+    },
+    {
+      "key": "editor.notify.saved_session_only_or_better",
+      "kind": "template",
+      "english": "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). Saved data cannot be written right now, so its assignment, locked targets and 'Or better' choices on this character last this session only.",
+      "cohort": "fullui:or_better_save",
+      "meaning": "Chat line of the Wishlist editor (core/WishlistController.lua), printed after a coloured 'Nexus:' tag, in place of the session-only save line when the saved Wishlist has per-Echo 'Or better' choices: saved data cannot be written, so those choices too last this session only. Translate completely, keeping every condition; 'Or better' is the editor's button label. It stays ONE displayed line: add no line break (the receiver wraps).",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "count",
+          "meaning": "rolled copies planned"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true
+    },
+    {
+      "key": "editor.notify.saved_or_better_not_stored",
+      "kind": "template",
+      "english": "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save could not be stored on this character; reopening this Wishlist uses the earlier ones, or exact rarities if there were none.",
+      "cohort": "fullui:or_better_save",
+      "meaning": "Chat line of the Wishlist editor (core/WishlistController.lua), printed after a coloured 'Nexus:' tag, when the Wishlist was saved without an assignment written by this save and its per-Echo 'Or better' choices could not be stored on the character: reopening it uses the choices stored earlier, or exact rarities when none were stored. Translate completely, keeping the condition and the alternative; 'Or better' is the editor's button label. It stays ONE displayed line: add no line break (the receiver wraps).",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "count",
+          "meaning": "rolled copies planned"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true
+    },
+    {
+      "key": "editor.notify.saved_or_better_assignment_only",
+      "kind": "template",
+      "english": "Wishlist saved ({count}/79 rolled copies planned; planned locked targets are saved separately). The 'Or better' choices of this save stay with this assignment, but could not be stored with the Wishlist itself; once it is no longer assigned here, reopening it uses the earlier ones, or exact rarities if there were none.",
+      "cohort": "fullui:or_better_save",
+      "meaning": "Chat line of the Wishlist editor (core/WishlistController.lua), printed after a coloured 'Nexus:' tag, when this save assigned the Wishlist and its per-Echo 'Or better' choices are kept on that assignment but could not be stored with the Wishlist itself: they apply while it stays assigned there; afterwards reopening it uses the choices stored earlier, or exact rarities when none were stored. Translate completely, keeping every condition and the distinction between the assignment and the Wishlist itself; 'Or better' is the editor's button label. It stays ONE displayed line: add no line break (the receiver wraps).",
+      "placeholders": [
+        {
+          "name": "count",
+          "type": "count",
+          "meaning": "rolled copies planned"
+        }
+      ],
+      "resultLimitBytes": 2048,
+      "lines": true
     }
   ],
   "currentAdoption": {
@@ -57327,7 +57431,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4296,
+    "totalKeys": 4306,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

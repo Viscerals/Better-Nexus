@@ -278,7 +278,7 @@ local function init()
 end
 local function fingerprint(entries)
     local parts={}
-    for _,e in ipairs(entries or {}) do parts[#parts+1]=table.concat({e.spellId,e.quality,e.stacks or 1,e.locked==true and 1 or 0},":") end
+    for _,e in ipairs(entries or {}) do parts[#parts+1]=table.concat({e.spellId,e.quality,e.stacks or 1,e.locked==true and 1 or 0,e.orBetter==true and 1 or 0},":") end
     return table.concat(parts,",")
 end
 local function setState(state,reason) run.state=state;run.reason=reason end
@@ -632,7 +632,7 @@ local function sameContent(a,b)
     local function counts(entries)
         local out={}
         for _,e in ipairs(entries or {})do
-            local key=tostring(e.spellId)..":"..tostring(e.quality)..":"..tostring(e.locked==true)
+            local key=tostring(e.spellId)..":"..tostring(e.quality)..":"..tostring(e.locked==true)..":"..tostring(e.orBetter==true)
             out[key]=(out[key]or 0)+(tonumber(e.stacks)or 1)
         end
         return out
@@ -4187,6 +4187,7 @@ local function pickPending() return perkField("pendingSelectSpellId")~=nil end
 -- ends every future action; it does not erase this knowledge: a new Start
 -- rejoins this request instead of sending another one before its answer.
 local carried=nil
+local carriedOffer=nil
 -- Redraw timing, for the support report only (user-approved 2026-11-19). For
 -- each redraw the run put in flight: the time from its send (and from its one
 -- retry, if sent) to the pass on which Nexus saw it answered, by the
@@ -4221,7 +4222,10 @@ local function finish(state,reason,ended)
     local b=B()
     if run.token and b then b.Release(run.token) end
     if run.inflight then carried=run.inflight end
-    run.token=nil;run.on=false;run.inflight=nil
+    if run.offerOrBetter and rawequal(choiceRef(),run.offerRef) then
+        carriedOffer={ref=run.offerRef,orBetter=run.offerOrBetter}
+    end
+    run.token=nil;run.on=false;run.inflight=nil;run.offerOrBetter=nil;run.offerRef=nil
     setState(state,reason)
     run.ended=ended or "STOPPED"
 end
@@ -4317,8 +4321,30 @@ function M.RedrawTimingView()
     end
     return v
 end
+local function snapshotOrBetter(entries)
+    local map={}
+    for _,e in ipairs(type(entries)=="table" and entries or {}) do
+        if type(e)=="table" and e.locked~=true and (e.quality==0 or e.quality==1) and e.spellId then
+            map[e.spellId]=(e.orBetter==true)
+        end
+    end
+    return map
+end
+local function applyOrBetter(entries,frozen)
+    if type(frozen)~="table" or type(entries)~="table" then return entries end
+    local out={}
+    for i,e in ipairs(entries) do
+        if type(e)=="table" and e.locked~=true and (e.quality==0 or e.quality==1) and frozen[e.spellId]~=nil then
+            out[i]={spellId=e.spellId,quality=e.quality,stacks=e.stacks,locked=false,
+                orBetter=(frozen[e.spellId]==true) or nil}
+        else
+            out[i]=e
+        end
+    end
+    return out
+end
 -- The active loadout's Wishlist targets, or nil and a reason.
-local function targets(reuse)
+local function targets(reuse,frozenOrBetter)
     local da=reuse and Nexus.OrbRuntime and Nexus.OrbRuntime._displayAssignment
     local a
     if type(da)=="table" and da.at==now() then a=da.a
@@ -4326,7 +4352,25 @@ local function targets(reuse)
     if type(a)~="table" or a.state~="ready" then
         return nil,(type(a)=="table" and a.note) or "Assign a resolved Wishlist to the active loadout first."
     end
-    return P.Normalize(a.entries)
+    local list,why=P.Normalize(applyOrBetter(a.entries,frozenOrBetter))
+    return list,why,a.entries
+end
+local function pendingOfferOrBetter()
+    local ref=choiceRef()
+    if ref==nil then return nil end
+    if carriedOffer and rawequal(ref,carriedOffer.ref) then return carriedOffer.orBetter end
+    if carried and (carried.kind=="spend" or carried.kind=="redraw")
+        and carried.paidOrBetter and carriedAnswered() then
+        return carried.paidOrBetter
+    end
+    return nil
+end
+local function settleCarried()
+    if not carried then return end
+    if (carried.kind=="spend" or carried.kind=="redraw") and carried.paidOrBetter and choiceRef()~=nil then
+        carriedOffer={ref=choiceRef(),orBetter=carried.paidOrBetter}
+    end
+    timingAnswered(carried);carried=nil
 end
 local function ensureFrame()
     if frame or type(CreateFrame)~="function" then return end
@@ -4338,7 +4382,7 @@ local function ensureFrame()
             -- already sent is still observed on the same pass cadence, so a
             -- later Start does not rejoin a request that was answered (and
             -- perhaps resolved) while the run was stopped.
-            if carried then lastPass=t;if carriedAnswered() then timingAnswered(carried);carried=nil end end
+            if carried then lastPass=t;if carriedAnswered() then settleCarried() end end
             return
         end
         lastPass=t;M.Pump()
@@ -4356,7 +4400,7 @@ end
 -- a complete Wishlist: no card on it can be needed, and the only action left
 -- would be a paid redraw. The second result is true for the normal end on a
 -- clear table: nothing is in flight and a Start has no work.
-local function nothingToDo(list,s)
+local function nothingToDo(list,s,liveEntries)
     -- A current-state safeguard, not a history rule: Start waits for a clear
     -- table, and for an Orb action of this session that is still unresolved.
     -- Passive (ReasonView reads nothing): the earlier runtime's own run.
@@ -4369,7 +4413,16 @@ local function nothingToDo(list,s)
     if carried and not carriedAnswered() then return nil end
     if s.hostPending or s.selectInFlight~=nil then return "Resolve the current Echo action first." end
     local complete=P.Progress(list,s).rolledMissing==0 and "All rolled targets are already complete. No Orbs are needed." or nil
-    if s.offerPending and #s.board==3 then return complete end
+    if s.offerPending and #s.board==3 then
+        local offerFrozen=pendingOfferOrBetter()
+        if offerFrozen and liveEntries then
+            local offerList=P.Normalize(applyOrBetter(liveEntries,offerFrozen))
+            if offerList and P.Decide(s.board,P.Progress(offerList,s),s,false,nil) then
+                return nil
+            end
+        end
+        return complete
+    end
     -- A free (ordinary) draw is work only when it holds a needed Echo (taken
     -- through the ordinary Take); otherwise it is left to the ordinary flow.
     if #s.board>0 then
@@ -4401,7 +4454,7 @@ function M.CanStart()
     if sessionPaused() then return false,"Nexus is paused for this session. Resume Nexus first." end
     local b=B();if not b then return false,"Orb mode is unavailable." end
     local saved=savedDataRefusal();if saved then return false,saved end
-    local list,why=targets(true);if not list then return false,why end
+    local list,why,liveEntries=targets(true);if not list then return false,why end
     -- The Orb window's own display read of this moment is reused (no extra read).
     local dr=Nexus.OrbRuntime and Nexus.OrbRuntime._displayRead
     local s,err
@@ -4409,7 +4462,7 @@ function M.CanStart()
     if not s then return false,err end
     if b.IsOwned() then return false,"Orb mode already owns an operation." end
     if s.autoAccept then return false,"Turn off the game's automatic Echo acceptance before starting Orb mode." end
-    local done,ended=nothingToDo(list,s);if done then return false,done,ended end
+    local done,ended=nothingToDo(list,s,liveEntries);if done then return false,done,ended end
     -- Start's last refusal (the adapter's AcquireRun), said before the click.
     local A=Nexus.GameAdapter
     if A and A.RivalDetected and A.RivalDetected() then return false,"Disable the other Echo automation addon before using Orb mode." end
@@ -4420,10 +4473,10 @@ function M.Start()
     if sessionPaused() then return nil,"Nexus is paused for this session. Resume Nexus first." end
     local b=B();if not b then return nil,"Orb mode is unavailable." end
     local saved=savedDataRefusal();if saved then return nil,saved end
-    local list,why=targets();if not list then return nil,why end
+    local list,why,liveEntries=targets();if not list then return nil,why end
     local s,err=b.Read();if not s then return nil,err end
-    if carried and carriedAnswered() then timingAnswered(carried);carried=nil end
-    local done=nothingToDo(list,s);if done then return nil,done end
+    if carried and carriedAnswered() then settleCarried() end
+    local done=nothingToDo(list,s,liveEntries);if done then return nil,done end
     local token,e=b.AcquireRun();if not token then return nil,e end
     -- Ordinary Auto and its settings are left as they are: the ordinary flow
     -- on a free draw is unchanged, and the adapter's single in-flight gate
@@ -4431,7 +4484,10 @@ function M.Start()
     -- An older receipt stays as history only: nothing settles it from this run.
     if Nexus.OrbRuntime and Nexus.OrbRuntime.MarkHistorical then Nexus.OrbRuntime.MarkHistorical() end
     -- Rejoin: the earlier request stays the one in flight, never sent again.
-    run={on=true,token=token,slot=s.context.slot,state="RUNNING",reason="Orb automation is running.",actions=0,inflight=carried}
+    local adopted=carriedOffer and rawequal(choiceRef(),carriedOffer.ref) and carriedOffer or nil
+    carriedOffer=nil
+    run={on=true,token=token,slot=s.context.slot,state="RUNNING",reason="Orb automation is running.",actions=0,
+        inflight=carried,offerOrBetter=adopted and adopted.orBetter or nil,offerRef=adopted and adopted.ref or nil}
     if carried then carried.rejoined=true end
     carried=nil
     ensureFrame()
@@ -4508,7 +4564,7 @@ end
 -- failed. The retry belongs to that redraw (kept across Stop and Start, never
 -- given again); a later, independent redraw has its own. A retry refused
 -- before it is sent keeps it.
-local function retryRedraw(f,s)
+local function retryRedraw(f,s,liveEntries)
     local sent=f.sent
     if f.retried or not sent or now()-(f.at or now())<ANSWER_GIVEUP then return end
     -- (A new choice table never reaches here: it is the redraw's answer.)
@@ -4516,9 +4572,17 @@ local function retryRedraw(f,s)
     -- No pick in flight: hostPending includes the game's pending-pick flag.
     if s.hostPending or s.selectInFlight~=nil
         or (Nexus.GameAdapter.InFlight and Nexus.GameAdapter.InFlight()) then return end
+    -- A timed retry is a new paid redraw: check the current Wishlist before sending it.
+    if liveEntries then
+        local liveList=P.Normalize(liveEntries)
+        if liveList and P.Progress(liveList,s).rolledMissing==0 then
+            return finish("DONE","All selected targets are complete.","COMPLETE")
+        end
+    end
     local b=B()
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
+    local nextPaid=liveEntries and snapshotOrBetter(liveEntries) or f.paidOrBetter
     local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
     if code~="REJECTED" then f.retried=true end
     if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
@@ -4526,7 +4590,11 @@ local function retryRedraw(f,s)
     end
     send("redraw",ok,code,reason,fixed)
     if code~="REJECTED" and run.inflight then run.inflight.retried=true end
-    if f.timing and run.inflight and run.inflight~=f then timingSent(run.inflight,f.timing) end
+    if run.inflight and run.inflight~=f then
+        run.inflight.paidOrBetter=nextPaid
+        run.inflight.visibleOrBetter=f.visibleOrBetter
+        if f.timing then timingSent(run.inflight,f.timing) end
+    end
 end
 function M.Pump()
     if not run.on then return end
@@ -4558,12 +4626,16 @@ function M.Pump()
             -- The retry is a paid redraw: it is sent only for a readable
             -- Wishlist that still needs a rolled Echo. Otherwise the run ends
             -- as on its ordinary pass; the redraw stays the pending request.
-            local list,why=targets()
+            local list,why,liveEntries=targets(false,f.visibleOrBetter)
             if not list then return finish("STOPPED",why) end
             local progress=P.Progress(list,s)
-            if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
             local decision=P.Decide(s.board,progress,s,false,nil)
-            if not decision then return retryRedraw(f,s) end
+            if not decision then
+                if progress.rolledMissing==0 then
+                    return finish("DONE","All selected targets are complete.","COMPLETE")
+                end
+                return retryRedraw(f,s,liveEntries)
+            end
             if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
             run.sentRef=choiceRef();run.sentState=s
             local ok,code,reason,fixed=b.Select(run.token,decision.index,s.boardKey,decision.spellId,nil,function() return b.RunAdmission("choice") end)
@@ -4573,6 +4645,9 @@ function M.Pump()
             return
         else
             run.inflight=nil
+            if (f.kind=="spend" or f.kind=="redraw") and f.paidOrBetter and choiceRef()~=nil then
+                run.offerOrBetter,run.offerRef=f.paidOrBetter,choiceRef()
+            end
             timingAnswered(f)
             -- A choice the game kept open after Nexus answered it: the game refused it.
             if f.kind=="select" and s.offerPending and s.boardKey==f.boardKey then
@@ -4590,7 +4665,9 @@ function M.Pump()
     if s.hostPending or s.selectInFlight~=nil or (Nexus.GameAdapter.InFlight and Nexus.GameAdapter.InFlight()) then
         return wait("Waiting for the game's pending action.")
     end
-    local list,why=targets()
+    local activeFrozen=(s.offerPending and run.offerOrBetter and rawequal(choiceRef(),run.offerRef)) and run.offerOrBetter or nil
+    if not activeFrozen then run.offerOrBetter,run.offerRef=nil,nil end
+    local list,why,liveEntries=targets(false,activeFrozen)
     if not list then return finish("STOPPED",why) end
     local progress=P.Progress(list,s)
     if s.offerPending and #s.board==3 then
@@ -4603,15 +4680,23 @@ function M.Pump()
             if ok and run.inflight then run.inflight.boardKey=s.boardKey end
             return
         end
-        -- A complete Wishlist pays for no redraw: the offer is left to the player.
-        if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+        -- Paying for a new redraw uses the current Wishlist: a complete
+        -- current Wishlist pays for no redraw and leaves the offer to the player.
+        local liveList=activeFrozen and P.Normalize(liveEntries) or list
+        local liveProgress=(activeFrozen and liveList) and P.Progress(liveList,s) or progress
+        if liveProgress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
         if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
+        local nextPaid=snapshotOrBetter(liveEntries)
+        local vis=activeFrozen or nextPaid
         local ok,code,reason,fixed=b.Redraw(run.token,s.boardKey)
         if not ok and (fixed=="NO_REDRAW" or fixed=="REDRAW_REFUSED") then
             return finish("DONE",reason.." The Orb offer is left to you.")
         end
         send("redraw",ok,code,reason,fixed)
-        if run.inflight and run.inflight.kind=="redraw" then timingSent(run.inflight) end
+        if run.inflight and run.inflight.kind=="redraw" then
+            run.inflight.paidOrBetter=nextPaid;run.inflight.visibleOrBetter=vis
+            timingSent(run.inflight)
+        end
         return
     end
     if s.offerPending or #s.board>0 then
@@ -4641,7 +4726,9 @@ function M.Pump()
     if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.","NO_SOURCES") end
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
     run.sentRef=choiceRef();run.sentState=s
+    local nextPaid=snapshotOrBetter(liveEntries)
     local ok,code,reason,fixed=b.Spend(run.token,sources[1].key,s,nil,function() return b.RunAdmission("spend") end)
     send("spend",ok,code,reason,fixed)
+    if run.inflight and run.inflight.kind=="spend" then run.inflight.paidOrBetter=nextPaid end
 end
 end)()

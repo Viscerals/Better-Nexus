@@ -163,19 +163,24 @@ function ViewModel.New(options)
             end
         end
 
-        local explicitRoles = false
+        local explicitRoles, hasOrBetter = false, false
         local entries = type(wishlist) == "table" and wishlist.entries or nil
         for _, entry in ipairs(type(entries) == "table" and entries or {}) do
-            if type(entry) == "table" and (type(entry.locked) == "boolean"
-                or entry.sourceRole == "ordinary"
-                or entry.sourceRole == "locked") then
-                explicitRoles = true
-                break
+            if type(entry) == "table" then
+                if type(entry.locked) == "boolean"
+                    or entry.sourceRole == "ordinary"
+                    or entry.sourceRole == "locked" then
+                    explicitRoles = true
+                end
+                if entry.orBetter == true and entry.locked ~= true then
+                    hasOrBetter = true
+                end
+                if explicitRoles and hasOrBetter then break end
             end
         end
-        if explicitRoles and Model
+        if (explicitRoles or hasOrBetter) and Model
             and type(Model.WishlistEntryProgress) == "function" then
-            local exact = Model.WishlistEntryProgress(entries, owned, trustedLocked)
+            local exact = Model.WishlistEntryProgress(entries, owned, trustedLocked, catalog, targetEntries)
             local missingBySpell, lockMissingBySpell = {}, {}
             for _, row in ipairs(exact.rows) do
                 if row.primary and row.locked then
@@ -344,6 +349,9 @@ function ViewModel.New(options)
         if type(plan) == "table" and type(owned) == "table"
             and type(owned.bySpell) == "table" then
             local wantedExact, lockedExact = Ratchet.WantedExact(plan), {}
+            local reserved = type(exactProgress) == "table"
+                and type(exactProgress.reservedBySpell) == "table"
+                and exactProgress.reservedBySpell or nil
             if type(activeRow) == "table" and type(activeRow.echoes) == "table" then
                 for _, echo in ipairs(activeRow.echoes) do
                     if echo.locked and tonumber(echo.spellId) then
@@ -355,6 +363,7 @@ function ViewModel.New(options)
             end
             for id, count in pairs(owned.bySpell) do
                 local keep = math.max(tonumber(wantedExact[id]) or 0,
+                    tonumber(reserved and reserved[id]) or 0,
                     tonumber(lockedExact[id]) or 0)
                 local shedCount = math.max(0, (tonumber(count) or 0) - keep)
                 if shedCount > 0 then

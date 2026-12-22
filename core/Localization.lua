@@ -4642,6 +4642,16 @@ local DECLARATIONS = {
     ["help.body.topic_orbs_stop"] = {kind = "text"},
     ["help.body.sharing_sync_on_request"] = {kind = "block"},
     ["library.error.share_min_echoes"] = {kind = "text"},
+    ["editor.button.match_exact"] = {kind = "text"},
+    ["editor.button.match_or_better"] = {kind = "text"},
+    ["editor.tooltip.or_better_heading"] = {kind = "text"},
+    ["editor.tooltip.or_better_common_body"] = {kind = "text"},
+    ["editor.tooltip.or_better_uncommon_body"] = {kind = "text"},
+    ["wishlist.status.export_or_better_omitted"] = {kind = "text"},
+    ["library.status.share_or_better_omitted"] = {kind = "text"},
+    ["editor.notify.saved_session_only_or_better"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["editor.notify.saved_or_better_not_stored"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
+    ["editor.notify.saved_or_better_assignment_only"] = {kind = "template", fields = {"count"}, slots = {"count"}, resultLimit = 2048, lines = true},
 }
 -- NEXUS-L10N-REGISTRY END
 
