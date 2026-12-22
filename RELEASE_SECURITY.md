@@ -21,8 +21,9 @@ Release archives must include, in the top-level `Nexus` folder:
 - `LICENSE.md`
 - `AI_POLICY.md`
 - `UPSTREAM.md`
+- `AGENTS.md`
 
-`RELEASE_SECURITY.md`, `SECURITY.md`, and `README.md` are required in source but are not substitutes for the three mandatory archive files.
+`RELEASE_SECURITY.md`, `SECURITY.md`, and `README.md` are required in source but are not substitutes for these mandatory archive files.
 
 ## Offline checks
 

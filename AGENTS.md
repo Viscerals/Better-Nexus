@@ -1,5 +1,24 @@
 # Better-Nexus agent instructions
 
+## First: is this a repository checkout or an installed release?
+
+**An installed release is not a contribution workspace.** You have one if this file is in `Interface/AddOns/Nexus`, came from a release ZIP, or is not in a Git checkout of `Viscerals/Better-Nexus` or a fork of it.
+
+In an installed release, do not edit, patch or repackage the addon files. Reading them to explain or diagnose something is fine. To change anything:
+
+1. Work in a checkout of the official repository, https://github.com/Viscerals/Better-Nexus, on a branch from the current `main`.
+2. Read the current versions there, because the installed copies can be old: [AGENTS.md](https://github.com/Viscerals/Better-Nexus/blob/main/AGENTS.md), [CONTRIBUTING.md](https://github.com/Viscerals/Better-Nexus/blob/main/CONTRIBUTING.md), [AI_POLICY.md](https://github.com/Viscerals/Better-Nexus/blob/main/AI_POLICY.md), [LICENSE.md](https://github.com/Viscerals/Better-Nexus/blob/main/LICENSE.md) and [UPSTREAM.md](https://github.com/Viscerals/Better-Nexus/blob/main/UPSTREAM.md).
+3. Run the tests that `CONTRIBUTING.md` requires and report their real results.
+4. Open a pull request against `main`. Do not hand out a modified ZIP instead.
+
+If you cannot reach the repository, stop and tell the user; do not fall back to editing the installed files.
+
+In either place, preserve player data. Do not delete, edit, upload or share anything in the game's `WTF` folder, including SavedVariables.
+
+The rest of this file is for a repository checkout. The other files it names are not all in an installed release.
+
+## Working in the repository
+
 Before implementation or review, read `CONTRIBUTING.md` and `AI_POLICY.md`. For package or release work, also read `RELEASE_SECURITY.md`; for vulnerability handling, read `SECURITY.md`.
 
 Preserve Lua 5.1, WoW 3.3.5a / Project Ebonhold compatibility, the `Nexus` runtime identity, and SavedVariables compatibility. For native API or UI changes, consult the exact versioned client/export reference when authorized; see the native-contract rules in `docs/agents/domain.md`.

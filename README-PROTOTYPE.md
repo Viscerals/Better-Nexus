@@ -427,6 +427,18 @@ Update notices come from release information shipped in this package (the
 build; Nexus shows that only as an UNVERIFIED hint. No notice does not mean your
 build is the latest. Nexus never downloads or installs anything.
 
+## Change or contribute to Nexus
+
+Do not edit the installed files or share a modified ZIP, by hand or with an AI
+assistant; an update replaces those files. Changes are made in the official
+repository, https://github.com/Viscerals/Better-Nexus, and proposed there as a
+pull request. Start with its current
+[CONTRIBUTING.md](https://github.com/Viscerals/Better-Nexus/blob/main/CONTRIBUTING.md).
+If you use an AI assistant, have it read
+[AGENTS.md](https://github.com/Viscerals/Better-Nexus/blob/main/AGENTS.md)
+first. The license terms are in
+[LICENSE.md](https://github.com/Viscerals/Better-Nexus/blob/main/LICENSE.md).
+
 ## Status and limits
 
 This is an experimental prerelease. Offline tests use synthetic game services;

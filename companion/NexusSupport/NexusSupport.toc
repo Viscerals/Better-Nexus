@@ -6,5 +6,7 @@
 ## SavedVariables: NexusSupportDB
 ## LoadOnDemand: 1
 ## X-Nexus-Component: support-storage
+# Part of Nexus. Do not edit an installed copy: read AGENTS.md in the Nexus folder, then work from
+# https://github.com/Viscerals/Better-Nexus
 
 Storage.lua

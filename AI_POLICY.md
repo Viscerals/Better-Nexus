@@ -4,6 +4,10 @@
 
 This policy defines acceptable AI-assisted development and release behavior for this repository.
 
+## Work from the repository, not from an installed copy
+
+An installed release or a release ZIP is not a contribution workspace. Do not use AI tools to edit or repackage it. Make changes in a checkout of https://github.com/Viscerals/Better-Nexus, starting with the current [AGENTS.md](https://github.com/Viscerals/Better-Nexus/blob/main/AGENTS.md) and [CONTRIBUTING.md](https://github.com/Viscerals/Better-Nexus/blob/main/CONTRIBUTING.md), and propose them as a pull request against `main`.
+
 ## Allowed AI-assisted activities
 
 AI systems and automated assistants may be used by authorized contributors and maintainers for:
