@@ -22,11 +22,17 @@ Subject to all third-party terms:
 
 This limited permission does not grant source redistribution or modification rights.
 
+## Permission to contribute
+
+Subject to all third-party terms, you may clone the official repository, https://github.com/Viscerals/Better-Nexus, or fork it on GitHub, and copy and modify the material covered by this license, only as needed to prepare, test and propose a contribution to that repository under `CONTRIBUTING.md`. This includes pushing the proposed change to your GitHub fork and opening the pull request.
+
+This permission does not allow you to distribute a modified package or to use the material in another project.
+
 ## Reserved rights
 
 All rights in the original Better Nexus material covered by this license are reserved, except for:
 
-- the permissions expressly granted under "Limited permitted use";
+- the permissions expressly granted under "Limited permitted use" and "Permission to contribute";
 - exceptions and limitations that applicable law provides;
 - the rights that GitHub's Terms of Service give GitHub users to view this public repository and fork it on GitHub;
 - any separate permission granted by the relevant rightsholder.

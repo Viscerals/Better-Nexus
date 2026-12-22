@@ -47,7 +47,7 @@ The following are not allowed:
 - uploading credentials, private tokens, private player data, private SavedVariables, private logs, or confidential material to AI systems without explicit authorization;
 - committing prompts, chats, transcripts, chain-of-thought, scratch outputs, or private temporary data as source artifacts.
 
-Permission to use AI is not a separate copyright or redistribution license. It does not authorize copying, modifying, repackaging, sublicensing, selling, rebranding, unauthorized redistribution, or model training/use.
+Permission to use AI is not a separate copyright or redistribution license. By itself it does not authorize copying, modifying, repackaging, sublicensing, selling, rebranding, unauthorized redistribution, or model training/use. AI tools may be used for copying and modifying that `LICENSE.md` permits, such as preparing a contribution under "Permission to contribute".
 
 ## Third-party and upstream respect
 

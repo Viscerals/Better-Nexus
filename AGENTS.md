@@ -2,7 +2,9 @@
 
 ## First: is this a repository checkout or an installed release?
 
-**An installed release is not a contribution workspace.** You have one if this file is in `Interface/AddOns/Nexus`, came from a release ZIP, or is not in a Git checkout of `Viscerals/Better-Nexus` or a fork of it.
+Check Git first; the folder path does not decide. If this file belongs to a Git checkout of `Viscerals/Better-Nexus` or of a fork of it, you are in a repository checkout, even inside `Interface/AddOns`. Otherwise treat it as an installed release, for example files from a release ZIP in `Interface/AddOns/Nexus`.
+
+**An installed release is not a contribution workspace.**
 
 In an installed release, do not edit, patch or repackage the addon files. Reading them to explain or diagnose something is fine. To change anything:
 
@@ -13,7 +15,7 @@ In an installed release, do not edit, patch or repackage the addon files. Readin
 
 If you cannot reach the repository, stop and tell the user; do not fall back to editing the installed files.
 
-In either place, preserve player data. Do not delete, edit, upload or share anything in the game's `WTF` folder, including SavedVariables.
+In either place, preserve player data. Do not delete, edit, upload or share the game's `WTF` folder or its SavedVariables. One exception is a private support report: when the user authorizes it, send only the specific file or log pages the maintainer needs, through the private route agreed with the maintainer. See [SUPPORT.md](https://github.com/Viscerals/Better-Nexus/blob/main/SUPPORT.md). Never send the whole `WTF` folder, and never post private data publicly.
 
 The rest of this file is for a repository checkout. The other files it names are not all in an installed release.
 
