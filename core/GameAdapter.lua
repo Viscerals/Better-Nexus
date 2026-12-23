@@ -5270,7 +5270,7 @@ local function WatchLatches()
                 -- and it is "a selection pending", not proof of which one.
                 -- R12: an unread post-send read is named as that alone: no
                 -- outside Select is claimed, a visible rise is not attributed
-                -- and no refresh is named (RecheckSelect skips it).
+                -- and no refresh is named (RecheckSelect needs an accepted answer).
                 if callbacks and callbacks.OnStatus then
                     local seen = own and (own.count or 0) > (own.baseline or 0)
                     local unread = own and own.postsend ~= nil and (own.competing or 0) == 0
@@ -5397,8 +5397,9 @@ end
 -- native Select admission is clear) and no outside Select of that spell, or
 -- one whose spell could not be read, was seen while it waited. Such a
 -- `competing` Select makes any rise ambiguous for good: no supported receipt
--- says which request a grant answered, so further rises settle nothing and
--- the Select stays held until a run boundary voids it. A board transition, a
+-- says which request a grant answered, so further rises settle nothing. Then
+-- only the client's own answer (`refused`, or `accepted` and a newer list) or
+-- a run boundary ends it. A board transition, a
 -- cleared latch, an expired watchdog, a loading screen, elapsed time, a new
 -- table with the same contents, an old copy or a grant of a different spell
 -- confirms nothing. A matching grant seen while any Select flag is still set
@@ -5526,16 +5527,17 @@ end
 -- (the client normally answers well within that), then an early burst of
 -- EARLY requests EARLY_SPACING apart (a world entry starts a new burst), then
 -- one every SLOW_SPACING for as long as it stays unresolved. Coalesced with
--- every other granted request (ownedRequestAt). A request, an unchanged
--- answer or a new table is not grant evidence: only ConfirmAwaitingGrant
--- settles the Select. Returns true when it sent a request.
+-- every other granted request (ownedRequestAt). A request or an unchanged
+-- answer is not grant evidence: only ConfirmAwaitingGrant settles the Select. Returns true when it sent a request.
 function A.RecheckSelect()
     local own = selectRecovery.record
     if not own then return false end
     -- Nothing a refresh could settle: its grant is already visible (the
-    -- wait is the client's flag), or the rise is ambiguous for good.
-    if (own.count or 0) > (own.baseline or 0) or (own.competing or 0) > 0
-        or own.postsend ~= nil then -- R11: an unread post-send is ambiguous for good
+    -- wait is the client's flag), or the rise is ambiguous for good
+    -- (`competing`, or R11 an unread post-send). A newer list still ends an
+    -- accepted one (ConfirmAwaitingGrant), so a lost list is asked for again.
+    if (own.count or 0) > (own.baseline or 0) or own.receipt ~= "accepted"
+        and ((own.competing or 0) > 0 or own.postsend ~= nil) then
         return false
     end
     local now = GetTime()
@@ -5560,10 +5562,9 @@ end
 -- is still set), "latch_unknown" (the Perks table cannot be read), "grant"
 -- (no flag, no matching grant yet), "ambiguous" (competing evidence: an outside
 -- Select of the same spell was seen, or the post-send count already differed
--- from the baseline; nothing settles it), "unread" (the leveling post-send read
--- was unreadable and no competing evidence exists; nothing settles it and no
--- refresh is sent) or "run" (defensive: a grant of
--- another run). overdue: it has outlived the normal answer window (its
+-- from the baseline; no grant settles it), "unread" (the leveling post-send read
+-- was unreadable and no competing evidence exists; no grant settles it) or
+-- "run" (defensive: a grant of another run). overdue: it has outlived the normal answer window (its
 -- watchdog expired, a world entry passed, or a poll saw RECHECK_AFTER seconds
 -- since the send). rechecks: read refreshes requested for it, not answers.
 -- No clock or client read here.

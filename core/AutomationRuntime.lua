@@ -4816,7 +4816,7 @@ end
 -- never a result: a read refresh is not an answer, and Auto off/on is not a
 -- grant. An answer may never arrive, so the text says the
 -- wait can last the run, and names read refreshes only while they could
--- settle it (no same-Echo overlap, its grant not visible yet:
+-- prove its grant (no same-Echo overlap, its grant not visible yet:
 -- GameAdapter.RecheckSelect). A Select flag is "a selection pending", not
 -- proof of which one. Player-facing text: spell IDs and local ordinals stay
 -- in the support report and the roll record.
@@ -4838,7 +4838,7 @@ actionHold.SelectWait = function()
             and "it was sent before a run boundary, so no grant of this run can settle it"
         or "the game shows a selection pending and no result yet"
     local limit = (wait == "ambiguous" or wait == "unread" or wait == "run")
-            and "Nexus keeps this wait until a new run"
+            and "This wait can last until a new run"
         or wait == "latch_after_grant"
             and "While the game shows a selection pending, this wait can last until a new run"
         or "A matching grant may never arrive, so this wait can last until a new run"

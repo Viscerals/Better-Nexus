@@ -220,8 +220,7 @@ When it is blocked:
   game again for your granted Echoes, at a slow pace and only while that could
   settle the wait; a request is not an answer and nothing is resent. Point at
   the Auto button to see what Auto is doing now and why.
-- If the game never answers an Echo selection, or another selection of the same
-  Echo makes it impossible to tell which one was granted, Nexus keeps waiting
+- If the game never answers an Echo selection, Nexus keeps waiting
   until a new run. Turning Auto off and on does not end that wait. A reload ends
   Nexus's tracking of it without learning or cancelling the result. A selection
   the game refused is not sent again until the game offers a choice anew.

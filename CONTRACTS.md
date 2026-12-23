@@ -1120,7 +1120,9 @@ run-boundary, self-check demotion hook).
   new Orb Start, may send a refused pick once more on the same choice, without an
   Orb. An unanswered Select is never sent again. `accepted` proves no ownership.
   If a newer granted list still does not show the Echo 10 seconds after the
-  acceptance, the Select ends as `accepted`, not owned, and holds nothing.
+  acceptance, the Select ends as `accepted`, not owned, and holds nothing. While
+  Auto is ON a list that did not come is asked for again at the existing recheck
+  pace, also when a same-Echo overlap keeps a rise from being its proof.
   Its Echo then still counts as missing: it can be picked again, and an Orb run
   can spend further Orbs on it. This is chosen over a wait that never ends; how
   often the game accepts a pick and never lists it is unknown.

@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("51a2dbb01e046186f3765630cdde325111085390b02e90dec28c8733255b7b96", 3506406),
-        "blob": "2db912384cc81c5f8765c7da246f5e03df185d0a",
+        "canonical": ("5acf6a78eae35143ef4933918b8b925335fe8f69ac3414bd23b8ad80fb40abb3", 3505893),
+        "blob": "a8a15972f906fa21f065889ee6a7201d1434c048",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -463,8 +463,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        " and its private-copy and folder notes state the Ctrl+A fallback, in every "
                        "pack (draft translations); then (2026-12-22, was blob 91868111..., canonical 3125f59a..., 3508354 "
                        "bytes) the four Select wait chat lines and help.body.rolling_blocked_2 in every pack no "
-                       "longer say the game gives no receipt (draft translations)",
-        "physical": ("9caf4a015baef39899b4d172d3699abd4f1b7b84f1b4522fed97147bcfe179ae", 3532317)},
+                       "longer say the game gives no receipt (draft translations); then (2026-12-22, was blob 2db91238..., "
+                       "canonical 51a2dbb0..., 3506406 bytes) help.body.rolling_blocked_2 in every pack no "
+                       "longer says a second selection of the same Echo waits until a new run (draft "
+                       "translations)",
+        "physical": ("74c9d9bf7156337834e9f88826ec6beee9f3327fd85e1af067780c6ab76890ac", 3531804)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -622,13 +625,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # Previous value-map prefixes: 44e54717, 27573146, c87e4134, 76a72a74, 0556d0f5, 2af144b3.
 # 2026-12-22: the four Select wait chat lines and help.body.rolling_blocked_2 were reworded in every pack.
 # Previous value-map prefixes: cac71880, 0b4752ee, 34e9f275, 5516275d, 75dbd2da, b928f3a8.
+# 2026-12-22: help.body.rolling_blocked_2 lost its same-Echo clause in every pack.
+# Previous value-map prefixes: 38f2a852, 3163e2e8, af6b78e3, 94850846, 65a96770, debb2bf0.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "38f2a8523e2cbced427ba908e2715a8748bd92b679fcf95bc4efac7113a7f705",
-    "deDE": "3163e2e894ed17c2319d8e9f9551dd604b05896c392ba57fa7aa499152011af3",
-    "esES": "af6b78e36be5f5ca721519a64661aaaf25b882e7e720eeaae2a3eb20ee5b2202",
-    "plPL": "94850846630e30640c7247271363e68406bfe2a6d26d6045a33ca4957704e625",
-    "ptBR": "65a96770d8f87ad7ce74c98069d180b92a0d57271fc6b414913cb9ea156c7ce8",
-    "ruRU": "debb2bf0ee052ad4950c2aa769eff38a56a0f506c18936cecf29e8d07346f946",
+    "frFR": "382961d5b9cbdbf6242c79c9af4c608869d374c9696c14eb18d8766e533896af",
+    "deDE": "d18778fe26b69f6477f1837cb3224a93d023c2934f702678c17ad40276012e82",
+    "esES": "099ff6191a05cde5931d9ee51302d9b9b2d340f1e7669b7db4e49f60da3c5229",
+    "plPL": "7afee6fcf5f6000a76e780b1f9dc552d190a16b084ca29be726ff9ba148a5154",
+    "ptBR": "2f808725df75c58070c5528c225f3e83cbb92e81351cf2db6b3ecfe272981158",
+    "ruRU": "6b8ff5d87523c11822c8c257c38c952d31a234864dfcfae9ae92719d8d5c9d8c",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

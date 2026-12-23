@@ -202,6 +202,25 @@ scenario('the player clicks the same card before the answer: Auto continues',fun
  local H,A=Plan(1,R.initial);H.service.SelectPerk(R.X);H.Advance(60)
  check(#H.actions==1 and A.SelectUnresolved()==1,'control: before any answer it sends and ends nothing')
 end)
+scenario('that click, and the list after the accepted pick is lost: one paced request ends it',function(check)
+ local function Lost(click,answered)
+  local H,A=Plan(1,R.initial);if click then H.service.SelectPerk(R.X) end;H.Advance(.1)
+  Result(H,'1');H.Board(R.next);local ask,asked=H.service.RequestGrantedPerks,0
+  H.service.RequestGrantedPerks=function() asked=asked+1;ask();if answered then List(H,1) end end
+  return H,A,function() return asked end
+ end
+ local H,A,Asked=Lost(true,true);H.Advance(9);check(Asked()==0,'nothing extra is asked at first: '..Asked())
+ H.Advance(8)
+ check(Asked()==1 and H.Count(R.Y)==1 and H.Count(R.X)==1,'one request, the next choice is taken once: '..Asked()..' Y='..H.Count(R.Y))
+ check(A.SelectOutcome(1)=='accepted' and A.Owned().bySpell[R.X]==1,'the copy comes from the list, not from the pick: '..tostring(A.SelectOutcome(1)))
+ Result(H,'1');H.granted=H.Clone(H.granted);H.granted['Echo 9']={{spellId=R.Y,quality=1}};H.Notify();H.Advance(5)
+ local asked,steps=Asked(),Nexus.RecomputeStats().fullSteps;H.Advance(120)
+ check(Asked()==asked and #H.actions==2,'then nothing is asked or sent for 120 s: '..Asked()-asked)
+ check(Nexus.RecomputeStats().fullSteps-steps<=130,'no repeated work: '..Nexus.RecomputeStats().fullSteps-steps)
+ H,A,Asked=Lost(false,false);H.Advance(120);local plain=Asked()
+ H,A,Asked=Lost(true,false);H.Advance(120)
+ check(Asked()==plain and #H.actions==1 and A.SelectUnresolved()==1,'control: no list ever, held, asked as often as without the click: '..Asked()..' '..plain)
+end)
 scenario('a refused choice is tried once more per republished offer, never on its own',function(check)
  local H=Plan(1,R.initial);Result(H,'0');H.Advance(120)
  check(H.selectAttempts==1,'no send while the same choice stands')
