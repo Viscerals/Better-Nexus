@@ -109,7 +109,7 @@ Keep full reports, diagnostic log pages, SavedVariables, account data, and priva
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. Preserve the `Nexus` runtime identity, Lua 5.1 / WoW 3.3.5a compatibility, and player data. Keep source changes on a focused branch and distinguish offline evidence from native testing.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before proposing changes. AI assistants must also read [AGENTS.md](AGENTS.md) and [AI_POLICY.md](AI_POLICY.md). Work from a checkout of this repository, not from an installed release or its ZIP. Preserve the `Nexus` runtime identity, Lua 5.1 / WoW 3.3.5a compatibility, and player data. Keep source changes on a focused branch and distinguish offline evidence from native testing.
 
 <details>
 <summary><strong>Development checks</strong> — Python 3.9+ and LuaJIT 2.1 on PATH</summary>

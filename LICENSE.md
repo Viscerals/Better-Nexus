@@ -22,14 +22,29 @@ Subject to all third-party terms:
 
 This limited permission does not grant source redistribution or modification rights.
 
+## Permission to contribute
+
+Subject to all third-party terms, you may clone the official repository, https://github.com/Viscerals/Better-Nexus, or fork it on GitHub, and copy and modify the material covered by this license, only as needed to prepare, test and propose a contribution to that repository under `CONTRIBUTING.md`. This includes pushing the proposed change to your GitHub fork and opening the pull request.
+
+This permission does not allow you to distribute a modified package or to use the material in another project.
+
 ## Reserved rights
 
-Unless another right applies and is granted by the relevant rightsholder:
+All rights in the original Better Nexus material covered by this license are reserved, except for:
+
+- the permissions expressly granted under "Limited permitted use" and "Permission to contribute";
+- exceptions and limitations that applicable law provides;
+- the rights that GitHub's Terms of Service give GitHub users to view this public repository and fork it on GitHub;
+- any separate permission granted by the relevant rightsholder.
+
+Outside those exceptions, you may not:
 
 - copy, modify, adapt, translate, reverse engineer, distribute, sublicense, sell, rent, or commercially exploit any Better Nexus material;
 - create or publish derivative works, forks, or competing releases built from Better Nexus materials;
 - remove, hide, alter, or misrepresent provenance, copyright, or licensing notices;
 - claim rights that are not actually held by the contributor.
+
+These limits are the same whether the work is done by hand or with an AI or other automated tool. They apply only to the original material described under "Copyright and scope". They do not restrict independent work that does not copy that material, and they do not change the terms of upstream or third-party material.
 
 ## AI and data-mining
 

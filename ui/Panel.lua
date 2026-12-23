@@ -1,4 +1,6 @@
 -- Nexus: ui/Panel.lua v2.13
+-- Changing Nexus? Do not edit an installed copy: read AGENTS.md, then work from
+-- https://github.com/Viscerals/Better-Nexus
 -- Adaptive main HUD. The panel changes shape for setup, active progress,
 -- completed builds, and live Echo rolls instead of showing every section
 -- at all times.

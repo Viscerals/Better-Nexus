@@ -1,4 +1,6 @@
 -- Nexus: core/Main.lua
+-- Changing Nexus? Do not edit an installed copy: read AGENTS.md, then work from
+-- https://github.com/Viscerals/Better-Nexus
 -- Thin bootstrap/coordinator. Internal owners retain diagnostics, display
 -- projection, commands, automation, and lifecycle/event state.
 -- SCOPING RULE: every closure-captured local is declared here, before

@@ -4,6 +4,10 @@
 
 This policy defines acceptable AI-assisted development and release behavior for this repository.
 
+## Work from the repository, not from an installed copy
+
+An installed release or a release ZIP is not a contribution workspace. Do not use AI tools to edit or repackage it. Make changes in a checkout of https://github.com/Viscerals/Better-Nexus, starting with the current [AGENTS.md](https://github.com/Viscerals/Better-Nexus/blob/main/AGENTS.md) and [CONTRIBUTING.md](https://github.com/Viscerals/Better-Nexus/blob/main/CONTRIBUTING.md), and propose them as a pull request against `main`.
+
 ## Allowed AI-assisted activities
 
 AI systems and automated assistants may be used by authorized contributors and maintainers for:
@@ -43,7 +47,7 @@ The following are not allowed:
 - uploading credentials, private tokens, private player data, private SavedVariables, private logs, or confidential material to AI systems without explicit authorization;
 - committing prompts, chats, transcripts, chain-of-thought, scratch outputs, or private temporary data as source artifacts.
 
-Permission to use AI is not a separate copyright or redistribution license. It does not authorize copying, modifying, repackaging, sublicensing, selling, rebranding, unauthorized redistribution, or model training/use.
+Permission to use AI is not a separate copyright or redistribution license. By itself it does not authorize copying, modifying, repackaging, sublicensing, selling, rebranding, unauthorized redistribution, or model training/use. AI tools may be used for copying and modifying that `LICENSE.md` permits, such as preparing a contribution under "Permission to contribute".
 
 ## Third-party and upstream respect
 

@@ -342,6 +342,38 @@ def source_texture_checks() -> list:
     return problems
 
 
+GUIDANCE_MEMBER = 'Nexus/AGENTS.md'
+REPOSITORY_URL = 'https://github.com/Viscerals/Better-Nexus'
+
+
+def guidance_checks(public: pathlib.Path) -> list:
+    """An automated assistant pointed at an installed copy finds AGENTS.md
+    there, and its first section sends it to the repository. The section uses
+    full addresses, because the files it names may be missing or old there."""
+    problems = []
+    bp = load_build_package()
+    files = bp.committed_files()
+    without = {n: d for n, d in files.items() if n != 'AGENTS.md'}
+    if 'missing top-level file: AGENTS.md' not in bp.check(without):
+        problems.append('the package check does not refuse a package without AGENTS.md')
+    with zipfile.ZipFile(public) as z:
+        if z.namelist().count(GUIDANCE_MEMBER) != 1:
+            return problems + [f'the package does not hold {GUIDANCE_MEMBER} exactly once']
+        packaged = z.read(GUIDANCE_MEMBER)
+    if packaged != files.get('AGENTS.md'):
+        problems.append(f'the packaged {GUIDANCE_MEMBER} differs from HEAD')
+    sections = packaged.decode('utf-8').split('\n## ')
+    first = sections[1] if len(sections) > 1 else ''
+    if 'not a contribution workspace' not in first:
+        problems.append('the first AGENTS.md section does not say that an installed release is not a contribution workspace')
+    for name in ('AGENTS.md', 'CONTRIBUTING.md', 'AI_POLICY.md', 'LICENSE.md', 'UPSTREAM.md'):
+        if f'({REPOSITORY_URL}/blob/main/{name})' not in first:
+            problems.append(f'the first AGENTS.md section has no full address for {name}')
+    if not problems:
+        print(f'ok    the package holds {GUIDANCE_MEMBER}, which leads to the repository first')
+    return problems
+
+
 FONT = 'third_party/PTSans/PT_Sans-Web-Regular.ttf'
 FONT_MEMBER = 'Nexus/' + FONT
 FONT_LICENSE = 'third_party/PTSans/OFL.md'
@@ -637,6 +669,7 @@ def main() -> int:
                 failures.append('internal package is not marked internal')
         failures.extend(toc_version_checks(public, internal, label, other, version, commit, expect, rewrite))
         failures.extend(source_toc_checks())
+        failures.extend(guidance_checks(public))
         failures.extend(source_texture_checks())
         failures.extend(texture_artifact_checks(public, label, expect))
         failures.extend(source_font_checks())

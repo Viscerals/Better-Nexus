@@ -1,4 +1,6 @@
 -- Nexus: logic/Policy.lua
+-- Changing Nexus? Do not edit an installed copy: read AGENTS.md, then work from
+-- https://github.com/Viscerals/Better-Nexus
 -- Ordinary-board decision entry. No WoW API calls; plain Lua 5.1.
 --
 -- Current contract (CONTRACTS.md, "Current rolling and Orb contract"): there

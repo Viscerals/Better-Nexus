@@ -2,6 +2,8 @@
 
 Better Nexus is focused on stability. Keep contributions focused, evidence-based, and compatible with the existing addon and player data.
 
+Work from a checkout of this repository. An installed release or its ZIP is not a contribution workspace: do not edit it and send the result. If you use an AI assistant, have it read [AGENTS.md](AGENTS.md), [AI_POLICY.md](AI_POLICY.md), [LICENSE.md](LICENSE.md) and [UPSTREAM.md](UPSTREAM.md) first.
+
 ## Compatibility
 
 - Target Lua 5.1.

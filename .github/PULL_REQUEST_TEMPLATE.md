@@ -20,6 +20,8 @@ State whether the exact proposed head was tested in WoW 3.3.5a / Project Ebonhol
 
 ## Confirmation
 
+- [ ] I, and any AI assistant I used, read the current `AGENTS.md`, `CONTRIBUTING.md`, `AI_POLICY.md`, `LICENSE.md` and `UPSTREAM.md`.
+- [ ] This work was made on a branch from the current `main`, not from an installed release, and the required tests were run; their results are under Validation.
 - [ ] The PR contains no unrelated changes.
 - [ ] Lua changes remain compatible with Lua 5.1.
 - [ ] `NexusDB` and `WishlistRealizerDB` compatibility is preserved or the migration is explained and tested.

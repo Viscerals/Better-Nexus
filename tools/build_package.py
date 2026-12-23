@@ -14,7 +14,8 @@ bytes can differ between zlib builds (for example Linux and Windows Python 3.14)
 checksums only between builds from the same environment. File contents are always identical.
 Content rule, the same one the published test.9027 package used, plus the
 storage-only support component:
-  * the six top-level files in TOP_LEVEL;
+  * the seven top-level files in TOP_LEVEL. AGENTS.md is one of them so that an
+    assistant opened in an installed copy is sent to the repository;
   * everything under core/, data/, logic/, third_party/, ui/;
   * of those, only .lua, .toc and .md files, plus exactly one image: the minimap
     texture ui/Textures/NexusMinimap.tga (TEXTURE_ASSETS), required, at that exact
@@ -44,7 +45,7 @@ from __future__ import annotations
 import argparse, hashlib, pathlib, re, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TOP_LEVEL = ['AI_POLICY.md', 'LICENSE.md', 'Nexus.toc', 'README-PROTOTYPE.md', 'THIRD_PARTY.md', 'UPSTREAM.md']
+TOP_LEVEL = ['AGENTS.md', 'AI_POLICY.md', 'LICENSE.md', 'Nexus.toc', 'README-PROTOTYPE.md', 'THIRD_PARTY.md', 'UPSTREAM.md']
 RUNTIME_DIRS = ['core', 'data', 'logic', 'third_party', 'ui']
 # Packaged as its own addon folder, not inside Nexus/.
 COMPANION_DIR = 'companion/NexusSupport'
