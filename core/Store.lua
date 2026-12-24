@@ -1314,6 +1314,21 @@ local CharMigration = {
     },
 }
 
+-- Legacy lock designs may contain an older, larger WishlistIdentity.
+-- Admit only the canonical producer shape within the existing source-row
+-- graph-byte allowance. Preserve the record, not a new active wishlist.
+function CharMigration.LegacyLockDesignKey(key)
+    if #key > 32768 then return false end
+    local previous, bytes = nil, 0
+    for part in key:gmatch("[^,]+") do
+        if not part:match("^[1-9]%d*:[1-9]%d*$")
+            or (previous and part <= previous) then return false end
+        bytes = bytes + #part + 1
+        previous = part
+    end
+    return bytes - 1 == #key
+end
+
 function CharMigration.LegacyRelayPairValue(value)
     if type(value) ~= "table" then return false end
     local a, b = rawget(value, "slotA"), rawget(value, "slotB")
@@ -1422,6 +1437,9 @@ function CharMigration.ChargeSlice(work)
                 and type(key) == "string" and type(value) == "table" then
                 keyLimit = CharMigration.WISHLIST_KEY_WIDTH
                 keyException = "lock-design"
+                if #keyText > keyLimit and CharMigration.LegacyLockDesignKey(keyText) then
+                    keyLimit = 32768
+                end
             elseif work.settingsCharged and frame.depth == 3
                 and stack[1].key == "autoLockAttempts"
                 and stack[2].key == "records"

@@ -148,6 +148,22 @@ Boot(function(db) db.chars[F.NAME].recordedPicks={[KeyOfWidth(183)]=1} end,'read
 Boot(function(db) db.chars[F.NAME].recordedPicks={[KeyOfWidth(184)]=1} end,'failed')
 Boot(function(db) db.chars[F.NAME].lockDesignTargetsBySlot[KeyOfWidth(2048)]={} end,'ready')
 Boot(function(db) db.chars[F.NAME].lockDesignTargetsBySlot[KeyOfWidth(2049)]={} end,'failed')
+-- A legacy design may have been saved before the live wishlist size contract.
+-- Reproduce the width without copying any player report or identity.
+do
+ local legacyKey=WishlistKeyText(327)
+ check(#legacyKey==2942,'synthetic legacy design matches reported width')
+ local H=Boot(function(db)
+  db.chars[F.NAME].lockDesignTargetsBySlot[legacyKey]={[F.PERMANENT]=true}
+ end,'ready')
+ local map=NexusDB.chars[F.NAME].lockDesignTargetsBySlot
+ check(map[legacyKey][F.PERMANENT]==true,'legacy lock design remains intact')
+ check(#H.actions==0,'startup submits no game action')
+ H=F.Reload()
+ check(Nexus.StartupStatus().coreReady==true,'legacy key reload remains ready')
+ check(NexusDB.chars[F.NAME].lockDesignTargetsBySlot[legacyKey][F.PERMANENT]==true,'reload preserves legacy design')
+ check(#H.actions==0,'reload submits no game action')
+end
 Boot(function(db)
  db.chars[F.NAME].autoLockAttempts={version=1,records={[KeyOfWidth(ATTEMPT_KEY_WIDTH)]={}}}
 end,'ready')
