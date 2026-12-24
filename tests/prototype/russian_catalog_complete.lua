@@ -112,8 +112,8 @@ do
 -- the seven of Community Builds on request make 4278; the four of the
 -- recent Library list make 4282; the Reference's short topics retire 3
 -- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303;
--- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307.
-check(#L.Keys()==4307,'fixture: the English catalog holds its 4307 keys',#L.Keys())
+-- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307; the free-pick credit adds 1: 4308.
+check(#L.Keys()==4308,'fixture: the English catalog holds its 4308 keys',#L.Keys())
  for _,row in ipairs(ADDED) do
   local text,source,reason=Show(L,row)
   check(L.Has(row[1]) and (source=='base' or source=='template') and reason==nil,

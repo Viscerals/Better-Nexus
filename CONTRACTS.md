@@ -1123,9 +1123,15 @@ run-boundary, self-check demotion hook).
   acceptance, the Select ends as `accepted`, not owned, and holds nothing. While
   Auto is ON a list that did not come is asked for again at the existing recheck
   pace, also when a same-Echo overlap keeps a rise from being its proof.
-  Its Echo then still counts as missing: it can be picked again, and an Orb run
-  can spend further Orbs on it. This is chosen over a wait that never ends; how
-  often the game accepts a pick and never lists it is unknown.
+  Its Echo then still counts as missing: it can be picked again. This is chosen
+  over a wait that never ends; how often the game accepts a pick and never lists
+  it is unknown.
+  Free-pick credit: when that pick was the free pick of an Orb Start/Stop run,
+  the run pays for that one copy no more (no spend, redraw, redraw retry or
+  offer choice). The credit is a memory-only count of the run, never ownership:
+  free picks, Auto, displays and Orb source selection use the game's list alone.
+  Another missing copy or Echo is still searched, and a new Start has no credit.
+  A pick from an Orb offer, and a pick by Auto or the player, gives no credit.
   An accepted pick, the player's too, holds Echo actions until the client's next
   granted list, for at most 10 seconds, because the counts read low until then.
   Offline characterization (`select_result_receipt`), not native evidence.

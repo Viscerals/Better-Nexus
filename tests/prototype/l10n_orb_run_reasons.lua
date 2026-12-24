@@ -57,6 +57,10 @@ case('orb.runtime.auto_wait_chosen_echo','Waiting for the chosen Echo.',ALL,func
 case('orb.runtime.auto_no_answer','Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends automation.',ALL,
  function(H,ui) Start(ui);Pass(H,25) end)
 case('orb.runtime.auto_stopped','Stopped. No further Orb action will be sent.',BOX,function(H,ui) Start(ui);Pass(H);ui.f.stop:Click();Pass(H) end)
+case('orb.runtime.auto_free_pick_not_listed','The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again.',BOX,function(H,ui)
+ H.Board(HIT);Start(ui);Pass(H)
+ H.perks.pendingSelectSpellId=nil;H.perks.currentChoice=nil;ProjectEbonhold.EchoJournal.NotifyNewEcho()
+ H.granted=H.Clone(H.granted);H.Notify();H.A.Poll();Pass(H,13) end)
 case('orb.runtime.auto_paused_resume_first','Nexus is paused for this session. Resume Nexus first.',{'Start line'},
  function(H,ui) Nexus.SessionPause.Pause();Pass(H) end)
 case('orb.runtime.auto_paused_resume_first','Nexus is paused for this session. Resume Nexus first.',{'notice'},

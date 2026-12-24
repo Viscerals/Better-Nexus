@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4307,
+    "declaredKeys": 4308,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -55144,6 +55144,14 @@
       "cohort": "fullui:support_copy",
       "meaning": "Secondary button at the bottom of the Support report window: open the existing diagnostic log viewer (/nexus log) in its place. Before start-up finishes there is no viewer: the button says so and the report stays open. Help quotes it by name.",
       "placeholders": []
+    },
+    {
+      "key": "orb.runtime.auto_free_pick_not_listed",
+      "kind": "block",
+      "english": "The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again.",
+      "cohort": "fullui:orb_free_pick",
+      "meaning": "Start/Stop Orb run, end reason. A pick the run made from a free draw (no Orb) was accepted by the game, but the game's list of owned Echoes still does not show it 10 seconds later. The run ended without paying more for that one copy (Orbs spent before are not denied). Keep: accepted is not the same as owned; Start is the button name (orb.button.start).",
+      "placeholders": []
     }
   ],
   "currentAdoption": {
@@ -57439,7 +57447,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4307,
+    "totalKeys": 4308,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

@@ -4346,6 +4346,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Chemin du dossier sélectionné : appuyez sur Ctrl+C (s'il n'est pas sélectionné, cliquez dedans et appuyez d'abord sur Ctrl+A). Dans Windows, appuyez sur Win+R, puis Ctrl+V et Entrée, et cherchez-y NexusSupport.lua. Installation manuelle : ouvrez WTF\\Account dans le dossier du jeu.",
             ["support.status.private_copy_note"] = "Aucun fichier préparé. Cette copie plus longue est privée : Ctrl+C (si elle n'est pas sélectionnée, cliquez dedans et appuyez d'abord sur Ctrl+A), puis envoyez-la en privé, pas dans un salon public. {bytes} octets.",
             ["support.button.view_diagnostic_logs"] = "Voir les journaux de diagnostic",
+            ["orb.runtime.auto_free_pick_not_listed"] = "Le jeu a accepté un Echo choisi lors d'un tirage gratuit, mais sa liste n'affiche pas cette copie. La session s'est terminée sans dépenser d'autres Orbs pour elle ; Démarrer peut la rechercher à nouveau.",
         },
     },
     deDE = {
@@ -8658,6 +8659,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Ordnerpfad markiert: Drücke Strg+C (nicht markiert? Klicke hinein und drücke zuerst Strg+A). Drücke in Windows Win+R, dann Strg+V und Enter, und suche dort nach NexusSupport.lua. Manuelle Installation: Öffne WTF\\Account im Spielordner.",
             ["support.status.private_copy_note"] = "Keine Datei vorbereitet. Diese längere Kopie ist privat: Drücke Strg+C (nicht markiert? Klicke hinein und drücke zuerst Strg+A) und sende sie privat, nicht in einem öffentlichen Kanal. {bytes} Bytes.",
             ["support.button.view_diagnostic_logs"] = "Diagnoseprotokolle anzeigen",
+            ["orb.runtime.auto_free_pick_not_listed"] = "Das Spiel hat ein Echo aus einer kostenlosen Ziehung angenommen, aber seine Liste zeigt diese Kopie nicht. Der Lauf endete, ohne weitere Orbs dafür auszugeben; Starten kann erneut danach suchen.",
         },
     },
     esES = {
@@ -12970,6 +12972,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Ruta de la carpeta seleccionada: pulsa Ctrl+C (si no está seleccionada, haz clic en ella y pulsa antes Ctrl+A). En Windows pulsa Win+R, luego Ctrl+V e Intro, y busca allí NexusSupport.lua. Instalación manual: abre WTF\\Account en la carpeta del juego.",
             ["support.status.private_copy_note"] = "No se preparó ningún archivo. Esta copia más larga es privada: pulsa Ctrl+C (si no está seleccionada, haz clic en ella y pulsa antes Ctrl+A) y envíala en privado, no en un canal público. {bytes} bytes.",
             ["support.button.view_diagnostic_logs"] = "Ver registros de diagnóstico",
+            ["orb.runtime.auto_free_pick_not_listed"] = "El juego aceptó un Echo elegido en una tirada gratuita, pero su lista no muestra esa copia. La sesión terminó sin gastar más Orbs en ella; Iniciar puede volver a buscarla.",
         },
     },
     plPL = {
@@ -17282,6 +17285,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Ścieżka folderu zaznaczona: naciśnij Ctrl+C (jeśli nie jest zaznaczona, kliknij w nią i najpierw naciśnij Ctrl+A). W systemie Windows naciśnij Win+R, potem Ctrl+V i Enter, i wyszukaj tam NexusSupport.lua. Instalacja ręczna: otwórz WTF\\Account w folderze gry.",
             ["support.status.private_copy_note"] = "Nie przygotowano pliku. Ta dłuższa kopia jest prywatna: naciśnij Ctrl+C (jeśli nie jest zaznaczona, kliknij w nią i najpierw naciśnij Ctrl+A) i wyślij ją prywatnie, nie na kanale publicznym. Bajty: {bytes}.",
             ["support.button.view_diagnostic_logs"] = "Pokaż logi diagnostyczne",
+            ["orb.runtime.auto_free_pick_not_listed"] = "Gra przyjęła Echo wybrane z darmowego losowania, ale jej lista nie pokazuje tej kopii. Sesja zakończyła się bez wydawania na nią kolejnych Orbów; Rozpocznij może znów jej szukać.",
         },
     },
     ptBR = {
@@ -21594,6 +21598,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Caminho da pasta selecionado: pressione Ctrl+C (se não estiver selecionado, clique nele e pressione antes Ctrl+A). No Windows, pressione Win+R, depois Ctrl+V e Enter, e procure ali NexusSupport.lua. Instalação manual: abra WTF\\Account na pasta do jogo.",
             ["support.status.private_copy_note"] = "Nenhum arquivo foi preparado. Esta cópia mais longa é privada: pressione Ctrl+C (se não estiver selecionada, clique nela e pressione antes Ctrl+A) e envie-a em particular, não em um canal público. {bytes} bytes.",
             ["support.button.view_diagnostic_logs"] = "Ver logs de diagnóstico",
+            ["orb.runtime.auto_free_pick_not_listed"] = "O jogo aceitou um Echo escolhido em uma rolagem gratuita, mas a lista dele não mostra essa cópia. A sessão terminou sem gastar mais Orbs com ela; Iniciar pode procurá-la de novo.",
         },
     },
     ruRU = {
@@ -25906,6 +25911,7 @@ Nexus.LocalizationPacks = {
             ["support.status.copy_folder_note"] = "Путь к папке выделен: нажмите Ctrl+C (если нет, щёлкните в нём и сначала нажмите Ctrl+A). В Windows нажмите Win+R, затем Ctrl+V и Enter и найдите там NexusSupport.lua. Ручная установка: откройте WTF\\Account в папке игры.",
             ["support.status.private_copy_note"] = "Файл не подготовлен. Эта длинная копия личная: Ctrl+C (не выделена? Щёлкните в ней и нажмите Ctrl+A). Отправьте её лично, не в общий канал. {bytes} байт.",
             ["support.button.view_diagnostic_logs"] = "Открыть журналы диагностики",
+            ["orb.runtime.auto_free_pick_not_listed"] = "Игра приняла Echo, выбранное из бесплатного розыгрыша, но её список не показывает эту копию. Сеанс завершился без новых трат Orb на неё; «Старт» может искать её снова.",
         },
     },
 }

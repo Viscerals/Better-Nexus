@@ -4368,4 +4368,5 @@ Nexus.LocalizationEnglish = {
     ["support.status.copy_folder_note"] = "Folder path selected: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first). In Windows press Win+R, then Ctrl+V and Enter, and search there for NexusSupport.lua. Manual installs: open WTF\\Account in the game folder.",
     ["support.status.private_copy_note"] = "No file was prepared. This longer copy is private: press Ctrl+C (if it is not selected, click in it and press Ctrl+A first) and send it privately, not in a public channel. {bytes} bytes.",
     ["support.button.view_diagnostic_logs"] = "View diagnostic logs",
+    ["orb.runtime.auto_free_pick_not_listed"] = "The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again.",
 }

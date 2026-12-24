@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("73bb9acd0972033e728ce1097316487451c2285d949226274d3c1855ce81ca8c", 3506214),
-        "blob": "0d2925787aafa49be6344aea9ace6b7eb5a263e9",
+        "canonical": ("00b35bcd8d8733e3a5aa5d35b0c09bd018800db9fb69b3c8dcb978daa19aa5a7", 3507818),
+        "blob": "b9df22e7216875ef58ee9108a5111247306734fa",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -472,8 +472,10 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "default rolling strategy (draft translations); then (2026-12-24, was blob 616d4757..., "
                        "canonical b98fbc11..., 3505889 bytes) command.chat.prototype_backup in every pack "
                        "names the automatic picks and Orb spending that were not tested in the live game "
-                       "(draft translations)",
-        "physical": ("c7f80fedfb54c5d248c1fad6f7247ae0586c5ec6ca4e74c9f00a1cb25169d19f", 3532125)},
+                       "(draft translations); then (2026-12-24, was blob 0d292578..., canonical 73bb9acd..., "
+                       "3506214 bytes) all six packs gain their draft entry of ORB_FREE_PICK_NEW_KEYS, "
+                       "appended last",
+        "physical": ("55992b5f2e7d03705c809f55c2f8f4aa836816bc6d3df78c748d54fc6b19584d", 3533735)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -637,13 +639,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # Previous value-map prefixes: 382961d5, d18778fe, 099ff619, 7afee6fc, 2f808725, 6b8ff5d8.
 # 2026-12-24: command.chat.prototype_backup was reworded in every pack.
 # Previous value-map prefixes: 8980b406, aba7e707, bb375495, 0dca4243, 77a7d59b, 53418c86.
+# 2026-12-24: 1 free-pick credit draft entry (ORB_FREE_PICK_NEW_KEYS) appended to all six packs.
+# Previous value-map prefixes: f0a2fc98, f6ca652e, 7e1e92a4, c7948165, a293e72c, f97ff8c0.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "f0a2fc9825dd3106ebe13c13882f4b9fe4ad27f7c967c4cc1d983cf08cddea70",
-    "deDE": "f6ca652e70b0d8035e340c77be52e984d67b5e64f921f9ed575f0efc8e6383b3",
-    "esES": "7e1e92a421eb654ea4f53529d27f7f3c51b3b34c611b6ee1a2758849fbe0f5a8",
-    "plPL": "c7948165e55ca5c0c1f5155939f49c9c50ec8f49f95e8913057e07916a27d7d8",
-    "ptBR": "a293e72cdfb3fe12b9d6213efcdc94d117f894a8329f51a63171eda220ee040f",
-    "ruRU": "f97ff8c0ba98a6a43c1f3a559844a62d6caff78b3fc023eea54208dc0f989788",
+    "frFR": "3e20c31b9b2790551432ae62ed5a13abc102a04709bc4ff9318dcdccd037ba1d",
+    "deDE": "2def7c8d58720e0e38fe295b67c9f5180b89e2968037275729381bbe4de30a68",
+    "esES": "63de5d0b8d651fcc4c51ebbc0782177930d423aeeac9a0ce0c3ecea46490c9ff",
+    "plPL": "11a10b27adc15223388401986641b586833e693bf1cc20e026c222a63c23377c",
+    "ptBR": "a2ca66387bd43a7c967a82b2394f06283736030e2f41a4d4a7325cf345d8bfe7",
+    "ruRU": "7bf520dada2645904d98f49a664430a6e2047e444537290046465bf57f4d32b0",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
@@ -772,7 +776,8 @@ CURRENT_OBSERVATION_GATES = {"finalComposition": "PENDING", "finalButtonFit": "P
 # 2026-12-22 (support copy): its 3 meanings (SUPPORT_COPY_NEW_KEYS below) are appended last (4309 active).
 # 2026-12-22 (one support entry): the View diagnostic logs button joins them and the two Log viewer
 # rows and the About topic's own action retire (4307 active).
-CURRENT_FULL_UI_KEYS = 4307
+# 2026-12-24 (free-pick credit): its 1 meaning (ORB_FREE_PICK_NEW_KEYS below) is appended last (4308 active).
+CURRENT_FULL_UI_KEYS = 4308
 
 
 def current_english_oracle():
@@ -1046,22 +1051,26 @@ SUPPORT_COPY_NEW_KEYS = (
     "support.status.private_copy_note",
     "support.button.view_diagnostic_logs",
 )
+# 2026-12-24 (free-pick credit): the end reason of an Orb run whose accepted free pick the game does
+# not list, appended last. Every pack holds a draft entry (draft_unreviewed), outside the cohort.
+ORB_FREE_PICK_NEW_KEYS = ("orb.runtime.auto_free_pick_not_listed",)
 PACK_MISSING_KEYS = tuple(sorted(SLICE_A_PACK_MISSING_KEYS + SLICE_BC_NEW_KEYS + V47_AND_TOME_NEW_KEYS
                                  + RARITY_TOOLTIP_NEW_KEYS + RARITY_CHOICE_NEW_KEYS
                                  + REACHABLE_ENGLISH_NEW_KEYS + SETTINGS_SECTIONS_NEW_KEYS
                                  + ORB_START_NEEDS_NEW_KEYS + COMMUNITY_ON_REQUEST_NEW_KEYS
                                  + RECENT_LIBRARY_NEW_KEYS + REFERENCE_SHORT_NEW_KEYS
                                  + SHARE_MINIMUM_NEW_KEYS + OR_BETTER_NEW_KEYS
-                                 + OR_BETTER_SAVE_NEW_KEYS + SUPPORT_COPY_NEW_KEYS))
+                                 + OR_BETTER_SAVE_NEW_KEYS + SUPPORT_COPY_NEW_KEYS
+                                 + ORB_FREE_PICK_NEW_KEYS))
 
 
 def current_pack_cohort(oracle):
     """The protected pack cohort: every current English key of the oracle
-    except the 257 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
+    except the 258 added after it (18 legacy, 20 B/C, 1 v47, 1 Tome checkbox, 15 of the
     auto-pick hover, 43 of the auto-pick choice, 106 of the reachable English, 3 of the Settings
     sections, 8 of the Orb window, 7 of Community Builds on request, 4 of the recent Library
     list, 16 of the Reference's short topics, 1 of the Share minimum, 7 of Per-Echo or-better
-    matching, 3 of its save lines and 4 of the support copy), in English (context) order."""
+    matching, 3 of its save lines, 4 of the support copy and 1 of the free-pick credit), in English (context) order."""
     missing = set(PACK_MISSING_KEYS)
     if (len(SLICE_A_PACK_MISSING_KEYS) != 18 or len(SLICE_BC_NEW_KEYS) != 20 or len(V47_AND_TOME_NEW_KEYS) != 2
             or len(RARITY_TOOLTIP_NEW_KEYS) != 15 or len(RARITY_CHOICE_NEW_KEYS) != 43
@@ -1070,8 +1079,8 @@ def current_pack_cohort(oracle):
             or len(RECENT_LIBRARY_NEW_KEYS) != 4 or len(REFERENCE_SHORT_NEW_KEYS) != 16
             or len(SHARE_MINIMUM_NEW_KEYS) != 1 or len(OR_BETTER_NEW_KEYS) != 7
             or len(OR_BETTER_SAVE_NEW_KEYS) != 3 or len(SUPPORT_COPY_NEW_KEYS) != 4
-            or len(missing) != 257 or not missing <= set(oracle)):
-        raise AssertionError("the expected missing keys are 257 distinct current English keys")
+            or len(ORB_FREE_PICK_NEW_KEYS) != 1 or len(missing) != 258 or not missing <= set(oracle)):
+        raise AssertionError("the expected missing keys are 258 distinct current English keys")
     cohort = [key for key in oracle if key not in missing]
     if len(cohort) != CURRENT_PACK_COHORT_KEYS:
         raise AssertionError("the protected pack cohort holds %d keys" % len(cohort))

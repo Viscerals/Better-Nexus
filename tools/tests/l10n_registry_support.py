@@ -142,7 +142,9 @@ CHARGE_DECLARATION = {"kind": "format", "fields": CHARGE_FIELDS, "slot": "count"
 # (4309 active); the bounded limit stays 5120.
 # 2026-12-22 (one support entry): the View diagnostic logs button joins those rows; the Log viewer
 # rows of Options and Settings and the About topic's own action retire (4307 active).
-CURRENT_FULL_UI_KEYS = 4307
+# 2026-12-24 (free-pick credit): the 1 meaning of ORB_FREE_PICK_NEW_ROWS below is appended last
+# (4308 active).
+CURRENT_FULL_UI_KEYS = 4308
 RUNTIME_CAP = 5120
 # v39 (B/C): the 20 accepted new meanings, an independent oracle restated from
 # the v33 PLAN newKeys20 (opacity: the v23 Theme reference; FAQ: FAQ_DRAFT r3).
@@ -779,6 +781,13 @@ SUPPORT_COPY_NEW_ROWS = (
      "No file was prepared. This longer copy is private: press Ctrl+C (if it is not selected, click in it "
      "and press Ctrl+A first) and send it privately, not in a public channel. {bytes} bytes.", (("bytes", "text"),), 800),
     ("support.button.view_diagnostic_logs", "text", "View diagnostic logs", (), None),
+)
+# 2026-12-24 (free-pick credit): the end reason of an Orb run whose accepted free pick the game's list
+# does not show.
+ORB_FREE_PICK_NEW_ROWS = (
+    ("orb.runtime.auto_free_pick_not_listed", "block",
+     "The game accepted an Echo picked from a free draw, but its list does not show that copy. The run "
+     "ended without spending more Orbs on it; Start can search for it again.", (), None),
 )
 # v33 slice A: the 18 meanings that are declared and in English at exact 35
 # but have no KEY_CONTEXT.json row (CONTEXT_SHAPE.json legacyMissingKeys).

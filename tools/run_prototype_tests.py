@@ -588,6 +588,8 @@ NAMES += ['orb_restored_ordinary_release']
 # Start/Stop Orb automation (user-authorized rework 2026-11-19): no Orb maximum; needed Echo from an Orb offer whatever the
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
+# An accepted free pick the game's list never shows: that one copy costs the same Orb run no Orbs.
+NAMES += ['orb_free_pick_credit']
 NAMES += ['orb_auto_surfaces']
 # A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
 # offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.
