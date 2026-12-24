@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("5acf6a78eae35143ef4933918b8b925335fe8f69ac3414bd23b8ad80fb40abb3", 3505893),
-        "blob": "a8a15972f906fa21f065889ee6a7201d1434c048",
+        "canonical": ("b98fbc112efc713239f42770c8496c79a8ac07663e50f6b972ef1b7aa8779f69", 3505889),
+        "blob": "616d47570eee06667e0c75a9a0333a816861675d",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -466,8 +466,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "longer say the game gives no receipt (draft translations); then (2026-12-22, was blob 2db91238..., "
                        "canonical 51a2dbb0..., 3506406 bytes) help.body.rolling_blocked_2 in every pack no "
                        "longer says a second selection of the same Echo waits until a new run (draft "
-                       "translations)",
-        "physical": ("74c9d9bf7156337834e9f88826ec6beee9f3327fd85e1af067780c6ab76890ac", 3531804)},
+                       "translations); then (2026-12-24, was blob a8a15972..., canonical 5acf6a78..., 3505893 "
+                       "bytes) help.body.start_experimental_backup and command.chat.prototype_intro in every "
+                       "pack no longer call the whole addon experimental; the first names the experimental "
+                       "default rolling strategy (draft translations)",
+        "physical": ("c990470b64c072e996a0e665ae3deb3b64bb5071ab5b2090099648b251d81356", 3531800)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -627,13 +630,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # Previous value-map prefixes: cac71880, 0b4752ee, 34e9f275, 5516275d, 75dbd2da, b928f3a8.
 # 2026-12-22: help.body.rolling_blocked_2 lost its same-Echo clause in every pack.
 # Previous value-map prefixes: 38f2a852, 3163e2e8, af6b78e3, 94850846, 65a96770, debb2bf0.
+# 2026-12-24: help.body.start_experimental_backup and command.chat.prototype_intro were reworded in every pack.
+# Previous value-map prefixes: 382961d5, d18778fe, 099ff619, 7afee6fc, 2f808725, 6b8ff5d8.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "382961d5b9cbdbf6242c79c9af4c608869d374c9696c14eb18d8766e533896af",
-    "deDE": "d18778fe26b69f6477f1837cb3224a93d023c2934f702678c17ad40276012e82",
-    "esES": "099ff6191a05cde5931d9ee51302d9b9b2d340f1e7669b7db4e49f60da3c5229",
-    "plPL": "7afee6fcf5f6000a76e780b1f9dc552d190a16b084ca29be726ff9ba148a5154",
-    "ptBR": "2f808725df75c58070c5528c225f3e83cbb92e81351cf2db6b3ecfe272981158",
-    "ruRU": "6b8ff5d87523c11822c8c257c38c952d31a234864dfcfae9ae92719d8d5c9d8c",
+    "frFR": "8980b406c1c93f7763338fedf035bb2eb68e762faa11e0126ca68e568e4497bd",
+    "deDE": "aba7e7070886148fff17e1128fb78def40ac7f310e9661a36028f518f7697f6c",
+    "esES": "bb375495098c349f383dda8b5fd35173a43f058bcb3a7126b626c281d5b90943",
+    "plPL": "0dca4243b67e167fcca16291e4c047a688ab686da24d077afecb795fb09ad46e",
+    "ptBR": "77a7d59b282ecccf114fd2292626c419fd542875fe6ca1d32eeaf04897b60355",
+    "ruRU": "53418c86650a999d44f4b88f6f7c243c6042e88934eaf30d8f78e2abd0549276",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or

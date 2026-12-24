@@ -4,7 +4,7 @@ The first stable release of the 1.20 line. A client on test.99094 shows no notic
 
 ## Since test.99094
 
-Changes after the published test.99094. Of these, only the support window has a recorded test in the game; the others were tested offline.
+Changes after the published test.99094. **What was tested in the game** below says which of them were tried there.
 
 - **Auto no longer waits after a refused pick.** When the game refuses Auto's pick, Auto stops waiting for that Echo and decides again when the game next offers a choice. It does not send the refused pick again on the same offer.
 - **Auto keeps going when the same Echoes are offered again.** Once the game has answered a pick, a new offer with the same cards counts as a new choice instead of stopping Auto.
@@ -14,6 +14,16 @@ Changes after the published test.99094. Of these, only the support window has a 
 - **Less leftover saved data.** When the optional limit on stored community builds is on, removing builds or DPS records now also removes the Echo data only they used. The limit is off by default.
 - **Clearer Help.** Help and Reference say more plainly when Nexus shares DPS records, and that the **Automatic** Sync setting is separate from Auto.
 - **Changing Nexus yourself.** The package now includes `AGENTS.md`, which points to the official repository, and `LICENSE.md` states more clearly what is allowed.
+- **Stable wording.** Help, `/nexus prototype` and the guides no longer call the whole addon experimental. The default rolling strategy is still experimental, and Help says so.
+
+### What was tested in the game
+
+Checked in the live game with a private test package built from commit `1d342e71`. Only wording has changed since.
+
+- **Support report:** the copied Discord summary was 782 bytes. The private report file was 19,066 bytes in 3 parts, and **Inspect** showed the same checksum after a reload.
+- **Or better:** a Wishlist with **Or better** on Uncommon Double Strike was saved, and the choice was still there after a second reload. Picking an Echo by this rule was not tried.
+
+**Not tested in the game:** no choice came up that Auto could pick, so the Auto changes above have offline tests only. No Orbs were spent. The cleanup of leftover data was tested offline only. No outside tester has tried this version yet.
 
 ## Published in test.99094
 

@@ -47,7 +47,7 @@ Setup checklist (also in the Options menu) is listed there as Setup checklist an
 
 Reference for later: the topic list opens any page directly; Reference in a Nexus window opens its own page here.
 
-This is an experimental build. Back up your Nexus folder and WTF with WoW closed before testing. Reading this guide never spends, assigns, activates, or sends a Sync request.
+Back up your Nexus folder and WTF with WoW closed before updating. The default rolling strategy is experimental. Reading this guide never spends, assigns, activates, or sends a Sync request.
 
 Before you turn Auto ON: With Auto ON, Nexus may replace that active Saved Build with a better finished run; at level 80 after a finished run, that can happen right after you turn Auto ON or change the assignment. Saving edits to the assigned Wishlist can also lead to a replacement without a new run. It treats the slot as a working copy, not a protected archive. Keep Auto OFF if you want it left unchanged. Auto starts OFF each session.
 

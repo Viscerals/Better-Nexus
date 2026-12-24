@@ -373,8 +373,8 @@ builds to recreate it. Do not clear logs or reset saved data.
 3. Add your exact build (`/nexus update` shows it), what happened versus what you
    expected, and Auto ON or OFF. Send any additional logs requested privately.
 
-Report file (private): click **Prepare private report file** and wait until it says the
-report is prepared. WoW writes the file only when you reload, log out or exit.
+Report file (private, needed for every bug unless reporting itself fails): click
+**Prepare private report file** and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit.
 `/reload` only when no action is active or pending. Then send this file
 privately; never post it publicly:
 

@@ -1250,10 +1250,10 @@
     {
       "key": "command.chat.prototype_intro",
       "kind": "text",
-      "english": "Experimental Nexus: plan Wishlists, follow or automate Echo choices, refine with approved Orbs, share builds, and compare DPS. /nexus reference explains each mode.",
+      "english": "Plan Wishlists, follow or automate Echo choices, refine with approved Orbs, share builds, and compare DPS. /nexus reference explains each mode.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Overview of what this experimental build does.",
+      "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Overview of what Nexus does.",
       "consumer": "core/Main.lua prototype callback",
       "familySurface": "chat: /nexus prototype reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
@@ -8505,7 +8505,7 @@
     {
       "key": "help.body.start_experimental_backup",
       "kind": "block",
-      "english": "This is an experimental build. Back up your Nexus folder and WTF with WoW closed before testing. Reading this guide never spends, assigns, activates, or sends a Sync request.",
+      "english": "Back up your Nexus folder and WTF with WoW closed before updating. The default rolling strategy is experimental. Reading this guide never spends, assigns, activates, or sends a Sync request.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",

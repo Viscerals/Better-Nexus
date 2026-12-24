@@ -22,7 +22,13 @@ check(not all:find('TO SHED',1,true),'old main heading absent')
 -- The Reference page is the whole shown document (Help's part pool, read by
 -- the test-only V.HelpShown), not only its first FontString.
 local V=dofile('tests/prototype/view_regression_support.lua')
-SlashCmdList.NEXUS('reference');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('experimental',1,true),'help identifies experimental build')
+SlashCmdList.NEXUS('reference')
+do local shown=V.HelpShown(V.HelpExpand(NexusHelpWindow))
+ check(shown:find('The default rolling strategy is experimental.',1,true),'help identifies the experimental strategy')
+ check(shown:find('Back up your Nexus folder and WTF',1,true),'help keeps the backup advice')
+ check(not shown:find('experimental build',1,true),'help does not call a stable release an experimental build') end
+do local first=#H.chat+1;SlashCmdList.NEXUS('prototype');local said=table.concat(H.chat,'\n',first)
+ check(said:find('Plan Wishlists, follow or automate Echo choices',1,true) and not said:find('Experimental Nexus',1,true),'the prototype command still answers, without a whole-product experimental label') end
 local auto=Nexus.RecomputeStats().autoEnabled
 Nexus.Help.Show('rolling');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('Target 2/current 5 means 3 extras',1,true),'extra-copy definition in help')
 check(Nexus.RecomputeStats().autoEnabled==auto,'wording/navigation does not enable automation')
