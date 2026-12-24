@@ -116,7 +116,7 @@ Nexus.LocalizationEnglish = {
     ["command.chat.policy_values"] = "adaptive = experimental strategy (default). released = the earlier strategy. See /nexus reference.",
     ["command.chat.progress_no_wishlist"] = "no Wishlist is available to track right now -- advisor only.",
     ["command.chat.progress_this_run"] = "this run: {progress} echoes ({percent}%) -- {short} still short",
-    ["command.chat.prototype_backup"] = "Back up WTF and your previous Nexus folder before testing. No native gameplay acceptance is claimed.",
+    ["command.chat.prototype_backup"] = "Back up WTF and your previous Nexus folder before updating. Automatic Echo picks and Orb spending in this version were not tested in the live game.",
     ["command.chat.prototype_intro"] = "Plan Wishlists, follow or automate Echo choices, refine with approved Orbs, share builds, and compare DPS. /nexus reference explains each mode.",
     ["command.chat.reference_commands"] = "Nexus reference: {commands}",
     ["command.chat.reference_random_roll"] = "{command} -- Auto-pick by rarity: optional, off by default. {rule} {limits}",

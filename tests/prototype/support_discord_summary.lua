@@ -266,4 +266,44 @@ scenario('Inspect prepared report after a reload loads the component for that cl
  check(has(text,'the support component did not answer') and not has(text,ABSENT),'a component that does not answer is named: '..text)
  NexusSupportDB,NexusSupportStorage=nil,nil
 end)
+-- Which package produced a report. The identity table is the one
+-- tools/build_package.py writes (docs/UPDATE_NOTICES.md): a stable package keeps
+-- buildLabel "source", so its label alone would read like a checkout.
+scenario('every report output names the package that made it',function(check)
+ local H=R.Boot();local own=Waiting(H);check(own~=nil,'fixture: a waiting Auto')
+ local M,release=Nexus.SupportReport,Nexus.Release
+ local version,label,channel=release.version,release.buildLabel,release.channel
+ local function Outputs(why,v,l,c,want,failure)
+  release.version,release.buildLabel,release.channel=v,l,c
+  local incident={kind='share',reason='FIXTURE',build=l}
+  local body,meta=M.DiscordSummary();Bounded(check,body,meta,why)
+  check(has(body,'\nBuild: '..want..'; character alias: session-'),why..': Discord summary: '..body:match('Build: [^\n]*'))
+  local summary=M.Summary()
+  check(has(summary,'\nBuild: '..want..'; character alias: session-') and #summary<=M.SUMMARY_MAX_BYTES,why..': long summary')
+  local report=M.Prepare({});local text=table.concat(report.chunks)
+  check(has(text,'\nbuild='..want..'\n') and report.meta.build==want,why..': private report text and stored header: '..tostring(report.meta.build))
+  check(report.meta.bytes==#text and #text<=M.TOTAL_BYTES,why..': the declared size is the real one')
+  for _,chunk in ipairs(report.chunks)do check(#chunk<=M.CHUNK_BYTES,why..': chunk bound') end
+  check(has(table.concat(M.IncidentLines(incident),'\n'),'\nBuild at failure: '..failure),why..': incident build')
+ end
+ Outputs('stable','1.20.1','source','stable','1.20.1 stable','1.20.1 stable')
+ Outputs('source checkout','1.20.1','source','development','source','source')
+ Outputs('internal','1.20.1','test.99102-01aa8a9f','internal','test.99102-01aa8a9f','test.99102-01aa8a9f')
+ Outputs('public test','1.20.0-beta.1','test.99094-7ed5cba0','public-test','test.99094-7ed5cba0','test.99094-7ed5cba0')
+ Outputs('a prerelease marked stable','1.20.0-beta.1','source','stable','source','source')
+ -- An incident that kept no build says so; it does not borrow the package's.
+ release.version,release.buildLabel,release.channel='1.20.1','source','stable'
+ check(has(table.concat(M.IncidentLines({kind='share'}),'\n'),'\nBuild at failure: not retained'),'no build retained stays that')
+ -- A long or hostile version cannot widen a report or take it away.
+ release.version=string.rep('9',5000)
+ local body,meta=M.DiscordSummary();Bounded(check,body,meta,'long version')
+ check(#M.Prepare({}).meta.build<=64,'a long stable version is bounded in the stored header')
+ release.version='1.20.1'
+ local identity=Nexus.ReleaseIdentity
+ Nexus.ReleaseIdentity=function() error('hostile') end
+ check(has(M.DiscordSummary(),'\nBuild: source;'),'an identity that raises falls back to the label')
+ Nexus.ReleaseIdentity=identity
+ release.version,release.buildLabel,release.channel=version,label,channel
+end)
+
 finish()

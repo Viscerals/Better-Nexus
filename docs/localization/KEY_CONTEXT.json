@@ -1239,10 +1239,10 @@
     {
       "key": "command.chat.prototype_backup",
       "kind": "text",
-      "english": "Back up WTF and your previous Nexus folder before testing. No native gameplay acceptance is claimed.",
+      "english": "Back up WTF and your previous Nexus folder before updating. Automatic Echo picks and Orb spending in this version were not tested in the live game.",
       "placeholders": [],
       "group": "command",
-      "meaning": "\"WTF\" is the game's settings folder name: keep it. Advice for testers.",
+      "meaning": "\"WTF\" is the game's settings folder name: keep it. Backup advice, then what was not tested in the live game.",
       "consumer": "core/Main.lua prototype callback",
       "familySurface": "chat: /nexus prototype reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"

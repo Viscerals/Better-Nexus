@@ -187,7 +187,20 @@ local function playerName()
     return name
 end
 
+-- A stable package keeps the repository label "source" (docs/UPDATE_NOTICES.md),
+-- so a report names its version instead. nil for every other package and for an
+-- identity that cannot be read; those keep their label.
+local function stableBuild()
+    local ok, text = pcall(function()
+        local identity = Nexus.ReleaseIdentity()
+        return identity.channel == "stable" and identity.version .. " stable" or nil
+    end)
+    return ok and text and safeText(text, 64) or nil
+end
+
 local function buildLabel()
+    local stable = stableBuild()
+    if stable then return stable end
     -- The READ is protected, not only the value: a metatable on the owner
     -- table can raise on the index itself.
     local ok, label = pcall(function()
@@ -283,7 +296,9 @@ function M.IncidentLines(incident, options)
         out[#out + 1] = "Operation: " .. (retained(incident.operation, 240) or "not retained")
             .. (incident.ticket and ("; ticket " .. retained(incident.ticket, 240)) or "")
     end
-    out[#out + 1] = "Build at failure: " .. (retained(incident.build, 240) or "not retained")
+    -- Incidents are kept for this session only, so the running package made it.
+    local failedBuild = incident.build == "source" and stableBuild() or incident.build
+    out[#out + 1] = "Build at failure: " .. (retained(failedBuild, 240) or "not retained")
         .. (incident.category and ("; category " .. retained(incident.category, 240)) or "")
     out[#out + 1] = "Representation: " .. (retained(incident.representation, 64) or "unknown")
     counts(out, "Counted at refusal", incident.counts, incident.limits)

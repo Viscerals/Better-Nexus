@@ -28,7 +28,8 @@ do local shown=V.HelpShown(V.HelpExpand(NexusHelpWindow))
  check(shown:find('Back up your Nexus folder and WTF',1,true),'help keeps the backup advice')
  check(not shown:find('experimental build',1,true),'help does not call a stable release an experimental build') end
 do local first=#H.chat+1;SlashCmdList.NEXUS('prototype');local said=table.concat(H.chat,'\n',first)
- check(said:find('Plan Wishlists, follow or automate Echo choices',1,true) and not said:find('Experimental Nexus',1,true),'the prototype command still answers, without a whole-product experimental label') end
+ check(said:find('Plan Wishlists, follow or automate Echo choices',1,true) and not said:find('Experimental Nexus',1,true),'the prototype command still answers, without a whole-product experimental label')
+ check(said:find('Back up WTF and your previous Nexus folder before updating. Automatic Echo picks and Orb spending in this version were not tested in the live game.',1,true) and not said:find('acceptance',1,true),'it keeps the backup advice and names the Auto and Orb limits') end
 local auto=Nexus.RecomputeStats().autoEnabled
 Nexus.Help.Show('rolling');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('Target 2/current 5 means 3 extras',1,true),'extra-copy definition in help')
 check(Nexus.RecomputeStats().autoEnabled==auto,'wording/navigation does not enable automation')

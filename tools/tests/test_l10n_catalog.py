@@ -289,8 +289,8 @@ REFERENCE_SUCCESSORS = {
 # one-row-per-pack retirement, never from the working bytes under test.
 CURRENT_SUCCESSOR_INPUTS = {
     "data/LocalizationPacks.lua": {
-        "canonical": ("b98fbc112efc713239f42770c8496c79a8ac07663e50f6b972ef1b7aa8779f69", 3505889),
-        "blob": "616d47570eee06667e0c75a9a0333a816861675d",
+        "canonical": ("73bb9acd0972033e728ce1097316487451c2285d949226274d3c1855ce81ca8c", 3506214),
+        "blob": "0d2925787aafa49be6344aea9ace6b7eb5a263e9",
         "derivedFrom": "blob 4a0567f1445a04f4c603f9f38ad049b8399d7279 (193d9a1c with only "
                        "readout.menu.tomes removed; canonical 86f44ca6..., 3316030 bytes): ruRU "
                        "alone gains its 40 missing draft entries, a shorter "
@@ -469,8 +469,11 @@ CURRENT_SUCCESSOR_INPUTS = {
                        "translations); then (2026-12-24, was blob a8a15972..., canonical 5acf6a78..., 3505893 "
                        "bytes) help.body.start_experimental_backup and command.chat.prototype_intro in every "
                        "pack no longer call the whole addon experimental; the first names the experimental "
-                       "default rolling strategy (draft translations)",
-        "physical": ("c990470b64c072e996a0e665ae3deb3b64bb5071ab5b2090099648b251d81356", 3531800)},
+                       "default rolling strategy (draft translations); then (2026-12-24, was blob 616d4757..., "
+                       "canonical b98fbc11..., 3505889 bytes) command.chat.prototype_backup in every pack "
+                       "names the automatic picks and Orb spending that were not tested in the live game "
+                       "(draft translations)",
+        "physical": ("c7f80fedfb54c5d248c1fad6f7247ae0586c5ec6ca4e74c9f00a1cb25169d19f", 3532125)},
     "docs/localization/RELEASE_LANGUAGES.json": {
         "canonical": ("5a36b22476f9f99342e43c612c8e2c1a1958e3c38544f6010469ee096a8c0462", 267917),
         "blob": "f127ce0a02992f55aeba845b1a4ca414087cff65",
@@ -632,13 +635,15 @@ HISTORICAL_SUCCESSOR_INPUTS = {
 # Previous value-map prefixes: 38f2a852, 3163e2e8, af6b78e3, 94850846, 65a96770, debb2bf0.
 # 2026-12-24: help.body.start_experimental_backup and command.chat.prototype_intro were reworded in every pack.
 # Previous value-map prefixes: 382961d5, d18778fe, 099ff619, 7afee6fc, 2f808725, 6b8ff5d8.
+# 2026-12-24: command.chat.prototype_backup was reworded in every pack.
+# Previous value-map prefixes: 8980b406, aba7e707, bb375495, 0dca4243, 77a7d59b, 53418c86.
 CURRENT_PACK_VALUE_MAPS = {
-    "frFR": "8980b406c1c93f7763338fedf035bb2eb68e762faa11e0126ca68e568e4497bd",
-    "deDE": "aba7e7070886148fff17e1128fb78def40ac7f310e9661a36028f518f7697f6c",
-    "esES": "bb375495098c349f383dda8b5fd35173a43f058bcb3a7126b626c281d5b90943",
-    "plPL": "0dca4243b67e167fcca16291e4c047a688ab686da24d077afecb795fb09ad46e",
-    "ptBR": "77a7d59b282ecccf114fd2292626c419fd542875fe6ca1d32eeaf04897b60355",
-    "ruRU": "53418c86650a999d44f4b88f6f7c243c6042e88934eaf30d8f78e2abd0549276",
+    "frFR": "f0a2fc9825dd3106ebe13c13882f4b9fe4ad27f7c967c4cc1d983cf08cddea70",
+    "deDE": "f6ca652e70b0d8035e340c77be52e984d67b5e64f921f9ed575f0efc8e6383b3",
+    "esES": "7e1e92a421eb654ea4f53529d27f7f3c51b3b34c611b6ee1a2758849fbe0f5a8",
+    "plPL": "c7948165e55ca5c0c1f5155939f49c9c50ec8f49f95e8913057e07916a27d7d8",
+    "ptBR": "a293e72cdfb3fe12b9d6213efcdc94d117f894a8329f51a63171eda220ee040f",
+    "ruRU": "f97ff8c0ba98a6a43c1f3a559844a62d6caff78b3fc023eea54208dc0f989788",
 }
 # The actual entry-review declarations: three distinct evidence cohorts, in
 # this order, all technical metadata, not fluent human, native, rights or
