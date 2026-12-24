@@ -1,6 +1,6 @@
 ## Interface: 30300
 ## Title: Nexus
-## Notes: Plan an Echo Wishlist, follow recommendations or enable automatic rolling, refine with Orbs, share builds, and compare recorded DPS. Experimental - back up saved data.
+## Notes: Plan an Echo Wishlist, follow recommendations or enable automatic rolling, refine with Orbs, share builds, and compare recorded DPS. Back up saved data before updating.
 ## Author: Valentine
 ## Version: 1.20.1
 ## OptionalDeps: ProjectEbonhold, StutterAlert

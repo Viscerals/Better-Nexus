@@ -87,7 +87,7 @@ The **[documentation website](https://viscerals.github.io/Better-Nexus/)** cover
 | `/nexus orbs` | Open Orbs / Lost Memories; opening the window does not start a run. |
 | `/nexus report` | Start here for support: copy a summary, prepare a private report file, or open the diagnostic logs. |
 
-The source repository also contains the [experimental player guide](README-PROTOTYPE.md) and [update-notice documentation](docs/UPDATE_NOTICES.md). Source documentation may describe a different development snapshot.
+The source repository also contains the [player guide](README-PROTOTYPE.md) and [update-notice documentation](docs/UPDATE_NOTICES.md). Source documentation may describe a different development snapshot.
 
 ## Beta limitations & support
 

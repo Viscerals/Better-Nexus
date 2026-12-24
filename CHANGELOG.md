@@ -1,8 +1,23 @@
-# Nexus 1.20.1 (next release)
+# Nexus 1.20.1
 
-## Since test.9116
+The first stable release of the 1.20 line. A client on test.99094 shows no notice for it: download it from the Releases page.
 
-Changes after the published test.9116. None of these are in test.9116.
+## Since test.99094
+
+Changes after the published test.99094. Of these, only the support window has a recorded test in the game; the others were tested offline.
+
+- **Auto no longer waits after a refused pick.** When the game refuses Auto's pick, Auto stops waiting for that Echo and decides again when the game next offers a choice. It does not send the refused pick again on the same offer.
+- **Auto keeps going when the same Echoes are offered again.** Once the game has answered a pick, a new offer with the same cards counts as a new choice instead of stopping Auto.
+- **Other "Auto rechecking" waits end.** The wait now also ends when your character dies before level 80 and starts a new run. If the game accepts a pick but your Echo list still does not show it 10 seconds later, Auto continues and counts that Echo as still missing, so it can be picked again. If the game never answers at all, Auto still waits until a new run.
+- **Accept a better rarity for an Echo.** In the Wishlist editor, a Common or Uncommon Echo has an **Exact** / **Or better** button. **Or better** also accepts higher rarities of that Echo, up to Rare. Every Echo stays on **Exact** until you change it, and locked Echoes always match exactly. The choice stays on your character: exported codes and shared builds use exact rarities.
+- **One place to get support.** `/nexus report` has **Copy Discord summary**, **Prepare private report file**, **Copy folder path** and **View diagnostic logs**. The summary now also says when Auto is waiting for a pick, and a prepared report can be inspected after a reload.
+- **Less leftover saved data.** When the optional limit on stored community builds is on, removing builds or DPS records now also removes the Echo data only they used. The limit is off by default.
+- **Clearer Help.** Help and Reference say more plainly when Nexus shares DPS records, and that the **Automatic** Sync setting is separate from Auto.
+- **Changing Nexus yourself.** The package now includes `AGENTS.md`, which points to the official repository, and `LICENSE.md` states more clearly what is allowed.
+
+## Published in test.99094
+
+Changes since test.9116.
 
 - **Easier first setup.** A shorter first-launch warning makes clear that Auto stays OFF until you turn it on. The setup guide now starts with one **Set up Nexus** choice, lists all your Wishlists, and no longer asks for the same Saved Build twice.
 - **Auto is always easy to turn off.** The **Auto** button stays on the main panel whenever Auto is ON.

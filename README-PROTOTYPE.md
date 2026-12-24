@@ -1,8 +1,9 @@
-# Nexus — player guide (experimental)
+# Nexus — player guide
 
 Nexus helps you work toward an Echo build: plan a Wishlist, follow roll
 recommendations or let Auto act for you, refine with Orbs, share builds and
-compare recorded DPS. This is an experimental build, not a stable release.
+compare recorded DPS. The default rolling strategy is still experimental; see
+**Experimental strategy** below.
 The in-game Help reference (`/nexus reference`) covers the same topics, but the two are not
 identical; where they differ, the game's own windows are current. In the game,
 **Setup checklist and status** (in the **Options** menu under **More help and
@@ -440,8 +441,8 @@ first. The license terms are in
 
 ## Status and limits
 
-This is an experimental prerelease. Offline tests use synthetic game services;
-they are not native WoW verification. Native Orb behavior, native timing,
+Offline tests use synthetic game services; they are not native WoW
+verification. Native Orb behavior, native timing,
 full peer convergence and older data recovery are not established. Stop for
 unexpected actions, persistent uncertainty, errors or severe stalls, and
 report them as above. Detailed history is in the source archive under `docs`.
