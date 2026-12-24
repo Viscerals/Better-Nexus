@@ -1,3 +1,7 @@
+# Nexus 1.20.2
+
+- **Startup fix:** Nexus now preserves older, oversized saved lock designs instead of refusing to start. Existing saved data is retained; no reset is required.
+
 # Nexus 1.20.1
 
 The first stable release of the 1.20 line. A client on test.99094 shows no notice for it: download it from the Releases page.

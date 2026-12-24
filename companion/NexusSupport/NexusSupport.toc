@@ -2,7 +2,7 @@
 ## Title: Nexus Support Reports
 ## Notes: Storage only. Creates the separate SavedVariables file a Nexus support report is attached from. No gameplay logic and no dependency on Nexus.
 ## Author: Valentine
-## Version: 1.20.1
+## Version: 1.20.2
 ## SavedVariables: NexusSupportDB
 ## LoadOnDemand: 1
 ## X-Nexus-Component: support-storage

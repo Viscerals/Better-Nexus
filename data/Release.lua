@@ -4,7 +4,7 @@
 Nexus = Nexus or {}
 
 Nexus.Release = {
-    version = "1.20.1",
+    version = "1.20.2",
     baseVersion = "1.19.5",
     buildLabel = "source",
     -- "development" in the repository. tools/build_package.py writes
