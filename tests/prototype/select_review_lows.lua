@@ -163,7 +163,7 @@ end)
 ------------------------------------------------------------------------
 -- L2. The prepared support report's Auto reason line.
 ------------------------------------------------------------------------
-local LIMITS={'no receipt','may never arrive','until a new run','Auto off and on keeps it','/reload','without learning or cancelling'}
+local LIMITS={'may never arrive','until a new run','Auto off and on keeps it','/reload','without learning or cancelling'}
 local function HasLimits(text)
  for _,phrase in ipairs(LIMITS) do if not text:find(phrase,1,true) then return false end end
  return true
@@ -191,7 +191,7 @@ scenario('L2 the prepared report keeps the whole unresolved-Select wait, also be
   check(Effects(H)==effects and text:find('Auto: selected=yes effective='..state,1,true)~=nil,
    'control: '..label..': the report names the state, and preparing it requests and sends nothing')
   check(line:find(want,1,true)~=nil,label..': the Auto reason line keeps the whole '..#want..'-byte reason: '..line)
-  check(HasLimits(line),label..': the missing receipt, the run-long wait, Auto off/on and /reload reach the report: '..line)
+  check(HasLimits(line),label..': the run-long wait, Auto off/on and /reload reach the report: '..line)
  end
  Reported('rechecking',reason,'rechecking')
  ProjectEbonholdOptionsService:SetSetting('autoAcceptLoadoutEchoes',true)

@@ -22,7 +22,14 @@ check(not all:find('TO SHED',1,true),'old main heading absent')
 -- The Reference page is the whole shown document (Help's part pool, read by
 -- the test-only V.HelpShown), not only its first FontString.
 local V=dofile('tests/prototype/view_regression_support.lua')
-SlashCmdList.NEXUS('reference');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('experimental',1,true),'help identifies experimental build')
+SlashCmdList.NEXUS('reference')
+do local shown=V.HelpShown(V.HelpExpand(NexusHelpWindow))
+ check(shown:find('The default rolling strategy is experimental.',1,true),'help identifies the experimental strategy')
+ check(shown:find('Back up your Nexus folder and WTF',1,true),'help keeps the backup advice')
+ check(not shown:find('experimental build',1,true),'help does not call a stable release an experimental build') end
+do local first=#H.chat+1;SlashCmdList.NEXUS('prototype');local said=table.concat(H.chat,'\n',first)
+ check(said:find('Plan Wishlists, follow or automate Echo choices',1,true) and not said:find('Experimental Nexus',1,true),'the prototype command still answers, without a whole-product experimental label')
+ check(said:find('Back up WTF and your previous Nexus folder before updating. Automatic Echo picks and Orb spending in this version were not tested in the live game.',1,true) and not said:find('acceptance',1,true),'it keeps the backup advice and names the Auto and Orb limits') end
 local auto=Nexus.RecomputeStats().autoEnabled
 Nexus.Help.Show('rolling');check(V.HelpShown(V.HelpExpand(NexusHelpWindow)):find('Target 2/current 5 means 3 extras',1,true),'extra-copy definition in help')
 check(Nexus.RecomputeStats().autoEnabled==auto,'wording/navigation does not enable automation')
@@ -879,8 +886,8 @@ do
 -- the seven of Community Builds on request make 4278; the four of the
 -- recent Library list make 4282; the Reference's short topics retire 3
 -- and add 16: 4295; the Share minimum text makes 4296; per-Echo or-better adds 7: 4303;
--- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307.
-check(#englishKeys==4307 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4307 keys, each with English')
+-- its three save lines make 4306; the support copy adds 3: 4309; one support entry adds 1 and retires 3: 4307; the free-pick credit adds 1: 4308.
+check(#englishKeys==4308 and #englishKeys==count(data),'SETUP the reviewed English catalog has its 4308 keys, each with English')
  local penv={};local pchunk=setfenv and setfenv(assert(loadfile('data/LocalizationPacks.lua')),penv) or assert(loadfile('data/LocalizationPacks.lua','t',penv));pchunk()
  local packData=penv.Nexus and penv.Nexus.LocalizationPacks
  check(count(penv)==1 and count(penv.Nexus)==1 and type(packData)=='table' and getmetatable(packData)==nil and count(packData)==6,'the pack data file sets one plain table of six packs and calls nothing')

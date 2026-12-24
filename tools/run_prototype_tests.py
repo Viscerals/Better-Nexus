@@ -29,7 +29,7 @@ NAMES += ['native_wishlist_tome_sequence', 'progress_tome_refresh', 'progress_to
 NAMES += ['policy_lab','search_order_sim']  # retained repository-only experiments
 NAMES += ['orbs_review_sources','orbs_review_lifecycle','orbs_review_same_id','orbs_review_recheck','orbs_review_availability','orbs_review_ordering','orbs_review_disclosure','orbs_review_recovery','terminology_consumers']
 NAMES += ['select_recovery_provenance', 'select_recovery_transition']
-NAMES += ['select_recovery_controls']
+NAMES += ['select_recovery_controls', 'select_result_receipt']
 NAMES += ['select_followup_effective','select_followup_heading','select_followup_admission','select_followup_lifecycle','select_followup_controls']
 NAMES += ['select_followup_wording']
 NAMES += ['select_review_lows']
@@ -73,6 +73,7 @@ NAMES += ['startup_build_identity']
 NAMES += ['community_cursor_readers','community_failure_hold','sync_locked_roles_request','leaderboard_roles_names']
 NAMES += ['sync_dps_native_relay_scan']
 NAMES += ['update_notices']
+NAMES += ['release_stable_identity']
 NAMES += ['update_peer_provenance']
 NAMES += ['sync_request_size']
 NAMES += ['orb_panel_idle_work','orb_readiness_persistence','orb_stacked_copies']
@@ -587,6 +588,8 @@ NAMES += ['orb_restored_ordinary_release']
 # Start/Stop Orb automation (user-authorized rework 2026-11-19): no Orb maximum; needed Echo from an Orb offer whatever the
 # balance; native Orb redraw for an offer without one; one Orb opens a draw on a clear table; ordinary choices left to the player.
 NAMES += ['orb_auto_start_stop']
+# An accepted free pick the game's list never shows: that one copy costs the same Orb run no Orbs.
+NAMES += ['orb_free_pick_credit']
 NAMES += ['orb_auto_surfaces']
 # A complete Wishlist pays for no Orb redraw: Start with an Orb offer open is refused, a run whose Wishlist completes while its
 # offer is open ends normally, and the one retry of an overdue redraw is not sent; an intentional Start (a target still needed) is unchanged.

@@ -27,7 +27,7 @@
       "open": "-- NEXUS-L10N-REGISTRY BEGIN",
       "close": "-- NEXUS-L10N-REGISTRY END"
     },
-    "declaredKeys": 4307,
+    "declaredKeys": 4308,
     "checkedFields": [
       "kind",
       "placeholders",
@@ -1239,10 +1239,10 @@
     {
       "key": "command.chat.prototype_backup",
       "kind": "text",
-      "english": "Back up WTF and your previous Nexus folder before testing. No native gameplay acceptance is claimed.",
+      "english": "Back up WTF and your previous Nexus folder before updating. Automatic Echo picks and Orb spending in this version were not tested in the live game.",
       "placeholders": [],
       "group": "command",
-      "meaning": "\"WTF\" is the game's settings folder name: keep it. Advice for testers.",
+      "meaning": "\"WTF\" is the game's settings folder name: keep it. Backup advice, then what was not tested in the live game.",
       "consumer": "core/Main.lua prototype callback",
       "familySurface": "chat: /nexus prototype reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
@@ -1250,10 +1250,10 @@
     {
       "key": "command.chat.prototype_intro",
       "kind": "text",
-      "english": "Experimental Nexus: plan Wishlists, follow or automate Echo choices, refine with approved Orbs, share builds, and compare DPS. /nexus reference explains each mode.",
+      "english": "Plan Wishlists, follow or automate Echo choices, refine with approved Orbs, share builds, and compare DPS. /nexus reference explains each mode.",
       "placeholders": [],
       "group": "command",
-      "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Overview of what this experimental build does.",
+      "meaning": "Must stay untranslated: slash commands and their argument words (/nexus ..., /reload, on, off, adaptive, released, keep). Overview of what Nexus does.",
       "consumer": "core/Main.lua prototype callback",
       "familySurface": "chat: /nexus prototype reply (Chat line after the code-owned blue \"Nexus:\" prefix) (chat); family coverage PENDING review",
       "cohort": "fullui:chat"
@@ -8030,7 +8030,7 @@
     {
       "key": "help.body.rolling_blocked_2",
       "kind": "block",
-      "english": "\"Auto rechecking\" means it also asks the game again for your granted Echoes, at a slow pace and only while that could settle the wait; a request is not an answer and nothing is resent. The game gives Nexus no receipt for an Echo selection. If the matching grant never appears, or another selection of the same Echo makes it impossible to tell which one was granted, Nexus keeps waiting until a new run. Turning Auto off and on does not end that wait.",
+      "english": "\"Auto rechecking\" means it also asks the game again for your granted Echoes, at a slow pace and only while that could settle the wait; a request is not an answer and nothing is resent. If the game never answers, Nexus keeps waiting until a new run. Turning Auto off and on does not end that wait.",
       "placeholders": [],
       "group": "help",
       "meaning": "This is part 2 of 4 of one paragraph, split only to fit the catalog block size; code joins the parts in order with a space or a line break exactly as in English. Keep each part a complete sentence group; do not move text between parts. Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -8505,7 +8505,7 @@
     {
       "key": "help.body.start_experimental_backup",
       "kind": "block",
-      "english": "This is an experimental build. Back up your Nexus folder and WTF with WoW closed before testing. Reading this guide never spends, assigns, activates, or sends a Sync request.",
+      "english": "Back up your Nexus folder and WTF with WoW closed before updating. The default rolling strategy is experimental. Reading this guide never spends, assigns, activates, or sends a Sync request.",
       "placeholders": [],
       "group": "help",
       "meaning": "Part of the Nexus Reference manual (read-only help text). Keep every /nexus command, option word (on, off, adaptive, released ...), quoted on-screen label and the names Nexus, EchoWeaver and Project Ebonhold exactly as written; translate the surrounding sentences. Button and window names in the text (Plan, Explore, Build Library, Options, Auto ON/OFF, Sync Now ...) should match how those labels are translated in their own windows. Game terms (Echo, Wishlist, Saved Build, Orb, Take, Banish, Reroll, Freeze, Lost Memories) follow the game client's wording. Consequence, consent, spending, sending and saving statements must stay complete and exact in meaning. Keep the existing line breaks; lines starting with a space and a number are a numbered list.",
@@ -40006,7 +40006,7 @@
     {
       "key": "adapter.chat.select_unresolved_seen",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40017,7 +40017,7 @@
     {
       "key": "adapter.chat.select_unresolved_seen_competing",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40028,7 +40028,7 @@
     {
       "key": "adapter.chat.select_unresolved_unseen",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -40039,7 +40039,7 @@
     {
       "key": "adapter.chat.select_unresolved_unseen_competing",
       "kind": "block",
-      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+      "english": "Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
       "placeholders": [],
       "group": "adapter",
       "meaning": "Chat line printed by core/GameAdapter.lua's 10-second watchdog through Main's Print. The adapter keeps the raw English; the line is shown through Main's runtime phrase source.",
@@ -55144,6 +55144,14 @@
       "cohort": "fullui:support_copy",
       "meaning": "Secondary button at the bottom of the Support report window: open the existing diagnostic log viewer (/nexus log) in its place. Before start-up finishes there is no viewer: the button says so and the report stays open. Help quotes it by name.",
       "placeholders": []
+    },
+    {
+      "key": "orb.runtime.auto_free_pick_not_listed",
+      "kind": "block",
+      "english": "The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again.",
+      "cohort": "fullui:orb_free_pick",
+      "meaning": "Start/Stop Orb run, end reason. A pick the run made from a free draw (no Orb) was accepted by the game, but the game's list of owned Echoes still does not show it 10 seconds later. The run ended without paying more for that one copy (Orbs spent before are not denied). Keep: accepted is not the same as owned; Start is the button name (orb.button.start).",
+      "placeholders": []
     }
   ],
   "currentAdoption": {
@@ -57439,7 +57447,7 @@
       "format",
       "template"
     ],
-    "totalKeys": 4307,
+    "totalKeys": 4308,
     "originalKeys": 28,
     "byFamily": {
       "library": 358,

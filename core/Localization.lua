@@ -4653,6 +4653,7 @@ local DECLARATIONS = {
     ["support.status.copy_folder_note"] = {kind = "block"},
     ["support.status.private_copy_note"] = {kind = "template", fields = {"bytes"}, slots = {"text"}, resultLimit = 800},
     ["support.button.view_diagnostic_logs"] = {kind = "text"},
+    ["orb.runtime.auto_free_pick_not_listed"] = {kind = "block"},
 }
 -- NEXUS-L10N-REGISTRY END
 

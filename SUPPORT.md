@@ -14,4 +14,4 @@ Before submitting a report, search existing issues, confirm the exact Better Nex
 Start every report with `/nexus report`, before a reload:
 
 - **Public:** click **Copy Discord summary**, review the text, and paste it into the form or Discord.
-- **Private:** the file made by **Prepare private report file**, pages from the diagnostic logs (**View diagnostic logs** or `/nexus log`), and SavedVariables. Do not attach or paste them in a public issue. Say in the issue that you have them, and send them only through a private route agreed with the maintainer.
+- **Private:** the file made by **Prepare private report file**, pages from the diagnostic logs (**View diagnostic logs** or `/nexus log`), and SavedVariables. Do not attach or paste them in a public issue. The report file is required for every bug, unless reporting itself fails: then say so and send what you have. Say in the issue that you have it, and send it only through a private route agreed with the maintainer.

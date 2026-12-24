@@ -21,7 +21,11 @@ local function Boot(identity,db)
  if identity then
   Nexus.Release.buildLabel=identity.label or Nexus.Release.buildLabel
   Nexus.Release.channel=identity.channel or Nexus.Release.channel
-  if identity.version then Nexus.Release.version=identity.version;Nexus.VERSION=identity.version end
+  -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+  -- stable release version since 1.20.1, and a test series is what this file is about
+  -- (tests/prototype/release_stable_identity.lua covers the source version).
+  local version=identity.version or '1.20.0-beta.1'
+  Nexus.Release.version=version;Nexus.VERSION=version
   Nexus.Release.availableVersion=identity.available
  end
  popup=nil

@@ -77,6 +77,10 @@ local hintBefore=F.Serialize({notice=hintDb.updateNotice,advisory=hintDb.updateA
  dismissed=hintDb.updateDismissed,noticeQuarantine=nil,advisoryQuarantine=nil})
 F.fileHooks={[ [[data\Release.lua]] ]=function()
  Nexus.Release.availableVersion=nil
+ -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+ -- stable release version since 1.20.1, and a test series is what this file is about
+ -- (tests/prototype/release_stable_identity.lua covers the source version).
+ Nexus.Release.version='1.20.0-beta.1';Nexus.VERSION='1.20.0-beta.1'
  Nexus.Release.buildLabel='test.9035-abcdef0';Nexus.Release.channel='public-test'
 end}
 F.Boot(hintDb);F.fileHooks=nil

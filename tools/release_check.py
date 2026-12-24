@@ -3,7 +3,7 @@
 
 One declared identity is the source of every other name:
 
-    data/Release.lua  version      1.20.0-beta.1          (release series)
+    data/Release.lua  version      1.20.1                 (release series)
     package label                  test.<N>-<commit>      (N orders builds of one series; the commit does not)
       -> Git tag                   v<version>-test.<N>
       -> release asset             Better-Nexus-test.<N>-<commit>.zip
@@ -14,7 +14,24 @@ One declared identity is the source of every other name:
 
     python tools/release_check.py --label test.9028-abcdef0
     python tools/release_check.py --label test.9028-abcdef0 --zip dist/Better-Nexus-test.9028-abcdef0.zip \\
-        --tag v1.20.0-beta.1-test.9028 --sums SHA256SUMS.txt
+        --tag v1.20.1-test.9028 --sums SHA256SUMS.txt
+
+A stable release (--stable instead of --label) has no label and no test number; test numbers name
+test packages only. Its version must be a plain X.Y.Z:
+
+      -> Git tag                   v<version>
+      -> release asset             Better-Nexus-<version>.zip
+      -> announced to peers        <version>
+      -> shown in game             <version>
+      -> Nexus.toc Version         <version>              (unchanged from the repository copy)
+
+    python tools/release_check.py --stable --zip dist/Better-Nexus-1.20.1.zip --tag v1.20.1 \\
+        --sums SHA256SUMS.txt --require-newer
+
+No label names the commit of a stable package, so with --zip every packaged file is compared with
+the checked-out commit: it must be that commit's file, and data/Release.lua may differ only by the
+one declared substitution, channel "development" -> "stable". --require-newer then refuses a
+version whose tag v<version> exists or that is not above every existing stable tag vX.Y.Z.
 
 Exit 1 on: an invalid label; a commit suffix that is not a prefix of the packaged commit; a tag or asset
 name that differs from the derived one; a ZIP whose data/Release.lua states another label, version or
@@ -33,6 +50,7 @@ from __future__ import annotations
 import argparse, hashlib, pathlib, re, subprocess, sys, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+STABLE_TAG = re.compile(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)')   # used with fullmatch
 LABEL = re.compile(r'^test\.([1-9]\d{0,9})-([0-9a-f]{7,12})$')
 MAX_TEST = 2147483647
 MAX_ANNOUNCE_BYTES = 32
@@ -56,9 +74,49 @@ def derive(version: str, label: str) -> dict:
             'toc': f'{version} {label}'}
 
 
+def derive_stable(version: str) -> dict:
+    """The identity of a stable release: every name is the plain version."""
+    from build_package import stable_version, stable_asset
+    if not stable_version(version):
+        raise ValueError(f'--stable needs a plain release version X.Y.Z in data/Release.lua; found {version}')
+    return {'version': version, 'label': 'source', 'test': 'none (stable release)', 'commit': None,
+            'tag': f'v{version}', 'asset': stable_asset(version),
+            'announce': version, 'display': version, 'toc': version}
+
+
+def stable_content_problems(zip_path: pathlib.Path, commit: str) -> list[str]:
+    """A stable package names no commit, so its bytes must: every member is the
+    checked-out commit's file, apart from the one declared channel substitution."""
+    from build_package import committed_files, COMPANION_DIR, COMPANION_ADDON, SOURCE_CHANNEL, STABLE_CHANNEL
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if commit != head:
+        return [f'--stable compares the package with the checked-out commit {head}; check out {commit} to verify it']
+    wanted = {}
+    for name, data in committed_files().items():
+        if name.startswith(COMPANION_DIR + '/'):
+            member = COMPANION_ADDON + '/' + name[len(COMPANION_DIR) + 1:]
+        else:
+            member = 'Nexus/' + name
+        if name == 'data/Release.lua':
+            data = data.replace(SOURCE_CHANNEL, STABLE_CHANNEL)
+        wanted[member] = data
+    problems = []
+    with zipfile.ZipFile(zip_path) as z:
+        names = [n for n in z.namelist() if not n.endswith('/')]
+        for member in sorted(set(names) | set(wanted)):
+            if names.count(member) != 1 or member not in wanted:
+                problems.append(f'stable package member {member}: expected exactly once, as in commit {commit[:12]}; '
+                                f'found {names.count(member)}')
+            elif z.read(member) != wanted[member]:
+                problems.append(f'stable package member {member} is not the file of commit {commit[:12]}'
+                                + (' with channel "stable"' if member == 'Nexus/data/Release.lua' else ''))
+    return problems[:8]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--label', required=True)
+    ap.add_argument('--label', help='test package label test.<N>-<commit>; required unless --stable')
+    ap.add_argument('--stable', action='store_true', help='check a stable release of the data/Release.lua version (no label, no test number)')
     ap.add_argument('--zip', type=pathlib.Path, help='package to inspect')
     ap.add_argument('--tag', help='tag that the release will use')
     ap.add_argument('--asset', help='asset file name that the release will use (default: the name of --zip)')
@@ -67,6 +125,11 @@ def main() -> int:
     ap.add_argument('--internal', action='store_true', help='the package is an internal one and must NOT be public-test')
     ap.add_argument('--require-newer', action='store_true', help='the test number must be above every existing tag of the same series')
     ns = ap.parse_args()
+    if ns.stable and (ns.label or ns.internal):
+        ap.error('--stable takes no --label and no --internal: a stable release has no test number and is never internal')
+    if not ns.stable and not ns.label:
+        ap.error('give --label, or --stable')
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
     problems: list[str] = []
     source = (ROOT / 'data' / 'Release.lua').read_text(encoding='utf-8')
@@ -76,7 +139,7 @@ def main() -> int:
     if field(source, 'buildLabel') != 'source' or field(source, 'channel') != 'development':
         problems.append('the repository copy of data/Release.lua must state buildLabel "source" and channel "development"')
     try:
-        identity = derive(version, ns.label)
+        identity = derive_stable(version) if ns.stable else derive(version, ns.label)
     except ValueError as exc:
         print('RELEASE PROBLEM:', exc); return 1
     if ns.internal:
@@ -105,7 +168,7 @@ def main() -> int:
         problems.append(f'announced identity {identity["announce"]} is above {MAX_ANNOUNCE_BYTES} bytes; peers would refuse it')
 
     commit = ns.commit or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    if not commit.startswith(identity['commit']):
+    if not ns.stable and not commit.startswith(identity['commit']):
         problems.append(f'label commit {identity["commit"]} is not a prefix of the packaged commit {commit}')
     if ns.tag and ns.tag != identity['tag']:
         problems.append(f'tag {ns.tag} differs from the derived tag {identity["tag"]}')
@@ -118,10 +181,22 @@ def main() -> int:
     if ns.require_newer:
         if not subprocess.check_output(['git', 'tag', '--list'], cwd=ROOT, text=True).split():
             problems.append('--require-newer: this clone has no tags at all; fetch tags first (git fetch --tags)')
-        tags = subprocess.check_output(['git', 'tag', '--list', f'v{version}-test.*'], cwd=ROOT, text=True).split()
+        if ns.stable:
+            every = subprocess.check_output(['git', 'tag', '--list'], cwd=ROOT, text=True).split()
+            stable = sorted(tuple(int(part) for part in m.groups()) for m in map(STABLE_TAG.fullmatch, every) if m)
+            mine = tuple(int(part) for part in version.split('.'))
+            print(f'--require-newer: compared with {len(stable)} existing stable tag(s) vX.Y.Z'
+                  + ('' if stable else ' (none found: nothing was compared)'))
+            if identity['tag'] in every:
+                problems.append(f'tag {identity["tag"]} already exists; release tags are immutable and are never reused')
+            elif stable and mine <= stable[-1]:
+                problems.append(f'version {version} is not above the newest existing stable tag '
+                                f'v{".".join(map(str, stable[-1]))}')
+        tags = [] if ns.stable else subprocess.check_output(['git', 'tag', '--list', f'v{version}-test.*'], cwd=ROOT, text=True).split()
         numbers = [int(t.rsplit('.', 1)[1]) for t in tags if t.rsplit('.', 1)[1].isdigit()]
-        print(f'--require-newer: compared with {len(numbers)} existing tag(s) of series v{version}-test.*'
-              + ('' if numbers else ' (none found: nothing was compared; other release lines are not visible to this check)'))
+        if not ns.stable:
+            print(f'--require-newer: compared with {len(numbers)} existing tag(s) of series v{version}-test.*'
+                  + ('' if numbers else ' (none found: nothing was compared; other release lines are not visible to this check)'))
         if numbers and identity['test'] <= max(numbers):
             problems.append(f'test number {identity["test"]} is not above the newest existing tag test.{max(numbers)}; clients would not see it as newer')
 
@@ -203,11 +278,13 @@ def main() -> int:
                 problems.append(f'the package must hold Nexus/{FONT_LICENSE} exactly once')
             if field(packaged, 'version') != version:
                 problems.append(f'packaged version {field(packaged, "version")} differs from {version}')
-            if field(packaged, 'buildLabel') != ns.label:
-                problems.append(f'packaged buildLabel {field(packaged, "buildLabel")} differs from the label {ns.label}')
-            wanted = 'internal' if ns.internal else 'public-test'
+            if field(packaged, 'buildLabel') != identity['label']:
+                problems.append(f'packaged buildLabel {field(packaged, "buildLabel")} differs from the label {identity["label"]}')
+            wanted = 'stable' if ns.stable else 'internal' if ns.internal else 'public-test'
             if field(packaged, 'channel') != wanted:
                 problems.append(f'packaged channel {field(packaged, "channel")} must be {wanted}')
+            if ns.stable:
+                problems.extend(stable_content_problems(ns.zip, commit))
             if ns.sums:
                 digest = hashlib.sha256(ns.zip.read_bytes()).hexdigest()
                 rows = [l.split() for l in ns.sums.read_text(encoding='utf-8').splitlines() if l.strip()]

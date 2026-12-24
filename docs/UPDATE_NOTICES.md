@@ -31,7 +31,7 @@ Changing `published`, a label or a parser flag would not have fixed any of these
 
 | Item | Rule | Example |
 |---|---|---|
-| Release series | `version` in `data/Release.lua` | `1.20.0-beta.1` |
+| Release series | `version` in `data/Release.lua` (the examples in this table are from the `1.20.0-beta.1` test series) | `1.20.0-beta.1` |
 | Package label | `test.<N>-<commit>`, given to `tools/build_package.py --label` | `test.9028-abcdef0` |
 | Order inside a series | the number `N`, compared numerically. The commit suffix names the source and never orders. | 9 < 10 < 9999 < 10000 |
 | Git tag | `v<version>-test.<N>` | `v1.20.0-beta.1-test.9028` |
@@ -52,7 +52,50 @@ It makes one more declared substitution, in `Nexus.toc`, so that the addon list 
 | `public-test` | package built with `--public` for a public test release | yes |
 | `stable` | stable release | no (plain version) |
 
-No tool writes the `stable` channel yet. A stable release needs that one declared substitution added to `tools/build_package.py` when it is planned.
+## Stable release (since 1.20.1)
+
+The source version is a plain stable version (`1.20.1`). A stable release takes no label and no test number; test numbers name test packages only.
+
+| Item | Rule | Example |
+|---|---|---|
+| Version | `version` in `data/Release.lua`, plain `X.Y.Z` | `1.20.1` |
+| Package | `python tools/build_package.py --stable` | |
+| Git tag | `v<version>` | `v1.20.1` |
+| Release asset | `Better-Nexus-<version>.zip` | `Better-Nexus-1.20.1.zip` |
+| Announced to peers, shown in game, `Nexus.toc` Version | `<version>` | `1.20.1` |
+
+`--stable` makes one declared substitution: the channel `development` becomes `stable`. `buildLabel` stays `source` and `Nexus.toc` is unchanged, so the start-up line and `/nexus status` read `build=source`. `--stable` is refused with `--label` or `--public`, and for a version that is not a plain `X.Y.Z`. `tools/release_check.py --stable` derives the tag and asset from the version, requires the packaged channel `stable` and label `source`, and, because no label names the commit, compares every packaged file with the checked-out commit. `--require-newer` refuses an existing `v<version>` tag and a version that is not above every existing stable tag.
+
+Test packages of this version keep their identities: `v1.20.1-test.<N>`, `Better-Nexus-test.<N>-<commit>.zip`, `1.20.1+test.<N>` (public test), `1.20.1+internal`, `1.20.1+dev`.
+
+Limits. Offline and synthetic only; nothing here was observed in the game client:
+
+- A client with the current update handler accepts a request that states `1.20.1` and keeps it as a session observation (`reported = "stable"`). It shows no hint and no notice: a hint exists only for a higher test number in its own series. Checked for a `1.20.0-beta.1 test.99094` identity on the current code in `tests/prototype/release_stable_identity.lua`. Against the test.99094 source commit (`7ed5cba0`), `core/Updates.lua`, `logic/Version.lua` and the eleven `core/Sync*.lua` files are byte-identical in the current tree, and `data/Release.lua` differs only in its `version` value (`1.20.0-beta.1` there, `1.20.1` here); the test sets that older version for this check. The handlers of test.9027, test.9031 and test.9116 give the same result when loaded alone (not part of the suite). Those users learn of the stable release outside the game (Releases page, Discord). No bridge release is made for them.
+- **This does not hold for the oldest prerelease handlers; see the next section.** The earlier statement in this document that "public test.9027 and older clients show none" was true only while every peer stated a prerelease version.
+- A stable installation defaults to stable-only notices and is never notified by a peer.
+- A hint needs the shape `X.Y.Z-<alpha|beta|rc>.<n>+test.<N>`. A public test package of a stable version states `X.Y.Z+test.<N>`, which is neither release shape, so test packages of the `1.20.1` series get no hint about each other.
+- Sync is unchanged: the same version field, the same protocol. A stable client and a peer running the released test.9049 files exchange builds in both directions in the paired offline test, and neither shows a notice. That is not native evidence.
+
+## A plain stable version and the oldest prerelease clients
+
+Found in review of the 1.20.1 preparation (2026-12-20). The update handler of the August 2026 prereleases treats any plain `X.Y.Z` peer version above its `baseVersion` as a release. It is the same file (`core/Updates.lua`, 127 lines) in these four tags:
+
+| Tag | `baseVersion` | Peer states `1.20.1` |
+|---|---|---|
+| `v1.20.0-beta.1` | `1.20.0` | saved as `NexusDB.updateNotice`, one chat notice per session, shown in the menu |
+| `v1.20.0-beta.2.community-off` | `1.19.5` | the same |
+| `v1.20.0-beta.3.community-off` | `1.19.5` | the same |
+| `v1.20.0-beta.1-test.18` | `1.19.5` | the same |
+
+The same handlers ignore `1.20.1+test.<N>`, `1.20.1+internal`, `1.20.1+dev` and every `1.20.0-beta.1…` version ("not published"). No tagged source in this clone states a plain version above `1.19.5` (44 local tags read on 2026-12-20; tags were not fetched, and built packages were not examined). Whether this path ever ran on a real client is unknown: what real peers stated in the past, including modified or foreign clients, was not recorded or examined. The internal review package test.9029 does the same through its peer advisory (its tag was probed; test.9028 has no tag here and is covered only by this document's earlier record). From test.9027 on, public handlers keep a peer version as an observation only.
+
+What this is and is not:
+
+- **Synthetic.** The result comes from loading each tag's `logic/Version.lua`, `data/Release.lua` and `core/Updates.lua` alone and calling `Updates.Observe`. In those tags `core/Sync.lua` calls it for a peer whose request was accepted. The complete path in the game client was not run. **Native behaviour is unknown**, and so is whether any such installation is still in use.
+- **Not corrected in old clients.** Their packages are immutable. Nexus 1.20.1 does not change what it states to avoid them: the stable identity, the Sync protocol and the trust rules stay as they are.
+- **After publication** the notice on such a client names a release that exists. It is still a peer statement that the client did not verify.
+- **Before publication** the same notice would be false. This is the operational rule: **no build that states plain `1.20.1` joins the live realm before the release is published.** That is the `--stable` package, and any copy of it. `RELEASE_SECURITY.md` has the steps.
+- **Plain-version fallback of test, internal and development builds.** A request above the 255-byte limit is sent with the plain release version instead of `<version>+test.<N>`, `+internal` or `+dev` (see "Request size" above). With a stable source version that plain form is `1.20.1`. So an internal-labelled or public test build of this series can also state plain `1.20.1`, on a character whose request does not fit. This behaviour is unchanged and no cap was added. Consequence: an internal-labelled build is the safer native smoke build, not a guaranteed silent one; use an isolated environment where that matters. A public test of the `1.20.1` series published before the stable release would carry the same caveat.
 
 ## How a client learns about a newer build
 
@@ -72,9 +115,9 @@ Preferences: update notices on/off (unchanged setting), and stable + test builds
 - **No evidence means unknown, not latest.** A client learns about a newer build only from release metadata in its own package. Otherwise the status reads "Update status unknown" with the Releases page. Nexus makes no network request, polls nothing and cannot read GitHub. Versions stated by other players' clients are not used.
 - A fixed file inside an old ZIP cannot learn a later release. Changing a GitHub release page or metadata in a new ZIP does not update old clients.
 - A peer can state any valid version, also a false high one. Since 2026-09-21 that is only a bounded session diagnostic (`Updates.PeerObservations()`): no notice, no saved state, no effect on bundled evidence.
-- `release_check.py --require-newer` compares with tags of the same release series only, and it needs the tags in the clone (`git fetch --tags`; it fails when the clone has no tags). It cannot know about other published lines.
+- `release_check.py --require-newer` needs the tags in the clone (`git fetch --tags`; it fails when the clone has no tags), and what it compares depends on the mode. With `--label` it compares the test number with the `v<version>-test.*` tags of the same release series only; it does not see other series (for the `1.20.1` series, none of the `v1.20.0-beta.1-test.*` tags) or stable tags. With `--stable` it refuses an existing `v<version>` tag and a version that is not above every existing stable tag `vX.Y.Z`; it does not look at test or prerelease tags. In neither mode can it know about a published line whose tags are not in the clone.
 - A development checkout (`buildLabel = "source"`) has no test number, so bundled metadata cannot place it inside its own release series. A newer series or a stable release in bundled metadata is still compared.
-- **Rollout.** Installed clients cannot learn about a later release by themselves: every update is a manual download from the Releases page. Internal test.9028 and test.9029 packages still show peer-reported notices (the defect corrected here); public test.9027 and older clients show none. Old immutable assets are not rewritten.
+- **Rollout.** Installed clients cannot learn about a later release by themselves: every update is a manual download from the Releases page. Internal test.9028 and test.9029 packages still show peer-reported notices (the defect corrected here). Public clients from test.9027 on show none. The August 2026 prerelease handlers (`v1.20.0-beta.1`, the two `community-off` tags, test.18) show none for a prerelease peer version but do save and show a notice for a plain stable one; see "A plain stable version and the oldest prerelease clients". Old immutable assets are not rewritten.
 
 ## One-time transition announcement (not sent yet)
 

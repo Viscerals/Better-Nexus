@@ -1103,13 +1103,41 @@ run-boundary, self-check demotion hook).
   the client's flag for the adapter's own Select clears, the adapter records,
   like-for-like by `idSignature`, whether the board stayed the same, moved on or
   went away. That is a diagnostic fact only: no board outcome is that Select's
-  result (no supported signal says refused or granted). The Select stays in
+  result. The Select stays in
   flight, never owned, until its exact grant: that spell's granted count above
   the pre-send count, in the same run, with a readable `Perks` table showing no
   Select flag and no outside Select of that spell seen (any such Select makes
-  every later rise ambiguous). Otherwise it waits until a run boundary voids it,
-  or a `/reload` drops the tracking with the result unknown. The game gives no
-  receipt for a selection, so this wait can last the run. Auto off and on does
+  every later rise ambiguous). The client's own refused result ends it as
+  `refused`: its selection-result handler (`perks_service.lua`) clears the flag,
+  keeps the choice and calls `PerkUI.ResetSelection` (as every Banish answer
+  does, never a Freeze); an accepted one clears the choice and calls
+  `EchoJournal.NotifyNewEcho`. Post-hooks on those two calls note the first
+  result after the own send, unless a Banish or another Echo's Select overlapped it.
+  Auto does not answer a refused choice again while the game publishes that same
+  choice table. Once the game has answered, another table is a new offer and a
+  fresh decision, also with the same cards; the client asks for one only after an
+  accepted pick, at a level-up and at a world entry. An Orb run beside Auto, or a
+  new Orb Start, may send a refused pick once more on the same choice, without an
+  Orb. An unanswered Select is never sent again. `accepted` proves no ownership.
+  If a newer granted list still does not show the Echo 10 seconds after the
+  acceptance, the Select ends as `accepted`, not owned, and holds nothing. While
+  Auto is ON a list that did not come is asked for again at the existing recheck
+  pace, also when a same-Echo overlap keeps a rise from being its proof.
+  Its Echo then still counts as missing: it can be picked again. This is chosen
+  over a wait that never ends; how often the game accepts a pick and never lists
+  it is unknown.
+  Free-pick credit: when that pick was the free pick of an Orb Start/Stop run,
+  the run pays for that one copy no more (no spend, redraw, redraw retry or
+  offer choice). The credit is a memory-only count of the run, never ownership:
+  free picks, Auto, displays and Orb source selection use the game's list alone.
+  Another missing copy or Echo is still searched, and a new Start has no credit.
+  A pick from an Orb offer, and a pick by Auto or the player, gives no credit.
+  An accepted pick, the player's too, holds Echo actions until the client's next
+  granted list, for at most 10 seconds, because the counts read low until then.
+  Offline characterization (`select_result_receipt`), not native evidence.
+  Otherwise it waits until a run boundary voids it,
+  or a `/reload` drops the tracking with the result unknown. A result may never
+  arrive, so this wait can last the run. Auto off and on does
   not end it.
 - **`Ratchet.Dominates` filler axis is COUNT-based**, not set-subset: every board
   forces a take, so per-run filler sets always differ and subset never holds; the
@@ -1129,7 +1157,9 @@ run-boundary, self-check demotion hook).
   `pendingSelectSpellId == nil`, checked before the client is called (as a dead
   Freeze flag keeps Freeze closed). Nothing writes a client field.
 - Run boundary (`A.RunBoundaryReset`, called once this session has seen level 80
-  and then a live lower level): recorded picks void; owned-sync trust suspended
+  and then a live lower level, or while an own Select is unresolved and the live
+  level is below the one it was sent at -- an accepted death resets to level 1 at
+  any level): recorded picks void; owned-sync trust suspended
   until the client-reported owned set CHANGES from its at-reset snapshot (dead-run
   ghost protection). The own unresolved Select is voided (its result unknown, never
   proven). If a Select flag is still set then, or `Perks` cannot be read, the

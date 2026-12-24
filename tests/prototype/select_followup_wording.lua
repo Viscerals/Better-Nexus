@@ -1,6 +1,6 @@
 -- Review F1, F10 and F7 (follow-up). F1: the unresolved own Select's wait
 -- names read refreshes only while they could settle it (not once another
--- selection of the same Echo made it ambiguous), states the missing receipt
+-- selection of the same Echo made it ambiguous), states that a grant may never arrive
 -- and that the wait can last the run, says what Auto off/on and a reload do,
 -- and carries no spell ID or local ordinal. F10: the Auto tooltip shows an
 -- Orb pause in the player's wording, not the raw gate code. F7: the
@@ -19,8 +19,8 @@ scenario('the wait names read refreshes only while they could settle it, and the
  assert(wait=='grant','setup: the own Select waits for its grant: '..tostring(wait))
  local r=tostring(Nexus.AutomationEffectiveState().reason)
  check(r:find('re-reads the granted Echoes',1,true)~=nil,'a grant wait names the read refreshes: '..r)
- check(r:find('no receipt',1,true)~=nil and r:find('may never arrive',1,true)~=nil
-  and r:find('until a new run',1,true)~=nil,'it states the missing receipt and that it can last the run: '..r)
+ check(r:find('no receipt',1,true)==nil and r:find('may never arrive',1,true)~=nil
+  and r:find('until a new run',1,true)~=nil,'it says a grant may never arrive and that it can last the run: '..r)
  check(r:find('Auto off and on keeps it',1,true)~=nil and r:find('without learning or cancelling',1,true)~=nil,
   'it says what Auto off/on and a reload do: '..r)
  check(NoIds(r),'no spell ID or local ordinal: '..r)

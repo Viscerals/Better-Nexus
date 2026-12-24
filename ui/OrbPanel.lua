@@ -1004,6 +1004,7 @@ local ORB_REMAINDER={exact={
     ["Waiting for the chosen Echo."]="orb.runtime.auto_wait_chosen_echo",
     ["Nexus did not see an answer to the earlier Orb request. Nothing is repeated; Stop ends automation."]="orb.runtime.auto_no_answer",
     ["Stopped. No further Orb action will be sent."]="orb.runtime.auto_stopped",
+    ["The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again."]="orb.runtime.auto_free_pick_not_listed",
     ["One Orb spent; waiting for its offer."]="orb.runtime.auto_orb_spent",
     ["Orb offer redrawn; waiting for the new offer."]="orb.runtime.auto_offer_redrawn",
     ["Needed Echo chosen; waiting for the result."]="orb.runtime.auto_echo_chosen",

@@ -4551,6 +4551,44 @@ local function send(kind,ok,code,why,fixed)
     end
     wait(why or "The game refused the Orb request. Nothing was sent.")
 end
+-- Free-pick credit (reviewer rule, 2026-12-24). A free Take of this run that
+-- the game accepted, but whose Echo its newer list does not show after the
+-- adapter's existing wait (outcome "accepted"), stays missing for every free
+-- pick, and this run pays no Orb for that one copy. run.credit[key] is the count
+-- the list will show once it shows every copy this run picked, so a late list
+-- is never counted twice. Later copies of a credited key this run gets (a free
+-- pick that is proven, an Orb pick once the list shows it) raise that count:
+-- otherwise one of them would pass for the credited copy and the run would
+-- pay for it after all. Memory only; a new Start decides anew, and so does a
+-- character that starts over at a lower level (its Echoes are gone).
+local function creditCopy(k,had)
+    run.credit=run.credit or {}
+    run.credit[k]=math.max(run.credit[k] or 0,had or 0)+1
+end
+local function creditPass(s)
+    local level=s.context.level
+    if run.creditLevel and level and level<run.creditLevel then run.credit,run.orbPick=nil,nil end
+    run.creditLevel=level or run.creditLevel
+    local p=run.orbPick
+    if p and (s.granted[p.key] or 0)>p.had then
+        run.orbPick=nil
+        if run.credit and run.credit[p.key] then creditCopy(p.key,p.had) end
+    end
+end
+-- Progress for paid decisions only: with the credit. The same table when there is none.
+local function paidProgress(list,s,progress)
+    if not run.credit then return progress or P.Progress(list,s) end
+    local granted={}
+    for k,n in pairs(s.granted) do granted[k]=n end
+    for k,n in pairs(run.credit) do granted[k]=math.max(granted[k] or 0,n) end
+    return P.Progress(list,{granted=granted,locked=s.locked,catalog=s.catalog})
+end
+-- The end of a run with nothing left to pay for: complete by the game's own
+-- list, or only with a credited copy that the list does not show.
+local function finishPaid(list,s)
+    if P.Progress(list,s).rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+    return finish("DONE","The game accepted an Echo picked from a free draw, but its list does not show that copy. The run ended without spending more Orbs on it; Start can search for it again.")
+end
 -- One retry of an overdue redraw (user-approved 2026-11-19, with its disclosed
 -- risk: the first redraw's answer can still arrive late and a second Orb can
 -- be spent). The game's redraw (OrbService.RerollOffer) returns nothing and a
@@ -4575,9 +4613,7 @@ local function retryRedraw(f,s,liveEntries)
     -- A timed retry is a new paid redraw: check the current Wishlist before sending it.
     if liveEntries then
         local liveList=P.Normalize(liveEntries)
-        if liveList and P.Progress(liveList,s).rolledMissing==0 then
-            return finish("DONE","All selected targets are complete.","COMPLETE")
-        end
+        if liveList and paidProgress(liveList,s).rolledMissing==0 then return finishPaid(liveList,s) end
     end
     local b=B()
     if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
@@ -4604,6 +4640,7 @@ function M.Pump()
     local s,err=b.Read()
     if not s then return wait(err or "The current Orb state cannot be read.") end
     run.seen=clientFacts(s)
+    creditPass(s)
     if run.slot~=nil and s.context.slot~=run.slot then
         return finish("STOPPED","The active loadout changed. Orb automation ended.")
     end
@@ -4628,19 +4665,19 @@ function M.Pump()
             -- as on its ordinary pass; the redraw stays the pending request.
             local list,why,liveEntries=targets(false,f.visibleOrBetter)
             if not list then return finish("STOPPED",why) end
-            local progress=P.Progress(list,s)
+            local progress=paidProgress(list,s)
             local decision=P.Decide(s.board,progress,s,false,nil)
             if not decision then
-                if progress.rolledMissing==0 then
-                    return finish("DONE","All selected targets are complete.","COMPLETE")
-                end
+                if progress.rolledMissing==0 then return finishPaid(list,s) end
                 return retryRedraw(f,s,liveEntries)
             end
             if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
             run.sentRef=choiceRef();run.sentState=s
             local ok,code,reason,fixed=b.Select(run.token,decision.index,s.boardKey,decision.spellId,nil,function() return b.RunAdmission("choice") end)
             send("select",ok,code,reason,fixed)
-            if ok and run.inflight then run.inflight.boardKey=s.boardKey end
+            if ok and run.inflight then
+                run.inflight.boardKey,run.inflight.key,run.inflight.had=s.boardKey,decision.key,s.granted[decision.key] or 0
+            end
             if run.inflight and run.inflight~=f then timingEnd(f,"pick") end
             return
         else
@@ -4653,12 +4690,16 @@ function M.Pump()
             if f.kind=="select" and s.offerPending and s.boardKey==f.boardKey then
                 return finish("STOPPED","The game did not take the chosen Echo. The offer is left to you.")
             end
+            if f.kind=="select" and f.key then run.orbPick={key=f.key,had=f.had};creditPass(s) end
             if f.kind=="take" then
                 -- A voided pick on the same published choice is not sent again.
                 if f.refused or (f.outcome=="voided" and rawequal(choiceRef(),f.ref)) then
                     return finish("STOPPED","The game did not take the chosen Echo. The Echo choice is left to you.")
                 end
                 run.tookRef=f.ref
+                if f.key and (f.outcome=="accepted" or (f.outcome=="proven" and run.credit and run.credit[f.key])) then
+                    creditCopy(f.key,f.had)
+                end
             end
         end
     end
@@ -4670,21 +4711,24 @@ function M.Pump()
     local list,why,liveEntries=targets(false,activeFrozen)
     if not list then return finish("STOPPED",why) end
     local progress=P.Progress(list,s)
+    local paid=paidProgress(list,s,progress)
     if s.offerPending and #s.board==3 then
         if not b.RunRebind(run.token,s) then return finish("STOPPED","Orb ownership was lost.") end
-        local decision=P.Decide(s.board,progress,s,false,nil)
+        local decision=P.Decide(s.board,paid,s,false,nil)
         run.sentRef=choiceRef();run.sentState=s
         if decision then
             local ok,code,reason,fixed=b.Select(run.token,decision.index,s.boardKey,decision.spellId,nil,function() return b.RunAdmission("choice") end)
             send("select",ok,code,reason,fixed)
-            if ok and run.inflight then run.inflight.boardKey=s.boardKey end
+            if ok and run.inflight then
+                run.inflight.boardKey,run.inflight.key,run.inflight.had=s.boardKey,decision.key,s.granted[decision.key] or 0
+            end
             return
         end
         -- Paying for a new redraw uses the current Wishlist: a complete
         -- current Wishlist pays for no redraw and leaves the offer to the player.
         local liveList=activeFrozen and P.Normalize(liveEntries) or list
-        local liveProgress=(activeFrozen and liveList) and P.Progress(liveList,s) or progress
-        if liveProgress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+        local liveProgress=(activeFrozen and liveList) and paidProgress(liveList,s) or paid
+        if liveProgress.rolledMissing==0 then return finishPaid(liveList or list,s) end
         if s.charges<1 then return finish("DONE","No Orbs left to redraw. The Orb offer is left to you.","OUT_OF_ORBS") end
         local nextPaid=snapshotOrBetter(liveEntries)
         local vis=activeFrozen or nextPaid
@@ -4712,7 +4756,7 @@ function M.Pump()
                 local ok=A.Take(decision.spellId)
                 if ok then
                     run.actions=(run.actions or 0)+1
-                    run.inflight={kind="take",at=now(),ref=choice,pickSeen=pickPending() or nil,sent=clientFacts(s),
+                    run.inflight={kind="take",key=decision.key,had=s.granted[decision.key] or 0,at=now(),ref=choice,pickSeen=pickPending() or nil,sent=clientFacts(s),
                         ordinal=A.SelectUnresolved and A.SelectUnresolved() or nil}
                     return setState("RUNNING","Needed Echo chosen; waiting for the result.")
                 end
@@ -4720,7 +4764,7 @@ function M.Pump()
         end
         return wait("An Echo choice is open. Nexus leaves it to you and spends no Orb while it is open.")
     end
-    if progress.rolledMissing==0 then return finish("DONE","All selected targets are complete.","COMPLETE") end
+    if paid.rolledMissing==0 then return finishPaid(list,s) end
     if s.charges<1 then return finish("DONE","No Orbs remain. New resources will not restart this run automatically.","OUT_OF_ORBS") end
     local sources=P.Sources(list,s,nil)
     if #sources==0 then return finish("DONE","No safe surplus source copies remain. Required and locked copies stay protected.","NO_SOURCES") end

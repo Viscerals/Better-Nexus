@@ -5,6 +5,8 @@
 
 It builds one public and one internal package of HEAD into dist/, runs tools/release_check.py on
 consistent input (must pass) and on inconsistent inputs (each must fail), then deletes dist/.
+When the data/Release.lua version is a plain X.Y.Z it also builds the stable release package and
+checks it the same way; for a prerelease version it checks that --stable is refused.
 It compares exit codes. It does not exercise --require-newer, because a CI checkout has no tags.
 """
 from __future__ import annotations
@@ -236,6 +238,107 @@ def toc_version_checks(public, internal, label, other, version, commit, expect, 
         for extra in ((), ('--public',)):
             expect(f'packaging refuses the label {bad!r} {" ".join(extra)}'.rstrip(),
                    run('tools/build_package.py', '--label', bad, *extra, '--allow-dirty'), False)
+    return problems
+
+
+def stable_release_checks(public, label, version, commit, expect) -> list:
+    """The stable path: one explicit flag, no label and no test number. The
+    package states the plain version everywhere, differs from HEAD by the one
+    channel substitution, and every other identity is refused."""
+    import hashlib
+    bp = load_build_package()
+    problems = []
+    dist = public.parent
+    if not bp.stable_version(version):
+        expect('packaging refuses --stable for a prerelease version',
+               run('tools/build_package.py', '--stable', '--allow-dirty'), False)
+        expect('the release check refuses --stable for a prerelease version',
+               run('tools/release_check.py', '--stable'), False)
+        return problems
+    for extra in (('--label', label), ('--public',)):
+        expect(f'packaging refuses --stable with {extra[0]}',
+               run('tools/build_package.py', '--stable', *extra, '--allow-dirty'), False)
+    expect('build stable package', run('tools/build_package.py', '--stable', '--allow-dirty'), True)
+    stable = dist / f'Better-Nexus-{version}.zip'
+    if not stable.is_file():
+        return ['the stable package was not built']
+    sums = dist / 'SHA256SUMS-stable.txt'
+    sums.write_text(f'{hashlib.sha256(stable.read_bytes()).hexdigest()}  {stable.name}\n', encoding='utf-8')
+    tag = f'v{version}'
+
+    def check(*args):
+        return run('tools/release_check.py', '--stable', *args)
+
+    expect('consistent stable release', check('--zip', str(stable), '--tag', tag, '--sums', str(sums)), True)
+    with zipfile.ZipFile(stable) as z:
+        packaged = z.read('Nexus/data/Release.lua').decode()
+    for needle in ('buildLabel = "source"', 'channel = "stable"', f'version = "{version}"'):
+        if packaged.count(needle) != 1:
+            problems.append('stable Release.lua does not state exactly one ' + needle)
+    if toc_line(stable) != [f'## Version: {version}']:
+        problems.append(f'stable Nexus.toc Version is {toc_line(stable)}')
+
+    # Names: a stable release never takes a test tag, a test asset or a label.
+    expect('a test tag for the stable release', check('--zip', str(stable), '--tag', f'{tag}-test.12'), False)
+    expect('a stable tag for another version', check('--zip', str(stable), '--tag', 'v9.9.9'), False)
+    expect('a stable asset name without the version', check('--zip', str(stable), '--asset', 'Better-Nexus-latest.zip'), False)
+    expect('--stable with --internal', check('--zip', str(stable), '--internal'), False)
+    expect('--stable with --label', check('--label', label, '--zip', str(stable)), False)
+    expect('a public test package offered as the stable release', check('--zip', str(public), '--asset', stable.name), False)
+    expect('the stable package offered as a public test',
+           run('tools/release_check.py', '--label', label, '--zip', str(stable), '--asset', f'Better-Nexus-{label}.zip'), False)
+    expect('the stable package offered as an internal package',
+           run('tools/release_check.py', '--label', label, '--zip', str(stable), '--internal'), False)
+    expect('a stable package of another commit', check('--zip', str(stable), '--commit', '0' * 40), False)
+    sums.write_text('0' * 64 + f'  {stable.name}\n', encoding='utf-8')
+    expect('a stable checksum file that does not match', check('--zip', str(stable), '--sums', str(sums)), False)
+    expect('--stable --sums without --zip', check('--sums', str(sums)), False)
+
+    # Crafted archives: each differs from the built package in one way, and
+    # the report must name that difference.
+    def crafted(dirname, change=None, extra=None):
+        target = dist / dirname / stable.name
+        target.parent.mkdir()
+        with zipfile.ZipFile(stable) as z, zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
+            for item in z.infolist():
+                data = z.read(item.filename)
+                out.writestr(item, change(item.filename, data) if change else data)
+            if extra:
+                out.writestr(*extra)
+        return target
+
+    def release(old, new):
+        return lambda n, d: d.replace(old, new) if n == 'Nexus/data/Release.lua' else d
+
+    cases = (
+        ('stable-same', 'a rewritten stable package with unchanged files', {}, None),
+        ('stable-public-test', 'a stable package marked public-test',
+         {'change': release(b'channel = "stable"', b'channel = "public-test"')}, 'packaged channel public-test must be stable'),
+        ('stable-development', 'a stable package left at the development channel',
+         {'change': release(b'channel = "stable"', b'channel = "development"')}, 'packaged channel development must be stable'),
+        ('stable-labelled', 'a stable package that carries a test label',
+         {'change': release(b'buildLabel = "source"', f'buildLabel = "{label}"'.encode())}, 'packaged buildLabel'),
+        ('stable-version', 'a stable package of another version',
+         {'change': release(f'version = "{version}"'.encode(), b'version = "9.9.9"')}, 'packaged version 9.9.9'),
+        ('stable-toc', 'a stable package whose Nexus.toc names a test build',
+         {'change': lambda n, d: d.replace(f'## Version: {version}'.encode(), f'## Version: {version} {label}'.encode())
+          if n == 'Nexus/Nexus.toc' else d}, 'packaged Nexus.toc Version'),
+        ('stable-changed', 'a stable package with one changed runtime file',
+         {'change': lambda n, d: d + b'\n-- changed\n' if n == 'Nexus/core/Main.lua' else d},
+         'Nexus/core/Main.lua is not the file of commit'),
+        ('stable-extra', 'a stable package with a file the commit does not have',
+         {'extra': ('Nexus/core/Extra.lua', b'-- extra\n')}, 'stable package member Nexus/core/Extra.lua'),
+    )
+    for dirname, what, options, needle in cases:
+        done = subprocess.run([PY, 'tools/release_check.py', '--stable', '--zip', str(crafted(dirname, **options))],
+                              cwd=ROOT, capture_output=True, text=True)
+        report = done.stdout + done.stderr
+        expect(what, done.returncode, needle is None)
+        if needle is None:
+            if done.returncode != 0:
+                problems.append('the unchanged stable package is refused: ' + report.strip().replace('\n', ' | '))
+        elif needle not in report:
+            problems.append(f'{what}: refused, but not for that reason ({report.strip()[-300:]})')
     return problems
 
 
@@ -668,6 +771,7 @@ def main() -> int:
             if 'channel = "internal"' not in z.read('Nexus/data/Release.lua').decode():
                 failures.append('internal package is not marked internal')
         failures.extend(toc_version_checks(public, internal, label, other, version, commit, expect, rewrite))
+        failures.extend(stable_release_checks(public, label, version, commit, expect))
         failures.extend(source_toc_checks())
         failures.extend(guidance_checks(public))
         failures.extend(source_texture_checks())

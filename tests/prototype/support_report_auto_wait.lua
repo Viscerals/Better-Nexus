@@ -112,13 +112,13 @@ scenario('the session run-boundary counters are stated, with or without a Select
   'a consumed level-up is counted with its level: '..M.Summary())
  H.playerLevel=66
 
- -- The probe: a Select sent at 66 stays unresolved at 45 on a new board.
+ -- The probe: a Select sent at 66 is of the previous run once the level is 45.
  Waiting(H);H.playerLevel=45;H.Offer(R.next);H.Advance(5)
- check(A.SelectRecoveryFacts().unresolved~=nil,'fixture: with no level 80 observed, a lower level leaves the Select unresolved')
+ check(A.SelectRecoveryFacts().unresolved==nil and A.SelectOutcome(1)=='voided','fixture: with no level 80 observed, a level below the one it was sent at voids the Select')
  body=M.Summary()
- counters,unresolved=body:find('\n'..SESSION..'observed=0 level 80 seen since=no ',1,true),body:find('\nSelect unresolved: local #1 ',1,true)
- check(counters and unresolved and counters<unresolved,'the same counters stand above the unresolved Select: '..body)
- check(has(table.concat(M.Prepare({}).chunks),SESSION..'observed=0 level 80 seen since=no '),'the prepared file states them too')
+ counters,unresolved=body:find('\n'..SESSION..'observed=1 level 80 seen since=no ',1,true),body:find('\nSelect unresolved: none\n',1,true)
+ check(counters and unresolved and counters<unresolved,'the counted boundary stands above the Select line: '..body)
+ check(has(table.concat(M.Prepare({}).chunks),SESSION..'observed=1 level 80 seen since=no '),'the prepared file states them too')
 
  H,A=R.Boot();M=Nexus.SupportReport
  H.playerLevel=80;H.Advance(1)

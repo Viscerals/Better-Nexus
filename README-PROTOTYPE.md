@@ -1,8 +1,9 @@
-# Nexus — player guide (experimental)
+# Nexus — player guide
 
 Nexus helps you work toward an Echo build: plan a Wishlist, follow roll
 recommendations or let Auto act for you, refine with Orbs, share builds and
-compare recorded DPS. This is an experimental build, not a stable release.
+compare recorded DPS. The default rolling strategy is still experimental; see
+**Experimental strategy** below.
 The in-game Help reference (`/nexus reference`) covers the same topics, but the two are not
 identical; where they differ, the game's own windows are current. In the game,
 **Setup checklist and status** (in the **Options** menu under **More help and
@@ -220,11 +221,10 @@ When it is blocked:
   game again for your granted Echoes, at a slow pace and only while that could
   settle the wait; a request is not an answer and nothing is resent. Point at
   the Auto button to see what Auto is doing now and why.
-- The game gives Nexus no receipt for an Echo selection. If the matching grant
-  never appears, or another selection of the same Echo makes it impossible to
-  tell which one was granted, Nexus keeps waiting until a new run. Turning Auto
-  off and on does not end that wait. A reload ends Nexus's tracking of it without
-  learning or cancelling the result.
+- If the game never answers an Echo selection, Nexus keeps waiting
+  until a new run. Turning Auto off and on does not end that wait. A reload ends
+  Nexus's tracking of it without learning or cancelling the result. A selection
+  the game refused is not sent again until the game offers a choice anew.
 - “No Echo choice is showing.” — no choice is on screen now. It does not mean the
   run is finished, and it is not a reason to retry.
 - “Auto ON — paused” — Auto stays ON but is not acting; point at the
@@ -373,8 +373,8 @@ builds to recreate it. Do not clear logs or reset saved data.
 3. Add your exact build (`/nexus update` shows it), what happened versus what you
    expected, and Auto ON or OFF. Send any additional logs requested privately.
 
-Report file (private): click **Prepare private report file** and wait until it says the
-report is prepared. WoW writes the file only when you reload, log out or exit.
+Report file (private, needed for every bug unless reporting itself fails): click
+**Prepare private report file** and wait until it says the report is prepared. WoW writes the file only when you reload, log out or exit.
 `/reload` only when no action is active or pending. Then send this file
 privately; never post it publicly:
 
@@ -441,8 +441,8 @@ first. The license terms are in
 
 ## Status and limits
 
-This is an experimental prerelease. Offline tests use synthetic game services;
-they are not native WoW verification. Native Orb behavior, native timing,
+Offline tests use synthetic game services; they are not native WoW
+verification. Native Orb behavior, native timing,
 full peer convergence and older data recovery are not established. Stop for
 unexpected actions, persistent uncertainty, errors or severe stalls, and
 report them as above. Detailed history is in the source archive under `docs`.

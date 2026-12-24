@@ -327,6 +327,10 @@ check(notice==PREFIX..S.OPEN..'Community catalog full: new shared builds are ref
 -- update_notices.lua does it.
 local function UpdateBoot(mode)
  LoadBoot(mode,nil,function()
+  -- The 1.20.0-beta.1 public test series is pinned here: the source version is a
+  -- stable release version since 1.20.1, and a test series is what this file is about
+  -- (tests/prototype/release_stable_identity.lua covers the source version).
+  Nexus.Release.version='1.20.0-beta.1';Nexus.VERSION='1.20.0-beta.1'
   Nexus.Release.buildLabel='test.9027-3f1cd20';Nexus.Release.channel='public-test'
   Nexus.Release.availableVersion='1.20.0-beta.1+test.9029'
  end)
@@ -561,12 +565,12 @@ do
  local R=dofile('tests/prototype/select_recovery_support.lua')
  local KEY={seen='adapter.chat.select_unresolved_seen_competing',unseen='adapter.chat.select_unresolved_unseen_competing'}
  local CAPTION={
-  seen="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
-  unseen="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run.",
+  seen="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
+  unseen="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run.",
  }
  local NEIGHBORS={
-  {key='adapter.chat.select_unresolved_seen',text="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. The game gives no receipt for a selection, so this wait can last until a new run."},
-  {key='adapter.chat.select_unresolved_unseen',text="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. The game gives no receipt for a selection, so this wait can last until a new run."},
+  {key='adapter.chat.select_unresolved_seen',text="Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. This wait can last until a new run."},
+  {key='adapter.chat.select_unresolved_unseen',text="Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. This wait can last until a new run."},
  }
  local STALE='of the same Echo'
  local function Plain(text) return text end

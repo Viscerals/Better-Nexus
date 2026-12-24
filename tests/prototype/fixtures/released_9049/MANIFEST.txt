@@ -3,7 +3,7 @@
 # 'copy' marks a verbatim fixture copy, 'tree' an unchanged current file.
 # Regenerate: python tools/released_fixture.py build
 Nexus.toc|2136|0ccdc408|copy
-data/Release.lua|3262|13b84c9a|tree
+data/Release.lua|3262|13b84c9a|copy
 data/DefaultProfile.lua|4051|75bf1d74|copy
 data/BundledBuilds.lua|586|36c9eee7|tree
 logic/Version.lua|4786|1a062824|tree

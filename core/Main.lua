@@ -7,7 +7,7 @@
 -- any closure that reads it.
 
 Nexus = Nexus or {}
-Nexus.VERSION = (Nexus.Release and Nexus.Release.version) or "1.20.0-beta.1"
+Nexus.VERSION = (Nexus.Release and Nexus.Release.version) or "1.20.1"
 
 local Model, Policy, Ratchet, Strategy, Store, Adapter
 local Readout, Panel, JournalTab, DefaultProfile
@@ -262,10 +262,10 @@ end
 -- RUNTIME-CHAT BEGIN (generated from the fragment)
 local RUNTIME_PHRASES = {exact = {
     ["select: the client's pending flag is still set after 10s with no result observed; it no longer holds other Echo actions, and Nexus sends no Select while it is set."] = "adapter.chat.outside_select_pending",
-    ["Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. The game gives no receipt for a selection, so this wait can last until a new run."] = "adapter.chat.select_unresolved_seen",
-    ["Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run."] = "adapter.chat.select_unresolved_seen_competing",
-    ["Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. The game gives no receipt for a selection, so this wait can last until a new run."] = "adapter.chat.select_unresolved_unseen",
-    ["Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. The game gives no receipt for a selection, so this wait can last until a new run."] = "adapter.chat.select_unresolved_unseen_competing",
+    ["Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits for the flag to clear. This wait can last until a new run."] = "adapter.chat.select_unresolved_seen",
+    ["Select still unresolved after 10s: the client's pending flag is still set although a matching grant is visible. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run."] = "adapter.chat.select_unresolved_seen_competing",
+    ["Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; while Auto is ON it re-reads the granted Echoes. This wait can last until a new run."] = "adapter.chat.select_unresolved_unseen",
+    ["Select still unresolved after 10s: the client's pending flag is still set and its grant is not visible yet. Nexus sends nothing new and waits; it cannot attribute a grant to this selection alone, so no grant can settle it. This wait can last until a new run."] = "adapter.chat.select_unresolved_unseen_competing",
     ["Select: the game still shows a selection pending after 10s with no result observed; Nexus sends no Echo action until it clears."] = "adapter.chat.selection_pending_held",
     ["I couldn't create the first Saved Build automatically. Open Echo Journal > My Builds and save this finished run into a Saved Build slot before resetting."] = "automation.chat.first_run_create_failed",
     ["your first run is finished, but Nexus found no free Saved Build slot. Save this loadout manually in Echo Journal > My Builds before resetting."] = "automation.chat.first_run_no_slot",
