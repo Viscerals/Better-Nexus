@@ -59,6 +59,6 @@ The read-only Help guide can be reopened. Diagnostic reports include rolling his
 
 ---
 
-For current Orb controls, see the [1.20.1 README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.1/README.md) and [release notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1).
+For current Orb controls, see the [1.20.2 README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.2/README.md) and [release notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1).
 
 Earlier references: [public test.9092 release](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092), [tagged player guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README-PROTOTYPE.md), and [tagged README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README.md).

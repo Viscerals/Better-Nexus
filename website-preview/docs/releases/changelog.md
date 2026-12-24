@@ -2,6 +2,15 @@
 
 This page summarizes published changes in original wording. The versioned GitHub release is the full record.
 
+## Stable 1.20.2
+
+**24 December 2026**
+
+- Nexus preserves older oversized saved lock designs rather than refusing to start. No saved-data reset is needed. Current Wishlist size rules and rolling behavior are unchanged.
+- The exact internal hotfix passed a cold login and reload with a previously failing legacy record; the record persisted after logout. No Echoes were rolled or Sync actions submitted. External tester confirmation is pending.
+
+[Full 1.20.2 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.2)
+
 ## Stable 1.20.1
 
 **24 December 2026**
@@ -121,6 +130,6 @@ These are cumulative published highlights, not a promise that every native edge 
 
 - [All published releases](https://github.com/Viscerals/Better-Nexus/releases)
 - [Inherited changelog in the source repository](https://github.com/Viscerals/Better-Nexus/blob/main/CHANGELOG.md)
-- [Download 1.20.1](index.md)
+- [Download 1.20.2](index.md)
 
 The historical changelog and development source can differ from the current package. Use the release tag and package identity for a precise report.

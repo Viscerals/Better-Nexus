@@ -7,7 +7,7 @@ Keep your plans and history. Replace the addon code, while preserving the saved 
 
 ## 1. Get the public package
 
-Use the [1.20.1 download page](../releases/index.md). The release package is a ZIP with the player addons. The repository’s green **Code** button downloads source, which is not the player release package.
+Use the [1.20.2 download page](../releases/index.md). The release package is a ZIP with the player addons. The repository’s green **Code** button downloads source, which is not the player release package.
 
 This is the first stable release of the 1.20 line. Older test.99094 clients will not display a stable-version update notice; download directly from the Releases page. The default rolling strategy remains experimental.
 
@@ -42,7 +42,7 @@ Do not clear old Wishlists, recovery markers, or unresolved entries to make an u
 
 1. Enable **Nexus** and **NexusSupport** in the client’s AddOns list.
 2. Keep **Automation OFF** while checking navigation, Wishlists, and saved builds.
-3. Open `/nexus help` for the in-game guide. Confirm the loaded build is **1.20.1 stable** in the startup/build information or report.
+3. Open `/nexus help` for the in-game guide. Confirm the loaded build is **1.20.2 stable** in the startup/build information or report.
 4. Review your active loadout and Wishlist assignment before enabling any automatic actions.
 5. Disable competing Echo pickers before using Nexus automation. A separate LoadoutPilot is not required to run Nexus.
 
@@ -60,4 +60,4 @@ A local restore cannot undo currency or Orbs already spent, changed owned Echoes
 
 Next: [Create or import your first Wishlist →](first-wishlist.md)
 
-Source: [public repository installation guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.1/README.md) and [published 1.20.1 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1).
+Source: [public repository installation guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.2/README.md) and [published 1.20.2 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.2).

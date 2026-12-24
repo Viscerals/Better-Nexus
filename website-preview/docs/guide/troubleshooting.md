@@ -12,6 +12,10 @@ Check the simple things first. Preserve the state that explains the problem befo
 
 See the [complete install guide](install.md) before reinstalling.
 
+## Nexus refuses to start after updating
+
+Stable 1.20.2 fixes a startup failure caused by older oversized lock-design records. Update using the [latest release package](../releases/index.md) and preserve your WTF data; do not reset SavedVariables to resolve this failure.
+
 ## Saved plans look missing
 
 Keep your WTF data and backups. Verify the character, realm, active loadout, and exact installed build. Do not reset SavedVariables or delete unresolved Wishlists as a generic fix.
