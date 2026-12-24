@@ -10,10 +10,10 @@ A Wishlist describes the Echo build you want. It can include copies you do not o
 4. Save the plan and assign it to the intended Saved Build/loadout.
 5. Review recommendations before enabling the master Automation switch and its individual actions.
 
-Supported plans include **79 rolled copies and 6 permanent-slot copies**. That does not mean 85 ordinary rolled picks. Duplicate copies and different qualities matter.
+Supported plans include **79 rolled copies and 6 permanent-slot copies**. That does not mean 85 ordinary rolled picks. Duplicate copies and different qualities matter. Common and Uncommon targets default to **Exact**; choose **Or better** to also match higher rarities of the same Echo, up to Rare. Locked targets remain exact. This choice is character-specific; exported codes and shared builds retain exact rarities.
 
 !!! tip "If a save is refused"
-    The public beta preserves the draft and explains the refusal. Check the intended destination and assignment rather than clearing your data or assuming the save succeeded.
+    Nexus preserves the draft and explains the refusal. Check the intended destination and assignment rather than clearing your data or assuming the save succeeded.
 
 ## Three different things
 
@@ -30,7 +30,7 @@ Saving a Wishlist is different from saving a server build or choosing **Share Bu
 
 Recommendations help you review a decision. Enabling automation permits selected actions; it does not guarantee that Nexus can proceed in every state. A pending result, unavailable capability, or unresolved offer can still pause progress.
 
-The current beta uses an **experimental adaptive rolling strategy** by default. The previous strategy remains selectable. Selecting a Saved Build does not guarantee future Echo offers.
+The current release uses an **experimental adaptive rolling strategy** by default. The previous strategy remains selectable. Selecting a Saved Build does not guarantee future Echo offers.
 
 Permanent-slot targets are the intended plan. Current permanent Echoes are what you own. Freeze retains an offer temporarily. These are separate concepts; opening the target editor does not itself change owned permanent slots.
 

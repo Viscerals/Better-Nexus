@@ -32,7 +32,7 @@ Back up your data and check a public release with automation off while reviewing
 </div>
 <div markdown="1">
 ### Share useful evidence
-Include your exact build and observed versus expected behavior. Send report files privately.
+Include the copied summary, exact build, observed versus expected behavior, and the prepared NexusSupport.lua file privately for every bug report.
 
 [Prepare a useful report →](guide/troubleshooting.md#prepare-a-useful-report)
 </div>
@@ -49,13 +49,13 @@ Read the public contribution guide before preparing a focused change.
 
 The maintainer has announced that they are stepping back. This is **not a commitment to ongoing bug-fix-only maintenance**. An investigation, a fix, continued maintenance, or a timeline cannot be promised, including if a future game update breaks the addon.
 
-Submitting a complete report helps make a problem understandable. It does not guarantee that someone will investigate or fix it. Feature requests are deferred while public prerelease stabilization is active.
+Submitting a complete report helps make a problem understandable. It does not guarantee that someone will investigate or fix it. Feature requests remain deferred.
 
 ## Report with enough information
 
-Use **`/nexus report`**, provide the **exact version/build**, and explain **observed versus expected behavior**. Send report files privately through your established private conversation with the maintainer. The site has no report upload service.
+Update to the latest release. Use **`/nexus report`** before reloading, copy the Discord summary, and describe **observed versus expected behavior**. For every bug report, prepare and send **NexusSupport.lua privately** through your established support conversation. Both Nexus and NexusSupport must be installed and enabled. The site has no report upload service.
 
-Requests missing those details will not be investigated. If the tool fails, say so and include your version, the action, and any available errors or screenshots.
+Requests without the requested report and diagnostics will remain unanswered until provided. If the reporting tool itself fails, describe the failure and include your version, the action, and available diagnostics. Do not spend Orbs or clear logs just to reproduce a bug.
 
 [Follow the troubleshooting and report guide →](guide/troubleshooting.md)
 
@@ -67,4 +67,4 @@ The [public Better-Nexus repository](https://github.com/Viscerals/Better-Nexus) 
 
 ---
 
-Source: [maintainer’s published support announcement in test.9092](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092) and [support policy](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/SUPPORT.md).
+Source: [1.20.1 reporting guidance](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1) and [maintainer’s published support announcement in test.9092](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092) and [support policy](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/SUPPORT.md).

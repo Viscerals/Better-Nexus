@@ -4,11 +4,11 @@ Better Nexus continues the Nexus addon for **Project Ebonhold / WoW 3.3.5a**. Th
 
 ## Wishlists and assignments
 
-Create or import a desired plan, track exact qualities and copies, and assign it to the intended build. The beta includes draft-preserving save refusals and safeguards against an incorrect save destination.
+Create or import a desired plan, track exact qualities and copies, and assign it to the intended build. Nexus includes draft-preserving save refusals and safeguards against an incorrect save destination.
 
 ## Rolling and automation
 
-Review Take, Freeze, Banish, and Reroll decisions against the remaining Wishlist needs. Individual permissions remain separate from the master Automation switch. The experimental adaptive strategy is the public beta default; the previous strategy remains available.
+Review Take, Freeze, Banish, and Reroll decisions against the remaining Wishlist needs. Individual permissions remain separate from the master Automation switch. The experimental adaptive strategy remains the default; the previous strategy remains available.
 
 “Auto ON” is permission to act, not evidence that all prerequisites are ready. Stop and capture evidence when an action stays uncertain or the addon behaves unexpectedly.
 
@@ -22,7 +22,7 @@ Two recorded results are evidence of those captures, not a guarantee that a buil
 
 Sharing operates **within the same realm**. Preparing, queued, sent, refused, and completed are different states. A sent request does not prove the other client has received a complete record.
 
-The beta checks owner identity and handles compatible shared records. Older clients may not represent every permanent/locked role. Local removal does not establish that a record was removed from other clients; remote withdrawal remains unavailable in the described protocol.
+Nexus checks owner identity and handles compatible shared records. Older clients may not represent every permanent/locked role. Local removal does not establish that a record was removed from other clients; remote withdrawal remains unavailable in the described protocol.
 
 ## Orbs / Lost Memories
 
@@ -37,7 +37,7 @@ An unanswered redraw can be retried once and may spend another Orb. Closing the 
 
 Startup is batched with visible progress. Local tools and shared views have their own readiness requirements. A loading percentage describes a specific step, not an overall ETA.
 
-The read-only Help guide can be reopened. Diagnostic reports include rolling history and details for startup, Sync, Lua errors, and Orb recovery. NexusSupport supports private report files.
+The read-only Help guide can be reopened. Diagnostic reports include rolling history and details for startup, Sync, Lua errors, and Orb recovery. Use `/nexus report` to copy the Discord summary and prepare the private NexusSupport.lua file required for a bug report.
 
 ## Command reference
 
@@ -59,6 +59,6 @@ The read-only Help guide can be reopened. Diagnostic reports include rolling his
 
 ---
 
-For current Orb controls, see the [test.9906 README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9906/README.md) and [release notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9906).
+For current Orb controls, see the [1.20.1 README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.1/README.md) and [release notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1).
 
 Earlier references: [public test.9092 release](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9092), [tagged player guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README-PROTOTYPE.md), and [tagged README](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9092/README.md).

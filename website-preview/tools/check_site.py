@@ -26,14 +26,25 @@ class Page(HTMLParser):
                 self.refs.append(data[key])
 
 release = json.loads((ROOT / 'release-source.json').read_text(encoding='utf-8'))
-match = re.fullmatch(r'v1\.20\.0-beta\.1-test\.([1-9]\d*)', release['tag_name'])
-# The versioned test tag identifies the build; the GitHub release flag can change.
-assert match and isinstance(release['prerelease'], bool)
-current_test = int(match.group(1))
+test_match = re.fullmatch(r'v1\.20\.0-beta\.1-test\.([1-9]\d*)', release['tag_name'])
+stable_match = re.fullmatch(r'v([1-9]\d*\.\d+\.\d+)', release['tag_name'])
+# Test tags identify a build independently of the GitHub release flag. A stable tag
+# has no test sequence; earlier test numbers remain valid historical references.
+assert (test_match or stable_match) and isinstance(release['prerelease'], bool)
+last_test_match = re.fullmatch(r'v1\.20\.0-beta\.1-test\.([1-9]\d*)', release.get('last_public_test_tag', ''))
+assert test_match or last_test_match, 'Stable release metadata must record the last published test tag'
+current_test = int((test_match or last_test_match).group(1))
 
 home_html = (SITE / 'index.html').read_text(encoding='utf-8')
-home_release_numbers = re.findall(r'test\.(\d+)', home_html, flags=re.I)
-assert len(home_release_numbers) >= 2 and {int(n) for n in home_release_numbers} == {current_test}, 'Homepage current release labels differ from recorded release'
+if stable_match:
+    assert not release['prerelease']
+    version = stable_match.group(1)
+    assert f'STABLE RELEASE</span> {version}' in home_html
+    assert f'PUBLIC RELEASE / {version}' in home_html
+    assert not re.search(r'test\.\d+', home_html, flags=re.I), 'Stale test label on stable homepage'
+else:
+    home_release_numbers = re.findall(r'test\.(\d+)', home_html, flags=re.I)
+    assert len(home_release_numbers) >= 2 and {int(n) for n in home_release_numbers} == {current_test}, 'Homepage current release labels differ from recorded release'
 
 pages = {p: Page(p.read_text(encoding='utf-8')) for p in SITE.rglob('*.html')}
 errors, checked, external = [], 0, set()
@@ -77,6 +88,10 @@ for file in SITE.rglob('*'):
 
 download_html = (SITE / 'releases/index.html').read_text(encoding='utf-8')
 assert release['tag_name'] in download_html
+zip_assets = [asset for asset in release['assets'] if asset['name'].endswith('.zip')]
+assert len(zip_assets) == 1
+assert zip_assets[0]['name'] in download_html
+assert zip_assets[0]['digest'].removeprefix('sha256:') in download_html, 'Download checksum differs from recorded release'
 for asset in release['assets']:
     if asset['browser_download_url'] not in download_html:
         errors.append('Download asset does not match recorded public release')

@@ -7,9 +7,9 @@ Keep your plans and history. Replace the addon code, while preserving the saved 
 
 ## 1. Get the public package
 
-Use the [test.9906 download page](../releases/index.md). The release package is a ZIP with the player addons. The repository’s green **Code** button downloads source, which is not the player release package.
+Use the [1.20.1 download page](../releases/index.md). The release package is a ZIP with the player addons. The repository’s green **Code** button downloads source, which is not the player release package.
 
-This is an experimental beta. Check the complete build label rather than relying on the shared `1.20.0-beta.1` addon version alone.
+This is the first stable release of the 1.20 line. Older test.99094 clients will not display a stable-version update notice; download directly from the Releases page. The default rolling strategy remains experimental.
 
 ## 2. Replace both addon folders
 
@@ -36,13 +36,13 @@ The runtime folder stays **Nexus**, even though the project is called Better Nex
 
 `NexusDB` and `WishlistRealizerDB` are the existing SavedVariables used by Nexus. Back up their containing WTF data before testing. Keep your NexusSupport saved report data too; backing up the entire WTF folder covers it.
 
-Do not clear old Wishlists, recovery markers, or unresolved entries to make a beta load. If data appears missing, preserve it and [capture a report](troubleshooting.md#prepare-a-useful-report).
+Do not clear old Wishlists, recovery markers, or unresolved entries to make an update load. If data appears missing, preserve it and [capture a report](troubleshooting.md#prepare-a-useful-report).
 
 ## 4. Check your first login
 
 1. Enable **Nexus** and **NexusSupport** in the client’s AddOns list.
 2. Keep **Automation OFF** while checking navigation, Wishlists, and saved builds.
-3. Open `/nexus help` for the in-game guide. Confirm the loaded build is **test.9906-a0cb9c8f** in the startup/build information or report.
+3. Open `/nexus help` for the in-game guide. Confirm the loaded build is **1.20.1 stable** in the startup/build information or report.
 4. Review your active loadout and Wishlist assignment before enabling any automatic actions.
 5. Disable competing Echo pickers before using Nexus automation. A separate LoadoutPilot is not required to run Nexus.
 
@@ -60,4 +60,4 @@ A local restore cannot undo currency or Orbs already spent, changed owned Echoes
 
 Next: [Create or import your first Wishlist →](first-wishlist.md)
 
-Source: [public repository installation guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.0-beta.1-test.9906/README.md) and [published test.9906 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.9906).
+Source: [public repository installation guide](https://github.com/Viscerals/Better-Nexus/blob/v1.20.1/README.md) and [published 1.20.1 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1).

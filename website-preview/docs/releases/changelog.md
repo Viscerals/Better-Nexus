@@ -2,6 +2,22 @@
 
 This page summarizes published changes in original wording. The versioned GitHub release is the full record.
 
+## Stable 1.20.1
+
+**24 December 2026**
+
+- Auto ends several waits after refused picks, repeated offers, and known rechecking conditions. A missing game response still waits until a new run.
+- Orb refinement no longer spends extra Orbs in the same run for a needed Echo accepted from a free draw but still absent from the Echo list after 10 seconds.
+- Common and Uncommon Wishlist targets can now use **Or better** for higher rarities; locked targets remain exact.
+- One report window includes the Discord summary, private file, folder path, and diagnostic logs.
+- Help and contribution guidance are clearer. Optional build culling removes unused Echo data.
+
+An earlier private build was checked live for report preparation and Or better persistence. Auto picking, actual Orb spending, and the new recovery rules were not exercised live. The recovery rules have offline test coverage. The default strategy remains experimental.
+
+Thanks to KaiCat for assistance and feedback on Russian localization.
+
+[Full 1.20.1 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.1) · [Previous public test.99094 notes](https://github.com/Viscerals/Better-Nexus/releases/tag/v1.20.0-beta.1-test.99094)
+
 ## Public test.9906
 
 **1.20.0-beta.1 - 9 December 2026 - EXPERIMENTAL TEST BUILD**
@@ -105,6 +121,6 @@ These are cumulative published highlights, not a promise that every native edge 
 
 - [All published releases](https://github.com/Viscerals/Better-Nexus/releases)
 - [Inherited changelog in the source repository](https://github.com/Viscerals/Better-Nexus/blob/main/CHANGELOG.md)
-- [Download test.9906](index.md)
+- [Download 1.20.1](index.md)
 
 The historical changelog and development source can differ from the current package. Use the release tag and package identity for a precise report.
